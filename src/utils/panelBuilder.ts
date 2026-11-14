@@ -1,0 +1,179 @@
+import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  ChannelSelectMenuBuilder,
+  ChannelType,
+  StringSelectMenuBuilder,
+  StringSelectMenuOptionBuilder,
+} from 'discord.js';
+import { ContentTypeConfig, DraftPingSession, GuildConfig } from '../types/ping';
+import { panelUrl } from './panelLink';
+import { componentEmoji } from './emoji';
+import { draftSlot, formatUtc, MINUTE_STEP, nextUtcStartUnix } from './pingTime';
+import { baseEmbed, fitEmbed, formatCompo, formatCompoInline, hexToInt, totalSlots } from './ui';
+
+/** Rol que se mencionará para un contenido (el propio del contenido o el rol por defecto). */
+export function resolvePingRoleId(config: GuildConfig, contentTypeId: string): string | undefined {
+  return config.pingRoles[contentTypeId] || config.defaultPingRoleId;
+}
+
+const HOUR_OPTIONS = Array.from({ length: 24 }, (_, h) => h);
+const MINUTE_OPTIONS = Array.from({ length: 60 / MINUTE_STEP }, (_, i) => i * MINUTE_STEP);
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * Panel fijo de Callers que queda en un canal
+ */
+export function buildFixedCallerPanel(config: GuildConfig) {
+  const embed = baseEmbed(config, 'Mesa de Callers')
+    .setTitle('⚔️ ¿Qué sale hoy?')
+    .setDescription(
+      [
+        'Arma un ping con roster por roles, aviso al rol del contenido, voz temporal e hilo de builds.',
+        '',
+        '**1.** Pulsa **Crear ping**',
+        '**2.** Elige contenido, hora de salida (UTC) y canal',
+        '**3.** Pulsa **Publicar** y la gente se anota en su rol',
+      ].join('\n')
+    );
+
+  // Contenidos en dos columnas para que el panel no sea una lista eterna
+  const lines = config.contentTypes.map((c) => {
+    const roleId = config.pingRoles[c.id];
+    return `${c.emoji} ${c.name}${roleId ? ` · <@&${roleId}>` : ''}`;
+  });
+  const half = Math.ceil(lines.length / 2);
+  const cols = [lines.slice(0, half), lines.slice(half)].filter((c) => c.length);
+  cols.forEach((col, i) =>
+    embed.addFields({ name: i === 0 ? 'Contenidos' : '​', value: col.join('\n').slice(0, 1024), inline: true })
+  );
+
+  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setCustomId('panel_start_ping_wizard')
+      .setLabel('Crear ping')
+      .setEmoji('⚔️')
+      .setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId('panel_refresh').setEmoji('🔄').setStyle(ButtonStyle.Secondary)
+  );
+  // La configuración (contenidos, compos, builds, avisos) se hace en el panel web
+  const url = panelUrl(config.guildId, 'contenidos');
+  if (url) {
+    row.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(url).setLabel('Configurar').setEmoji('🖥️'));
+  }
+
+  return { embeds: [fitEmbed(embed)], components: [row] };
+}
+
+/**
+ * Vista privada del Caller mientras arma el ping (asistente)
+ */
+export function buildWizardStepMessage(draft: DraftPingSession, config: GuildConfig) {
+  const content: ContentTypeConfig =
+    config.contentTypes.find((c) => c.id === draft.contentTypeId) || config.contentTypes[0];
+  const roles = content.roles;
+  const pingRoleId = resolvePingRoleId(config, content.id);
+  const slots = totalSlots(roles);
+  const slot = draftSlot(draft);
+  const startUnix = nextUtcStartUnix(slot);
+  const editUrl = panelUrl(config.guildId, 'contenidos');
+
+  const embed = baseEmbed(config, 'Nuevo ping')
+    .setColor(hexToInt(content.accentColor))
+    .setTitle(`${content.emoji}  ${content.name.toUpperCase()}`.slice(0, 256))
+    .setDescription('-# Solo tú ves esto. Elige contenido, hora de salida en **UTC** y canal, y pulsa **Publicar ping**.')
+    .addFields(
+      { name: '⏰ Salida', value: `**${formatUtc(slot)}**
+<t:${startUnix}:t> tu hora · <t:${startUnix}:R>`, inline: true },
+      { name: '📍 Masa en', value: content.defaultZone || '—', inline: true },
+      { name: '🛡️ IP / Build', value: content.defaultGearTier || '—', inline: true },
+      { name: '🐎 Montura', value: content.defaultMount || '—', inline: true },
+      { name: '🔔 Aviso', value: pingRoleId ? `<@&${pingRoleId}>` : '🔕 Sin aviso', inline: true },
+      { name: '📺 Canal', value: draft.targetChannelId ? `<#${draft.targetChannelId}>` : 'Este canal', inline: true },
+      {
+        name: '🔊 Extras',
+        value: `${content.createVoice !== false ? '✅' : '❌'} Voz temporal · ${content.createThread !== false ? '✅' : '❌'} Hilo de builds`,
+        inline: false,
+      }
+    );
+
+  embed.addFields({
+    name: `👥 Compo${slots ? ` · ${slots} cupos` : ''}`,
+    value: formatCompo(roles).slice(0, 1024),
+    inline: false,
+  });
+
+  if (!pingRoleId) {
+    embed.addFields({
+      name: '​',
+      value: '-# Este contenido no tiene rol de aviso. Un admin puede ponerlo en el panel web (`/panel`).',
+    });
+  }
+
+  const contentSelect = new StringSelectMenuBuilder()
+    .setCustomId('wizard_select_content')
+    .setPlaceholder('¿Qué contenido sale?');
+  for (const c of config.contentTypes.slice(0, 25)) {
+    const opt = new StringSelectMenuOptionBuilder()
+      .setLabel(c.name.slice(0, 100))
+      .setValue(c.id)
+      .setDescription(formatCompoInline(c.roles).slice(0, 100))
+      .setDefault(c.id === content.id);
+    const emoji = componentEmoji(c.emoji);
+    if (emoji) opt.setEmoji(emoji);
+    contentSelect.addOptions(opt);
+  }
+
+  const hourSelect = new StringSelectMenuBuilder()
+    .setCustomId('wizard_select_hour')
+    .setPlaceholder('Hora de salida (UTC)')
+    .addOptions(
+      HOUR_OPTIONS.map((h) =>
+        new StringSelectMenuOptionBuilder()
+          .setLabel(`${pad2(h)}:xx UTC`)
+          .setValue(String(h))
+          .setEmoji('⏰')
+          .setDefault(h === slot.hour)
+      )
+    );
+
+  const minuteSelect = new StringSelectMenuBuilder()
+    .setCustomId('wizard_select_minute')
+    .setPlaceholder('Minuto')
+    .addOptions(
+      MINUTE_OPTIONS.map((m) =>
+        new StringSelectMenuOptionBuilder()
+          .setLabel(`${pad2(slot.hour)}:${pad2(m)} UTC`)
+          .setValue(String(m))
+          .setDefault(m === slot.minute)
+      )
+    );
+
+  const channelSelect = new ChannelSelectMenuBuilder()
+    .setCustomId('wizard_select_channel')
+    .setPlaceholder('Canal donde publicar (por defecto, este)')
+    .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
+  if (draft.targetChannelId) channelSelect.setDefaultChannels(draft.targetChannelId);
+
+  return {
+    embeds: [fitEmbed(embed)],
+    components: [
+      new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(contentSelect),
+      new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(hourSelect),
+      new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(minuteSelect),
+      new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(channelSelect),
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        new ButtonBuilder()
+          .setCustomId('wizard_btn_launch_ping')
+          .setLabel('Publicar ping')
+          .setEmoji('🚀')
+          .setStyle(ButtonStyle.Success),
+        new ButtonBuilder().setCustomId('wizard_btn_cancel').setLabel('Cancelar').setStyle(ButtonStyle.Danger),
+        ...(editUrl
+          ? [new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(editUrl).setLabel('Editar contenido').setEmoji('🖥️')]
+          : [])
+      ),
+    ],
+  };
+}
