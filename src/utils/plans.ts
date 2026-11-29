@@ -28,6 +28,16 @@ export interface PlanLimits {
   htmlTranscripts: boolean;
   /** Reparto de loot: importar el log del loot logger, historial completo y exportación a CSV. */
   lootPro: boolean;
+  /** Reglas de rol por gremio o alianza de Albion para los jugadores vinculados. */
+  albionRoleRules: number;
+  /** Horas entre dos revisiones automáticas de los roles de Albion. */
+  albionSyncHours: number;
+  /** Gremios de Albion que sigue el feed del killboard. */
+  killfeedGuilds: number;
+  /** Killboard: tarjeta en imagen, canal aparte de muertes, IP mínima y filtros por vinculados. */
+  killfeedPro: boolean;
+  /** Regear: historial completo, exportar a CSV y avisos por mensaje privado al jugador. */
+  regearPro: boolean;
 }
 
 /** Límites de cada plan. */
@@ -44,6 +54,11 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     albionGuildHistory: false,
     htmlTranscripts: false,
     lootPro: false,
+    albionRoleRules: 1,
+    albionSyncHours: 6,
+    killfeedGuilds: 1,
+    killfeedPro: false,
+    regearPro: false,
   },
   premium: {
     maxActivePings: 25,
@@ -57,6 +72,11 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     albionGuildHistory: true,
     htmlTranscripts: true,
     lootPro: true,
+    albionRoleRules: 5,
+    albionSyncHours: 1,
+    killfeedGuilds: 3,
+    killfeedPro: true,
+    regearPro: true,
   },
 };
 

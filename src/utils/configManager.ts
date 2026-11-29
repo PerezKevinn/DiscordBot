@@ -11,6 +11,9 @@ import { ActivePing, ContentTypeConfig, DraftPingSession, GuildConfig, RoleTempl
 import { evictPoints, purgePoints } from './points';
 import { evictLoot, purgeLoot } from './loot';
 import { evictTickets, purgeTickets } from './tickets';
+import { evictLinks, purgeLinks } from './albionLinks';
+import { purgeKillfeed } from './killfeed';
+import { evictRegears, purgeRegears } from './regear';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const GUILDS_DIR = path.join(DATA_DIR, 'guilds');
@@ -315,6 +318,8 @@ export class ConfigManager {
     evictPoints(guildId);
     evictLoot(guildId);
     evictTickets(guildId);
+    evictLinks(guildId);
+    evictRegears(guildId);
   }
 
   // --- Retención de datos (ver utils/dataRetention.ts) ---
@@ -369,5 +374,8 @@ export class ConfigManager {
     purgePoints(guildId);
     purgeLoot(guildId);
     purgeTickets(guildId);
+    purgeLinks(guildId);
+    purgeKillfeed(guildId);
+    purgeRegears(guildId);
   }
 }

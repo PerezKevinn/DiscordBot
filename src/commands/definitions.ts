@@ -92,6 +92,32 @@ export const publicCommands = [
     ),
 
   new SlashCommandBuilder()
+    .setName('vincular')
+    .setDescription('Vincula tu cuenta de Discord con tu personaje de Albion (roles automáticos del gremio)')
+    .setDMPermission(false)
+    .addStringOption((o) =>
+      o.setName('personaje').setDescription('Nombre de tu personaje, tal cual sale en el juego').setRequired(true).setMinLength(3).setMaxLength(16)
+    )
+    .addStringOption((o) =>
+      o
+        .setName('servidor')
+        .setDescription('Servidor de Albion (vacío = el del gremio)')
+        .addChoices({ name: 'América', value: 'americas' }, { name: 'Europa', value: 'europe' }, { name: 'Asia', value: 'asia' })
+    ),
+
+  new SlashCommandBuilder()
+    .setName('desvincular')
+    .setDescription('Quita el vínculo con tu personaje de Albion y los roles que te dio el bot')
+    .setDMPermission(false),
+
+  new SlashCommandBuilder()
+    .setName('regear')
+    .setDescription('Pide que te repongan el equipo de una muerte en una salida')
+    .setDMPermission(false)
+    .addStringOption((o) => o.setName('salida').setDescription('Salida en la que moriste (vacío = la busca el bot)').setAutocomplete(true))
+    .addStringOption((o) => o.setName('evento').setDescription('Enlace o número del evento en el killboard, si no aparece en la lista').setMaxLength(120)),
+
+  new SlashCommandBuilder()
     .setName('ticket')
     .setDescription('Gestiona el ticket de este canal')
     .setDMPermission(false)

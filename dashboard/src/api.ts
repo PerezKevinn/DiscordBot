@@ -4,6 +4,14 @@
  */
 import type {
   AdminGuild,
+  AlbionData,
+  AlbionGuildMatch,
+  AlbionServer,
+  AlbionSettings,
+  KillfeedData,
+  KillfeedSettings,
+  RegearData,
+  RegearSettings,
   AdminOverview,
   CatalogItem,
   Content,
@@ -77,6 +85,29 @@ export const api = {
     request<LootData>('PUT', `/api/guilds/${id}/loot/splits/${encodeURIComponent(splitId)}/paid`, { userId, paid }),
   deleteLootSplit: (id: string, splitId: string) => request<LootData>('DELETE', `/api/guilds/${id}/loot/splits/${encodeURIComponent(splitId)}`),
   lootCsvUrl: (id: string) => `/api/guilds/${id}/loot/export.csv`,
+
+  // Vínculo de Albion.
+  albion: (id: string) => request<AlbionData>('GET', `/api/guilds/${id}/albion`),
+  saveAlbionSettings: (id: string, body: Omit<AlbionSettings, 'rules'> & { rules: Array<Pick<AlbionSettings['rules'][number], 'id' | 'kind' | 'albionId' | 'roleId'>> }) =>
+    request<AlbionData>('PUT', `/api/guilds/${id}/albion/settings`, body),
+  searchAlbionGuilds: (id: string, server: AlbionServer, q: string) =>
+    request<AlbionGuildMatch[]>('GET', `/api/guilds/${id}/albion/guilds?server=${server}&q=${encodeURIComponent(q)}`),
+  approveAlbionLink: (id: string, userId: string) => request<AlbionData>('POST', `/api/guilds/${id}/albion/links/${userId}/approve`, {}),
+  rejectAlbionLink: (id: string, userId: string) => request<AlbionData>('POST', `/api/guilds/${id}/albion/links/${userId}/reject`, {}),
+  deleteAlbionLink: (id: string, userId: string) => request<AlbionData>('DELETE', `/api/guilds/${id}/albion/links/${userId}`),
+  syncAlbion: (id: string, confirmRemovals = false) => request<AlbionData>('POST', `/api/guilds/${id}/albion/sync`, { confirmRemovals }),
+
+  // Killboard. Los gremios se mandan solo con su id; el nombre lo pone el bot.
+  killfeed: (id: string) => request<KillfeedData>('GET', `/api/guilds/${id}/killfeed`),
+  saveKillfeed: (id: string, body: Omit<KillfeedSettings, 'guilds'> & { guildIds: string[] }) => request<KillfeedData>('PUT', `/api/guilds/${id}/killfeed`, body),
+  testKillfeed: (id: string) => request<KillfeedData>('POST', `/api/guilds/${id}/killfeed/test`, {}),
+
+  // Regear.
+  regear: (id: string) => request<RegearData>('GET', `/api/guilds/${id}/regear`),
+  saveRegearSettings: (id: string, body: Partial<RegearSettings>) => request<RegearData>('PATCH', `/api/guilds/${id}/regear/settings`, body),
+  setRegearStatus: (id: string, regearId: string, status: 'approved' | 'rejected' | 'delivered', reason?: string) =>
+    request<RegearData>('POST', `/api/guilds/${id}/regear/${encodeURIComponent(regearId)}/status`, { status, ...(reason ? { reason } : {}) }),
+  regearCsvUrl: (id: string) => `/api/guilds/${id}/regear/export.csv`,
 
   // Tickets.
   saveTickets: (id: string, body: Omit<TicketsData, 'open' | 'issues'>) => request<GuildData>('PUT', `/api/guilds/${id}/tickets`, body),

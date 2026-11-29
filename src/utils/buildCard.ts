@@ -7,7 +7,7 @@ import fs from 'fs';
 import { FONT_STACK } from './fonts';
 import path from 'path';
 import { createCanvas, Image, loadImage, SKRSContext2D } from '@napi-rs/canvas';
-import { BUILD_SLOTS, getItem, isTwoHanded, itemIconUrl } from '../data/items';
+import { apiItemIconUrl, BUILD_SLOTS, getItem, isTwoHanded, itemIconUrl } from '../data/items';
 import { RoleBuild, RoleTemplate } from '../types/ping';
 import { splitRoleLabel } from './ui';
 
@@ -15,24 +15,39 @@ const ICON_DIR = path.join(process.cwd(), 'data', 'cache', 'icons');
 const ICON_HOST = 'render.albiononline.com';
 const memory = new Map<string, Image>();
 
-// Icono de un ítem: memoria, luego disco, luego descarga. Devuelve null ante cualquier fallo y la
-// casilla queda vacía; una imagen sin un icono es mejor que no poder publicar la tarjeta.
+// Icono de un ítem del catálogo.
 async function getIcon(itemId: string): Promise<Image | null> {
   const item = getItem(itemId);
   if (!item) return null;
-  const hit = memory.get(item.icon);
+  return loadIcon(item.icon, itemIconUrl(item, 128));
+}
+
+/**
+ * Icono de un id de la API tal cual (T8_MAIN_SWORD@2), con su calidad, para las tarjetas del
+ * killboard y el regear. Devuelve null si el id no tiene un formato válido o falla la descarga.
+ */
+export async function getApiItemIcon(type: string, quality = 1): Promise<Image | null> {
+  if (!/^T\d+_[A-Z0-9_]+(@\d+)?$/.test(type)) return null;
+  const q = Math.min(Math.max(1, Math.trunc(quality) || 1), 5);
+  return loadIcon(`${type}_q${q}`, apiItemIconUrl(type, q, 128));
+}
+
+// Icono por clave de caché: memoria, luego disco, luego descarga. Devuelve null ante cualquier
+// fallo y la casilla queda vacía; una imagen sin un icono es mejor que no poder publicar la tarjeta.
+async function loadIcon(key: string, iconUrl: string): Promise<Image | null> {
+  const hit = memory.get(key);
   if (hit) return hit;
 
-  const safe = item.icon.replace(/[^A-Z0-9_@]/gi, '_'); // El id acaba en un nombre de archivo.
+  const safe = key.replace(/[^A-Z0-9_@]/gi, '_'); // La clave acaba en un nombre de archivo.
   const file = path.join(ICON_DIR, `${safe}.png`);
   try {
     let buf: Buffer;
     if (fs.existsSync(file)) {
       buf = fs.readFileSync(file);
     } else {
-      const url = new URL(itemIconUrl(item, 128));
+      const url = new URL(iconUrl);
       if (url.hostname !== ICON_HOST) return null;
-      const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      const res = await fetch(url, { signal: AbortSignal.timeout(12_000) });
       if (!res.ok || !(res.headers.get('content-type') ?? '').startsWith('image/')) return null;
       buf = Buffer.from(await res.arrayBuffer());
       if (buf.length > 512 * 1024) return null;
@@ -41,7 +56,7 @@ async function getIcon(itemId: string): Promise<Image | null> {
     }
     const img = await loadImage(buf);
     if (memory.size > 600) memory.delete(memory.keys().next().value as string);
-    memory.set(item.icon, img);
+    memory.set(key, img);
     return img;
   } catch {
     return null;
