@@ -33,7 +33,7 @@ import {
   premiumSkuId,
   premiumStoreUrl,
 } from '../utils/plans';
-import { checkAccount, createPreference, credentialsMismatch, getPayment, isValidSignature, mapStatus, mercadoPagoEnv, MpPayment, searchPayments } from '../payments/mercadopago';
+import { checkAccount, createPreference, credentialsMismatch, getPayment, isForeignAccountNotice, isValidSignature, mapStatus, mercadoPagoEnv, MpPayment, searchPayments } from '../payments/mercadopago';
 import {
   codeStatus,
   createCodes,
@@ -1048,6 +1048,13 @@ export async function startPanel(client: Client) {
     const type = String(q.type ?? q.topic ?? body.type ?? '');
     if (type !== 'payment') return reply.send('ok'); // merchant_order y demás no se usan.
     const dataId = String(q['data.id'] ?? body.data?.id ?? q.id ?? '');
+
+    // Aviso de otra cuenta (p. ej. del vendedor de prueba): 200 para que no se reintente, sin alerta.
+    const noticeUserId = (body as Record<string, unknown>).user_id;
+    if (isForeignAccountNotice(noticeUserId)) {
+      console.log(`[Mercado Pago] Aviso de otra cuenta ignorado (pago ${dataId || '?'}, user_id ${String(noticeUserId)}).`);
+      return reply.send('ignorado');
+    }
 
     // Los avisos IPN (?topic=&id=) no llevan la firma de Webhooks.
     const isIpn = q.topic !== undefined && q['data.id'] === undefined;
