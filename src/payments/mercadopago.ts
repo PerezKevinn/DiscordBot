@@ -112,6 +112,23 @@ export async function searchPayments(env: MercadoPagoEnv, externalReference: str
   return data.results ?? [];
 }
 
+// Id de la cuenta del token, que se rellena en checkAccount al arrancar. null mientras no se sepa.
+let ownAccountId: string | null = null;
+
+/**
+ * Indica si un aviso del webhook es de otra cuenta de Mercado Pago, según su `user_id`.
+ *
+ * Pasa cuando la URL de la pestaña «Modo de prueba» apunta al mismo servidor: los pagos del
+ * vendedor de prueba llegan firmados con la clave de prueba y la firma nunca cuadra. Esos avisos
+ * se responden con 200 para que Mercado Pago deje de reintentarlos. Ignorarlos es seguro porque
+ * el Premium solo sale de consultar el pago con nuestro token, y un pago ajeno no existe para él.
+ * Mientras no se conozca la cuenta propia devuelve false y el aviso sigue el camino normal.
+ */
+export function isForeignAccountNotice(userId: unknown): boolean {
+  if (!ownAccountId || userId === undefined || userId === null || userId === '') return false;
+  return String(userId) !== ownAccountId;
+}
+
 /**
  * Comprueba con la API a qué cuenta pertenece el token y si cuadra con MP_TEST y con el país.
  *
@@ -124,6 +141,7 @@ export async function checkAccount(env: MercadoPagoEnv): Promise<string | null> 
   const res = await mpFetch(env, '/users/me');
   if (!res.ok) return `Mercado Pago rechazó MP_ACCESS_TOKEN al consultar la cuenta (${res.status}): revisa el token.`;
   const me = (await res.json()) as { id?: number; nickname?: string; site_id?: string; tags?: string[] };
+  ownAccountId = me.id ? String(me.id) : null;
   const isTestUser = (me.tags ?? []).includes('test_user');
   const who = `${me.nickname ?? '?'} (id ${me.id ?? '?'})`;
   if (!env.test && isTestUser) {
