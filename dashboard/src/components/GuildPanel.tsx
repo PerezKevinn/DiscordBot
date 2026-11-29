@@ -12,6 +12,9 @@ import { PlanTab } from './PlanTab';
 import { PointsTab } from './PointsTab';
 import { LootTab } from './LootTab';
 import { TicketsTab } from './TicketsTab';
+import { AlbionTab } from './AlbionTab';
+import { KillfeedTab } from './KillfeedTab';
+import { RegearTab } from './RegearTab';
 
 /**
  * Ejecuta una llamada que devuelve el servidor actualizado, sustituye los datos y muestra un aviso.
@@ -94,6 +97,9 @@ export function GuildPanel({ guildId, tab }: { guildId: string; tab: string }) {
         {current === 'puntos' && <PointsTab data={data} />}
         {current === 'loot' && <LootTab data={data} />}
         {current === 'tickets' && <TicketsTab data={data} save={save} />}
+        {current === 'albion' && <AlbionTab data={data} />}
+        {current === 'killboard' && <KillfeedTab data={data} />}
+        {current === 'regear' && <RegearTab data={data} />}
         {current === 'marca' && <BrandingTab data={data} save={save} />}
         {current === 'plan' && <PlanTab data={data} save={save} />}
       </div>

@@ -19,6 +19,7 @@ import { isPartyFull, joinGoesToBench, partyJoined, partyMax } from './party';
 import { componentEmoji } from './emoji';
 import { getItem, isTwoHanded } from '../data/items';
 import { hasAnyBuild } from './buildCard';
+import { regearButton } from './regear';
 
 // Barra de progreso de la party con caracteres finos, que se ven bien en tema claro y oscuro.
 function buildProgressBar(current: number, max: number, length = 10): string {
@@ -203,6 +204,8 @@ export async function buildPingMessagePayload(
   // al publicar y con /mando.
   const rowButtons = new ActionRowBuilder<ButtonBuilder>().addComponents(btnNote, btnLeave);
   if (hasAnyBuild(ping.roles)) rowButtons.addComponents(btnBuilds);
+  const btnRegear = regearButton(rawConfig, ping);
+  if (btnRegear) rowButtons.addComponents(btnRegear);
 
   return {
     embeds: [fitEmbed(embed)],

@@ -133,6 +133,15 @@ export function openTicketOf(guildId: string, userId: string, typeId: string): T
   return openTickets(guildId).find((t) => t.userId === userId && t.typeId === typeId);
 }
 
+/**
+ * Indica si el usuario tiene un ticket de reclutamiento aceptado con ese personaje. Sirve para
+ * aprobar solo el vínculo de Albion de quien ya revisó un oficial en su ticket. Solo cuenta lo que
+ * sigue guardado (los tickets cerrados se borran pasado CLOSED_TICKET_TTL_MS).
+ */
+export function hasAcceptedTicketFor(guildId: string, userId: string, playerId: string): boolean {
+  return Object.values(load(guildId).tickets).some((t) => t.userId === userId && t.decision?.result === 'accepted' && t.albion?.playerId === playerId);
+}
+
 /** Número con cuatro cifras: 7 → 0007. */
 export function ticketNumber(n: number): string {
   return String(n).padStart(4, '0');

@@ -1,0 +1,58 @@
+/** Tests del feed del killboard: clasificación de eventos, filtros y cursores. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { classifyEvent, newEvents, passesFilters, Tracked } from './killfeed';
+import type { EventPlayer, KillEvent } from './albion';
+import type { KillfeedSettings } from '../types/ping';
+
+const player = (id: string, guildId?: string, ip = 1200): EventPlayer => ({ id, name: id, guildId, ip, equipment: {} });
+
+const ev = (id: number, killer: EventPlayer, victim: EventPlayer, fame = 100_000, participants: EventPlayer[] = [killer]): KillEvent => ({
+  id,
+  server: 'americas',
+  at: 0,
+  fame,
+  killer,
+  victim,
+  participants,
+  groupSize: participants.length,
+  inventoryCount: 0,
+});
+
+const tracked: Tracked = { guildIds: new Set(['G']), playerIds: new Set(['suelto']) };
+const settings: KillfeedSettings = { enabled: true, mode: 'all', minFame: 0, minIp: 0, guilds: [], linkedOnly: false, includeLinked: false };
+
+test('kill, muerte, asistencia y pelea interna', () => {
+  assert.equal(classifyEvent(ev(1, player('a', 'G'), player('b', 'X')), tracked), 'kill');
+  assert.equal(classifyEvent(ev(2, player('b', 'X'), player('a', 'G')), tracked), 'death');
+  assert.equal(classifyEvent(ev(3, player('b', 'X'), player('c', 'Y'), 1, [player('b', 'X'), player('a', 'G')]), tracked), 'kill', 'asistencia');
+  assert.equal(classifyEvent(ev(4, player('a', 'G'), player('z', 'G')), tracked), null, 'interna');
+  assert.equal(classifyEvent(ev(5, player('b', 'X'), player('c', 'Y')), tracked), null, 'ajena');
+  assert.equal(classifyEvent(ev(6, player('b', 'X'), player('suelto')), tracked), 'death', 'vinculado fuera del gremio');
+});
+
+test('filtros de tipo, fama e IP', () => {
+  const kill = ev(1, player('a', 'G'), player('b', 'X', 900), 50_000);
+  assert.equal(passesFilters(kill, 'kill', { ...settings, mode: 'deaths' }, new Set(), true), false);
+  assert.equal(passesFilters(kill, 'kill', { ...settings, minFame: 60_000 }, new Set(), true), false);
+  assert.equal(passesFilters(kill, 'kill', { ...settings, minIp: 1000 }, new Set(), true), false);
+  assert.equal(passesFilters(kill, 'kill', { ...settings, minIp: 1000 }, new Set(), false), true, 'sin Premium se ignora la IP');
+});
+
+test('solo vinculados', () => {
+  const s = { ...settings, linkedOnly: true };
+  const kill = ev(1, player('a', 'G'), player('b', 'X'));
+  assert.equal(passesFilters(kill, 'kill', s, new Set(['a']), true), true);
+  assert.equal(passesFilters(kill, 'kill', s, new Set(['otro']), true), false);
+  assert.equal(passesFilters(kill, 'kill', s, new Set(['otro']), false), true, 'sin Premium no filtra');
+});
+
+test('cursores: la primera vez no publica y después solo lo nuevo, en orden', () => {
+  const list = [ev(30, player('a'), player('b')), ev(20, player('a'), player('b')), ev(10, player('a'), player('b'))];
+  assert.deepEqual(newEvents(list, undefined), { fresh: [], cursor: 30 });
+  const r = newEvents(list, 15);
+  assert.deepEqual(r.fresh.map((e) => e.id), [20, 30]);
+  assert.equal(r.cursor, 30);
+  assert.deepEqual(newEvents(list, 15, 1).fresh.map((e) => e.id), [30], 'con tope, los más nuevos');
+  assert.equal(newEvents([], 15).cursor, 15);
+});

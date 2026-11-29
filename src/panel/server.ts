@@ -93,8 +93,22 @@ import {
   snowflake,
   ticketsSchema,
   toContentType,
+  albionSettingsSchema,
+  albionGuildSearchSchema,
+  albionSyncSchema,
+  killfeedSchema,
+  regearSettingsSchema,
+  regearStatusSchema,
 } from './validation';
-import { GuildConfig, TicketSettings } from '../types/ping';
+import { AlbionRoleRule, AlbionSettings, GuildConfig, KillfeedSettings, TicketSettings } from '../types/ping';
+import { AlbionError, getAllianceInfo, getGuildEvents, getGuildInfo, searchGuilds } from '../utils/albion';
+import { classifyEvent, killfeedSettings, MAX_LINKED_PLAYERS, postTestEvent } from '../utils/killfeed';
+import { eventItemName } from '../utils/killfeedCard';
+import { FREE_REGEAR_HISTORY_DAYS, listRegears, RegearError, regearSettings, regearsCsv } from '../utils/regear';
+import { changeRegearStatus } from '../handlers/regearHandler';
+import { albionSettings, LinkError, listLinks, syncState } from '../utils/albionLinks';
+import { albionRoleIssues, MANUAL_SYNC_COOLDOWN_MS, syncNow, unlinkMember } from '../utils/albionSync';
+import { approveLink, rejectLink } from '../handlers/albionHandler';
 import { publishTicketPanel, TicketError, ticketPermissionIssues, ticketSettings } from '../handlers/ticketHandler';
 import { openTickets, ticketNumber } from '../utils/tickets';
 import { amountFor, computeSplit, deleteSplit, FREE_HISTORY_DAYS, getSplit, listSplits, LootError, lootSettings, setPaid, splitsCsv, updateLootSettings } from '../utils/loot';
@@ -860,6 +874,354 @@ export async function startPanel(client: Client) {
     reply.header('Content-Type', 'text/csv; charset=utf-8').header('Content-Disposition', 'attachment; filename="loot.csv"');
     // BOM para que Excel lea bien las tildes.
     return '﻿' + splitsCsv(listSplits(guild.id, true));
+  });
+
+  // ---------- Vínculo de Albion ----------
+
+  // Ajustes, vinculados, última revisión y avisos de permisos.
+  const serializeAlbion = (guild: Guild, config: GuildConfig) => {
+    const s = albionSettings(config);
+    const limits = getLimits(config);
+    const sync = syncState(guild.id);
+    return {
+      settings: {
+        ...s,
+        officerRoleId: s.officerRoleId ?? null,
+        logChannelId: s.logChannelId ?? null,
+        linkedRoleId: s.linkedRoleId ?? null,
+      },
+      limits: { maxRules: limits.albionRoleRules, syncHours: limits.albionSyncHours },
+      links: listLinks(guild.id).map((l) => ({
+        userId: l.userId,
+        userName: guild.members.cache.get(l.userId)?.displayName ?? l.userName,
+        server: l.server,
+        playerId: l.playerId,
+        name: l.name,
+        status: l.status,
+        guildName: l.guildName ?? null,
+        allianceTag: l.allianceTag ?? null,
+        createdAt: l.createdAt,
+        verifiedAt: l.verifiedAt ?? null,
+        verifiedBy: l.verifiedBy ?? null,
+        checkedAt: l.checkedAt ?? null,
+        losingRoles: Boolean(l.misses && Object.keys(l.misses).length),
+      })),
+      sync: {
+        lastAt: sync.lastAt ?? null,
+        last: sync.last ?? null,
+        manualAvailableAt: sync.last ? sync.last.at + MANUAL_SYNC_COOLDOWN_MS : 0,
+      },
+      issues: s.enabled ? albionRoleIssues(guild, s) : [],
+    };
+  };
+
+  const albionCall = async <T,>(fn: () => Promise<T>): Promise<T> => {
+    try {
+      return await fn();
+    } catch (err) {
+      if (err instanceof LinkError || err instanceof AlbionError) throw new HttpError(400, err.message);
+      throw err;
+    }
+  };
+
+  app.get('/api/guilds/:guildId/albion', async (req) => {
+    const { guild, config } = await requireGuild(req);
+    return serializeAlbion(guild, config);
+  });
+
+  app.put('/api/guilds/:guildId/albion/settings', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req) => {
+    const { guild, config } = await requireGuild(req);
+    const body = parse(albionSettingsSchema, req.body);
+    const limits = getLimits(config);
+    if (body.rules.length > limits.albionRoleRules) {
+      throw new HttpError(403, `Tu plan permite ${limits.albionRoleRules} regla${limits.albionRoleRules === 1 ? '' : 's'} de rol por gremio o alianza`);
+    }
+    const roleOk = (id: string | null | undefined) => !id || (guild.roles.cache.has(id) && id !== guild.id && !guild.roles.cache.get(id)!.managed);
+    const textOk = (id: string | null | undefined) => {
+      if (!id) return true;
+      const c = guild.channels.cache.get(id);
+      return Boolean(c && (c.type === ChannelType.GuildText || c.type === ChannelType.GuildAnnouncement));
+    };
+    if (!roleOk(body.officerRoleId) || !roleOk(body.linkedRoleId) || !body.rules.every((r) => roleOk(r.roleId))) throw new HttpError(400, 'Rol no válido');
+    if (!textOk(body.logChannelId)) throw new HttpError(400, 'Canal de registro no válido');
+    if (new Set(body.rules.map((r) => r.id)).size !== body.rules.length) throw new HttpError(400, 'Hay reglas repetidas');
+
+    // Los nombres salen de la API: se reutilizan los de las reglas que ya estaban y solo se
+    // consultan las nuevas o las de otro servidor de Albion.
+    const prev = albionSettings(config);
+    const rules: AlbionRoleRule[] = [];
+    for (const r of body.rules) {
+      const old = prev.server === body.server ? prev.rules.find((o) => o.kind === r.kind && o.albionId === r.albionId) : undefined;
+      if (old) {
+        rules.push({ ...old, id: r.id, roleId: r.roleId });
+        continue;
+      }
+      if (r.kind === 'guild') {
+        const g = await albionCall(() => getGuildInfo(body.server, r.albionId));
+        if (!g) throw new HttpError(400, 'Uno de los gremios ya no existe en Albion');
+        rules.push({ id: r.id, kind: 'guild', albionId: g.id, name: g.name, tag: g.allianceTag, roleId: r.roleId });
+      } else {
+        const a = await albionCall(() => getAllianceInfo(body.server, r.albionId));
+        if (!a) throw new HttpError(400, 'Una de las alianzas ya no existe en Albion');
+        rules.push({ id: r.id, kind: 'alliance', albionId: a.id, name: a.name, tag: a.tag || undefined, roleId: r.roleId });
+      }
+    }
+    const next: AlbionSettings = {
+      enabled: body.enabled,
+      server: body.server,
+      requireApproval: body.requireApproval,
+      officerRoleId: body.officerRoleId ?? undefined,
+      logChannelId: body.logChannelId ?? undefined,
+      linkedRoleId: body.linkedRoleId ?? undefined,
+      setNickname: body.setNickname,
+      rules,
+    };
+    config.albion = next;
+    ConfigManager.saveConfig(config);
+    return serializeAlbion(guild, config);
+  });
+
+  app.get('/api/guilds/:guildId/albion/guilds', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => {
+    await requireGuild(req);
+    const { server, q } = parse(albionGuildSearchSchema, req.query);
+    const found = await albionCall(() => searchGuilds(server, q));
+    // La búsqueda no trae el nombre de la alianza: se completa para los primeros resultados.
+    const out = [];
+    for (const g of found.slice(0, 10)) {
+      const a = g.allianceId ? await getAllianceInfo(server, g.allianceId).catch(() => null) : null;
+      out.push({ id: g.id, name: g.name, alliance: a ? { id: a.id, name: a.name, tag: a.tag } : null });
+    }
+    return out;
+  });
+
+  app.post('/api/guilds/:guildId/albion/links/:userId/approve', async (req) => {
+    const { guild, config, session } = await requireGuild(req);
+    const { userId } = req.params as { userId: string };
+    if (!snowflake.safeParse(userId).success) throw new HttpError(400, 'Usuario no válido');
+    const problems = await albionCall(() => approveLink(client, guild, config, userId, session.userId));
+    return { ...serializeAlbion(guild, config), problems };
+  });
+
+  app.post('/api/guilds/:guildId/albion/links/:userId/reject', async (req) => {
+    const { guild, config, session } = await requireGuild(req);
+    const { userId } = req.params as { userId: string };
+    if (!snowflake.safeParse(userId).success) throw new HttpError(400, 'Usuario no válido');
+    await albionCall(() => rejectLink(client, guild, config, userId, session.userId));
+    return serializeAlbion(guild, config);
+  });
+
+  app.delete('/api/guilds/:guildId/albion/links/:userId', async (req) => {
+    const { guild, config } = await requireGuild(req);
+    const { userId } = req.params as { userId: string };
+    if (!snowflake.safeParse(userId).success) throw new HttpError(400, 'Usuario no válido');
+    const removed = await unlinkMember(guild, config, userId, 'Vínculo de Albion quitado desde el panel');
+    if (!removed) throw new HttpError(404, 'Ese usuario no tiene vínculo');
+    return serializeAlbion(guild, config);
+  });
+
+  app.post('/api/guilds/:guildId/albion/sync', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req) => {
+    const { guild, config } = await requireGuild(req);
+    const { confirmRemovals } = parse(albionSyncSchema, req.body ?? {});
+    if (!albionSettings(config).enabled) throw new HttpError(400, 'El vínculo de Albion está desactivado');
+    try {
+      await syncNow(client, guild.id, confirmRemovals);
+    } catch (err) {
+      // syncNow lanza Error con el motivo (otra revisión en curso, enfriamiento).
+      if (err instanceof Error && !(err instanceof HttpError)) throw new HttpError(429, err.message);
+      throw err;
+    }
+    return serializeAlbion(guild, config);
+  });
+
+  // ---------- Killboard ----------
+
+  const serializeKillfeed = (guild: Guild, config: GuildConfig) => {
+    const s = killfeedSettings(config);
+    const limits = getLimits(config);
+    const server = albionSettings(config).server;
+    const me = guild.members.me;
+    const issues: string[] = [];
+    for (const id of [s.channelId, limits.killfeedPro ? s.deathsChannelId : undefined]) {
+      if (!id || !me) continue;
+      const ch = guild.channels.cache.get(id);
+      if (!ch) issues.push('Uno de los canales del killboard ya no existe.');
+      else if (!ch.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.AttachFiles])) {
+        issues.push(`El bot no puede publicar en #${ch.name} (necesita Ver canal, Enviar mensajes, Insertar enlaces y Adjuntar archivos).`);
+      }
+    }
+    return {
+      settings: { ...s, channelId: s.channelId ?? null, deathsChannelId: s.deathsChannelId ?? null },
+      limits: { maxGuilds: limits.killfeedGuilds, pro: limits.killfeedPro, maxLinkedPlayers: MAX_LINKED_PLAYERS },
+      server,
+      linkedCount: listLinks(guild.id).filter((l) => l.status === 'verified').length,
+      issues: s.enabled ? issues : [],
+    };
+  };
+
+  app.get('/api/guilds/:guildId/killfeed', async (req) => {
+    const { guild, config } = await requireGuild(req);
+    return serializeKillfeed(guild, config);
+  });
+
+  app.put('/api/guilds/:guildId/killfeed', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req) => {
+    const { guild, config } = await requireGuild(req);
+    const body = parse(killfeedSchema, req.body);
+    const limits = getLimits(config);
+    if (body.guildIds.length > limits.killfeedGuilds) {
+      throw new HttpError(403, `Tu plan permite seguir ${limits.killfeedGuilds} gremio${limits.killfeedGuilds === 1 ? '' : 's'}`);
+    }
+    if (new Set(body.guildIds).size !== body.guildIds.length) throw new HttpError(400, 'Hay gremios repetidos');
+    const textOk = (id: string | null | undefined) => {
+      if (!id) return true;
+      const c = guild.channels.cache.get(id);
+      return Boolean(c && (c.type === ChannelType.GuildText || c.type === ChannelType.GuildAnnouncement));
+    };
+    if (!textOk(body.channelId) || !textOk(body.deathsChannelId)) throw new HttpError(400, 'Canal no válido');
+    if (body.enabled && !body.channelId) throw new HttpError(400, 'Elige el canal donde publicar');
+
+    // Los nombres salen de la API; los gremios que ya estaban no se vuelven a consultar.
+    const prev = killfeedSettings(config);
+    const guilds: KillfeedSettings['guilds'] = [];
+    for (const id of body.guildIds) {
+      const old = prev.guilds.find((g) => g.albionId === id);
+      if (old) {
+        guilds.push(old);
+        continue;
+      }
+      const g = await albionCall(() => getGuildInfo(albionSettings(config).server, id));
+      if (!g) throw new HttpError(400, 'Uno de los gremios ya no existe en Albion');
+      guilds.push({ albionId: g.id, name: g.name });
+    }
+    config.killfeed = {
+      enabled: body.enabled,
+      channelId: body.channelId ?? undefined,
+      deathsChannelId: body.deathsChannelId ?? undefined,
+      mode: body.mode,
+      minFame: body.minFame,
+      minIp: body.minIp,
+      guilds,
+      linkedOnly: body.linkedOnly,
+      includeLinked: body.includeLinked,
+    };
+    ConfigManager.saveConfig(config);
+    return serializeKillfeed(guild, config);
+  });
+
+  // Publica el evento más reciente del primer gremio seguido, sin filtros, para ver cómo queda.
+  app.post('/api/guilds/:guildId/killfeed/test', { config: { rateLimit: { max: 3, timeWindow: '1 minute' } } }, async (req) => {
+    const { guild, config } = await requireGuild(req);
+    const s = killfeedSettings(config);
+    const first = s.guilds[0];
+    if (!first) throw new HttpError(400, 'Añade primero un gremio');
+    const events = await albionCall(() => getGuildEvents(albionSettings(config).server, first.albionId, 0, 10));
+    const tracked = { guildIds: new Set(s.guilds.map((g) => g.albionId)), playerIds: new Set<string>() };
+    const pick = events.map((e) => ({ e, kind: classifyEvent(e, tracked) })).find((x) => x.kind);
+    if (!pick) throw new HttpError(404, `La API no tiene kills ni muertes recientes de ${first.name}`);
+    try {
+      await postTestEvent(client, config, pick.e, pick.kind!);
+    } catch (err) {
+      throw new HttpError(400, `No pude publicar: ${(err as Error).message}`);
+    }
+    return serializeKillfeed(guild, config);
+  });
+
+  // ---------- Regear ----------
+
+  const serializeRegear = (guild: Guild, config: GuildConfig) => {
+    const s = regearSettings(config);
+    const pro = getLimits(config).regearPro;
+    const since = pro ? 0 : Date.now() - FREE_REGEAR_HISTORY_DAYS * 24 * 60 * 60 * 1000;
+    const all = listRegears(guild.id);
+    const nameOf = (id?: string) => (id ? guild.members.cache.get(id)?.displayName ?? null : null);
+    // Las pendientes y aprobadas se ven siempre; el historial cerrado se recorta en gratis.
+    const visible = all.filter((r) => r.status === 'pending' || r.status === 'approved' || r.createdAt >= since);
+    const me = guild.members.me;
+    const issues: string[] = [];
+    if (s.enabled && s.channelId && me) {
+      const ch = guild.channels.cache.get(s.channelId);
+      if (!ch) issues.push('El canal de regear ya no existe.');
+      else if (!ch.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.AttachFiles])) {
+        issues.push(`El bot no puede publicar en #${ch.name} (necesita Ver canal, Enviar mensajes, Insertar enlaces y Adjuntar archivos).`);
+      }
+    }
+    if (s.enabled && !albionSettings(config).enabled) issues.push('El vínculo de Albion está desactivado: los jugadores necesitan vincular su personaje para pedir regear.');
+    return {
+      settings: { ...s, channelId: s.channelId ?? null, managerRoleId: s.managerRoleId ?? null },
+      pro,
+      historyDays: pro ? null : FREE_REGEAR_HISTORY_DAYS,
+      issues,
+      requests: visible.map((r) => ({
+        id: r.id,
+        userId: r.userId,
+        userName: nameOf(r.userId) ?? r.userName,
+        playerName: r.playerName,
+        eventId: r.eventId,
+        diedAt: r.diedAt,
+        killerName: r.killerName,
+        killerGuild: r.killerGuild ?? null,
+        ip: r.ip,
+        fame: r.fame,
+        items: (['MainHand', 'OffHand', 'Head', 'Armor', 'Shoes', 'Cape', 'Mount'] as const)
+          .filter((slot) => r.equipment[slot])
+          .map((slot) => ({ slot, type: r.equipment[slot]!.type, quality: r.equipment[slot]!.quality, name: eventItemName(r.equipment[slot]), warn: r.warnSlots.includes(slot) })),
+        ping: r.ping ? { title: r.ping.title, contentName: r.ping.contentName, roleName: r.ping.roleName ?? null, startTimeUnix: r.ping.startTimeUnix } : null,
+        warnings: r.warnings,
+        status: r.status,
+        createdAt: r.createdAt,
+        decidedByName: nameOf(r.decidedBy),
+        decidedAt: r.decidedAt ?? null,
+        deliveredByName: nameOf(r.deliveredBy),
+        deliveredAt: r.deliveredAt ?? null,
+        reason: r.reason ?? null,
+        messageUrl: r.message ? `https://discord.com/channels/${guild.id}/${r.message.channelId}/${r.message.messageId}` : null,
+      })),
+    };
+  };
+
+  app.get('/api/guilds/:guildId/regear', async (req) => {
+    const { guild, config } = await requireGuild(req);
+    return serializeRegear(guild, config);
+  });
+
+  app.patch('/api/guilds/:guildId/regear/settings', async (req) => {
+    const { guild, config } = await requireGuild(req);
+    const body = parse(regearSettingsSchema, req.body);
+    if (body.managerRoleId && !guild.roles.cache.has(body.managerRoleId)) throw new HttpError(400, 'Ese rol no existe');
+    if (body.channelId) {
+      const c = guild.channels.cache.get(body.channelId);
+      if (!c || (c.type !== ChannelType.GuildText && c.type !== ChannelType.GuildAnnouncement)) throw new HttpError(400, 'Canal no válido');
+    }
+    const prev = regearSettings(config);
+    config.regear = {
+      enabled: body.enabled ?? prev.enabled,
+      channelId: body.channelId === undefined ? prev.channelId : body.channelId ?? undefined,
+      managerRoleId: body.managerRoleId === undefined ? prev.managerRoleId : body.managerRoleId ?? undefined,
+      windowHours: body.windowHours ?? prev.windowHours,
+      requireRoster: body.requireRoster ?? prev.requireRoster,
+    };
+    ConfigManager.saveConfig(config);
+    return serializeRegear(guild, config);
+  });
+
+  app.post('/api/guilds/:guildId/regear/:regearId/status', async (req) => {
+    const { guild, config, session } = await requireGuild(req);
+    const { regearId } = req.params as { regearId: string };
+    const { status, reason } = parse(regearStatusSchema, req.body);
+    try {
+      await changeRegearStatus(client, guild, config, regearId, status, session.userId, reason || undefined);
+    } catch (err) {
+      if (err instanceof RegearError) throw new HttpError(400, err.message);
+      throw err;
+    }
+    return serializeRegear(guild, config);
+  });
+
+  app.get('/api/guilds/:guildId/regear/export.csv', async (req, reply) => {
+    const { guild, config } = await requireGuild(req);
+    if (!getLimits(config).regearPro) throw new HttpError(403, 'Exportar el historial es Premium');
+    reply.header('Content-Type', 'text/csv; charset=utf-8').header('Content-Disposition', 'attachment; filename="regears.csv"');
+    // BOM para que Excel lea bien las tildes.
+    return '﻿' + regearsCsv(listRegears(guild.id));
   });
 
   // ---------- Plan y membresía del servidor ----------
