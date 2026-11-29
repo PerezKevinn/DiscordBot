@@ -377,8 +377,7 @@ async function openTicket(
 
   const me = guild.members.me ?? (await guild.members.fetchMe());
   const number = peekNextNumber(config.guildId);
-  const slug = type.name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || 'ticket';
-  const name = `${slug}-${ticketNumber(number)}`;
+  const name = ticketChannelName({ number, typeName: type.name, albion });
   const reason = `Ticket de ${interaction.user.tag} (${type.name})`;
   const staffRoles = type.staffRoleIds.filter((id) => guild.roles.cache.has(id));
 
@@ -440,6 +439,16 @@ async function openTicket(
     const payload = await recruitStatsPayload(config, ticket).catch((err) => statsErrorPayload(ticket, err));
     await channel.send(payload).catch((err) => console.warn(`[${config.guildId}] Ficha del ticket:`, (err as Error).message));
   }
+}
+
+/**
+ * Nombre del canal o hilo del ticket: el personaje de Albion en los de reclutamiento
+ * ("deischl-0011") y el tipo en los demás ("soporte-0012"). Cerrado lleva delante "cerrado-".
+ */
+function ticketChannelName(ticket: Pick<Ticket, 'number' | 'typeName' | 'albion'>, closed = false): string {
+  const base = ticket.albion?.name || ticket.typeName;
+  const slug = base.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || 'ticket';
+  return `${closed ? 'cerrado-' : ''}${slug}-${ticketNumber(ticket.number)}`;
 }
 
 /** Mensaje de bienvenida del ticket con las respuestas y los botones de control. */
@@ -520,7 +529,7 @@ async function closeTicket(interaction: ModalSubmitInteraction | ChatInputComman
       await channel.members.remove(ticket.userId).catch(() => null);
     } else {
       await (channel as TextChannel).permissionOverwrites.edit(ticket.userId, { ViewChannel: false }).catch(() => null);
-      void channel.setName(`cerrado-${ticketNumber(ticket.number)}`).catch(() => null);
+      void channel.setName(ticketChannelName(ticket, true)).catch(() => null);
     }
   }
   if (ticketSettings(config).dmUser) {
@@ -559,8 +568,7 @@ async function onReopen(interaction: ButtonInteraction, config: GuildConfig, tic
     await channel.members.add(ticket.userId).catch(() => null);
   } else {
     await (channel as TextChannel).permissionOverwrites.edit(ticket.userId, { ViewChannel: true, SendMessages: true, ReadMessageHistory: true, AttachFiles: true, EmbedLinks: true });
-    const slug = channel.name.replace(/^cerrado-/, 'ticket-');
-    void channel.setName(slug).catch(() => null);
+    void channel.setName(ticketChannelName(ticket)).catch(() => null);
   }
   ticket.status = 'open';
   ticket.closedAt = undefined;
@@ -757,8 +765,14 @@ async function onCharacterForm(interaction: ModalSubmitInteraction, config: Guil
   const server = interaction.fields.getStringSelectValues('server')[0] as AlbionServer;
   if (!ALBION_NAME_RE.test(name)) throw new TicketError('El nombre del personaje tiene de 3 a 16 letras o números, sin espacios.');
   if (!ALBION_SERVERS.includes(server)) throw new TicketError('Servidor de Albion no válido.');
+  const renamed = ticket.albion?.name.toLowerCase() !== name.toLowerCase();
   ticket.albion = { server, name };
   saveTicket(config.guildId, ticket);
+  // El canal lleva el nombre del personaje: si cambia, se renombra (Discord permite 2 cambios cada 10 min).
+  if (renamed && ticket.status === 'open') {
+    const channel = await ticketChannel(interaction.client, ticket);
+    void channel?.setName(ticketChannelName(ticket)).catch(() => null);
+  }
   const payload = async () => recruitStatsPayload(config, ticket).catch((err) => statsErrorPayload(ticket, err));
   if (interaction.isFromMessage()) {
     await interaction.deferUpdate();
