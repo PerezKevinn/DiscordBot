@@ -20,6 +20,17 @@ Más módulos de gestión de gremio irán sumándose.
   privado con el autor y el staff, con *Atender*, *Cerrar* (transcripción al canal de registro), *Reabrir* y *Borrar*.
   En los de reclutamiento el bot pide el personaje y el servidor de Albion, publica su ficha y el staff puede
   *Aceptar* (roles y apodo automáticos) o *Rechazar*.
+- **Vínculo de Albion:** cada jugador conecta su Discord con su personaje (`/vincular`). Si el servidor lo pide, un oficial
+  lo aprueba en el canal de registro o en el panel. El bot da roles por gremio o alianza del juego y los revisa cada pocas
+  horas con una petición de miembros por gremio; un rol solo se quita tras dos revisiones confirmadas seguidas y una
+  retirada masiva se retiene hasta que la confirme un oficial.
+- **Killboard:** cada 3 min el bot pide los últimos eventos de los gremios que sigue el servidor (`/events?guildId`) y
+  publica las kills y muertes nuevas en un canal, con filtros de tipo y fama. En Premium, con una tarjeta en imagen con
+  el equipo de los dos lados, canal aparte para muertes, IP mínima y los vinculados que juegan fuera del gremio.
+- **Regear:** el jugador vinculado pulsa *🩹 Regear* en el ping (desde *En ruta*) o usa `/regear`. El bot busca sus
+  muertes en el killboard que caen en la salida (de 30 min antes de la hora de salida a 30 min después del GG), compara
+  el equipo perdido con la build de su rol y sus swaps y con el tier del ping, y manda la solicitud al canal de regear.
+  Los oficiales la aprueban o rechazan y la marcan como entregada en Discord o en el panel. La API no da el mapa de la muerte.
 - **Ficha de Albion:** sale de la API pública del juego (gameinfo). Los gremios anteriores se sacan de los últimos
   kills y muertes del jugador y de lo que el bot ha visto en consultas anteriores (`data/albion/players.json`).
 
@@ -41,6 +52,9 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 | `/loot historial` | Todos | Últimos repartos de loot (Premium: todo el historial) |
 | `/loot guia [publicar]` | Todos | Cómo instalar y usar AO Loot Logger |
 | `/stats personaje [servidor]` | Todos | Ficha de Albion de un jugador |
+| `/vincular personaje [servidor]` | Todos | Vincula tu Discord con tu personaje de Albion (roles automáticos del gremio) |
+| `/desvincular` | Todos | Quita tu vínculo y los roles de Albion |
+| `/regear [salida] [evento]` | Vinculados | Pide el regear de una muerte (también con el botón 🩹 del ping) |
 | `/ticket añadir\|quitar\|renombrar\|cerrar` | Staff del ticket (cerrar: también el autor) | Gestiona el ticket del canal |
 | `/canjear` | Gestionar servidor | Canjea un código de Premium |
 | `/plan-admin` | Solo `BOT_OWNER_ID`, solo en tu servidor | Da o quita Premium a un servidor |
@@ -62,6 +76,10 @@ Los límites están en `src/utils/plans.ts` (`PLAN_LIMITS`). Ahora mismo:
 | Paneles / tipos de ticket | 1 / 3 | 5 / 10 |
 | Gremios anteriores en la ficha de Albion | — | ✅ |
 | Transcripción de tickets | Texto (.txt) | HTML con formato |
+| Reglas de rol por gremio o alianza de Albion | 1 | 5 |
+| Revisión de roles de Albion | Cada 6 h | Cada hora |
+| Killboard | 1 gremio, embed | 3 gremios, tarjeta de equipo, canal de muertes, IP mínima, vinculados |
+| Regear | Solicitudes, comparación con la build, 30 días de historial | Historial completo, CSV y avisos por privado |
 
 Hoy el Premium se activa a mano con `/plan-admin`. Para cobrar, el siguiente paso es usar
 **Discord App Subscriptions** (SKUs del Developer Portal): en cada interacción `interaction.entitlements`
@@ -83,6 +101,9 @@ Los comandos globales pueden tardar un rato en aparecer la primera vez.
 - `data/pings/<id>.json`: pings de cada servidor. Los cerrados se limpian a los 3 días.
 - `data/logos/<id>.png`: logo propio del servidor (Premium).
 - `data/points/<id>.json`: puntos de actividad de cada servidor.
+- `data/regears/<id>.json`: solicitudes de regear con la muerte, el equipo perdido y la salida copiados. Se guardan 2000 como máximo y las cerradas se borran a los 180 días.
+- `data/albion/killfeed.json`: último evento publicado de cada fuente del killboard y los ids recientes, para no repetir.
+- `data/albion/links/<id>.json`: vínculos Discord–personaje de cada servidor y el resultado de la última revisión de roles.
 - `data/tickets/<id>.json`: tickets de cada servidor. Los cerrados se borran a los 30 días; la transcripción queda en el canal de registro.
 - `data/albion/players.json`: gremios en los que el bot ha visto a cada jugador de Albion (como mucho 20 000 jugadores).
 

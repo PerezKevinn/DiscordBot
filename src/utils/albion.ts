@@ -36,7 +36,12 @@ const AOT_SERVER: Record<AlbionServer, string> = { americas: 'west', europe: 'eu
 /** Los nombres de personaje del juego: de 3 a 16 letras o números. */
 export const ALBION_NAME_RE = /^[A-Za-z0-9]{3,16}$/;
 
+/** Ids de la API (jugadores, gremios, alianzas): base64 de URL, unos 22 caracteres. */
+export const ALBION_ID_RE = /^[A-Za-z0-9_-]{10,40}$/;
+
 const TIMEOUT_MS = 8_000;
+// La búsqueda por nombre tarda más que el resto (13 s en algunas pruebas).
+const SEARCH_TIMEOUT_MS = 20_000;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const MAX_CACHE = 500;
 const MAX_CONCURRENT = 4;
@@ -60,25 +65,62 @@ async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+// Cola de las tareas en segundo plano (revisión de roles, sondeos): una petición a la vez por
+// servidor y una pausa entre peticiones, para no competir con las consultas de los usuarios ni
+// acercarse a límites que la API no publica.
+const BACKGROUND_GAP_MS = 1_500;
+const backgroundQueue = new Map<AlbionServer, Promise<unknown>>();
+
+function withBackgroundSlot<T>(server: AlbionServer, fn: () => Promise<T>): Promise<T> {
+  const prev = backgroundQueue.get(server) ?? Promise.resolve();
+  const run = () => fn().finally(() => new Promise((r) => setTimeout(r, BACKGROUND_GAP_MS)));
+  const next = prev.then(run, run);
+  backgroundQueue.set(server, next.catch(() => undefined));
+  return next;
+}
+
 const cache = new Map<string, { at: number; data: unknown }>();
 
-/** GET a la API con caché, tiempo máximo y un reintento. */
-async function getJson<T>(server: AlbionServer, route: string, fresh = false): Promise<T> {
+/** Opciones de una petición a la API. */
+interface GetOptions {
+  /** Saltarse la caché al leer (la respuesta se guarda igual, salvo con noStore). */
+  fresh?: boolean;
+  /** No guardar la respuesta en la caché en memoria, para respuestas grandes o de sondeos. */
+  noStore?: boolean;
+  /** Tiempo máximo por intento, en ms. */
+  timeoutMs?: number;
+  /** Ir por la cola en segundo plano. */
+  background?: boolean;
+}
+
+/**
+ * GET a la API con caché, tiempo máximo y un reintento.
+ * @param opts true equivale a { fresh: true }, por compatibilidad con las llamadas antiguas.
+ */
+async function getJson<T>(server: AlbionServer, route: string, opts: boolean | GetOptions = {}): Promise<T> {
+  const o: GetOptions = typeof opts === 'boolean' ? { fresh: opts } : opts;
   const url = `${HOSTS[server]}${route}`;
   const hit = cache.get(url);
-  if (!fresh && hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.data as T;
+  if (!o.fresh && hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.data as T;
+
+  // Cloudflare guarda respuestas de la API y, sin un parámetro distinto, Europa y Asia llegan a
+  // devolver datos de horas o días atrás. Un parámetro que cambia en cada petición lo evita.
+  const fetchUrl = o.fresh ? `${url}${url.includes('?') ? '&' : '?'}_=${Date.now().toString(36)}` : url;
+  const doFetch = async () => {
+    const res = await fetch(fetchUrl, { signal: AbortSignal.timeout(o.timeoutMs ?? TIMEOUT_MS), headers: { Accept: 'application/json' } });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as T;
+  };
 
   let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const data = await withSlot(async () => {
-        const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { Accept: 'application/json' } });
-        if (res.status === 404) return null;
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return (await res.json()) as T;
-      });
-      if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value as string);
-      cache.set(url, { at: Date.now(), data });
+      const data = o.background ? await withBackgroundSlot(server, doFetch) : await withSlot(doFetch);
+      if (!o.noStore) {
+        if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value as string);
+        cache.set(url, { at: Date.now(), data });
+      }
       return data as T;
     } catch (err) {
       lastErr = err;
@@ -89,6 +131,21 @@ async function getJson<T>(server: AlbionServer, route: string, fresh = false): P
 }
 
 // ---------- Tipos de la API ----------
+
+interface ApiSearchGuild {
+  Id: string;
+  Name: string;
+  AllianceId: string;
+  AllianceName: string;
+}
+
+interface ApiAlliance {
+  AllianceId: string;
+  AllianceName: string;
+  AllianceTag: string;
+  Guilds: Array<{ Id: string; Name: string }>;
+  NumPlayers: number;
+}
 
 interface ApiSearchPlayer {
   Id: string;
@@ -132,22 +189,45 @@ interface ApiPlayer {
 interface ApiGuild {
   Id: string;
   Name: string;
+  AllianceId: string | null;
   AllianceTag: string | null;
   AllianceName: string | null;
   MemberCount: number;
 }
 
+interface ApiItem {
+  Type: string;
+  Count: number;
+  Quality: number;
+}
+
 interface ApiEventSide {
   Id: string;
+  Name: string;
   GuildId: string;
   GuildName: string;
+  AllianceId: string;
   AllianceName: string;
+  AllianceTag: string;
+  AverageItemPower: number;
+  Equipment?: Record<string, ApiItem | null>;
+  Inventory?: Array<ApiItem | null>;
+  DamageDone?: number;
+  SupportHealingDone?: number;
 }
 
 interface ApiEvent {
+  EventId: number;
   TimeStamp: string;
   Killer: ApiEventSide;
   Victim: ApiEventSide;
+  TotalVictimKillFame: number;
+  Participants?: ApiEventSide[];
+  GroupMembers?: ApiEventSide[];
+  numberOfParticipants?: number;
+  groupMemberCount?: number;
+  BattleId?: number;
+  KillArea?: string;
 }
 
 // ---------- Búsqueda ----------
@@ -166,7 +246,7 @@ export interface PlayerMatch {
  */
 export async function searchPlayers(server: AlbionServer, name: string): Promise<PlayerMatch[]> {
   if (!ALBION_NAME_RE.test(name)) throw new AlbionError('Los nombres de Albion tienen de 3 a 16 letras o números, sin espacios.');
-  const data = await getJson<{ players?: ApiSearchPlayer[] } | null>(server, `/search?q=${encodeURIComponent(name)}`);
+  const data = await getJson<{ players?: ApiSearchPlayer[] } | null>(server, `/search?q=${encodeURIComponent(name)}`, { timeoutMs: SEARCH_TIMEOUT_MS });
   const players = (data?.players ?? []).map((p) => ({ id: p.Id, name: p.Name, guildName: p.GuildName || '', killFame: p.KillFame || 0 }));
   const lower = name.toLowerCase();
   players.sort((a, b) => Number(b.name.toLowerCase() === lower) - Number(a.name.toLowerCase() === lower) || b.killFame - a.killFame);
@@ -176,6 +256,247 @@ export async function searchPlayers(server: AlbionServer, name: string): Promise
 /** Coincidencia exacta del nombre, si la hay. */
 export function exactMatch(matches: PlayerMatch[], name: string): PlayerMatch | undefined {
   return matches.find((m) => m.name.toLowerCase() === name.toLowerCase());
+}
+
+// ---------- Gremios, alianzas y estado de un jugador ----------
+
+/** Gremio encontrado al buscar por nombre. */
+export interface GuildMatch {
+  id: string;
+  name: string;
+  allianceId?: string;
+}
+
+/** Busca gremios por nombre, con las coincidencias exactas primero. Como mucho 25. */
+export async function searchGuilds(server: AlbionServer, query: string): Promise<GuildMatch[]> {
+  const q = query.trim();
+  if (q.length < 2 || q.length > 40) throw new AlbionError('Escribe de 2 a 40 caracteres para buscar el gremio.');
+  const data = await getJson<{ guilds?: ApiSearchGuild[] } | null>(server, `/search?q=${encodeURIComponent(q)}`, { timeoutMs: SEARCH_TIMEOUT_MS });
+  const lower = q.toLowerCase();
+  return (data?.guilds ?? [])
+    .map((g) => ({ id: g.Id, name: g.Name, allianceId: g.AllianceId || undefined }))
+    .sort((a, b) => Number(b.name.toLowerCase() === lower) - Number(a.name.toLowerCase() === lower))
+    .slice(0, 25);
+}
+
+/** Datos básicos de un gremio. */
+export interface GuildInfo {
+  id: string;
+  name: string;
+  allianceId?: string;
+  allianceTag?: string;
+  allianceName?: string;
+  memberCount: number;
+}
+
+/** Datos de un gremio, o null si no existe. */
+export async function getGuildInfo(server: AlbionServer, guildId: string): Promise<GuildInfo | null> {
+  if (!ALBION_ID_RE.test(guildId)) throw new AlbionError('Gremio no válido.');
+  const g = await getJson<ApiGuild | null>(server, `/guilds/${guildId}`);
+  if (!g) return null;
+  return {
+    id: g.Id,
+    name: g.Name,
+    allianceId: g.AllianceId || undefined,
+    allianceTag: g.AllianceTag || undefined,
+    allianceName: g.AllianceName || undefined,
+    memberCount: g.MemberCount || 0,
+  };
+}
+
+/** Datos básicos de una alianza y los ids de sus gremios. */
+export interface AllianceInfo {
+  id: string;
+  name: string;
+  tag: string;
+  guildIds: string[];
+  players: number;
+}
+
+/**
+ * Datos de una alianza, o null si no existe.
+ * @param opts background para la revisión de roles: va por la cola lenta y no usa la caché.
+ */
+export async function getAllianceInfo(server: AlbionServer, allianceId: string, opts: { background?: boolean } = {}): Promise<AllianceInfo | null> {
+  if (!ALBION_ID_RE.test(allianceId)) throw new AlbionError('Alianza no válida.');
+  const a = await getJson<ApiAlliance | null>(server, `/alliances/${allianceId}`, opts.background ? { fresh: true, background: true } : {});
+  if (!a) return null;
+  return { id: a.AllianceId, name: a.AllianceName, tag: a.AllianceTag, guildIds: (a.Guilds ?? []).map((g) => g.Id), players: a.NumPlayers || 0 };
+}
+
+/** Gremio y alianza actuales de un jugador. */
+export interface PlayerStatus {
+  id: string;
+  name: string;
+  guildId?: string;
+  guildName?: string;
+  allianceId?: string;
+  allianceTag?: string;
+}
+
+/**
+ * Miembros actuales de un gremio, o null si el gremio no existe. Esta ruta tarda bastante (más de
+ * 20 s con 26 miembros en las pruebas), por eso tiene un tiempo máximo propio. Siempre pide datos
+ * frescos y no se guarda en la caché.
+ */
+export async function getGuildMembers(server: AlbionServer, guildId: string): Promise<PlayerStatus[] | null> {
+  if (!ALBION_ID_RE.test(guildId)) throw new AlbionError('Gremio no válido.');
+  const list = await getJson<ApiPlayer[] | null>(server, `/guilds/${guildId}/members`, { fresh: true, noStore: true, background: true, timeoutMs: 45_000 });
+  if (!list) return null;
+  return list.map(toStatus);
+}
+
+/**
+ * Gremio y alianza actuales de un jugador, o null si ya no existe.
+ * @param opts background para la revisión de roles (cola lenta y datos frescos).
+ */
+export async function getPlayerStatus(server: AlbionServer, playerId: string, opts: { background?: boolean; fresh?: boolean } = {}): Promise<PlayerStatus | null> {
+  if (!ALBION_ID_RE.test(playerId)) throw new AlbionError('Jugador no válido.');
+  const p = await getJson<ApiPlayer | null>(server, `/players/${playerId}`, opts.background ? { fresh: true, background: true, noStore: true } : { fresh: opts.fresh });
+  return p ? toStatus(p) : null;
+}
+
+function toStatus(p: ApiPlayer): PlayerStatus {
+  return {
+    id: p.Id,
+    name: p.Name,
+    guildId: p.GuildId || undefined,
+    guildName: p.GuildName || undefined,
+    allianceId: p.AllianceId || undefined,
+    allianceTag: p.AllianceTag || undefined,
+  };
+}
+
+// ---------- Eventos del killboard ----------
+
+/** Hueco del equipo en un evento, con los nombres de la API. */
+export type EventSlot = 'MainHand' | 'OffHand' | 'Head' | 'Armor' | 'Shoes' | 'Bag' | 'Cape' | 'Mount' | 'Potion' | 'Food';
+/** Huecos del equipo en el orden en que se dibujan. */
+export const EVENT_SLOTS: EventSlot[] = ['MainHand', 'OffHand', 'Head', 'Armor', 'Shoes', 'Cape', 'Bag', 'Mount', 'Potion', 'Food'];
+
+/** Ítem de un evento: id completo de la API (T8_MAIN_SWORD@2) y calidad (1 normal a 5 obra maestra). */
+export interface EventItem {
+  type: string;
+  quality: number;
+  count: number;
+}
+
+/** Uno de los lados de un evento: asesino, víctima o participante. */
+export interface EventPlayer {
+  id: string;
+  name: string;
+  guildId?: string;
+  guildName?: string;
+  allianceId?: string;
+  allianceTag?: string;
+  /** IP media del equipo. */
+  ip: number;
+  equipment: Partial<Record<EventSlot, EventItem>>;
+  damage?: number;
+  healing?: number;
+}
+
+/** Kill o muerte del killboard, ya normalizada. */
+export interface KillEvent {
+  id: number;
+  server: AlbionServer;
+  at: number;
+  /** Fama que dio la víctima. */
+  fame: number;
+  killer: EventPlayer;
+  victim: EventPlayer;
+  /** Quienes hicieron daño o curaron, incluido el asesino. */
+  participants: EventPlayer[];
+  groupSize: number;
+  /** Ítems que llevaba la víctima en la bolsa (sin el equipo puesto). */
+  inventoryCount: number;
+  /** Zona general de la API (OPEN_WORLD…). La API no da el mapa concreto. */
+  area?: string;
+}
+
+function toEventPlayer(s: ApiEventSide): EventPlayer {
+  const equipment: EventPlayer['equipment'] = {};
+  for (const slot of EVENT_SLOTS) {
+    const it = s.Equipment?.[slot];
+    if (it?.Type) equipment[slot] = { type: it.Type, quality: it.Quality || 1, count: it.Count || 1 };
+  }
+  return {
+    id: s.Id,
+    name: s.Name,
+    guildId: s.GuildId || undefined,
+    guildName: s.GuildName || undefined,
+    allianceId: s.AllianceId || undefined,
+    allianceTag: s.AllianceTag || undefined,
+    ip: Math.round(s.AverageItemPower || 0),
+    equipment,
+    damage: s.DamageDone,
+    healing: s.SupportHealingDone,
+  };
+}
+
+/** Convierte un evento de la API. Devuelve null si le faltan datos básicos. */
+export function toKillEvent(server: AlbionServer, e: ApiEvent): KillEvent | null {
+  const at = Date.parse(e.TimeStamp);
+  if (!e?.EventId || !e.Killer?.Id || !e.Victim?.Id || Number.isNaN(at)) return null;
+  return {
+    id: e.EventId,
+    server,
+    at,
+    fame: e.TotalVictimKillFame || 0,
+    killer: toEventPlayer(e.Killer),
+    victim: toEventPlayer(e.Victim),
+    participants: (e.Participants ?? []).map(toEventPlayer),
+    groupSize: e.groupMemberCount || e.GroupMembers?.length || 1,
+    inventoryCount: (e.Victim.Inventory ?? []).filter(Boolean).length,
+    area: e.KillArea || undefined,
+  };
+}
+
+/**
+ * Kills y muertes recientes de un gremio, de la más nueva a la más antigua. La API da como mucho
+ * 51 por página y un desplazamiento de 1000. Cada evento pesa unos 20 KB, así que se piden pocos y
+ * nunca se guardan en la caché.
+ */
+export async function getGuildEvents(server: AlbionServer, guildId: string, offset = 0, limit = 10): Promise<KillEvent[]> {
+  if (!ALBION_ID_RE.test(guildId)) throw new AlbionError('Gremio no válido.');
+  const lim = Math.min(Math.max(1, Math.trunc(limit)), 51);
+  const off = Math.min(Math.max(0, Math.trunc(offset)), 1000);
+  const list = await getJson<ApiEvent[] | null>(server, `/events?guildId=${guildId}&limit=${lim}&offset=${off}`, {
+    fresh: true,
+    noStore: true,
+    background: true,
+    timeoutMs: 30_000,
+  });
+  return (list ?? []).map((e) => toKillEvent(server, e)).filter((e): e is KillEvent => e !== null);
+}
+
+/**
+ * Últimos 10 kills o muertes de un jugador, del más nuevo al más antiguo.
+ * @param opts background para los sondeos (cola lenta).
+ */
+export async function getPlayerEvents(server: AlbionServer, playerId: string, kind: 'kills' | 'deaths', opts: { background?: boolean } = {}): Promise<KillEvent[]> {
+  if (!ALBION_ID_RE.test(playerId)) throw new AlbionError('Jugador no válido.');
+  const list = await getJson<ApiEvent[] | null>(server, `/players/${playerId}/${kind}`, { fresh: true, noStore: true, background: opts.background, timeoutMs: 30_000 });
+  return (list ?? []).map((e) => toKillEvent(server, e)).filter((e): e is KillEvent => e !== null);
+}
+
+/** Un evento por su id, o null si no existe. */
+export async function getKillEvent(server: AlbionServer, eventId: number): Promise<KillEvent | null> {
+  if (!Number.isSafeInteger(eventId) || eventId <= 0) throw new AlbionError('Evento no válido.');
+  const e = await getJson<ApiEvent | null>(server, `/events/${eventId}`, { timeoutMs: 15_000 });
+  return e ? toKillEvent(server, e) : null;
+}
+
+/** Tier y encantamiento de un id de la API: T8_MAIN_SWORD@2 → "8.2"; sin tier, cadena vacía. */
+export function itemTierLabel(type: string): string {
+  const m = /^T(\d+)_.*?(?:@(\d+))?$/.exec(type);
+  if (!m) return '';
+  return `${m[1]}.${m[2] ?? '0'}`;
+}
+
+/** Enlace al evento en el killboard oficial (abre en América; en EU y Asia hay que cambiar el servidor). */
+export function killboardEventUrl(eventId: number): string {
+  return `https://albiononline.com/killboard/kill/${eventId}`;
 }
 
 // ---------- Ficha ----------
@@ -215,7 +536,7 @@ export interface PlayerProfile {
  * @param fresh true para saltarse la caché (botón Actualizar).
  */
 export async function getPlayerProfile(server: AlbionServer, playerId: string, fresh = false): Promise<PlayerProfile> {
-  if (!/^[A-Za-z0-9_-]{10,40}$/.test(playerId)) throw new AlbionError('Jugador no válido.');
+  if (!ALBION_ID_RE.test(playerId)) throw new AlbionError('Jugador no válido.');
   const p = await getJson<ApiPlayer | null>(server, `/players/${playerId}`, fresh);
   if (!p) throw new AlbionError('Ese jugador ya no existe en la API de Albion.');
 

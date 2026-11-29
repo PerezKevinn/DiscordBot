@@ -51,6 +51,8 @@ import { defaultUtcSlot, draftSlot, formatUtc, nextUtcStartUnix } from '../utils
 import { handlePointsCommand, handlePointsInteraction, handleRankingCommand, pointsButton } from './pointsHandler';
 import { handleLootAutocomplete, handleLootCommand, handleLootInteraction, lootButton } from './lootHandler';
 import { handleStatsCommand, handleTicketCommand, handleTicketInteraction } from './ticketHandler';
+import { handleAlbionInteraction, handleLinkCommand, handleUnlinkCommand } from './albionHandler';
+import { handleRegearAutocomplete, handleRegearCommand, handleRegearInteraction } from './regearHandler';
 import { reportError } from '../utils/alerts';
 import { cleanPartySize, joinGoesToBench, partyJoined, partyMax } from '../utils/party';
 
@@ -179,8 +181,9 @@ function isPingFinished(ping: ActivePing) {
 export async function handleInteraction(interaction: Interaction) {
   try {
     if (interaction.isAutocomplete()) {
-      // Solo /loot repartir usa autocompletado (elegir la salida).
+      // /loot repartir y /regear usan autocompletado para elegir la salida.
       if (interaction.commandName === 'loot' && interaction.inGuild()) await handleLootAutocomplete(interaction);
+      else if (interaction.commandName === 'regear' && interaction.inGuild()) await handleRegearAutocomplete(interaction);
       else await interaction.respond([]);
       return;
     }
@@ -213,6 +216,18 @@ export async function handleInteraction(interaction: Interaction) {
       return;
     }
 
+    // Vínculo de Albion: botones y menús con prefijo al_.
+    if ((interaction.isButton() || interaction.isStringSelectMenu()) && interaction.customId.startsWith('al_')) {
+      await handleAlbionInteraction(interaction, config);
+      return;
+    }
+
+    // Regear: botones, menús y formularios con prefijo rg_.
+    if ((interaction.isButton() || interaction.isStringSelectMenu() || interaction.isModalSubmit()) && interaction.customId.startsWith('rg_')) {
+      await handleRegearInteraction(interaction, config);
+      return;
+    }
+
     // 1. Comandos de barra.
     if (interaction.isChatInputCommand()) {
       const { commandName } = interaction;
@@ -232,6 +247,9 @@ export async function handleInteraction(interaction: Interaction) {
       if (commandName === 'mando') return handleMandoCommand(interaction, config);
       if (commandName === 'ticket') return handleTicketCommand(interaction, config);
       if (commandName === 'stats') return handleStatsCommand(interaction, config);
+      if (commandName === 'vincular') return handleLinkCommand(interaction, config);
+      if (commandName === 'desvincular') return handleUnlinkCommand(interaction, config);
+      if (commandName === 'regear') return handleRegearCommand(interaction, config);
 
       if (commandName === 'panel-ping') {
         if (!isGuildManager(interaction) && !interaction.memberPermissions?.has(PermissionFlagsBits.ManageMessages)) {

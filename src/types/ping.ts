@@ -142,6 +142,12 @@ export interface GuildConfig {
   loot?: LootSettings;
   /** Sistema de tickets. Sin valor, no está configurado. */
   tickets?: TicketSettings;
+  /** Vínculo de cuentas de Albion y roles automáticos (ver utils/albionLinks.ts). Sin valor, desactivado. */
+  albion?: AlbionSettings;
+  /** Feed de kills y muertes del killboard (ver utils/killfeed.ts). Sin valor, desactivado. */
+  killfeed?: KillfeedSettings;
+  /** Solicitudes de regear (ver utils/regear.ts). Sin valor, desactivado. */
+  regear?: RegearSettings;
   contentTypes: ContentTypeConfig[];
   /** Versión de la corrección a nombres oficiales del juego ya aplicada (ver data/gameNames.ts). */
   namesVersion?: number;
@@ -294,4 +300,68 @@ export interface TicketSettings {
   dmUser: boolean;
   types: TicketType[];
   panels: TicketPanel[];
+}
+
+/** Rol de Discord que se da a los vinculados de un gremio o una alianza de Albion. */
+export interface AlbionRoleRule {
+  id: string;
+  kind: 'guild' | 'alliance';
+  /** Id del gremio o la alianza en la API de Albion. */
+  albionId: string;
+  /** Nombre del gremio o la alianza cuando se configuró, para mostrarlo. */
+  name: string;
+  /** Siglas de la alianza, si las tiene. */
+  tag?: string;
+  roleId: string;
+}
+
+/** Ajustes del vínculo de cuentas de Albion de un servidor. */
+export interface AlbionSettings {
+  enabled: boolean;
+  /** Servidor de Albion que se propone por defecto en /vincular. */
+  server: 'americas' | 'europe' | 'asia';
+  /** Los vínculos nuevos esperan a que un oficial los apruebe. */
+  requireApproval: boolean;
+  /** Rol que aprueba, rechaza y quita vínculos. Sin valor: quien tenga Gestionar servidor. */
+  officerRoleId?: string;
+  /** Canal donde llegan las solicitudes y los avisos (conflictos, roles quitados). */
+  logChannelId?: string;
+  /** Rol para todos los vinculados verificados, estén o no en un gremio configurado. */
+  linkedRoleId?: string;
+  /** Poner como apodo el nombre del personaje al verificar. */
+  setNickname: boolean;
+  rules: AlbionRoleRule[];
+}
+
+/** Ajustes del feed del killboard de un servidor. El servidor de Albion es el de AlbionSettings. */
+export interface KillfeedSettings {
+  enabled: boolean;
+  /** Canal de las kills, y de las muertes si no hay canal propio. */
+  channelId?: string;
+  /** Canal aparte para las muertes (Premium). */
+  deathsChannelId?: string;
+  mode: 'all' | 'kills' | 'deaths';
+  /** Fama mínima de la víctima para publicar. */
+  minFame: number;
+  /** IP mínima de la víctima (Premium); 0 sin filtro. */
+  minIp: number;
+  /** Gremios de Albion que se siguen, con su nombre cuando se añadieron. */
+  guilds: Array<{ albionId: string; name: string }>;
+  /** Publicar solo los eventos en los que hay un jugador vinculado (Premium). */
+  linkedOnly: boolean;
+  /** Seguir también a los vinculados que no están en esos gremios (Premium). */
+  includeLinked: boolean;
+}
+
+/** Ajustes del regear de un servidor. */
+export interface RegearSettings {
+  enabled: boolean;
+  /** Canal donde llegan las solicitudes con los botones de los oficiales. */
+  channelId?: string;
+  /** Rol que aprueba, rechaza y entrega. Sin valor: el de oficiales de Albion o Gestionar servidor. */
+  managerRoleId?: string;
+  /** Horas desde la muerte durante las que se puede pedir. */
+  windowHours: number;
+  /** Solo pueden pedirlo quienes estaban anotados en la salida (en un rol o en la banca). */
+  requireRoster: boolean;
 }

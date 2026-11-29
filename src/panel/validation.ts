@@ -287,3 +287,73 @@ export const ticketsSchema = z.object({
   types: z.array(ticketTypeSchema).max(10),
   panels: z.array(ticketPanelSchema).max(5),
 });
+
+// ---------- Vínculo de Albion ----------
+
+const albionId = z.string().regex(/^[A-Za-z0-9_-]{10,40}$/);
+
+/**
+ * Ajustes del vínculo de Albion (PUT /albion/settings). El nombre y las siglas de cada gremio o
+ * alianza no se aceptan del navegador: los pone el servidor consultando la API de Albion. El
+ * límite de reglas del plan se comprueba en el servidor.
+ */
+export const albionSettingsSchema = z
+  .object({
+    enabled: z.boolean(),
+    server: z.enum(['americas', 'europe', 'asia']),
+    requireApproval: z.boolean(),
+    officerRoleId: optionalSnowflake,
+    logChannelId: optionalSnowflake,
+    linkedRoleId: optionalSnowflake,
+    setNickname: z.boolean(),
+    rules: z
+      .array(z.object({ id: localId, kind: z.enum(['guild', 'alliance']), albionId, roleId: snowflake }).strict())
+      .max(10),
+  })
+  .strict();
+
+/** Búsqueda de gremios de Albion desde el panel (query de GET /albion/guilds). */
+export const albionGuildSearchSchema = z.object({
+  server: z.enum(['americas', 'europe', 'asia']),
+  q: z.string().trim().min(2).max(40),
+});
+
+/** Revisión manual de roles; confirmRemovals quita también una retirada retenida por ser masiva. */
+export const albionSyncSchema = z.object({ confirmRemovals: z.boolean().optional().default(false) }).strict();
+
+/**
+ * Ajustes del feed del killboard (PUT /killfeed). El nombre de cada gremio lo pone el servidor con
+ * la API de Albion; los límites del plan se comprueban en el servidor.
+ */
+export const killfeedSchema = z
+  .object({
+    enabled: z.boolean(),
+    channelId: optionalSnowflake,
+    deathsChannelId: optionalSnowflake,
+    mode: z.enum(['all', 'kills', 'deaths']),
+    minFame: z.number().int().min(0).max(1_000_000_000),
+    minIp: z.number().int().min(0).max(2500),
+    guildIds: z.array(albionId).max(5),
+    linkedOnly: z.boolean(),
+    includeLinked: z.boolean(),
+  })
+  .strict();
+
+/** Cambio parcial de los ajustes del regear. */
+export const regearSettingsSchema = z
+  .object({
+    enabled: z.boolean().optional(),
+    channelId: snowflake.nullable().optional(),
+    managerRoleId: snowflake.nullable().optional(),
+    windowHours: z.number().int().min(1).max(168).optional(),
+    requireRoster: z.boolean().optional(),
+  })
+  .strict();
+
+/** Cambio de estado de una solicitud de regear desde el panel. */
+export const regearStatusSchema = z
+  .object({
+    status: z.enum(['approved', 'rejected', 'delivered']),
+    reason: text(200).optional(),
+  })
+  .strict();
