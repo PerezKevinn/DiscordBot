@@ -81,6 +81,11 @@ export interface GuildData {
       albionGuildHistory: boolean;
       htmlTranscripts: boolean;
       lootPro: boolean;
+      albionRoleRules: number;
+      albionSyncHours: number;
+      killfeedGuilds: number;
+      killfeedPro: boolean;
+      regearPro: boolean;
     };
     premiumUntil: number | null;
     /** Fin del Premium. null si no vence o si es gratis; se distingue con tier. */
@@ -420,4 +425,139 @@ export interface LootData {
   }>;
   /** Salidas terminadas que siguen guardadas y aún no tienen reparto. */
   pending: Array<{ pingId: string; title: string; contentName: string; callerName: string; closedAt: number }>;
+}
+
+/** Servidor de Albion. */
+export type AlbionServer = 'americas' | 'europe' | 'asia';
+
+/** Nombre del servidor de Albion tal como se muestra. */
+export const ALBION_SERVER_LABEL: Record<AlbionServer, string> = { americas: 'América', europe: 'Europa', asia: 'Asia' };
+
+/** Rol que se da a los vinculados de un gremio o una alianza; coincide con AlbionRoleRule del bot. */
+export interface AlbionRoleRule {
+  id: string;
+  kind: 'guild' | 'alliance';
+  albionId: string;
+  /** Lo pone el bot al guardar, con el nombre que da la API. */
+  name: string;
+  tag?: string;
+  roleId: string;
+}
+
+/** Ajustes del vínculo de Albion; coinciden con AlbionSettings del bot. */
+export interface AlbionSettings {
+  enabled: boolean;
+  server: AlbionServer;
+  requireApproval: boolean;
+  officerRoleId: string | null;
+  logChannelId: string | null;
+  linkedRoleId: string | null;
+  setNickname: boolean;
+  rules: AlbionRoleRule[];
+}
+
+/** Respuesta de GET /api/guilds/:id/albion y de las escrituras del vínculo. */
+export interface AlbionData {
+  settings: AlbionSettings;
+  limits: { maxRules: number; syncHours: number };
+  links: Array<{
+    userId: string;
+    userName: string;
+    server: AlbionServer;
+    playerId: string;
+    name: string;
+    status: 'pending' | 'verified';
+    guildName: string | null;
+    allianceTag: string | null;
+    createdAt: number;
+    verifiedAt: number | null;
+    /** Id de quien aprobó, 'auto' o 'ticket'. */
+    verifiedBy: string | null;
+    checkedAt: number | null;
+    /** Ya falló una revisión: perderá roles en la siguiente si sigue fuera del gremio. */
+    losingRoles: boolean;
+  }>;
+  sync: {
+    lastAt: number | null;
+    last: { at: number; checked: number; added: number; removed: number; held: number; left: number; problems: string[] } | null;
+    /** Momento a partir del cual se puede volver a revisar a mano. */
+    manualAvailableAt: number;
+  };
+  issues: string[];
+  /** Solo en la respuesta de aprobar: problemas al dar roles o apodo. */
+  problems?: string[];
+}
+
+/** Gremio encontrado al buscar en el panel. */
+export interface AlbionGuildMatch {
+  id: string;
+  name: string;
+  alliance: { id: string; name: string; tag: string } | null;
+}
+
+/** Ajustes del feed del killboard; coinciden con KillfeedSettings del bot. */
+export interface KillfeedSettings {
+  enabled: boolean;
+  channelId: string | null;
+  deathsChannelId: string | null;
+  mode: 'all' | 'kills' | 'deaths';
+  minFame: number;
+  minIp: number;
+  guilds: Array<{ albionId: string; name: string }>;
+  linkedOnly: boolean;
+  includeLinked: boolean;
+}
+
+/** Respuesta de GET y PUT /api/guilds/:id/killfeed. */
+export interface KillfeedData {
+  settings: KillfeedSettings;
+  limits: { maxGuilds: number; pro: boolean; maxLinkedPlayers: number };
+  /** Servidor de Albion del vínculo, donde se buscan los gremios. */
+  server: AlbionServer;
+  linkedCount: number;
+  issues: string[];
+}
+
+/** Estado de una solicitud de regear. */
+export type RegearStatus = 'pending' | 'approved' | 'delivered' | 'rejected';
+
+/** Ajustes del regear; coinciden con RegearSettings del bot. */
+export interface RegearSettings {
+  enabled: boolean;
+  channelId: string | null;
+  managerRoleId: string | null;
+  windowHours: number;
+  requireRoster: boolean;
+}
+
+/** Respuesta de GET /api/guilds/:id/regear y de sus escrituras. */
+export interface RegearData {
+  settings: RegearSettings;
+  pro: boolean;
+  /** Días de historial cerrado que se muestran; null es todo (Premium). */
+  historyDays: number | null;
+  issues: string[];
+  requests: Array<{
+    id: string;
+    userId: string;
+    userName: string;
+    playerName: string;
+    eventId: number;
+    diedAt: number;
+    killerName: string;
+    killerGuild: string | null;
+    ip: number;
+    fame: number;
+    items: Array<{ slot: string; type: string; quality: number; name: string; warn: boolean }>;
+    ping: { title: string; contentName: string; roleName: string | null; startTimeUnix: number } | null;
+    warnings: string[];
+    status: RegearStatus;
+    createdAt: number;
+    decidedByName: string | null;
+    decidedAt: number | null;
+    deliveredByName: string | null;
+    deliveredAt: number | null;
+    reason: string | null;
+    messageUrl: string | null;
+  }>;
 }

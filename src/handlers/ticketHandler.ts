@@ -67,6 +67,7 @@ import {
 } from '../utils/tickets';
 import { baseEmbed, UI_COLORS } from '../utils/ui';
 import { reportError } from '../utils/alerts';
+import { linkFromTicket } from './albionHandler';
 
 type TicketChannel = TextChannel | ThreadChannel;
 
@@ -597,6 +598,13 @@ async function onAccept(interaction: ButtonInteraction, config: GuildConfig, tic
     const remove = type.removeRoleIds.filter((id) => member.roles.cache.has(id));
     if (add.length) await member.roles.add(add, `Aceptado en el ticket #${ticketNumber(ticket.number)}`).catch(() => problems.push('No pude dar los roles (revisa que mi rol esté por encima).'));
     if (remove.length) await member.roles.remove(remove, `Aceptado en el ticket #${ticketNumber(ticket.number)}`).catch(() => problems.push('No pude quitar los roles.'));
+    if (ticket.albion?.playerId) {
+      // Con el vínculo de Albion activado, el aceptado queda vinculado y recibe los roles del gremio.
+      const linkProblems = await linkFromTicket(interaction.guild!, config, ticket.userId, ticket.userName, ticket.albion.server, ticket.albion.playerId, ticket.albion.name).catch(() => [
+        'No pude vincular su personaje de Albion.',
+      ]);
+      problems.push(...linkProblems);
+    }
     if (type.setNickname && ticket.albion?.name) {
       await member.setNickname(ticket.albion.name, 'Nombre del personaje de Albion').catch(() => problems.push('No pude cambiar el apodo (el dueño del servidor o roles por encima del mío no se pueden cambiar).'));
     }

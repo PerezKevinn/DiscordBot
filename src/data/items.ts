@@ -78,6 +78,21 @@ export function itemIconUrl(item: CatalogItem, size = 128): string {
   return `https://render.albiononline.com/v1/item/${encodeURIComponent(item.icon)}.png?size=${size}`;
 }
 
+/**
+ * Ítem del catálogo para un id de la API con tier y encantamiento (T8_MAIN_SWORD@2): el equipo se
+ * busca sin tier y las monturas y consumibles, con tier. undefined si no está en el catálogo (p. ej.
+ * bolsas o ítems nuevos).
+ */
+export function itemFromApiType(type: string): CatalogItem | undefined {
+  const noEnchant = type.replace(/@\d+$/, '');
+  return getItem(noEnchant) ?? getItem(noEnchant.replace(/^T\d+_/, ''));
+}
+
+/** URL del icono oficial de un id de la API tal cual, con su tier, encantamiento y calidad. */
+export function apiItemIconUrl(type: string, quality = 1, size = 128): string {
+  return `https://render.albiononline.com/v1/item/${encodeURIComponent(type)}.png?size=${size}&quality=${quality}`;
+}
+
 /** Catálogo completo (lo descarga el panel una vez para su buscador). */
 export function allItems(): readonly CatalogItem[] {
   return ITEMS;
