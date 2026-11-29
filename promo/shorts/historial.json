@@ -1,7 +1,27 @@
 [
   {
-    "date": "2026-11-25",
+    "date": "2026-11-23",
+    "id": "caller-a-mano",
+    "dir": "out/diario/2026-11-23-caller-a-mano"
+  },
+  {
+    "date": "2026-11-24",
     "id": "loot-peleas",
-    "dir": "out/diario/2026-11-25-loot-peleas"
+    "dir": "out/diario/2026-11-24-loot-peleas"
+  },
+  {
+    "date": "2026-11-26",
+    "id": "everyone-3am",
+    "dir": "out/diario/2026-11-26-everyone-3am"
+  },
+  {
+    "date": "2026-11-27",
+    "id": "party-retrasada",
+    "dir": "out/diario/2026-11-27-party-retrasada"
+  },
+  {
+    "date": "2026-11-28",
+    "id": "server-basura",
+    "dir": "out/diario/2026-11-28-server-basura"
   }
 ]
