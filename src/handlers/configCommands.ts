@@ -2,6 +2,7 @@
  * Comandos de Discord sobre la configuración y el plan del servidor: /panel, /plan, /canjear y
  * /plan-admin. La configuración en sí se hace en el panel web; aquí solo se enlaza a él.
  */
+import { supportButton, trialButton } from '../utils/community';
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -12,7 +13,7 @@ import {
 } from 'discord.js';
 import { GuildConfig } from '../types/ping';
 import { ConfigManager } from '../utils/configManager';
-import { grantPremium, MembershipError, redeemCode, revokePremium } from '../utils/memberships';
+import { grantPremium, MembershipError, redeemCode, revokePremium, TRIAL_DAYS, trialBlocker } from '../utils/memberships';
 import { mercadoPagoEnv } from '../payments/mercadopago';
 import { getEffectiveTier, hasActiveSubscription, hasTimedPremium, PLAN_LIMITS, botBrandName, premiumSkuId } from '../utils/plans';
 import { panelButtonRow, panelUrl } from '../utils/panelLink';
@@ -64,7 +65,7 @@ function membershipSummary(config: GuildConfig): string {
     );
   }
   if (hasTimedPremium(config)) {
-    const origin = { code: 'Código canjeado', payment: 'Premium pagado', manual: 'Premium concedido' }[config.premiumSource ?? 'manual'];
+    const origin = { code: 'Código canjeado', payment: 'Premium pagado', manual: 'Premium concedido', trial: 'Prueba gratuita' }[config.premiumSource ?? 'manual'];
     lines.push(
       config.premiumUntil
         ? `🎟️ ${origin}: hasta <t:${Math.floor(config.premiumUntil / 1000)}:D>`
@@ -75,7 +76,7 @@ function membershipSummary(config: GuildConfig): string {
 }
 
 // Botón nativo de compra del SKU (si está configurado) y enlace al panel.
-function planComponents(guildId: string, showBuy: boolean) {
+function planComponents(guildId: string, showBuy: boolean, showTrial: boolean) {
   const row = new ActionRowBuilder<ButtonBuilder>();
   const sku = premiumSkuId();
   if (showBuy && sku) row.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Premium).setSKUId(sku));
@@ -90,7 +91,9 @@ function planComponents(guildId: string, showBuy: boolean) {
         .setEmoji(sells ? '💎' : '🖥️')
     );
   }
-  return row.components.length ? [row] : [];
+  if (showTrial) row.addComponents(trialButton());
+  row.addComponents(supportButton());
+  return [row];
 }
 
 /** /plan: muestra el plan del servidor, qué incluye cada uno y cómo conseguir Premium. */
@@ -102,7 +105,8 @@ export async function handlePlanCommand(interaction: ChatInputCommandInteraction
   const embed = baseEmbed(config, 'Planes')
     .setTitle(`💎 Planes de ${botBrandName()}`)
     .setDescription(
-      `${membershipSummary(config)}\n\n-# ¿Tienes un código? Canjéalo con \`/canjear\`.`
+      `${membershipSummary(config)}\n\n-# ¿Tienes un código? Canjéalo con \`/canjear\`.` +
+        (trialBlocker(config, interaction.user.id) === null ? `\n-# 🎁 Únete al servidor de soporte y prueba Premium ${TRIAL_DAYS} días gratis.` : '')
     )
     .addFields(
       {
@@ -140,7 +144,7 @@ export async function handlePlanCommand(interaction: ChatInputCommandInteraction
     );
   await interaction.reply({
     embeds: [fitEmbed(embed)],
-    components: planComponents(config.guildId, tier === 'free' || !hasActiveSubscription(config)),
+    components: planComponents(config.guildId, tier === 'free' || !hasActiveSubscription(config), trialBlocker(config, interaction.user.id) === null),
     flags: MessageFlags.Ephemeral,
   });
 }
