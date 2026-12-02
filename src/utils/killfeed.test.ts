@@ -1,7 +1,7 @@
 /** Tests del feed del killboard: clasificación de eventos, filtros y cursores. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyEvent, newEvents, passesFilters, Tracked } from './killfeed';
+import { classifyEvent, deathsSince, MemberDeathState, membersWithNewDeaths, newEvents, passesFilters, Tracked } from './killfeed';
 import type { EventPlayer, KillEvent } from './albion';
 import type { KillfeedSettings } from '../types/ping';
 
@@ -55,4 +55,17 @@ test('cursores: la primera vez no publica y después solo lo nuevo, en orden', (
   assert.equal(r.cursor, 30);
   assert.deepEqual(newEvents(list, 15, 1).fresh.map((e) => e.id), [30], 'con tope, los más nuevos');
   assert.equal(newEvents([], 15).cursor, 15);
+});
+
+test('muertes por fama de muertes de los miembros', () => {
+  const known = new Map<string, MemberDeathState>();
+  const m = (id: string, deathFame: number) => ({ id, name: id, deathFame });
+  assert.equal(membersWithNewDeaths([m('a', 100), m('b', 50)], known, 1000).size, 0, 'la primera vez solo se apunta');
+  const died = membersWithNewDeaths([m('a', 100), m('b', 80), m('c', 10)], known, 2000);
+  assert.deepEqual([...died], [['b', 80]]);
+  assert.equal(known.get('c')?.fame, 10, 'miembro nuevo apuntado');
+
+  const old = { ...ev(1, player('x'), player('b', 'G')), at: 0 };
+  const recent = { ...ev(2, player('x'), player('b', 'G')), at: 5000 };
+  assert.deepEqual(deathsSince([recent, old], 2000, 1000).map((e) => e.id), [2]);
 });
