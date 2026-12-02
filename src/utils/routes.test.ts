@@ -1,7 +1,7 @@
 /** Tests de las rutas: duraciones, cálculo con el mapa real y portales de Avalon. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Connection, findRoute, matchesTarget, parseDuration } from './routes';
+import { Connection, findRoute, matchesTarget, parseDuration, parsePortalLines, resolveZoneLoose } from './routes';
 import { allZones, zoneByName, zoneLabel } from '../data/zones';
 import { routeLines } from '../handlers/routeHandler';
 
@@ -79,4 +79,39 @@ test('texto de la ruta: pasos y portales', () => {
   const lines = routeLines(id('Qiitun-Et-Vynsom'), r);
   assert.equal(lines.length, 2);
   assert.match(lines[1], /🌀 portal, cierra <t:\d+:R>/);
+});
+
+test('registro rápido: varias líneas, separadores y errores', () => {
+  const lines = parsePortalLines(
+    [
+      'Qiitun-Et-Vynsom > Qiitun-Vietis 3h20',
+      'qiitun vietis -> haytor 45m',
+      'Haytor | Martlock 3h 20m',
+      '',
+      'Haytor > Zona Inventada 1h',
+      'Haytor Martlock 1h',
+      'Haytor > Martlock',
+    ].join('\n')
+  );
+  assert.equal(lines.length, 6, 'la línea vacía no cuenta');
+  const ok = lines.filter((l) => 'a' in l) as Array<{ a: { name: string }; b: { name: string }; ms: number }>;
+  assert.deepEqual(
+    ok.map((l) => [l.a.name, l.b.name, l.ms / 60_000]),
+    [
+      ['Qiitun-Et-Vynsom', 'Qiitun-Vietis', 200],
+      ['Qiitun-Vietis', 'Haytor', 45],
+      ['Haytor', 'Martlock', 200],
+    ]
+  );
+  const errors = lines.filter((l) => 'error' in l).map((l) => (l as { error: string }).error);
+  assert.match(errors[0], /no reconozco «Zona Inventada»/);
+  assert.match(errors[1], /separadas/);
+  assert.match(errors[2], /falta el tiempo/);
+});
+
+test('nombres escritos a mano', () => {
+  const r = resolveZoneLoose('fort ster');
+  assert.ok('zone' in r && r.zone.name === 'Fort Sterling', 'prefijo único');
+  const amb = resolveZoneLoose('Qiitun');
+  assert.ok('suggestions' in amb && amb.suggestions.length > 0, 'ambiguo: sugerencias');
 });
