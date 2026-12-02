@@ -46,15 +46,52 @@ export function LootTab({ data }: { data: GuildData }) {
   if (error) return <div className="card empty"><p>{error}</p></div>;
   if (!loot) return <p className="muted">Cargando repartos…</p>;
 
+  const settings = <SettingsCard loot={loot} data={data} run={run} />;
+  if (!loot.settings.enabled) return <div className="stack"><div className="card">{settings}</div></div>;
+
+  const owed = loot.splits.reduce((n, sp) => n + sp.members.filter((m) => !m.paid).reduce((a, m) => a + m.amount, 0), 0);
+  const total = loot.splits.reduce((n, sp) => n + sp.breakdown.total, 0);
+  const guild = loot.splits.reduce((n, sp) => n + sp.breakdown.guildTotal, 0);
+  const range = loot.historyDays ? `últimos ${loot.historyDays} días` : 'todo el historial';
+
   return (
     <div className="stack">
-      <SettingsCard loot={loot} data={data} run={run} />
-      {loot.settings.enabled && (
-        <>
-          <PendingCard loot={loot} />
-          <HistoryCard loot={loot} run={run} guildId={guildId} />
-        </>
-      )}
+      <div className="kpis">
+        <Kpi value={short(total)} label="Plata repartida" hint={range} />
+        <Kpi value={short(owed)} label="Por pagar" hint={owed ? 'a jugadores que aún no cobran' : 'todo pagado'} tone={owed ? 'gold' : undefined} />
+        <Kpi value={short(guild)} label="Para el gremio" hint="recargo y sobrantes" />
+        <Kpi value={loot.splits.length} label="Repartos" hint={loot.pending.length ? `${loot.pending.length} ${loot.pending.length === 1 ? 'salida' : 'salidas'} sin repartir` : range} />
+      </div>
+      <PendingCard loot={loot} />
+      <HistoryCard loot={loot} run={run} guildId={guildId} />
+      <details className="card pt-settings">
+        <summary>
+          <strong>⚙️ Ajustes del reparto</strong>
+          <span className="muted small">
+            {' '}· gremio {pct(loot.settings.guildTaxPct)} % · vendedor {pct(loot.settings.sellerPct)} % · redondeo {silver(loot.settings.roundTo)}
+          </span>
+        </summary>
+        <div style={{ marginTop: 16 }}>{settings}</div>
+      </details>
+    </div>
+  );
+}
+
+/** Plata en corto para las cifras grandes: 12,5 M. */
+function short(n: number): string {
+  const f = (v: number) => v.toLocaleString('es', { maximumFractionDigits: v < 10 ? 2 : 1 });
+  if (n >= 1e9) return `${f(n / 1e9)} B`;
+  if (n >= 1e6) return `${f(n / 1e6)} M`;
+  if (n >= 1e3) return `${f(n / 1e3)} K`;
+  return String(n);
+}
+
+function Kpi({ value, label, hint, tone }: { value: number | string; label: string; hint: string; tone?: 'gold' }) {
+  return (
+    <div className={`kpi${tone ? ` kpi-${tone}` : ''}`}>
+      <div className="kpi-value">{value}</div>
+      <div className="kpi-label">{label}</div>
+      <div className="muted small">{hint}</div>
     </div>
   );
 }
@@ -67,8 +104,8 @@ function SettingsCard({ loot, data, run }: { loot: LootData; data: GuildData; ru
   const num = (v: string) => Math.round(Math.max(0, Number(v.replace(',', '.')) || 0) * 100) / 100;
 
   return (
-    <div className="card stack">
-      <div className="card-head">
+    <div className="stack">
+      <div className="card-head" style={{ marginBottom: 0 }}>
         <h2 style={{ margin: 0 }}>Reparto de loot</h2>
         <label className="row small" style={{ gap: 8 }}>
           <input type="checkbox" style={{ width: 18, height: 18 }} checked={s.enabled} onChange={(e) => setS({ ...s, enabled: e.target.checked })} />
@@ -131,45 +168,51 @@ function SettingsCard({ loot, data, run }: { loot: LootData; data: GuildData; ru
 }
 
 function PendingCard({ loot }: { loot: LootData }) {
+  if (loot.pending.length === 0) return null;
   return (
-    <div className="card stack">
-      <div className="card-head">
-        <h2 style={{ margin: 0 }}>Salidas sin repartir{loot.pending.length ? ` (${loot.pending.length})` : ''}</h2>
+    <div className="card stack pt-pending">
+      <div className="card-head" style={{ marginBottom: 0 }}>
+        <h2 style={{ margin: 0 }}>💰 Salidas sin repartir</h2>
         <span className="muted small">Terminadas con GG en los últimos 3 días</span>
       </div>
-      {loot.pending.length === 0 ? (
-        <p className="empty">No hay salidas terminadas sin reparto.</p>
-      ) : (
-        <>
-          <div className="list">
-            {loot.pending.map((p) => (
-              <div key={p.pingId} className="list-item">
-                <div style={{ flex: 1, minWidth: 200 }}>
-                  <strong>{p.title}</strong> <span className="badge">Sin repartir</span>
-                  <div className="muted small">{p.contentName} · Caller {p.callerName} · terminó {fmtDate(p.closedAt, true)}</div>
-                </div>
+      <div className="pt-pending-list">
+        {loot.pending.map((p) => (
+          <div key={p.pingId} className="pt-pending-item">
+            <div style={{ minWidth: 0 }}>
+              <strong className="pt-ellipsis">{p.title}</strong>
+              <div className="muted small">
+                {p.contentName} · {p.callerName} · {fmtDate(p.closedAt, true)}
               </div>
-            ))}
+            </div>
           </div>
-          <p className="muted small" style={{ margin: 0 }}>Se reparten desde Discord: <code>/loot repartir</code> o el botón 💰 del Mando.</p>
-        </>
-      )}
+        ))}
+      </div>
+      <p className="muted small" style={{ margin: 0 }}>
+        Se reparten desde Discord: botón <strong>💰 Repartir loot</strong> del Mando o <code>/loot repartir</code>.
+      </p>
     </div>
   );
 }
 
+type Split = LootData['splits'][number];
+
 function HistoryCard({ loot, run, guildId }: { loot: LootData; run: Run; guildId: string }) {
-  const [open, setOpen] = useState<string | null>(null);
-  const remove = (id: string, title: string) => {
-    if (!window.confirm(`¿Borrar el reparto de “${title}”? También se borra su mensaje en Discord. No se puede deshacer.`)) return;
-    void run(() => api.deleteLootSplit(guildId, id), 'Reparto borrado');
-  };
+  const unpaid = loot.splits.filter((sp) => sp.members.some((m) => !m.paid));
+  const [filter, setFilter] = useState<'unpaid' | 'all'>(unpaid.length ? 'unpaid' : 'all');
+  const list = filter === 'unpaid' ? unpaid : loot.splits;
   return (
     <div className="card stack">
-      <div className="card-head">
-        <h2 style={{ margin: 0 }}>Historial</h2>
+      <div className="card-head" style={{ marginBottom: 0 }}>
+        <h2 style={{ margin: 0 }}>Repartos</h2>
         <div className="row" style={{ gap: 8 }}>
-          <span className="muted small">{loot.historyDays ? `Últimos ${loot.historyDays} días (Premium: todo)` : 'Todo el historial'}</span>
+          <div className="segmented" role="tablist" aria-label="Filtrar repartos">
+            <button role="tab" aria-selected={filter === 'unpaid'} className={filter === 'unpaid' ? 'active' : ''} onClick={() => setFilter('unpaid')}>
+              Por cobrar {unpaid.length > 0 && <span className="lt-count">{unpaid.length}</span>}
+            </button>
+            <button role="tab" aria-selected={filter === 'all'} className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>
+              Todos
+            </button>
+          </div>
           {loot.pro ? (
             <a className="btn btn-sm" href={api.lootCsvUrl(guildId)} download>Exportar CSV</a>
           ) : (
@@ -177,60 +220,114 @@ function HistoryCard({ loot, run, guildId }: { loot: LootData; run: Run; guildId
           )}
         </div>
       </div>
-      {loot.splits.length === 0 ? (
-        <p className="empty">Todavía no hay repartos.</p>
+      {loot.historyDays && (
+        <p className="muted small" style={{ margin: 0 }}>Se muestran los repartos de los últimos {loot.historyDays} días. Premium guarda todo el historial.</p>
+      )}
+      {list.length === 0 ? (
+        <div className="pt-empty">
+          <div style={{ fontSize: '2rem' }}>{filter === 'unpaid' ? '✅' : '💰'}</div>
+          <strong>{filter === 'unpaid' ? 'Todo pagado' : 'Todavía no hay repartos'}</strong>
+          <span className="muted small">
+            {filter === 'unpaid' ? 'Nadie tiene plata pendiente de cobrar.' : 'Al terminar una salida, el Caller reparte el loot desde Discord.'}
+          </span>
+        </div>
       ) : (
-        <div className="list">
-          {loot.splits.map((s) => {
-            const paid = s.members.filter((m) => m.paid).length;
-            const b = s.breakdown;
-            return (
-              <div key={s.id} className="list-item" style={{ flexWrap: 'wrap' }}>
-                <div style={{ flex: 1, minWidth: 220 }}>
-                  <strong>{s.title}</strong>{' '}
-                  <span className={`badge${paid === s.members.length ? ' premium' : ''}`}>{paid === s.members.length ? 'Pagado' : `${paid}/${s.members.length} pagados`}</span>
-                  <div className="muted small">
-                    {fmtDate(s.at, true)} · {silver(b.total)} de plata → <strong>{silver(b.perPlayer)}</strong> c/u · {b.players} jugadores
-                    {s.byName && ` · por ${s.byName}`}
-                  </div>
-                </div>
-                <button className="btn-sm btn-ghost" onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? 'Ocultar' : 'Detalle'}</button>
-                {s.messageUrl && <a className="btn btn-sm btn-ghost" href={s.messageUrl} target="_blank" rel="noreferrer">Ver en Discord</a>}
-                <button className="btn-sm btn-danger" onClick={() => remove(s.id, s.title)}>Borrar</button>
-                {open === s.id && (
-                  <div className="stack small" style={{ width: '100%', marginTop: 8 }}>
-                    <div className="muted">
-                      Total {silver(b.total)}
-                      {b.repairs > 0 && ` − reparaciones ${silver(b.repairs)}${s.repairsName ? ` (${s.repairsName})` : ''}`}
-                      {s.guildTaxPct > 0 && ` − gremio ${pct(s.guildTaxPct)} % (${silver(b.guildTax)})`}
-                      {s.sellerPct > 0 && ` − vendedor ${pct(s.sellerPct)} % (${silver(b.sellerFee)}${s.sellerName ? `, ${s.sellerName}` : ''})`}
-                      {` = ${silver(b.net)} a repartir.`}
-                      {b.remainder > 0 && ` Sobrante del redondeo al gremio: ${silver(b.remainder)}.`}
-                    </div>
-                    <div className="list">
-                      {s.members.map((m) => (
-                        <label key={m.userId} className="list-item" style={{ gap: 10 }}>
-                          <input
-                            type="checkbox"
-                            style={{ width: 18, height: 18 }}
-                            checked={m.paid}
-                            onChange={(e) => void run(() => api.setLootPaid(guildId, s.id, m.userId, e.target.checked), e.target.checked ? 'Marcado como pagado' : 'Marcado como pendiente')}
-                          />
-                          <span style={{ flex: 1 }}>{m.name}</span>
-                          <strong>{silver(m.amount)}</strong>
-                        </label>
-                      ))}
-                    </div>
-                    {s.looters.length > 0 && (
-                      <div className="muted">📦 Loot según el log: {s.looters.map((l) => `${l.name} (${l.count})`).join(' · ')}</div>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+        <div className="stack" style={{ gap: 12 }}>
+          {list.map((sp) => (
+            <SplitCard key={sp.id} sp={sp} run={run} guildId={guildId} />
+          ))}
         </div>
       )}
     </div>
+  );
+}
+
+function SplitCard({ sp, run, guildId }: { sp: Split; run: Run; guildId: string }) {
+  const [open, setOpen] = useState(false);
+  const b = sp.breakdown;
+  const paid = sp.members.filter((m) => m.paid).length;
+  const done = paid === sp.members.length;
+  const owed = sp.members.filter((m) => !m.paid).reduce((n, m) => n + m.amount, 0);
+  const parts = [
+    { key: 'players', label: 'Jugadores', value: b.perPlayer * b.players },
+    { key: 'guild', label: `Gremio${sp.guildTaxPct ? ` ${pct(sp.guildTaxPct)} %` : ''}`, value: b.guildTotal },
+    { key: 'seller', label: `Vendedor${sp.sellerName ? ` (${sp.sellerName})` : ''}`, value: b.sellerFee },
+    { key: 'repairs', label: `Reparaciones${sp.repairsName ? ` (${sp.repairsName})` : ''}`, value: b.repairs },
+  ].filter((p) => p.value > 0);
+  const remove = () => {
+    if (!window.confirm(`¿Borrar el reparto de “${sp.title}”? También se borra su mensaje en Discord. No se puede deshacer.`)) return;
+    void run(() => api.deleteLootSplit(guildId, sp.id), 'Reparto borrado');
+  };
+  const toggle = (userId: string, value: boolean) =>
+    void run(() => api.setLootPaid(guildId, sp.id, userId, value), value ? 'Marcado como pagado' : 'Marcado como pendiente');
+
+  return (
+    <article className={`lt-split${done ? ' done' : ''}`}>
+      <header className="lt-head">
+        <div style={{ minWidth: 0 }}>
+          <strong className="pt-ellipsis lt-title">{sp.title}</strong>
+          <div className="muted small">
+            {fmtDate(sp.at, true)}
+            {sp.contentName && ` · ${sp.contentName}`}
+            {sp.byName && ` · por ${sp.byName}`}
+          </div>
+        </div>
+        <div className="lt-per">
+          <div className="lt-per-value">{silver(b.perPlayer)}</div>
+          <div className="muted small">de plata c/u · {b.players} jugadores</div>
+        </div>
+      </header>
+
+      <div className="lt-flow" title={`Total ${silver(b.total)}`}>
+        {parts.map((p) => (
+          <div key={p.key} className={`lt-flow-${p.key}`} style={{ flexGrow: p.value }} />
+        ))}
+      </div>
+      <div className="lt-legend small">
+        <span>Total <strong>{silver(b.total)}</strong></span>
+        {parts.map((p) => (
+          <span key={p.key}>
+            <i className={`lt-dot lt-flow-${p.key}`} /> {p.label} {silver(p.value)}
+          </span>
+        ))}
+      </div>
+
+      <div className="lt-pay">
+        <div className="pg-fill-row">
+          <span className={`lt-status${done ? ' done' : ''}`}>{done ? '✅ Todo pagado' : `💸 ${paid}/${sp.members.length} pagados`}</span>
+          {!done && <span className="muted small">Faltan {silver(owed)} de plata</span>}
+        </div>
+        <div className="pg-bar">
+          <div className={`pg-bar-fill${done ? ' full' : ''}`} style={{ width: `${Math.round((paid / Math.max(1, sp.members.length)) * 100)}%` }} />
+        </div>
+      </div>
+
+      {open && (
+        <div className="lt-members">
+          {sp.members.map((m) => (
+            <button
+              key={m.userId}
+              className={`lt-member${m.paid ? ' paid' : ''}`}
+              onClick={() => toggle(m.userId, !m.paid)}
+              title={m.paid ? 'Pagado · clic para marcar como pendiente' : 'Pendiente · clic para marcar como pagado'}
+            >
+              <span>{m.paid ? '✅' : '⏳'}</span>
+              <span className="pt-ellipsis">{m.name}</span>
+              <strong>{silver(m.amount)}</strong>
+            </button>
+          ))}
+          {sp.looters.length > 0 && (
+            <div className="muted small lt-looters">📦 Loot según el log: {sp.looters.map((l) => `${l.name} (${l.count})`).join(' · ')}</div>
+          )}
+        </div>
+      )}
+
+      <footer className="pg-actions">
+        <button className="btn-sm" onClick={() => setOpen(!open)}>{open ? 'Ocultar jugadores' : done ? '👥 Ver jugadores' : '💸 Marcar pagos'}</button>
+        <span className="spacer" />
+        {sp.messageUrl && <a className="btn btn-sm btn-ghost" href={sp.messageUrl} target="_blank" rel="noreferrer">Ver en Discord</a>}
+        <button className="btn-sm btn-ghost pg-cancel" onClick={remove}>Borrar</button>
+      </footer>
+    </article>
   );
 }
