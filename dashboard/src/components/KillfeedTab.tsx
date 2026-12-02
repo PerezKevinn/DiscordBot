@@ -139,18 +139,18 @@ export function KillfeedTab({ data }: { data: GuildData }) {
               </label>
             </div>
 
-            <h3 style={{ margin: '8px 0 0' }}>Destacar las grandes</h3>
+            <h3 style={{ margin: '8px 0 0' }}>Destacar las grandes{premiumTag}</h3>
             <div className="grid-2">
               <label className="field">
                 Destacar desde (plata)
-                <input type="number" min={0} step={1000000} value={s.highlightValue} onChange={(e) => setS({ ...s, highlightValue: toSilver(e.target.value) })} />
+                <input type="number" min={0} step={1000000} disabled={!pro} value={s.highlightValue} onChange={(e) => setS({ ...s, highlightValue: toSilver(e.target.value) })} />
                 <span className="muted small">
                   {s.highlightValue > 0 ? `Kills y muertes de ${silver(s.highlightValue)} o más salen en dorado como «Gran kill» o «Gran pérdida».` : '0 no destaca ninguna.'}
                 </span>
               </label>
               <label className="field">
                 Rol a mencionar
-                <select value={s.highlightRoleId ?? ''} disabled={!s.highlightValue} onChange={(e) => setS({ ...s, highlightRoleId: e.target.value || null })}>
+                <select value={s.highlightRoleId ?? ''} disabled={!pro || !s.highlightValue} onChange={(e) => setS({ ...s, highlightRoleId: e.target.value || null })}>
                   <option value="">Sin mención</option>
                   {data.discord.roles.map((r) => (
                     <option key={r.id} value={r.id}>@{r.name}{r.mentionable ? '' : ' (no mencionable)'}</option>
@@ -160,11 +160,11 @@ export function KillfeedTab({ data }: { data: GuildData }) {
               </label>
             </div>
 
-            <h3 style={{ margin: '8px 0 0' }}>Batallas y resumen</h3>
+            <h3 style={{ margin: '8px 0 0' }}>Batallas y resumen{premiumTag}</h3>
             <div className="grid-2">
               <label className="field">
                 Agrupar batallas desde
-                <select value={s.battleMinEvents} onChange={(e) => setS({ ...s, battleMinEvents: Number(e.target.value) })}>
+                <select value={s.battleMinEvents} disabled={!pro} onChange={(e) => setS({ ...s, battleMinEvents: Number(e.target.value) })}>
                   <option value={0}>No agrupar</option>
                   {[3, 5, 8, 10, 15, 20].map((n) => (
                     <option key={n} value={n}>{n} kills y muertes</option>
@@ -177,7 +177,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
               <label className="field">
                 Resumen semanal
                 <label className="row small" style={{ gap: 8, marginTop: 6 }}>
-                  <input type="checkbox" style={{ width: 18, height: 18 }} checked={s.weeklySummary} onChange={(e) => setS({ ...s, weeklySummary: e.target.checked })} />
+                  <input type="checkbox" style={{ width: 18, height: 18 }} disabled={!pro} checked={s.weeklySummary} onChange={(e) => setS({ ...s, weeklySummary: e.target.checked })} />
                   Publicar cada lunes en el canal del killboard
                 </label>
                 <span className="muted small">

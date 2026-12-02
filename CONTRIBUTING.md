@@ -73,6 +73,14 @@ async function mpFetch(env: MercadoPagoEnv, path: string, init: RequestInit = {}
 }
 ```
 
+## Novedades
+
+Si un cambio se nota para los usuarios (una función nueva, un arreglo importante), añade en el
+mismo PR una entrada al final de `src/data/novedades.ts`. Tras el despliegue, el bot la publica
+automáticamente en el canal de novedades (`NEWS_CHANNEL_ID`). Escríbela para los usuarios, no para
+desarrolladores: qué pueden hacer ahora y dónde se activa. El id no se puede cambiar una vez
+publicada; los tests comprueban que la lista sea válida.
+
 ## Commits
 
 Mensajes en español con prefijo de tipo, como en el historial: `feat:`, `fix:`, `chore:`, `docs:`.

@@ -103,6 +103,7 @@ import {
 import { AlbionRoleRule, AlbionSettings, GuildConfig, KillfeedSettings, TicketSettings } from '../types/ping';
 import { AlbionError, getAllianceInfo, getGuildEvents, getGuildInfo, searchGuilds } from '../utils/albion';
 import { classifyEvent, killfeedSettings, MAX_LINKED_PLAYERS, postTestEvent } from '../utils/killfeed';
+import { purgeStats } from '../utils/killStats';
 import { eventItemName } from '../utils/killfeedCard';
 import { FREE_REGEAR_HISTORY_DAYS, listRegears, RegearError, regearSettings, regearsCsv } from '../utils/regear';
 import { changeRegearStatus } from '../handlers/regearHandler';
@@ -1118,6 +1119,8 @@ export async function startPanel(client: Client) {
       linkedOnly: body.linkedOnly,
       includeLinked: body.includeLinked,
     };
+    // Sin resumen semanal el histórico de kills no se usa: se borra en el momento.
+    if (!body.enabled || !body.weeklySummary) purgeStats(guild.id);
     ConfigManager.saveConfig(config);
     return serializeKillfeed(guild, config);
   });
