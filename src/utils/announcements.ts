@@ -8,7 +8,8 @@
  *   NEWS_ROLE_ID     rol al que se menciona en cada novedad (opcional)
  *
  * Estado en data/novedades-publicadas.json: { ids: [...] }. La primera vez (sin estado) solo se
- * publica la entrada más reciente y las anteriores se dan por publicadas, para no inundar el canal.
+ * publican las entradas de los últimos FIRST_RUN_DAYS días según la fecha de su id (o la más
+ * reciente si ninguna es tan nueva), y las anteriores se dan por publicadas, para no inundar el canal.
  */
 import fs from 'fs';
 import path from 'path';
@@ -22,13 +23,23 @@ const STATE_FILE = path.join(process.cwd(), 'data', 'novedades-publicadas.json')
 /** Novedades que se publican como mucho en un arranque; el resto, en el siguiente. */
 const MAX_PER_START = 3;
 const SNOWFLAKE_RE = /^\d{15,25}$/;
+const FIRST_RUN_DAYS = 14;
 
 /**
- * Entradas pendientes de publicar, en orden. Sin estado previo (null), solo la última.
+ * Entradas pendientes de publicar, en orden. Sin estado previo (null), las de los últimos días
+ * según la fecha del id ("2026-12-02-…"), o la última si ninguna es reciente.
  * @returns las que hay que publicar y las que se dan por publicadas sin publicarlas.
  */
-export function pendingNovedades(all: Novedad[], announced: string[] | null, max = MAX_PER_START): { post: Novedad[]; skip: Novedad[] } {
-  if (announced === null) return { post: all.slice(-1), skip: all.slice(0, -1) };
+export function pendingNovedades(all: Novedad[], announced: string[] | null, max = MAX_PER_START, now = Date.now()): { post: Novedad[]; skip: Novedad[] } {
+  if (announced === null) {
+    const since = now - FIRST_RUN_DAYS * 24 * 60 * 60 * 1000;
+    const recent = all.filter((n) => {
+      const at = Date.parse(n.id.slice(0, 10));
+      return !Number.isNaN(at) && at >= since;
+    });
+    const post = (recent.length ? recent : all.slice(-1)).slice(-max);
+    return { post, skip: all.filter((n) => !post.includes(n)) };
+  }
   const done = new Set(announced);
   return { post: all.filter((n) => !done.has(n.id)).slice(0, max), skip: [] };
 }
