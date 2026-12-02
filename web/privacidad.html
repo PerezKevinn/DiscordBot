@@ -54,6 +54,7 @@
 <li>Si el servidor activa el resumen semanal, guardamos esos mismos datos de todas las kills y muertes de los gremios que sigue, para calcular el resumen.</li>
 </ul>
 <p>Son datos públicos del juego sobre personajes, no sobre usuarios de Discord.</p>
+    <p><strong>De las rutas:</strong> cuando alguien registra un portal de los Caminos de Avalon con <code>/ruta</code>, guardamos las dos zonas, cuándo se cierra y el ID de usuario y el apodo de quien lo registró, que se muestran en el tablero de portales del servidor. También guardamos el canal y el mensaje del tablero y de las rutas publicadas, y la zona del HO del gremio si la configuran.</p>
     <p><strong>De cada ping de contenido:</strong></p>
     <ul>
       <li>Los datos del ping que escribe el Caller (título, lugar de masa, equipo, montura, notas y hora de salida).</li>
@@ -84,6 +85,7 @@
       <li>Gestionar los tickets: crear su canal o hilo, dar y quitar acceso, enviar la transcripción al registro y, si el staff acepta a un aspirante, darle los roles y el apodo configurados.</li>
       <li>Mostrar la ficha pública de un personaje de Albion Online.</li>
       <li>Gestionar las solicitudes de regear: comprobar la muerte en el killboard, compararla con la build y avisar a los oficiales.</li>
+      <li>Calcular rutas por el mapa del juego con los portales que registra el gremio y mantener su tablero de portales.</li>
       <li>Publicar en el canal del killboard las kills y muertes públicas de los gremios que sigue el servidor, con su valor estimado, y, si el servidor lo activa, los resúmenes de batalla y el resumen semanal.</li>
       <li>Vincular tu usuario de Discord con tu personaje y darte o quitarte los roles del gremio o la alianza según la información pública del juego.</li>
     </ul>
@@ -100,6 +102,7 @@
         <tr><td>Tickets (respuestas, autor, staff y decisión)</td><td>Mientras el ticket esté abierto y hasta 30 días después de cerrarlo. La transcripción queda en el canal de registro del servidor, que la gestionan sus administradores.</td></tr>
         <tr><td>Solicitudes de regear</td><td>Mientras el bot esté en ese servidor. Las resueltas se borran a los 180 días y se guardan como mucho las 2000 más recientes.</td></tr>
         <tr><td>Vínculo entre tu usuario de Discord y tu personaje de Albion</td><td>Hasta que te desvinculas, un oficial lo quita o sales del servidor (se borra en la siguiente revisión de roles).</td></tr>
+        <tr><td>Portales registrados con /ruta (y quién los registró)</td><td>Hasta que se cierra el portal (como mucho 24 horas) o alguien lo quita.</td></tr>
         <tr><td>Kills y muertes de una batalla (para su resumen)</td><td>Hasta 2 horas después del último evento de esa batalla.</td></tr>
 <tr><td>Kills y muertes para el resumen semanal</td><td>35 días. Se borran en el momento si el servidor desactiva el resumen semanal o el killboard.</td></tr>
 <tr><td>Fama de muertes de los miembros de los gremios seguidos</td><td>Solo en memoria; se pierde al reiniciar el bot.</td></tr>

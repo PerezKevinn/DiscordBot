@@ -6,10 +6,18 @@ import { NOVEDADES } from '../data/novedades';
 
 const n = (id: string) => ({ id, title: id, body: 'texto' });
 
-test('primer arranque: solo la última; las anteriores se dan por publicadas', () => {
+test('primer arranque: sin fechas recientes, solo la última', () => {
   const r = pendingNovedades([n('a-1'), n('b-2'), n('c-3')], null);
   assert.deepEqual(r.post.map((x) => x.id), ['c-3']);
   assert.deepEqual(r.skip.map((x) => x.id), ['a-1', 'b-2']);
+});
+
+test('primer arranque: las de los últimos 14 días', () => {
+  const now = Date.parse('2026-12-02T12:00:00Z');
+  const all = [n('2026-10-01-viejo'), n('2026-11-25-killboard'), n('2026-12-02-rutas')];
+  const r = pendingNovedades(all, null, 3, now);
+  assert.deepEqual(r.post.map((x) => x.id), ['2026-11-25-killboard', '2026-12-02-rutas']);
+  assert.deepEqual(r.skip.map((x) => x.id), ['2026-10-01-viejo']);
 });
 
 test('arranques siguientes: las no publicadas, en orden y con tope', () => {

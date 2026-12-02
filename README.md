@@ -32,6 +32,11 @@ Más módulos de gestión de gremio irán sumándose.
   mínimo. En Premium, además: canal aparte para muertes; IP mínima; los vinculados que juegan fuera del gremio; destacar las kills
   grandes con mención a un rol; agrupar las peleas grandes en un resumen de batalla que se va editando, y un resumen
   semanal los lunes a las 12:00 UTC.
+- **Rutas:** el mapa del mundo sale de `src/data/zoneCatalog.json` (843 zonas y sus conexiones fijas, generado con
+  `npm run zones:update` desde ao-bin-dumps). Los portales de los Caminos de Avalon los registra el gremio con
+  `/ruta portal` y caducan al cerrarse. `/ruta buscar` calcula la ruta con menos saltos a una zona, al HO, al continente
+  real, a la ciudad real o a la ciudad portal más cercana, con opción de evitar zonas rojas y negras. En el canal fijo
+  hay un tablero de portales activos que se actualiza solo, y las rutas publicadas se marcan como caducadas.
 - **Regear:** el jugador vinculado pulsa *🩹 Regear* en el ping (desde *En ruta*) o usa `/regear`. El bot busca sus
   muertes en el killboard que caen en la salida (de 30 min antes de la hora de salida a 30 min después del GG), compara
   el equipo perdido con la build de su rol y sus swaps y con el tier del ping, y manda la solicitud al canal de regear.
@@ -60,6 +65,7 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 | `/vincular personaje [servidor]` | Todos | Vincula tu Discord con tu personaje de Albion (roles automáticos del gremio) |
 | `/desvincular` | Todos | Quita tu vínculo y los roles de Albion |
 | `/regear [salida] [evento]` | Vinculados | Pide el regear de una muerte (también con el botón 🩹 del ping) |
+| `/ruta buscar\|portal\|quitar\|portales\|configurar` | Todos (configurar: Gestionar servidor) | Rutas por el mapa con los portales de Avalon que registra el gremio |
 | `/ticket añadir\|quitar\|renombrar\|cerrar` | Staff del ticket (cerrar: también el autor) | Gestiona el ticket del canal |
 | `/canjear` | Gestionar servidor | Canjea un código de Premium |
 | `/plan-admin` | Solo `BOT_OWNER_ID`, solo en tu servidor | Da o quita Premium a un servidor |
@@ -117,6 +123,7 @@ Opcionales en el `.env` (ver `deploy/README-despliegue.md`): `ALERT_WEBHOOK_URL`
 - `data/regears/<id>.json`: solicitudes de regear con la muerte, el equipo perdido y la salida copiados. Se guardan 2000 como máximo y las cerradas se borran a los 180 días.
 - `data/albion/killfeed.json`: último evento publicado de cada fuente del killboard y los ids recientes, para no repetir, y los resúmenes de batalla abiertos (se cierran a las 2 h sin eventos).
 - `data/albion/killstats/<id>.json`: kills y muertes de los gremios seguidos (jugador, rival, fama y valor) para el resumen semanal. Se guardan 35 días y se borran al purgar el killboard.
+- `data/routes/<id>.json`: portales de Avalon activos del servidor (zonas, cierre e id y apodo de quien lo registró), el mensaje del tablero y las rutas publicadas. Los portales se borran al cerrarse.
 - `data/novedades-publicadas.json` y `data/status-message.json`: novedades ya publicadas y el mensaje de estado que se edita.
 - `data/albion/links/<id>.json`: vínculos Discord–personaje de cada servidor y el resultado de la última revisión de roles.
 - `data/tickets/<id>.json`: tickets de cada servidor. Los cerrados se borran a los 30 días; la transcripción queda en el canal de registro.

@@ -53,6 +53,7 @@ import { handleLootAutocomplete, handleLootCommand, handleLootInteraction, lootB
 import { handleStatsCommand, handleTicketCommand, handleTicketInteraction } from './ticketHandler';
 import { handleAlbionInteraction, handleLinkCommand, handleUnlinkCommand } from './albionHandler';
 import { handleRegearAutocomplete, handleRegearCommand, handleRegearInteraction } from './regearHandler';
+import { handleRouteAutocomplete, handleRouteCommand } from './routeHandler';
 import { reportError } from '../utils/alerts';
 import { cleanPartySize, joinGoesToBench, partyJoined, partyMax } from '../utils/party';
 
@@ -184,6 +185,7 @@ export async function handleInteraction(interaction: Interaction) {
       // /loot repartir y /regear usan autocompletado para elegir la salida.
       if (interaction.commandName === 'loot' && interaction.inGuild()) await handleLootAutocomplete(interaction);
       else if (interaction.commandName === 'regear' && interaction.inGuild()) await handleRegearAutocomplete(interaction);
+      else if (interaction.commandName === 'ruta' && interaction.inGuild()) await handleRouteAutocomplete(interaction);
       else await interaction.respond([]);
       return;
     }
@@ -250,6 +252,7 @@ export async function handleInteraction(interaction: Interaction) {
       if (commandName === 'vincular') return handleLinkCommand(interaction, config);
       if (commandName === 'desvincular') return handleUnlinkCommand(interaction, config);
       if (commandName === 'regear') return handleRegearCommand(interaction, config);
+      if (commandName === 'ruta') return handleRouteCommand(interaction, config);
 
       if (commandName === 'panel-ping') {
         if (!isGuildManager(interaction) && !interaction.memberPermissions?.has(PermissionFlagsBits.ManageMessages)) {

@@ -13,6 +13,7 @@ import { evictLoot, purgeLoot } from './loot';
 import { evictTickets, purgeTickets } from './tickets';
 import { evictLinks, purgeLinks } from './albionLinks';
 import { purgeKillfeed } from './killfeed';
+import { purgeRoutes } from './routes';
 import { evictRegears, purgeRegears } from './regear';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
@@ -377,5 +378,6 @@ export class ConfigManager {
     purgeLinks(guildId);
     purgeKillfeed(guildId);
     purgeRegears(guildId);
+    purgeRoutes(guildId);
   }
 }
