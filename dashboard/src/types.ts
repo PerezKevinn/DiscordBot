@@ -503,6 +503,15 @@ export interface KillfeedSettings {
   mode: 'all' | 'kills' | 'deaths';
   minFame: number;
   minIp: number;
+  /** Valor estimado mínimo en plata; 0 sin filtro. */
+  minValue: number;
+  /** Desde este valor el evento sale destacado; 0 nunca. */
+  highlightValue: number;
+  highlightRoleId: string | null;
+  /** Desde cuántos eventos de una batalla se agrupan en un mensaje; 0 nunca. */
+  battleMinEvents: number;
+  /** Resumen de la semana cada lunes. */
+  weeklySummary: boolean;
   guilds: Array<{ albionId: string; name: string }>;
   linkedOnly: boolean;
   includeLinked: boolean;

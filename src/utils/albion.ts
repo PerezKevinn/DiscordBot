@@ -195,7 +195,7 @@ interface ApiGuild {
   MemberCount: number;
 }
 
-interface ApiItem {
+export interface ApiItem {
   Type: string;
   Count: number;
   Quality: number;
@@ -413,8 +413,12 @@ export interface KillEvent {
   groupSize: number;
   /** Ítems que llevaba la víctima en la bolsa (sin el equipo puesto). */
   inventoryCount: number;
+  /** Lo que llevaba la víctima en la bolsa, con los montones iguales juntados. */
+  inventory: EventItem[];
   /** Zona general de la API (OPEN_WORLD…). La API no da el mapa concreto. */
   area?: string;
+  /** Batalla a la que pertenece, si la API lo agrupa en una (sin valor en las kills sueltas). */
+  battleId?: number;
 }
 
 function toEventPlayer(s: ApiEventSide): EventPlayer {
@@ -437,6 +441,20 @@ function toEventPlayer(s: ApiEventSide): EventPlayer {
   };
 }
 
+/** Inventario de la API sin huecos vacíos y con los montones del mismo ítem y calidad juntados. */
+export function toInventory(list: Array<ApiItem | null> | undefined): EventItem[] {
+  const byKey = new Map<string, EventItem>();
+  for (const it of list ?? []) {
+    if (!it?.Type) continue;
+    const quality = it.Quality || 1;
+    const key = `${it.Type}|${quality}`;
+    const prev = byKey.get(key);
+    if (prev) prev.count += it.Count || 1;
+    else byKey.set(key, { type: it.Type, quality, count: it.Count || 1 });
+  }
+  return [...byKey.values()];
+}
+
 /** Convierte un evento de la API. Devuelve null si le faltan datos básicos. */
 export function toKillEvent(server: AlbionServer, e: ApiEvent): KillEvent | null {
   const at = Date.parse(e.TimeStamp);
@@ -451,7 +469,10 @@ export function toKillEvent(server: AlbionServer, e: ApiEvent): KillEvent | null
     participants: (e.Participants ?? []).map(toEventPlayer),
     groupSize: e.groupMemberCount || e.GroupMembers?.length || 1,
     inventoryCount: (e.Victim.Inventory ?? []).filter(Boolean).length,
+    inventory: toInventory(e.Victim.Inventory),
     area: e.KillArea || undefined,
+    // En las kills sueltas la API pone como batalla el propio evento.
+    battleId: e.BattleId && e.BattleId !== e.EventId ? e.BattleId : undefined,
   };
 }
 
@@ -498,6 +519,11 @@ export function itemTierLabel(type: string): string {
   const m = /^T(\d+)_.*?(?:@(\d+))?$/.exec(type);
   if (!m) return '';
   return `${m[1]}.${m[2] ?? '0'}`;
+}
+
+/** Enlace a una batalla en el killboard oficial. */
+export function killboardBattleUrl(battleId: number): string {
+  return `https://albiononline.com/killboard/battles/${battleId}`;
 }
 
 /** Enlace al evento en el killboard oficial (abre en América; en EU y Asia hay que cambiar el servidor). */
