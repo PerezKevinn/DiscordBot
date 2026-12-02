@@ -25,6 +25,7 @@ import type {
   PointsEditor,
   RankingPeriod,
   RedeemCode,
+  SharedCompo,
   TicketsData,
 } from './types';
 
@@ -66,6 +67,9 @@ export const api = {
   deleteContent: (id: string, contentId: string) =>
     request<GuildData>('DELETE', `/api/guilds/${id}/contents/${encodeURIComponent(contentId)}`),
   resetContents: (id: string) => request<GuildData>('POST', `/api/guilds/${id}/contents/reset`, {}),
+  shareContent: (id: string, contentId: string) => request<{ code: string }>('POST', `/api/guilds/${id}/contents/${contentId}/share`, {}),
+  sharedCompo: (code: string) => request<SharedCompo>('GET', `/api/shared-compos/${encodeURIComponent(code.trim())}`),
+  importCompo: (id: string, code: string, replaceId: string | null) => request<GuildData>('POST', `/api/guilds/${id}/contents/import`, { code: code.trim(), replaceId }),
   saveBranding: (id: string, body: { guildName?: string; guildTag?: string; motto?: string; color?: string }) =>
     request<GuildData>('PATCH', `/api/guilds/${id}/branding`, body),
   uploadLogo: (id: string, dataUrl: string) => request<GuildData>('PUT', `/api/guilds/${id}/logo`, { dataUrl }),

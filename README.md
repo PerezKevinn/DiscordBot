@@ -65,6 +65,7 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 | `/vincular personaje [servidor]` | Todos | Vincula tu Discord con tu personaje de Albion (roles automáticos del gremio) |
 | `/desvincular` | Todos | Quita tu vínculo y los roles de Albion |
 | `/regear [salida] [evento]` | Vinculados | Pide el regear de una muerte (también con el botón 🩹 del ping) |
+| `/compo compartir\|ver\|importar` | Callers y admins (importar: Gestionar servidor) | Comparte una compo con sus builds con un código (`MU-XXXX-XXXX`) y la importa en otro servidor |
 | `/ruta buscar\|portal\|quitar\|portales\|configurar` | Todos (configurar: Gestionar servidor) | Rutas por el mapa con los portales de Avalon que registra el gremio |
 | `/ticket añadir\|quitar\|renombrar\|cerrar` | Staff del ticket (cerrar: también el autor) | Gestiona el ticket del canal |
 | `/canjear` | Gestionar servidor | Canjea un código de Premium |
@@ -129,6 +130,7 @@ Opcionales en el `.env` (ver `deploy/README-despliegue.md`): `ALERT_WEBHOOK_URL`
 - `data/regears/<id>.json`: solicitudes de regear con la muerte, el equipo perdido y la salida copiados. Se guardan 2000 como máximo y las cerradas se borran a los 180 días.
 - `data/albion/killfeed.json`: último evento publicado de cada fuente del killboard y los ids recientes, para no repetir, y los resúmenes de batalla abiertos (se cierran a las 2 h sin eventos).
 - `data/albion/killstats/<id>.json`: kills y muertes de los gremios seguidos (jugador, rival, fama y valor) para el resumen semanal. Se guardan 35 días y se borran al purgar el killboard.
+- `data/compos-compartidas.json`: compos compartidas con `/compo` o el panel (roles, cupos, builds, swaps y el nombre del servidor que la compartió) por código. Se borran a los 180 días sin usarse.
 - `data/routes/<id>.json`: portales de Avalon activos del servidor (zonas, cierre e id y apodo de quien lo registró), el mensaje del tablero y las rutas publicadas. Los portales se borran al cerrarse.
 - `data/novedades-publicadas.json` y `data/status-message.json`: novedades ya publicadas y el mensaje de estado que se edita.
 - `data/albion/links/<id>.json`: vínculos Discord–personaje de cada servidor y el resultado de la última revisión de roles.

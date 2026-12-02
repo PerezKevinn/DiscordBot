@@ -60,6 +60,14 @@ export interface Content {
   createThread?: boolean;
 }
 
+/** Compo compartida con código (GET /api/shared-compos/:code): el contenido viene sin ids. */
+export interface SharedCompo {
+  code: string;
+  fromGuild: string;
+  imports: number;
+  content: Omit<Content, 'id' | 'roles'> & { roles: Array<Omit<Role, 'id'>> };
+}
+
 /** Usuario con sesión y los servidores que puede gestionar (GET /api/me). */
 export interface Me {
   user: { id: string; name: string; avatar: string | null; isOwner: boolean };
