@@ -4,6 +4,7 @@
  * existen en el catálogo y van en su hueco. Cada esquema se llama como el recurso que valida en
  * src/panel/server.ts.
  */
+import crypto from 'crypto';
 import { z } from 'zod';
 import { getItem, ItemSlot } from '../data/items';
 import { sanitizeEmoji } from '../handlers/compoEditor';
@@ -75,6 +76,14 @@ export const contentSchema = z.object({
   createThread: z.boolean().optional().default(true),
 });
 
+/** Importar una compo compartida (POST /contents/import): código y, si se sustituye, el contenido. */
+export const importCompoSchema = z
+  .object({
+    code: z.string().min(8).max(20),
+    replaceId: z.string().max(60).nullable().optional(),
+  })
+  .strict();
+
 /** Plantilla de contenido ya validada y limpiada. */
 export type ContentInput = z.infer<typeof contentSchema>;
 
@@ -84,6 +93,20 @@ function newRoleId(name: string, used: Set<string>): string {
   let id = `r_${slug}`;
   for (let i = 2; used.has(id); i++) id = `r_${slug}_${i}`;
   used.add(id);
+  return id;
+}
+
+/** Id nuevo de contenido a partir del nombre ("ZvZ 20" → "zvz_20"), sin repetir uno existente. */
+export function newContentId(name: string, existing: ContentTypeConfig[]): string {
+  let id =
+    name
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '')
+      .slice(0, 24) || 'contenido';
+  while (existing.some((c) => c.id === id)) id = `${id.slice(0, 20)}_${crypto.randomBytes(2).toString('hex')}`;
   return id;
 }
 

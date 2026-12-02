@@ -55,6 +55,7 @@ import { handleAlbionInteraction, handleLinkCommand, handleUnlinkCommand } from 
 import { handleRegearAutocomplete, handleRegearCommand, handleRegearInteraction } from './regearHandler';
 import { handleRouteAutocomplete, handleRouteCommand, handleRouteInteraction } from './routeHandler';
 import { handleTrialButton, supportHint, TRIAL_BUTTON } from '../utils/community';
+import { COMPO_SHARE_PREFIX, handleCompoAutocomplete, handleCompoCommand, handleCompoShareButton } from './compoShareHandler';
 import { reportError } from '../utils/alerts';
 import { cleanPartySize, joinGoesToBench, partyJoined, partyMax } from '../utils/party';
 
@@ -187,6 +188,7 @@ export async function handleInteraction(interaction: Interaction) {
       if (interaction.commandName === 'loot' && interaction.inGuild()) await handleLootAutocomplete(interaction);
       else if (interaction.commandName === 'regear' && interaction.inGuild()) await handleRegearAutocomplete(interaction);
       else if (interaction.commandName === 'ruta' && interaction.inGuild()) await handleRouteAutocomplete(interaction);
+      else if (interaction.commandName === 'compo' && interaction.inGuild()) await handleCompoAutocomplete(interaction);
       else await interaction.respond([]);
       return;
     }
@@ -232,6 +234,12 @@ export async function handleInteraction(interaction: Interaction) {
       return;
     }
 
+    // Compos compartidas: botón «Importar» de la vista previa, con prefijo cs_.
+    if (interaction.isButton() && interaction.customId.startsWith(COMPO_SHARE_PREFIX)) {
+      await handleCompoShareButton(interaction, config);
+      return;
+    }
+
     // Rutas: botón del tablero y formulario de portales, con prefijo rt_.
     if ((interaction.isButton() || interaction.isModalSubmit()) && interaction.customId.startsWith('rt_')) {
       await handleRouteInteraction(interaction, config);
@@ -267,6 +275,7 @@ export async function handleInteraction(interaction: Interaction) {
       if (commandName === 'desvincular') return handleUnlinkCommand(interaction, config);
       if (commandName === 'regear') return handleRegearCommand(interaction, config);
       if (commandName === 'ruta') return handleRouteCommand(interaction, config);
+      if (commandName === 'compo') return handleCompoCommand(interaction, config);
 
       if (commandName === 'panel-ping') {
         if (!isGuildManager(interaction) && !interaction.memberPermissions?.has(PermissionFlagsBits.ManageMessages)) {

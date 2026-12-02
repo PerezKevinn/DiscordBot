@@ -299,6 +299,7 @@ Escribe `/panel` (necesitas *Gestionar servidor*) y entra en https://panel.massu
 `/stats`: ficha de Albion de un jugador (PvP, PvE, recolección y gremios).
 `/vincular` y `/desvincular`: vincula tu personaje de Albion para recibir los roles de tu gremio.
 `/regear`: pide el regear de una muerte de una salida (también con el botón 🩹 del ping).
+`/compo`: comparte una compo con sus builds con un código (`MU-XXXX-XXXX`) o importa la de otro gremio.
 `/ruta`: registra portales de Avalon y calcula rutas al HO, al continente real, a una ciudad o a cualquier zona.
 `/ticket`: añade o quita gente, renombra o cierra el ticket del canal.
 `/canjear`: canjea un código de Premium (necesitas *Gestionar servidor*).

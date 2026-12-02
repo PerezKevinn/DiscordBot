@@ -118,6 +118,31 @@ export const publicCommands = [
     .addStringOption((o) => o.setName('evento').setDescription('Enlace o número del evento en el killboard, si no aparece en la lista').setMaxLength(120)),
 
   new SlashCommandBuilder()
+    .setName('compo')
+    .setDescription('Comparte o importa compos con sus builds usando un código')
+    .setDMPermission(false)
+    .addSubcommand((s) =>
+      s
+        .setName('compartir')
+        .setDescription('Genera el código de uno de tus contenidos (roles, cupos, builds y swaps)')
+        .addStringOption((o) => o.setName('contenido').setDescription('Contenido a compartir').setRequired(true).setAutocomplete(true))
+        .addBooleanOption((o) => o.setName('publicar').setDescription('Publicarlo en este canal con la tarjeta de builds'))
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('ver')
+        .setDescription('Mira la compo de un código antes de importarla')
+        .addStringOption((o) => o.setName('codigo').setDescription('Código, p. ej. MU-7KQ3-PX9A').setRequired(true).setMaxLength(20))
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('importar')
+        .setDescription('Importa la compo de un código (Gestionar servidor)')
+        .addStringOption((o) => o.setName('codigo').setDescription('Código, p. ej. MU-7KQ3-PX9A').setRequired(true).setMaxLength(20))
+        .addStringOption((o) => o.setName('sustituir').setDescription('Contenido a sustituir (vacío = crear uno nuevo)').setAutocomplete(true))
+    ),
+
+  new SlashCommandBuilder()
     .setName('ruta')
     .setDescription('Rutas por el mapa de Albion con los portales de Avalon que registra el gremio')
     .setDMPermission(false)
