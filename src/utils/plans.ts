@@ -16,7 +16,7 @@ export interface PlanLimits {
   hideBotFooter: boolean;
   /** Puestos que muestra el ranking de puntos. */
   pointsRankingSize: number;
-  /** Ranking por semana y mes, temporadas, ajustes manuales e historial completo. */
+  /** Temporadas del ranking con su historial, ajustes manuales e historial completo. */
   pointsPro: boolean;
   /** Paneles de tickets por servidor. */
   maxTicketPanels: number;

@@ -4,8 +4,8 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
-import { fmtDate, PERIOD_LABEL } from '../types';
-import type { GuildData, PointsData, PointsEditor, RankingPeriod } from '../types';
+import { fmtDate } from '../types';
+import type { GuildData, PointsData, PointsEditor, SeasonId } from '../types';
 import { useToast } from './Toast';
 
 // Como Save, pero para las llamadas que devuelven PointsData.
@@ -13,10 +13,10 @@ type Run = (fn: () => Promise<PointsData>, okText?: string) => Promise<boolean>;
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
-/** Carga los puntos del servidor para el periodo elegido y muestra sus secciones. */
+/** Carga los puntos del servidor para la temporada elegida y muestra sus secciones. */
 export function PointsTab({ data }: { data: GuildData }) {
   const guildId = data.guild.id;
-  const [period, setPeriod] = useState<RankingPeriod>('total');
+  const [period, setPeriod] = useState<SeasonId>('current');
   const [points, setPoints] = useState<PointsData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -84,7 +84,7 @@ export function PointsTab({ data }: { data: GuildData }) {
             </div>
           )}
 
-          <RankingCard points={points} setPeriod={setPeriod} onAdjust={setAdjusting} run={run} guildId={guildId} />
+          <RankingCard points={points} setPeriod={setPeriod} onAdjust={setAdjusting} run={run} guildId={guildId} channels={data.discord.channels} />
 
           <HistoryCard points={points} run={run} guildId={guildId} period={period} scored={scored} onEdit={setEditing} />
 
@@ -123,8 +123,9 @@ export function PointsTab({ data }: { data: GuildData }) {
 }
 
 function periodHint(points: PointsData): string {
-  if (points.period !== 'total') return PERIOD_LABEL[points.period].toLowerCase();
-  return points.seasonStart ? `temporada desde ${fmtDate(points.seasonStart)}` : 'desde el principio';
+  const { season } = points;
+  const from = season.start ? fmtDate(season.start) : 'el principio';
+  return season.end ? `${season.name} · terminada` : `${season.name} · desde ${from}`;
 }
 
 function Kpi({ value, label, hint, tone, small }: { value: number | string; label: string; hint: string; tone?: 'gold'; small?: boolean }) {
@@ -137,7 +138,7 @@ function Kpi({ value, label, hint, tone, small }: { value: number | string; labe
   );
 }
 
-function SettingsCard({ points, run, guildId, period }: { points: PointsData; run: (fn: () => Promise<PointsData>) => Promise<boolean>; guildId: string; period: RankingPeriod }) {
+function SettingsCard({ points, run, guildId, period }: { points: PointsData; run: (fn: () => Promise<PointsData>) => Promise<boolean>; guildId: string; period: SeasonId }) {
   const [s, setS] = useState(points.settings);
   useEffect(() => setS(points.settings), [points.settings]);
   const dirty = JSON.stringify(s) !== JSON.stringify(points.settings);
@@ -179,54 +180,59 @@ function SettingsCard({ points, run, guildId, period }: { points: PointsData; ru
   );
 }
 
-function RankingCard({ points, setPeriod, onAdjust, run, guildId }: {
+function RankingCard({ points, setPeriod, onAdjust, run, guildId, channels }: {
   points: PointsData;
-  setPeriod: (p: RankingPeriod) => void;
+  setPeriod: (p: SeasonId) => void;
   onAdjust: (t: { userId: string; name: string }) => void;
   run: Run;
   guildId: string;
+  channels: GuildData['discord']['channels'];
 }) {
   const [adjustId, setAdjustId] = useState('');
-  const newSeason = () => {
-    if (!window.confirm('¿Empezar una temporada nueva? El ranking vuelve a cero para todos. El historial se conserva.')) return;
-    void run(() => api.newSeason(guildId, points.period), 'Temporada nueva');
-  };
+  const [closing, setClosing] = useState(false);
+  const live = points.season.end === null;
   const top = points.ranking[0]?.points || 1;
   const podium = points.ranking.slice(0, 3);
   const rest = points.ranking.slice(3);
+  const range = (s: { start: number | null; end: number | null }) =>
+    `${s.start ? fmtDate(s.start) : 'el principio'} – ${s.end ? fmtDate(s.end) : 'hoy'}`;
 
   return (
     <div className="card stack">
       <div className="card-head" style={{ marginBottom: 0 }}>
-        <h2 style={{ margin: 0 }}>Ranking</h2>
-        <div className="segmented" role="tablist" aria-label="Periodo del ranking">
-          {(Object.keys(PERIOD_LABEL) as RankingPeriod[]).map((p) => (
-            <button
-              key={p}
-              role="tab"
-              aria-selected={points.period === p}
-              className={points.period === p ? 'active' : ''}
-              disabled={!points.pro && p !== 'total'}
-              title={!points.pro && p !== 'total' ? 'Premium' : undefined}
-              onClick={() => setPeriod(p)}
-            >
-              {PERIOD_LABEL[p]}
-              {!points.pro && p !== 'total' && ' 💎'}
-            </button>
-          ))}
+        <div>
+          <h2 style={{ margin: 0 }}>
+            {points.season.name} <span className={`pt-season-badge${live ? ' live' : ''}`}>{live ? 'En curso' : 'Terminada'}</span>
+          </h2>
+          <span className="muted small">
+            {range(points.season)} · {points.season.players} jugadores · {points.season.totalPoints.toLocaleString('es')} pts
+          </span>
         </div>
+        {points.seasons.length > 1 && (
+          <label className="pt-season-select">
+            <span className="muted small">Temporada</span>
+            <select value={points.season.id} onChange={(e) => setPeriod(e.target.value)}>
+              {points.seasons.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                  {s.end === null ? ' (en curso)' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       {!points.pro && (
         <p className="muted small" style={{ margin: 0 }}>
-          En Discord, <code>/ranking</code> muestra el top {points.rankingSize}. Premium añade ranking semanal y mensual, temporadas, ajustes manuales y top 25.
+          En Discord, <code>/ranking</code> muestra el top {points.rankingSize}. Premium añade temporadas con su historial, ajustes manuales y top 25.
         </p>
       )}
 
       {points.ranking.length === 0 ? (
         <div className="pt-empty">
           <div style={{ fontSize: '2rem' }}>🏆</div>
-          <strong>Todavía nadie tiene puntos en este periodo</strong>
-          <span className="muted small">Reparte puntos al terminar una salida y aparecerán aquí.</span>
+          <strong>{live ? 'Todavía nadie tiene puntos en esta temporada' : 'Nadie tuvo puntos en esta temporada'}</strong>
+          {live && <span className="muted small">Reparte puntos al terminar una salida y aparecerán aquí.</span>}
         </div>
       ) : (
         <>
@@ -237,7 +243,7 @@ function RankingCard({ points, setPeriod, onAdjust, run, guildId }: {
                 <div className="pt-podium-name" title={r.name}>{r.name}</div>
                 <div className="pt-podium-points">{r.points.toLocaleString('es')} <span>pts</span></div>
                 <div className="muted small">{r.activities} {r.activities === 1 ? 'salida' : 'salidas'}</div>
-                {points.pro && (
+                {points.pro && live && (
                   <button className="btn-sm btn-ghost" onClick={() => onAdjust({ userId: r.userId, name: r.name })}>Ajustar</button>
                 )}
               </div>
@@ -255,7 +261,7 @@ function RankingCard({ points, setPeriod, onAdjust, run, guildId }: {
                   </div>
                   <span className="muted small pt-acts">{r.activities} {r.activities === 1 ? 'salida' : 'salidas'}</span>
                   <strong className="pt-pts">{r.points.toLocaleString('es')}</strong>
-                  {points.pro ? (
+                  {points.pro && live ? (
                     <button className="btn-sm btn-ghost" onClick={() => onAdjust({ userId: r.userId, name: r.name })}>Ajustar</button>
                   ) : (
                     <span />
@@ -267,7 +273,14 @@ function RankingCard({ points, setPeriod, onAdjust, run, guildId }: {
         </>
       )}
 
-      {points.pro && (
+      {!live && (
+        <p className="muted small" style={{ margin: 0 }}>
+          Clasificación final guardada al cerrar la temporada.{' '}
+          <button className="pt-link" onClick={() => setPeriod('current')}>Volver a la temporada en curso</button>
+        </p>
+      )}
+
+      {points.pro && live && (
         <div className="row pt-tools">
           <input
             style={{ maxWidth: 240 }}
@@ -279,9 +292,87 @@ function RankingCard({ points, setPeriod, onAdjust, run, guildId }: {
             Ajustar
           </button>
           <span className="spacer" />
-          <button className="btn-sm btn-ghost pg-cancel" onClick={newSeason}>Empezar temporada nueva</button>
+          <button className="btn-sm" onClick={() => setClosing(true)}>🏁 Cerrar temporada</button>
         </div>
       )}
+
+      {closing && (
+        <SeasonDialog
+          current={points.season.name}
+          next={`Temporada ${points.seasons.length + 1}`}
+          channels={channels}
+          onClose={() => setClosing(false)}
+          onSave={async (body) => {
+            if (await run(() => api.newSeason(guildId, body), `${points.season.name} cerrada`)) {
+              setClosing(false);
+              setPeriod('current');
+            }
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Cerrar la temporada: nombre de la siguiente y canal donde anunciar el podio. */
+function SeasonDialog({ current, next, channels, onClose, onSave }: {
+  current: string;
+  next: string;
+  channels: GuildData['discord']['channels'];
+  onClose: () => void;
+  onSave: (body: { name: string; announceChannelId: string | null }) => Promise<void>;
+}) {
+  const [name, setName] = useState('');
+  const [channel, setChannel] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal" role="dialog" aria-label="Cerrar temporada" style={{ width: 'min(480px, 100%)' }}>
+        <div className="modal-head">
+          <div className="row">
+            <h3 style={{ margin: 0 }}>🏁 Cerrar {current}</h3>
+            <span className="spacer" />
+            <button className="btn-sm btn-ghost" onClick={onClose} aria-label="Cerrar">✕</button>
+          </div>
+        </div>
+        <div className="modal-body stack">
+          <p className="muted small" style={{ margin: 0 }}>
+            Se guarda la clasificación final de <strong>{current}</strong> (podrás verla cuando quieras) y todos vuelven a cero en la nueva. El historial de
+            repartos se conserva.
+          </p>
+          <label className="field">
+            Nombre de la nueva temporada
+            <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={`${next} (o p. ej. «Invierno 2026»)`} autoFocus />
+          </label>
+          <label className="field">
+            Anunciar el podio final en
+            <select value={channel} onChange={(e) => setChannel(e.target.value)}>
+              <option value="">No anunciar</option>
+              {channels.map((c) => (
+                <option key={c.id} value={c.id} disabled={!c.botCanSend}>
+                  #{c.name}
+                  {c.botCanSend ? '' : ' (el bot no puede escribir)'}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="row">
+            <span className="spacer" />
+            <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+            <button
+              className="btn-primary"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                await onSave({ name: name.trim(), announceChannelId: channel || null });
+                setBusy(false);
+              }}
+            >
+              Cerrar y empezar {name.trim() || next}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -290,7 +381,7 @@ function HistoryCard({ points, run, guildId, period, scored, onEdit }: {
   points: PointsData;
   run: Run;
   guildId: string;
-  period: RankingPeriod;
+  period: SeasonId;
   scored: PointsData['pending'];
   onEdit: (pingId: string) => void;
 }) {
