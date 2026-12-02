@@ -394,6 +394,14 @@ export async function postTestEvent(client: Client, config: GuildConfig, e: Kill
   await postEvent(client, config, s, e, kind, getLimits(config).killfeedPro, await eventValue(e));
 }
 
+/** Última vuelta del killboard terminada, para el mensaje de estado; sin valor si aún no hubo ninguna. */
+let lastTickAt: number | undefined;
+
+/** Cuándo terminó la última vuelta del killboard (solo en memoria, desde el arranque). */
+export function killfeedLastTick(): number | undefined {
+  return lastTickAt;
+}
+
 async function tick(client: Client) {
   if (running) return;
   running = true;
@@ -511,6 +519,7 @@ async function tick(client: Client) {
   } finally {
     if (changed) saveState();
     running = false;
+    lastTickAt = Date.now();
   }
 }
 
