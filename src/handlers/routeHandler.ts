@@ -26,7 +26,7 @@ import {
 import { GuildConfig, RouteSettings } from '../types/ping';
 import { ConfigManager } from '../utils/configManager';
 import { baseEmbed, UI_COLORS } from '../utils/ui';
-import { resolveZone, searchZones, Zone, zoneById, zoneLabel } from '../data/zones';
+import { allZones, resolveZone, searchZones, Zone, zoneById, zoneLabel } from '../data/zones';
 import {
   activeConnections,
   addConnection,
@@ -333,6 +333,13 @@ export async function handleRouteAutocomplete(interaction: AutocompleteInteracti
       if (!lower || SPECIAL_TARGETS[t].toLowerCase().includes(lower)) specials.push({ name: SPECIAL_TARGETS[t], value: `special:${t}` });
     }
   }
-  const zones = searchZones(q, 25 - specials.length).map((z) => ({ name: zoneLabel(z, true).slice(0, 100), value: z.id }));
+  // En el HO van primero los Caminos de Avalon que lo admiten; sin texto, solo esos.
+  const found =
+    focused.name === 'ho'
+      ? q
+        ? [...searchZones(q, 50)].sort((x, y) => Number(Boolean(y.hideout)) - Number(Boolean(x.hideout))).slice(0, 25)
+        : allZones().filter((z) => z.hideout).slice(0, 25)
+      : searchZones(q, 25 - specials.length);
+  const zones = found.map((z) => ({ name: zoneLabel(z, true).slice(0, 100), value: z.id }));
   return interaction.respond([...specials, ...zones].slice(0, 25));
 }

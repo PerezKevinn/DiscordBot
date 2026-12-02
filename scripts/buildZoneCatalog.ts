@@ -40,6 +40,8 @@ interface Zone {
   kind: ZoneKind;
   /** Tier del mapa (1-8), sacado del nombre del archivo; 0 si no lo tiene. */
   tier: number;
+  /** Camino de Avalon donde se puede construir un HO (solo se guarda si es true). */
+  hideout?: true;
 }
 
 async function main() {
@@ -57,7 +59,9 @@ async function main() {
     const name = attr(head, 'displayname');
     if (!kind || !id || !name || attr(head, 'enabled') === 'false') continue;
     const tier = Number(/_T(\d)_/.exec(attr(head, 'file'))?.[1] ?? 0);
-    zones.set(id, { id, name, kind, tier });
+    const zone: Zone = { id, name, kind, tier };
+    if (attr(head, 'type').startsWith('TUNNEL_HIDEOUT')) zone.hideout = true;
+    zones.set(id, zone);
     const targets: string[] = [];
     for (const e of m[2].matchAll(/<exit ([^>]*)\/>/g)) {
       if (attr(e[1], 'targettype') !== 'Cluster') continue;
@@ -105,6 +109,7 @@ async function main() {
   };
   fs.writeFileSync(OUT, JSON.stringify(out));
   const count = (k: ZoneKind) => out.zones.filter((z) => z.kind === k).length;
+  console.log(`${out.zones.filter((z) => z.hideout).length} Caminos de Avalon admiten HO`);
   console.log(
     `${out.zones.length} zonas (ciudades ${count('city')}, azules ${count('blue')}, amarillas ${count('yellow')}, rojas ${count('red')}, ` +
       `negras ${count('black')}, Avalon ${count('avalon')}) y ${out.links.length} conexiones fijas → ${path.relative(process.cwd(), OUT)}`

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Connection, findRoute, matchesTarget, parseDuration } from './routes';
-import { allZones, zoneByName } from '../data/zones';
+import { allZones, zoneByName, zoneLabel } from '../data/zones';
 import { routeLines } from '../handlers/routeHandler';
 
 const NOW = 1_800_000_000_000;
@@ -37,6 +37,9 @@ test('catálogo: zonas conocidas con su tipo', () => {
   assert.equal(zoneByName('martlock')?.kind, 'city');
   assert.equal(zoneByName('Qiitun Et Vynsom')?.kind, 'avalon', 'sin distinguir guiones ni mayúsculas');
   assert.ok(allZones().length > 800);
+  assert.equal(zoneByName('Quaent-Vynsum')?.hideout, true, 'Camino de Avalon que admite HO');
+  assert.equal(zoneByName('Firos-Osinsum')?.hideout, undefined, 'Camino de Avalon sin HO');
+  assert.equal(zoneLabel(zoneByName('Quaent-Vynsum')!, true), '🟣 Quaent-Vynsum T6 · 🏠 admite HO');
 });
 
 test('ruta fija: de una ciudad real a otra y a Tierras Lejanas por el portal', () => {
