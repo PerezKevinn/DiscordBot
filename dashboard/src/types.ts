@@ -133,6 +133,17 @@ export interface GuildData {
     url: string;
     joined: number;
     max: number;
+    contentEmoji: string;
+    zone: string;
+    gearTier: string;
+    mount: string;
+    callerAvatar: string | null;
+    threadUrl: string | null;
+    hasVoice: boolean;
+    /** Roles con su cupo (0 = sin límite) y los jugadores anotados. */
+    roles: Array<{ id: string; emoji: string; label: string; max: number; players: string[] }>;
+    bench: string[];
+    absent: number;
   }>;
   tickets: TicketsData;
 }
