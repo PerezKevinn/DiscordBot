@@ -34,7 +34,10 @@ export interface PlanLimits {
   albionSyncHours: number;
   /** Gremios de Albion que sigue el feed del killboard. */
   killfeedGuilds: number;
-  /** Killboard: tarjeta en imagen, canal aparte de muertes, IP mínima y filtros por vinculados. */
+  /**
+   * Killboard: tarjeta en imagen, canal aparte de muertes, IP mínima, filtros por vinculados,
+   * destacados con mención, resúmenes de batalla y resumen semanal.
+   */
   killfeedPro: boolean;
   /** Regear: historial completo, exportar a CSV y avisos por mensaje privado al jugador. */
   regearPro: boolean;
