@@ -46,7 +46,8 @@ export type MembershipEventType =
   | 'subscription_ended'
   | 'expired' // Se acabó el Premium por tiempo.
   | 'payment' // Pago aprobado (Mercado Pago; antes, ePayco).
-  | 'payment_reversed'; // Pago reembolsado o con contracargo: se descuentan sus días.
+  | 'payment_reversed' // Pago reembolsado o con contracargo: se descuentan sus días.
+  | 'trial'; // Prueba gratuita por unirse al servidor de soporte.
 
 /** Entrada del historial de Premium. */
 export interface MembershipEvent {
@@ -203,6 +204,37 @@ function addDays(config: GuildConfig, days: number) {
   config.plan = 'premium';
   config.premiumUntil = base + days * DAY_MS;
   config.notices = {};
+}
+
+// ---------- Prueba gratuita ----------
+
+/** Días de la prueba de Premium por unirse al servidor de soporte. */
+export const TRIAL_DAYS = 7;
+
+/**
+ * Motivo por el que un servidor o un usuario no puede activar la prueba, o null si puede. Se mira
+ * en el historial: una prueba por servidor y por usuario, y solo en servidores sin Premium ahora
+ * ni antes. Sin userId solo se comprueba el servidor.
+ */
+export function trialBlocker(config: GuildConfig, userId?: string): string | null {
+  const history = load().history;
+  if (history.some((e) => e.type === 'trial' && e.guildId === config.guildId)) return 'Este servidor ya usó su prueba de Premium.';
+  if (userId && history.some((e) => e.type === 'trial' && e.actorId === userId)) return 'Ya activaste una prueba de Premium en otro servidor.';
+  if (getEffectiveTier(config) === 'premium') return 'Este servidor ya tiene Premium.';
+  const hadPremium = history.some((e) => e.guildId === config.guildId && ['grant', 'extend', 'code_redeemed', 'payment', 'subscription_started'].includes(e.type));
+  if (hadPremium) return 'La prueba es para servidores que nunca han tenido Premium.';
+  return null;
+}
+
+/** Activa la prueba de Premium. Devuelve cuándo termina. Lanza MembershipError si no se puede. */
+export function startTrial(config: GuildConfig, userId: string): number {
+  const blocker = trialBlocker(config, userId);
+  if (blocker) throw new MembershipError(blocker);
+  addDays(config, TRIAL_DAYS);
+  config.premiumSource = 'trial';
+  ConfigManager.saveConfig(config);
+  log({ guildId: config.guildId, guildName: config.guildName, type: 'trial', actorId: userId, days: TRIAL_DAYS, until: config.premiumUntil ?? null });
+  return config.premiumUntil!;
 }
 
 // ---------- Códigos canjeables ----------

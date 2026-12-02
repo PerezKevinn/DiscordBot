@@ -51,7 +51,11 @@ import {
   RedeemCode,
   revokePremium,
   setCodeDisabled,
+  startTrial,
+  TRIAL_DAYS,
+  trialBlocker,
 } from '../utils/memberships';
+import { isSupportMember, supportInviteUrl } from '../utils/community';
 import { splitRoleLabel } from '../utils/ui';
 import { reportError } from '../utils/alerts';
 import { partyJoined, partyMax } from '../utils/party';
@@ -341,6 +345,7 @@ export async function startPanel(client: Client) {
           inviteUrl: `${invite}&guild_id=${g.id}&disable_guild_select=true`,
         }))
         .sort((a, b) => Number(b.botPresent) - Number(a.botPresent) || a.name.localeCompare(b.name)),
+      supportUrl: supportInviteUrl(),
     };
   });
 
@@ -389,6 +394,8 @@ export async function startPanel(client: Client) {
         timed: hasTimedPremium(config) ? { source: config.premiumSource ?? 'manual', until: config.premiumUntil ?? null } : null,
         subscription: hasActiveSubscription(config) ? { endsAt: config.subscription!.endsAt ?? null } : null,
         storeUrl: premiumStoreUrl(),
+        // La prueba por unirse al soporte; si el usuario ya usó una en otro servidor, lo dice al activarla.
+        trial: { available: trialBlocker(config) === null, days: TRIAL_DAYS, supportUrl: supportInviteUrl() },
         payments: mercadoPagoEnv()
           ? {
               test: mercadoPagoEnv()!.test,
@@ -1248,6 +1255,23 @@ export async function startPanel(client: Client) {
     const { code } = parse(redeemSchema, req.body);
     try {
       redeemCode(code, config, session.userId);
+    } catch (err) {
+      if (err instanceof MembershipError) throw new HttpError(400, err.message);
+      throw err;
+    }
+    return serializeGuild(guild, config);
+  });
+
+  // Prueba de Premium por unirse al servidor de soporte.
+  app.post('/api/guilds/:guildId/trial', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req) => {
+    const { guild, config, session } = await requireGuild(req);
+    const blocker = trialBlocker(config, session.userId);
+    if (blocker) throw new HttpError(400, blocker);
+    const member = await isSupportMember(client, session.userId);
+    if (member === null) throw new HttpError(503, 'La prueba no está disponible ahora mismo. Inténtalo más tarde.');
+    if (!member) throw new HttpError(400, 'Únete primero al servidor de soporte y vuelve a pulsar el botón.');
+    try {
+      startTrial(config, session.userId);
     } catch (err) {
       if (err instanceof MembershipError) throw new HttpError(400, err.message);
       throw err;

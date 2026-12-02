@@ -464,6 +464,7 @@ Premium es **por servidor**: lo activas una vez y lo aprovecha todo tu gremio.
 • 12 meses: **$150.000**
 
 **Cómo conseguirlo**
+🎁 **Prueba 7 días gratis:** estando en este servidor, usa `/plan` en el tuyo y pulsa **Probar Premium 7 días**.
 💳 En https://www.massup.shop/#planes, pagando con Mercado Pago.
 🎟️ Con un código: `/canjear` en tu servidor (necesitas *Gestionar servidor*).
 💜 Con la suscripción de Discord, desde el perfil del bot.

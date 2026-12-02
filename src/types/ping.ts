@@ -131,7 +131,7 @@ export interface GuildConfig {
   /** Fin del Premium por tiempo, en ms. Sin valor y con plan premium significa de por vida. */
   premiumUntil?: number;
   /** Origen del Premium por tiempo. */
-  premiumSource?: 'manual' | 'code' | 'payment';
+  premiumSource?: 'manual' | 'code' | 'payment' | 'trial';
   /** Suscripción de Discord. Convive con el Premium por tiempo: ninguno de los dos pisa al otro. */
   subscription?: GuildSubscription;
   /** Avisos de vencimiento ya enviados, por fecha de fin, para no repetirlos. */

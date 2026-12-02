@@ -99,6 +99,12 @@ Formas de tener Premium (todas pasan por `getEffectiveTier()`):
   `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` y `MP_TEST` (ver `.env.example`).
 - **Suscripción de Discord** (App Subscriptions), si se configura `PREMIUM_SKU_ID`.
 - **Códigos** que se canjean con `/canjear`, y activación manual con `/plan-admin`.
+- **Prueba de 7 días** por unirse al servidor de soporte (`SUPPORT_GUILD_ID`, por defecto `GUILD_ID`): botón en la
+  bienvenida, en `/plan` y en la pestaña Plan del panel. Una por servidor y por usuario, y solo en servidores que nunca
+  han tenido Premium (se comprueba en el historial).
+
+Al añadir el bot a un servidor nuevo, envía una bienvenida (al canal de sistema o, si no puede, por privado al dueño)
+con los primeros pasos, el enlace al soporte (`SUPPORT_INVITE_URL`), cómo seguir `#novedades` y la prueba de Premium.
 
 ## Instalación
 
