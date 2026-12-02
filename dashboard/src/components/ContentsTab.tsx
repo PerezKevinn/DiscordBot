@@ -5,7 +5,8 @@
  */
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { MAX_SWAPS_PER_ROLE, type BuildSwap, type Content, type GuildData, type Role } from '../types';
+import { MAX_SWAPS_PER_ROLE, type BuildSwap, type Content, type GuildData, type Role, type SharedCompo } from '../types';
+import { useToast } from './Toast';
 import type { Save } from './GuildPanel';
 import { BuildEditor } from './BuildEditor';
 import { ago, clearDraft, readDraft, setReopen, takeReopen, writeDraft, type ContentDraft } from '../drafts';
@@ -102,6 +103,9 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
     return found ? structuredClone(found) : null;
   });
   const atLimit = data.contents.length >= data.plan.limits.maxContentTypes;
+  const [shared, setShared] = useState<{ name: string; code: string } | null>(null);
+  const [importing, setImporting] = useState(false);
+  const toast = useToast();
 
   if (editing) {
     return (
@@ -118,6 +122,14 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
 
   const builds = (c: Content) => c.roles.filter((r) => Object.keys(r.build).length > 0).length;
   const newDraft = readDraft(data.guild.id, '');
+  const share = async (c: Content) => {
+    try {
+      const { code } = await api.shareContent(data.guild.id, c.id);
+      setShared({ name: c.name, code });
+    } catch (e) {
+      toast((e as Error).message, true);
+    }
+  };
 
   return (
     <div className="stack">
@@ -126,8 +138,22 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
           {data.contents.length} de {data.plan.limits.maxContentTypes} contenidos. Haz clic en uno para editar su compo y sus builds.
         </p>
         <span className="spacer" />
+        <button className="btn-sm" onClick={() => setImporting(!importing)}>📥 Importar con código</button>
         <button className="btn-primary" disabled={atLimit} onClick={() => setEditing(blankContent())}>+ Nuevo contenido</button>
       </div>
+      {importing && <ImportCompo data={data} save={save} atLimit={atLimit} onDone={() => setImporting(false)} />}
+      {shared && (
+        <div className="notice row" style={{ margin: 0 }}>
+          <span>
+            🔑 Código de <strong>{shared.name}</strong>: <code style={{ fontSize: '1rem' }}>{shared.code}</code>
+            <br />
+            <span className="small">Quien lo reciba lo ve con <code>/compo ver</code> y lo importa con <code>/compo importar</code> o aquí, con «Importar con código».</span>
+          </span>
+          <span className="spacer" />
+          <button className="btn-sm" onClick={() => void navigator.clipboard.writeText(shared.code).then(() => toast('Código copiado'))}>Copiar</button>
+          <button className="btn-sm btn-ghost" onClick={() => setShared(null)}>✕</button>
+        </div>
+      )}
       {newDraft && !atLimit && (
         <p className="notice row" style={{ margin: 0 }}>
           ✏️ Tienes un contenido nuevo sin guardar{newDraft.content.name ? ` («${newDraft.content.name}»)` : ''}, {ago(newDraft.savedAt)}.
@@ -163,6 +189,17 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
               >
                 ⧉ Duplicar
               </button>
+              <button
+                className="btn-sm btn-ghost"
+                title="Generar un código para compartir esta compo y sus builds con otros servidores"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void share(c);
+                }}
+                onKeyDown={(e) => e.stopPropagation()}
+              >
+                🔗 Compartir
+              </button>
             </div>
           );
         })}
@@ -178,6 +215,74 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
           Restablecer plantillas por defecto
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Importar una compo con código: vista previa y elegir si se crea un contenido nuevo o se sustituye uno. */
+function ImportCompo({ data, save, atLimit, onDone }: { data: GuildData; save: Save; atLimit: boolean; onDone: () => void }) {
+  const [code, setCode] = useState('');
+  const [preview, setPreview] = useState<SharedCompo | null>(null);
+  const [replaceId, setReplaceId] = useState<string>('');
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+
+  const look = async () => {
+    setBusy(true);
+    try {
+      setPreview(await api.sharedCompo(code));
+    } catch (e) {
+      setPreview(null);
+      toast((e as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const doImport = async () => {
+    if (!preview) return;
+    if (replaceId && !window.confirm('Se sustituirán los roles y las builds de ese contenido. ¿Seguro?')) return;
+    setBusy(true);
+    const ok = await save(() => api.importCompo(data.guild.id, preview.code, replaceId || null), replaceId ? 'Contenido sustituido' : 'Compo importada');
+    setBusy(false);
+    if (ok) onDone();
+  };
+
+  const withBuild = preview ? preview.content.roles.filter((r) => Object.keys(r.build).length > 0).length : 0;
+  return (
+    <div className="card stack">
+      <h3 style={{ margin: 0 }}>📥 Importar una compo con código</h3>
+      <div className="row">
+        <input
+          value={code}
+          placeholder="MU-XXXX-XXXX"
+          maxLength={20}
+          style={{ maxWidth: 220, fontFamily: 'monospace', textTransform: 'uppercase' }}
+          onChange={(e) => setCode(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && code.trim().length >= 8 && !busy && void look()}
+        />
+        <button className="btn-sm" disabled={code.trim().length < 8 || busy} onClick={() => void look()}>Ver</button>
+      </div>
+      {preview && (
+        <>
+          <div>
+            <strong>{preview.content.emoji} {preview.content.name}</strong>
+            <span className="muted small"> · compartida por {preview.fromGuild} · {preview.content.roles.length} roles · {withBuild} con build</span>
+            <div className="muted small" style={{ marginTop: 4 }}>
+              {preview.content.roles.map((r) => `${r.emoji} ${r.name}${r.maxSlots ? ` ×${r.maxSlots}` : ''}`).join(' · ')}
+            </div>
+          </div>
+          <div className="row">
+            <select value={replaceId} onChange={(e) => setReplaceId(e.target.value)} style={{ maxWidth: 320 }}>
+              <option value="" disabled={atLimit}>Crear un contenido nuevo{atLimit ? ' (llegaste al límite)' : ''}</option>
+              {data.contents.map((c) => (
+                <option key={c.id} value={c.id}>Sustituir {c.emoji} {c.name}</option>
+              ))}
+            </select>
+            <button className="btn-primary" disabled={busy || (!replaceId && atLimit)} onClick={() => void doImport()}>Importar</button>
+            <button className="btn-ghost btn-sm" onClick={onDone}>Cancelar</button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

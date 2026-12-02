@@ -64,5 +64,18 @@ export const NOVEDADES: Novedad[] = [
       'También desde el panel: https://panel.massup.shop → pestaña **Plan**.',
       'Una prueba por servidor. Al terminar vuelve a Gratis sin perder nada de lo configurado.',
     ].join('\n'),
+  },  {
+    id: '2026-12-02-compos-compartidas',
+    title: '🔗 Comparte tus compos y builds con un código',
+    body: [
+      'Pasa una compo entera (roles, cupos, builds y swaps) a otro gremio con un código corto.',
+      '',
+      '📤 `/compo compartir`: genera el código de uno de tus contenidos, por ejemplo `MU-7KQ3-PX9A`',
+      '👀 `/compo ver`: mira la compo de un código, con la tarjeta de builds, antes de importarla',
+      '📥 `/compo importar`: la añade a tu servidor como contenido nuevo o sustituyendo uno',
+      '',
+      'También en el panel → **Contenidos**: botón **🔗 Compartir** en cada contenido e **Importar con código**.',
+      '¿Tienes una compo que funciona? ¡Compártela en el servidor! 👇',
+    ].join('\n'),
   },
 ];
