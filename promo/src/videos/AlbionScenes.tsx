@@ -4,7 +4,7 @@
  * src/handlers/regearHandler.ts) con datos de ejemplo.
  */
 import React from 'react';
-import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Caption, Cursor, DButton, Emoji, Gold, Mention, Stage } from '../common';
 import { Card, DSelect, Embed, Small } from '../discord';
 import { C, FONT_BODY } from '../theme';
@@ -15,10 +15,21 @@ const useIn = (at: number, damping = 200) => {
   return frame < at ? 0 : spring({ frame: frame - at, fps, config: { damping } });
 };
 
+/**
+ * Entrada de una tarjeta: baja con `top` (posición, no transformación) y un velo del color del fondo
+ * se desvanece encima. Con opacidad y transformaciones sobre la propia tarjeta, Chrome a resolución
+ * completa a veces no pintaba su contenido en algún fotograma suelto y la tarjeta parpadeaba.
+ */
 const SlideIn: React.FC<{ at: number; children: React.ReactNode; style?: React.CSSProperties }> = ({ at, children, style }) => {
-  const s = useIn(at, 16);
-  if (s === 0) return null;
-  return <div style={{ opacity: s, transform: `translateY(${(1 - s) * 40}px) scale(${0.94 + 0.06 * s})`, transformOrigin: 'left top', ...style }}>{children}</div>;
+  const frame = useCurrentFrame();
+  if (frame < at) return null;
+  const s = interpolate(frame - at, [0, 9], [0, 1], { extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
+  return (
+    <div style={{ position: 'relative', top: Math.round((1 - s) * 40), ...style }}>
+      {children}
+      {s < 1 && <div style={{ position: 'absolute', inset: -2, background: C.bg, opacity: 1 - s, borderRadius: 8 }} />}
+    </div>
+  );
 };
 
 /** Barra de comandos de Discord con el texto escrito letra a letra */
@@ -52,7 +63,7 @@ export const AlbVincular: React.FC = () => {
       <div style={{ position: 'relative', width: 920 }}>
         <CommandBar text="/vincular personaje: Kaelthorn" from={0} to={22} />
         {card > 0 && (
-          <div style={{ opacity: card, transform: `translateY(${(1 - card) * 40}px)` }}>
+          <div style={{ opacity: Math.min(1, card), transform: card < 0.999 ? `translateY(${(1 - card) * 40}px)` : undefined }}>
             <Card ephemeral>
               {frame < LINK_CLICK + 6 ? (
                 <>
@@ -73,7 +84,7 @@ export const AlbVincular: React.FC = () => {
                   ✅ Vinculado a <b>Kaelthorn</b> (América).
                   <div style={{ display: 'flex', gap: 14, marginTop: 16, flexWrap: 'wrap' }}>
                     {['@Iron Wolves', '@Northern Pact'].map((r, i) => (
-                      <span key={r} style={{ opacity: roles[i], transform: `scale(${0.6 + 0.4 * roles[i]})`, display: 'inline-block' }}>
+                      <span key={r} style={{ opacity: Math.min(1, roles[i]), transform: `scale(${0.6 + 0.4 * roles[i]})`, display: 'inline-block' }}>
                         <Mention glow={1 - roles[i]}>{r}</Mention>
                       </span>
                     ))}
@@ -138,7 +149,7 @@ const DELIVER = 160;
  */
 export const AlbRegear: React.FC<{ cheat?: boolean }> = ({ cheat }) => {
   const frame = useCurrentFrame();
-  const req = useIn(POST, 16);
+  const req = Math.min(1, useIn(POST));
   const decided = frame >= DECIDE + 4;
   const delivered = !cheat && frame >= DELIVER + 4;
   const status = cheat ? (decided ? 'Rechazado' : 'Pendiente') : delivered ? 'Entregado' : decided ? 'Aprobado' : 'Pendiente';
@@ -166,7 +177,7 @@ export const AlbRegear: React.FC<{ cheat?: boolean }> = ({ cheat }) => {
             )}
           </Card>
         ) : (
-          <div style={{ opacity: req, transform: `translateY(${(1 - req) * 40}px)` }}>
+          <div style={{ opacity: req, transform: req < 0.999 ? `translateY(${(1 - req) * 40}px)` : undefined }}>
             <div style={{ fontFamily: FONT_BODY, fontSize: 30, fontWeight: 700, color: '#f2f3f5', marginBottom: 14 }}>
               <span style={{ color: '#80848e' }}>#</span> regear
             </div>
