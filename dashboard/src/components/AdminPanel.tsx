@@ -185,7 +185,7 @@ function GuildsSection({
                   {g.id}
                   {g.members !== null && ` · ${g.members} miembros`}
                   {g.subscription?.active && ` · 💳 suscripción${g.subscription.endsAt ? ` (cancelada, hasta ${fmtDate(g.subscription.endsAt)})` : ''}`}
-                  {g.timed && ` · 🎟️ ${{ code: 'código', manual: 'manual', payment: 'pagado' }[g.timed.source]} ${g.timed.until ? `hasta ${fmtDate(g.timed.until)}` : 'de por vida'}`}
+                  {g.timed && ` · 🎟️ ${{ code: 'código', manual: 'manual', payment: 'pagado', trial: 'prueba' }[g.timed.source]} ${g.timed.until ? `hasta ${fmtDate(g.timed.until)}` : 'de por vida'}`}
                 </div>
               </div>
               <button className="btn-sm" onClick={() => setOpen(open === g.id ? null : g.id)}>

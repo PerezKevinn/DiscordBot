@@ -20,6 +20,8 @@ import { startKillfeed } from './utils/killfeed';
 import { announceNovedades } from './utils/announcements';
 import { startStatusBoard } from './utils/statusBoard';
 import { startRoutes } from './handlers/routeHandler';
+import { sendWelcome } from './utils/community';
+import { panelUrl } from './utils/panelLink';
 import { installErrorHandlers, reportError, reportInfo } from './utils/alerts';
 
 // Permisos mínimos que necesita el bot (nada de Administrador en un bot público).
@@ -110,11 +112,14 @@ async function main() {
   });
 
   client.on(Events.GuildCreate, (guild) => {
+    // Bienvenida solo para servidores nuevos: si el bot vuelve a uno que ya conocía, no se repite.
+    const isNew = !ConfigManager.peekConfig(guild.id);
     // Si el bot vuelve antes de que venza el plazo de retención, se conservan sus datos.
     ConfigManager.clearGuildLeft(guild.id);
     // getConfig crea la config por defecto si el servidor es nuevo.
     ConfigManager.syncGuildIcon(ConfigManager.getConfig(guild.id, guild.name), guild);
     console.log(`🎉 Añadido a ${guild.name} (${guild.id}). Total: ${client.guilds.cache.size}`);
+    if (isNew) void sendWelcome(guild, panelUrl(guild.id)).catch((err) => console.warn('No se pudo enviar la bienvenida:', (err as Error).message));
   });
 
   client.on(Events.GuildUpdate, (_old, guild) => {

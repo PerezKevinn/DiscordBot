@@ -7,7 +7,7 @@ import { cop, EVENT_LABELS, fmtDate, type GuildData, type PremiumPackage } from 
 import type { Save } from './GuildPanel';
 import { useToast } from './Toast';
 
-const SOURCE_LABEL = { manual: 'Premium concedido', code: 'Código canjeado', payment: 'Premium pagado' } as const;
+const SOURCE_LABEL = { manual: 'Premium concedido', code: 'Código canjeado', payment: 'Premium pagado', trial: 'Prueba gratuita' } as const;
 
 /**
  * Muestra el plan del servidor y permite comprar o canjear Premium.
@@ -65,6 +65,12 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
       toast((e as Error).message, true);
       setPaying(null);
     }
+  };
+
+  const trial = async () => {
+    setBusy(true);
+    await save(() => api.startTrial(data.guild.id), `Prueba activada: ¡${plan.trial.days} días de Premium!`);
+    setBusy(false);
   };
 
   const redeem = async () => {
@@ -169,6 +175,24 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
               })}
             </div>
           )}
+        </div>
+      )}
+
+      {!premium && plan.trial.available && (
+        <div className="card stack">
+          <h2 style={{ margin: 0 }}>🎁 Prueba Premium {plan.trial.days} días gratis</h2>
+          <p className="muted" style={{ margin: 0 }}>
+            Únete al servidor de soporte de MassUp y activa la prueba. Una por servidor. Al terminar, el servidor vuelve a Gratis sin perder nada de lo
+            configurado.
+          </p>
+          <div className="row">
+            <a className="btn" href={plan.trial.supportUrl} target="_blank" rel="noopener">
+              1. Unirme al servidor de soporte
+            </a>
+            <button className="btn-primary" disabled={busy} onClick={() => void trial()}>
+              2. Activar la prueba
+            </button>
+          </div>
         </div>
       )}
 

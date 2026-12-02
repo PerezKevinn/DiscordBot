@@ -1,0 +1,162 @@
+/**
+ * Comunidad: enlace al servidor de soporte, mensaje de bienvenida al añadir el bot y la prueba de
+ * Premium por unirse al servidor de soporte.
+ *
+ * Variables de entorno:
+ *   SUPPORT_INVITE_URL  invitación al servidor de soporte (por defecto, la de MassUp)
+ *   SUPPORT_GUILD_ID    id del servidor de soporte, para comprobar quién es miembro (por defecto, GUILD_ID)
+ */
+import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonInteraction,
+  ButtonStyle,
+  ChannelType,
+  Client,
+  EmbedBuilder,
+  Guild,
+  MessageFlags,
+  PermissionFlagsBits,
+} from 'discord.js';
+import { GuildConfig } from '../types/ping';
+import { ConfigManager } from './configManager';
+import { MembershipError, startTrial, TRIAL_DAYS, trialBlocker } from './memberships';
+import { botBrandName } from './plans';
+import { UI_COLORS } from './ui';
+
+const DEFAULT_SUPPORT_INVITE = 'https://discord.gg/PwePmR8gak';
+/** customId del botón que activa la prueba de Premium. */
+export const TRIAL_BUTTON = 'cm_trial';
+
+/** Invitación al servidor de soporte. */
+export function supportInviteUrl(): string {
+  const url = process.env.SUPPORT_INVITE_URL?.trim();
+  return url && /^https:\/\/(discord\.gg|discord\.com\/invite)\//.test(url) ? url : DEFAULT_SUPPORT_INVITE;
+}
+
+/** Id del servidor de soporte, o null si no hay ninguno configurado. */
+export function supportGuildId(): string | null {
+  const id = (process.env.SUPPORT_GUILD_ID || process.env.GUILD_ID || '').trim();
+  return /^\d{15,25}$/.test(id) ? id : null;
+}
+
+/** Botón con enlace al servidor de soporte. */
+export function supportButton(label = 'Servidor de soporte'): ButtonBuilder {
+  return new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(supportInviteUrl()).setLabel(label).setEmoji('💬');
+}
+
+/** Botón que activa la prueba de Premium de 7 días. */
+export function trialButton(): ButtonBuilder {
+  return new ButtonBuilder().setCustomId(TRIAL_BUTTON).setStyle(ButtonStyle.Success).setLabel(`Probar Premium ${TRIAL_DAYS} días`).setEmoji('🎁');
+}
+
+/** Texto corto para los errores: dónde pedir ayuda. */
+export function supportHint(): string {
+  return `Si sigue pasando, avísanos en el servidor de soporte: ${supportInviteUrl()}`;
+}
+
+/**
+ * Si un usuario es miembro del servidor de soporte. Sin servidor de soporte configurado o si el bot
+ * no está en él, devuelve null (no se puede comprobar).
+ */
+export async function isSupportMember(client: Client, userId: string): Promise<boolean | null> {
+  const id = supportGuildId();
+  const guild = id ? client.guilds.cache.get(id) : undefined;
+  if (!guild) return null;
+  const member = await guild.members.fetch(userId).catch(() => null);
+  return Boolean(member);
+}
+
+// ---------- Bienvenida ----------
+
+/** Embed de bienvenida al añadir el bot a un servidor. */
+export function welcomeEmbed(panelUrl: string | null): EmbedBuilder {
+  const name = botBrandName();
+  return new EmbedBuilder()
+    .setColor(UI_COLORS.brand)
+    .setTitle(`👋 ¡Gracias por añadir ${name}!`)
+    .setDescription(
+      [
+        'Así lo dejas listo en un par de minutos:',
+        '',
+        `**1.** Escribe \`/panel\` (necesitas *Gestionar servidor*) y entra${panelUrl ? ` en ${panelUrl}` : ' en el panel web'}: canal de pings, rol de Caller y contenidos.`,
+        '**2.** Prueba un ping con `/ping`: tu gente se anota en su rol desde el mensaje.',
+        '**3.** Activa lo que te sirva: killboard, regear, tickets, vínculos de Albion o rutas con `/ruta`.',
+        '',
+        `💬 **¿Dudas?** En el servidor de soporte te ayudamos, y ahí salen las novedades antes que en ningún sitio.`,
+        `📣 **Novedades en tu servidor:** en el servidor de soporte, entra en \`#novedades\` y pulsa **Seguir**. Cada novedad llegará sola a un canal tuyo.`,
+        `🎁 **Prueba Premium ${TRIAL_DAYS} días gratis:** únete al servidor de soporte y pulsa el botón de abajo.`,
+      ].join('\n')
+    )
+    .setFooter({ text: `${name} · usa /plan para ver qué incluye cada plan` });
+}
+
+/** Botones de la bienvenida: panel, soporte y prueba de Premium. */
+export function welcomeButtons(panelUrl: string | null) {
+  const row = new ActionRowBuilder<ButtonBuilder>();
+  if (panelUrl) row.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(panelUrl).setLabel('Abrir el panel').setEmoji('🖥️'));
+  row.addComponents(supportButton(), trialButton());
+  return [row];
+}
+
+/**
+ * Envía la bienvenida al añadir el bot: en el canal de sistema del servidor si el bot puede
+ * escribir ahí y, si no, por privado al dueño. Si nada funciona, no hace nada.
+ */
+export async function sendWelcome(guild: Guild, panelUrl: string | null): Promise<void> {
+  const payload = { embeds: [welcomeEmbed(panelUrl)], components: welcomeButtons(panelUrl), allowedMentions: { parse: [] as [] } };
+  const me = guild.members.me;
+  const system = guild.systemChannel;
+  if (system && system.type === ChannelType.GuildText && me && system.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
+    const ok = await system.send(payload).then(
+      () => true,
+      () => false
+    );
+    if (ok) return;
+  }
+  const owner = await guild.fetchOwner().catch(() => null);
+  await owner?.send(payload).catch(() => undefined);
+}
+
+// ---------- Prueba de Premium ----------
+
+/**
+ * Botón «Probar Premium»: comprueba que quien lo pulsa gestiona el servidor y está en el servidor
+ * de soporte, y activa la prueba. Pulsado por privado (bienvenida enviada al dueño) no sabe a qué
+ * servidor aplicarla, así que explica cómo hacerlo desde /plan.
+ */
+export async function handleTrialButton(interaction: ButtonInteraction): Promise<void> {
+  const reply = (content: string, withSupport = false) =>
+    interaction.reply({
+      content,
+      components: withSupport ? [new ActionRowBuilder<ButtonBuilder>().addComponents(supportButton('Unirme al servidor de soporte'))] : [],
+      flags: MessageFlags.Ephemeral,
+      allowedMentions: { parse: [] },
+    });
+
+  if (!interaction.inGuild()) {
+    return void (await reply('Pulsa el botón desde tu servidor: escribe `/plan` allí y usa **Probar Premium**.'));
+  }
+  if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
+    return void (await reply('⛔ Solo quien tiene **Gestionar servidor** puede activar la prueba.'));
+  }
+  const config: GuildConfig = ConfigManager.getConfig(interaction.guildId);
+  const blocker = trialBlocker(config, interaction.user.id);
+  if (blocker) return void (await reply(`ℹ️ ${blocker}`));
+
+  const member = await isSupportMember(interaction.client, interaction.user.id);
+  if (member === null) return void (await reply('La prueba no está disponible ahora mismo. Inténtalo más tarde.'));
+  if (!member) {
+    return void (await reply(`🎁 Para activar la prueba de **${TRIAL_DAYS} días de Premium**, únete primero al servidor de soporte y vuelve a pulsar el botón.`, true));
+  }
+  try {
+    const until = startTrial(config, interaction.user.id);
+    await reply(
+      `✅ **Prueba de Premium activada** hasta <t:${Math.floor(until / 1000)}:D>. ¡Gracias por unirte a la comunidad!\n` +
+        '-# Mira todo lo que incluye con `/plan`. Al terminar, el servidor vuelve a Gratis sin perder nada de lo configurado.'
+    );
+  } catch (err) {
+    if (err instanceof MembershipError) return void (await reply(`ℹ️ ${err.message}`));
+    throw err;
+  }
+}

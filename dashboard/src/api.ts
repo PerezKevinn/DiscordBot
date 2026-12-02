@@ -73,6 +73,7 @@ export const api = {
   closePing: (id: string, pingId: string, status: 'CLOSED' | 'CANCELLED') =>
     request<GuildData>('POST', `/api/guilds/${id}/pings/${encodeURIComponent(pingId)}/close`, { status }),
   redeem: (id: string, code: string) => request<GuildData>('POST', `/api/guilds/${id}/redeem`, { code }),
+  startTrial: (id: string) => request<GuildData>('POST', `/api/guilds/${id}/trial`, {}),
   checkout: (id: string, packageId: string) =>
     request<{ url: string; test: boolean; invoice: string }>('POST', `/api/guilds/${id}/checkout`, { packageId }),
   order: (id: string, invoice: string) =>

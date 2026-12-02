@@ -138,3 +138,23 @@ test('tras 5 intentos fallidos se bloquea a ese usuario un rato', () => {
   // Otro usuario no queda bloqueado.
   assert.throws(() => M.redeemCode('MASS-ZZZZ-ZZZZ', g, 'otro'), /no existe/);
 });
+
+test('prueba de Premium: una por servidor y por usuario, solo sin Premium previo', () => {
+  const g = newGuild();
+  assert.equal(M.trialBlocker(g, 'u1'), null);
+  const end = M.startTrial(g, 'u1');
+  assert.ok(Math.abs(end - (Date.now() + M.TRIAL_DAYS * DAY)) < 5000);
+  assert.equal(C.ConfigManager.getConfig(g.guildId).premiumSource, 'trial');
+  assert.match(M.trialBlocker(g, 'u2') ?? '', /ya usó su prueba/);
+  assert.throws(() => M.startTrial(g, 'u2'), /ya usó su prueba/);
+
+  const other = newGuild();
+  assert.match(M.trialBlocker(other, 'u1') ?? '', /otro servidor/, 'el mismo usuario en otro servidor');
+  assert.equal(M.trialBlocker(other), null, 'sin usuario solo mira el servidor');
+
+  const paid = newGuild();
+  M.extendPremium(paid, 30, 'owner');
+  assert.match(M.trialBlocker(paid, 'u3') ?? '', /ya tiene Premium/);
+  M.revokePremium(paid, 'owner');
+  assert.match(M.trialBlocker(paid, 'u3') ?? '', /nunca han tenido Premium/);
+});
