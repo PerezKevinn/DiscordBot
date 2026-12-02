@@ -26,12 +26,12 @@ Más módulos de gestión de gremio irán sumándose.
   retirada masiva se retiene hasta que la confirme un oficial.
 - **Killboard:** cada 3 min el bot pide las kills de los gremios que sigue el servidor (`/events?guildId`) y, para las
   muertes (que esa ruta no da), revisa la fama de muertes de sus miembros y pide las muertes de quien haya muerto.
-  Publica en un canal con filtros de tipo y fama, el inventario de la víctima y el valor estimado de lo que perdió
-  (precios del [Albion Online Data Project](https://www.albion-online-data.com), orientativos). Opcional: filtro de valor
-  mínimo, destacar las grandes con mención a un rol, agrupar las peleas grandes en un resumen de batalla que se va
-  editando y resumen semanal los lunes. En Premium, con una
-  tarjeta en imagen con el equipo de los dos lados y el inventario, canal aparte para muertes, IP mínima y los
-  vinculados que juegan fuera del gremio.
+  Cada evento lleva el inventario de la víctima, el daño y la curación de los participantes y el valor estimado de lo
+  que perdió (precios del [Albion Online Data Project](https://www.albion-online-data.com), orientativos), con filtros
+  de tipo, fama y valor mínimo. En Premium, además: tarjeta en imagen con el equipo de los dos lados, el daño y el
+  inventario; canal aparte para muertes; IP mínima; los vinculados que juegan fuera del gremio; destacar las kills
+  grandes con mención a un rol; agrupar las peleas grandes en un resumen de batalla que se va editando, y un resumen
+  semanal los lunes a las 12:00 UTC.
 - **Regear:** el jugador vinculado pulsa *🩹 Regear* en el ping (desde *En ruta*) o usa `/regear`. El bot busca sus
   muertes en el killboard que caen en la salida (de 30 min antes de la hora de salida a 30 min después del GG), compara
   el equipo perdido con la build de su rol y sus swaps y con el tier del ping, y manda la solicitud al canal de regear.
@@ -83,12 +83,16 @@ Los límites están en `src/utils/plans.ts` (`PLAN_LIMITS`). Ahora mismo:
 | Transcripción de tickets | Texto (.txt) | HTML con formato |
 | Reglas de rol por gremio o alianza de Albion | 1 | 5 |
 | Revisión de roles de Albion | Cada 6 h | Cada hora |
-| Killboard | 1 gremio, embed | 3 gremios, tarjeta de equipo, canal de muertes, IP mínima, vinculados |
+| Killboard | 1 gremio; embed con valor, inventario y daño; filtros de fama y valor | 3 gremios, tarjeta de equipo, canal de muertes, IP mínima, vinculados, destacados con mención, resúmenes de batalla y resumen semanal |
 | Regear | Solicitudes, comparación con la build, 30 días de historial | Historial completo, CSV y avisos por privado |
 
-Hoy el Premium se activa a mano con `/plan-admin`. Para cobrar, el siguiente paso es usar
-**Discord App Subscriptions** (SKUs del Developer Portal): en cada interacción `interaction.entitlements`
-dice si el servidor pagó, y `getEffectiveTier()` es el único sitio que hay que cambiar.
+Formas de tener Premium (todas pasan por `getEffectiveTier()`):
+
+- **Mercado Pago** (Checkout Pro, COP): paquetes de pago único desde el panel. Por defecto $15.000 (1 mes),
+  $40.000 (3 meses) y $150.000 (12 meses); se cambian con `PREMIUM_PRICE_1M`, `_3M` y `_12M`. Credenciales en
+  `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` y `MP_TEST` (ver `.env.example`).
+- **Suscripción de Discord** (App Subscriptions), si se configura `PREMIUM_SKU_ID`.
+- **Códigos** que se canjean con `/canjear`, y activación manual con `/plan-admin`.
 
 ## Instalación
 

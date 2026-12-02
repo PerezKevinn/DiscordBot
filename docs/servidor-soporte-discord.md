@@ -284,7 +284,9 @@ Escribe `/panel` (necesitas *Gestionar servidor*) y entra en https://panel.massu
 • el **canal** de pings y la **categoría** de las voces temporales,
 • los **contenidos** con su compo y builds por rol,
 • los avisos por contenido y la marca (Premium),
-• los **tickets**: tipos (reclutamiento, soporte…), staff, preguntas y el panel con los botones.
+• los **tickets**: tipos (reclutamiento, soporte…), staff, preguntas y el panel con los botones,
+• el **killboard**: gremios que sigues, canal y filtros; en Premium, destacados, batallas y resumen semanal,
+• el **regear** y los **vínculos de Albion** con sus roles por gremio o alianza.
 
 **3. Comandos**
 `/ping`: el Caller arma un ping (contenido, hora, roster con roles y builds).
@@ -295,6 +297,8 @@ Escribe `/panel` (necesitas *Gestionar servidor*) y entra en https://panel.massu
 `/puntos`: tus puntos o los de otro jugador.
 `/loot`: reparte el loot de una salida a partes iguales, mira lo que te deben y la guía del loot logger.
 `/stats`: ficha de Albion de un jugador (PvP, PvE, recolección y gremios).
+`/vincular` y `/desvincular`: vincula tu personaje de Albion para recibir los roles de tu gremio.
+`/regear`: pide el regear de una muerte de una salida (también con el botón 🩹 del ping).
 `/ticket`: añade o quita gente, renombra o cierra el ticket del canal.
 `/canjear`: canjea un código de Premium (necesitas *Gestionar servidor*).
 
@@ -448,6 +452,11 @@ Premium es **por servidor**: lo activas una vez y lo aprovecha todo tu gremio.
 | Logo propio en el banner | — | ✅ |
 | Marca propia (nombre, siglas, lema, color) | — | ✅ |
 | Sin el pie "Creado con MassUp" | — | ✅ |
+| Gremios en el killboard | 1 | 3 |
+| Tarjeta de la kill con equipo, daño e inventario | — | ✅ |
+| Kills grandes destacadas con mención a un rol | — | ✅ |
+| Resúmenes de batalla y resumen semanal | — | ✅ |
+| Regear con historial completo, CSV y avisos por privado | — | ✅ |
 
 **Precios** (Colombia, COP, con Mercado Pago)
 • 1 mes: **$15.000**
@@ -540,3 +549,25 @@ Pulsa **Seguir** en este canal para recibir las novedades de MassUp directamente
 
 Invita a tus oficiales y Callers: https://discord.gg/PwePmR8gak
 ```
+
+### G · Novedades del killboard (en `#novedades`)
+
+```
+💀 **Novedades del killboard** @Avisos
+
+**Para todos**
+💰 Valor estimado de cada kill y muerte, con precios del mercado de tu región
+🎒 Lo que llevaba la víctima en la bolsa
+🤝 Quién hizo más daño y curación
+🔎 Nuevo filtro de valor mínimo: publica solo las kills que valen la pena
+🩸 Arreglo: las muertes de tu gremio ya se publican
+
+**Premium** 💎
+🔥 Kills grandes destacadas en dorado, con aviso a un rol
+🏰 En las ZvZ, un solo mensaje por batalla que se actualiza solo: kills, muertes, plata, top jugadores y rivales
+📊 Resumen semanal cada lunes: K/D, plata ganada y perdida, top asesinos, mejor kill y peor muerte
+🖼️ La tarjeta de la kill ahora incluye el daño y el inventario
+
+Actívalo en el panel → pestaña **Killboard**: https://panel.massup.shop
+```
+> Publícalo cuando las novedades estén desplegadas en el bot.

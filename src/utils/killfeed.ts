@@ -26,8 +26,9 @@
  * vez de un mensaje por kill se publica uno de resumen, que se edita en las vueltas siguientes
  * mientras sigan llegando eventos de esa batalla.
  *
- * Todas las kills y muertes (pasen o no los filtros) se apuntan en killStats para el resumen
- * semanal, que sale los lunes a las 12:00 UTC si está activado.
+ * Con el resumen semanal activado (Premium), todas las kills y muertes (pasen o no los filtros) se
+ * apuntan en killStats y el resumen sale los lunes a las 12:00 UTC. Destacados con mención,
+ * batallas y resumen semanal son Premium; en Gratis se ignoran esos ajustes.
  */
 import fs from 'fs';
 import path from 'path';
@@ -361,7 +362,7 @@ async function postEvent(client: Client, config: GuildConfig, s: KillfeedSetting
   const channel = await sendableChannel(client, kind === 'death' && pro && s.deathsChannelId ? s.deathsChannelId : s.channelId);
   if (!channel) return;
 
-  const highlight = isHighlight(value, s);
+  const highlight = pro && isHighlight(value, s);
   const embed = buildKillEmbed(config, e, kind, value, highlight);
   const files: AttachmentBuilder[] = [];
   if (pro) {
@@ -464,6 +465,7 @@ async function tick(client: Client) {
 
       const posted = new Set(st.posted[guildId] ?? []);
       const unique = [...new Map(candidates.map((e) => [e.id, e])).values()].sort((a, b) => a.id - b.id);
+      const weekly = pro && s.weeklySummary;
       const ready: Array<{ e: KillEvent; kind: 'kill' | 'death'; value: EventValue | null; stat: StatEvent }> = [];
       const stats: StatEvent[] = [];
       for (const e of unique) {
@@ -474,7 +476,8 @@ async function tick(client: Client) {
         // Con valor para las estadísticas aunque no se publique (los precios se guardan una hora).
         const value = await eventValue(e);
         const stat = toStatEvent(e, kind, tracked, value?.total ?? 0);
-        stats.push(stat);
+        // El histórico solo se guarda si se va a usar (resumen semanal, Premium).
+        if (weekly) stats.push(stat);
         if (!passesFilters(e, kind, s, linkedIds, pro) || !passesValueFilter(value, s)) continue;
         ready.push({ e, kind, value, stat });
       }
@@ -483,7 +486,7 @@ async function tick(client: Client) {
       // Batallas abiertas de este servidor; las que llevan tiempo sin eventos se cierran.
       const battles = (st.battles[guildId] ??= {});
       for (const [id, b] of Object.entries(battles)) if (now - b.updatedAt > BATTLE_IDLE_MS) delete battles[id];
-      const { single, battles: grouped } = splitBattles(ready, s.battleMinEvents, new Set(Object.keys(battles).map(Number)));
+      const { single, battles: grouped } = splitBattles(ready, pro ? s.battleMinEvents : 0, new Set(Object.keys(battles).map(Number)));
       for (const { e, kind, value } of single) {
         await postEvent(client, config, s, e, kind, pro, value).catch((err) => console.warn(`[${guildId}] No se pudo publicar la kill ${e.id}:`, (err as Error).message));
       }
@@ -496,7 +499,7 @@ async function tick(client: Client) {
       }
       if (!Object.keys(battles).length) delete st.battles[guildId];
 
-      if (s.weeklySummary) await postWeekly(client, config, s).catch((err) => console.warn(`[${guildId}] No se pudo publicar el resumen semanal:`, (err as Error).message));
+      if (weekly) await postWeekly(client, config, s).catch((err) => console.warn(`[${guildId}] No se pudo publicar el resumen semanal:`, (err as Error).message));
 
       if (unique.length || grouped.size) {
         st.posted[guildId] = [...posted].slice(-POSTED_KEEP);
