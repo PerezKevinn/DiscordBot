@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classifyEvent, deathsSince, isHighlight, killfeedSettings, MemberDeathState, membersWithNewDeaths, newEvents, passesFilters, passesValueFilter, Tracked } from './killfeed';
 import type { EventValue } from './marketPrices';
+import { fallbackItemName } from './killfeedCard';
 import type { GuildConfig } from '../types/ping';
 import type { EventPlayer, KillEvent } from './albion';
 import type { KillfeedSettings } from '../types/ping';
@@ -92,4 +93,12 @@ test('ajustes antiguos sin los campos nuevos', () => {
   assert.equal(s.minValue, 0);
   assert.equal(s.highlightValue, 0);
   assert.equal(s.minFame, 5);
+});
+
+test('nombres de materiales fuera del catálogo', () => {
+  assert.equal(fallbackItemName('T7_SOUL'), 'Alma');
+  assert.equal(fallbackItemName('T6_RELIC@1'), 'Reliquia');
+  assert.equal(fallbackItemName('T5_ORE_LEVEL2@2'), 'Mineral');
+  assert.equal(fallbackItemName('T4_JOURNAL_WARRIOR_FULL'), 'Diario');
+  assert.equal(fallbackItemName('T4_SOMETHING_NEW'), 'Something new');
 });

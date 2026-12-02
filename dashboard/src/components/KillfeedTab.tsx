@@ -86,7 +86,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
         </div>
         <p className="muted small" style={{ margin: 0 }}>
           Publica en un canal las kills y muertes de tu gremio según el killboard oficial. El bot lo consulta cada 3 minutos; la API de Albion suele ir unos
-          minutos por detrás del juego. {pro ? 'Cada evento sale con una tarjeta con el equipo de los dos lados.' : 'Con 💎 Premium, cada evento sale con una tarjeta con el equipo de los dos lados.'}
+          minutos por detrás del juego. Cada evento sale con una tarjeta con el equipo de los dos lados, el valor estimado, el inventario de la víctima y el daño.
         </p>
 
         {kf.issues.length > 0 && (

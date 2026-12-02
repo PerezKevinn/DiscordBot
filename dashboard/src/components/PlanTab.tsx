@@ -115,8 +115,8 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
             Ahora tienes {plan.limits.maxActivePings} pings abiertos a la vez y {plan.limits.maxContentTypes} contenidos. Con
             Premium tienes más de ambos, marca y logo propios, pings sin el pie del bot, más tipos de ticket, gremios anteriores en la
             ficha de Albion, transcripciones con formato, importar el log del loot logger en el reparto de loot, roles de Albion para
-            varios gremios o alianzas con revisión cada hora, un killboard para varios gremios con tarjeta de equipo, destacados con
-            mención, resúmenes de batalla y resumen semanal, y el historial completo del regear con CSV.
+            varios gremios o alianzas con revisión cada hora, un killboard para varios gremios con destacados con mención,
+            resúmenes de batalla y resumen semanal, y el historial completo del regear con CSV.
           </p>
         )}
 
