@@ -351,6 +351,10 @@ export interface KillfeedSettings {
   highlightValue: number;
   /** Rol al que se menciona en los eventos destacados. */
   highlightRoleId?: string;
+  /** Desde cuántas kills y muertes de una misma batalla se agrupan en un solo mensaje; 0 nunca. */
+  battleMinEvents: number;
+  /** Publicar cada lunes el resumen de la semana en el canal del killboard. */
+  weeklySummary: boolean;
   /** Gremios de Albion que se siguen, con su nombre cuando se añadieron. */
   guilds: Array<{ albionId: string; name: string }>;
   /** Publicar solo los eventos en los que hay un jugador vinculado (Premium). */

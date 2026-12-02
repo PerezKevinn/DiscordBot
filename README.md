@@ -27,7 +27,9 @@ Más módulos de gestión de gremio irán sumándose.
 - **Killboard:** cada 3 min el bot pide las kills de los gremios que sigue el servidor (`/events?guildId`) y, para las
   muertes (que esa ruta no da), revisa la fama de muertes de sus miembros y pide las muertes de quien haya muerto.
   Publica en un canal con filtros de tipo y fama, el inventario de la víctima y el valor estimado de lo que perdió
-  (precios del [Albion Online Data Project](https://www.albion-online-data.com), orientativos). En Premium, con una
+  (precios del [Albion Online Data Project](https://www.albion-online-data.com), orientativos). Opcional: filtro de valor
+  mínimo, destacar las grandes con mención a un rol, agrupar las peleas grandes en un resumen de batalla que se va
+  editando y resumen semanal los lunes. En Premium, con una
   tarjeta en imagen con el equipo de los dos lados y el inventario, canal aparte para muertes, IP mínima y los
   vinculados que juegan fuera del gremio.
 - **Regear:** el jugador vinculado pulsa *🩹 Regear* en el ping (desde *En ruta*) o usa `/regear`. El bot busca sus
@@ -105,7 +107,8 @@ Los comandos globales pueden tardar un rato en aparecer la primera vez.
 - `data/logos/<id>.png`: logo propio del servidor (Premium).
 - `data/points/<id>.json`: puntos de actividad de cada servidor.
 - `data/regears/<id>.json`: solicitudes de regear con la muerte, el equipo perdido y la salida copiados. Se guardan 2000 como máximo y las cerradas se borran a los 180 días.
-- `data/albion/killfeed.json`: último evento publicado de cada fuente del killboard y los ids recientes, para no repetir.
+- `data/albion/killfeed.json`: último evento publicado de cada fuente del killboard y los ids recientes, para no repetir, y los resúmenes de batalla abiertos (se cierran a las 2 h sin eventos).
+- `data/albion/killstats/<id>.json`: kills y muertes de los gremios seguidos (jugador, rival, fama y valor) para el resumen semanal. Se guardan 35 días y se borran al purgar el killboard.
 - `data/albion/links/<id>.json`: vínculos Discord–personaje de cada servidor y el resultado de la última revisión de roles.
 - `data/tickets/<id>.json`: tickets de cada servidor. Los cerrados se borran a los 30 días; la transcripción queda en el canal de registro.
 - `data/albion/players.json`: gremios en los que el bot ha visto a cada jugador de Albion (como mucho 20 000 jugadores).

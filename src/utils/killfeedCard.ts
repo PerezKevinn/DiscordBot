@@ -7,10 +7,11 @@ import { createCanvas, SKRSContext2D } from '@napi-rs/canvas';
 import { EmbedBuilder, escapeMarkdown } from 'discord.js';
 import { apiItemIconUrl, itemFromApiType } from '../data/items';
 import { GuildConfig } from '../types/ping';
-import { EVENT_SLOTS, EventItem, EventPlayer, EventSlot, itemTierLabel, KillEvent, killboardEventUrl, SERVER_LABEL, shortNumber } from './albion';
+import { AlbionServer, EVENT_SLOTS, EventItem, EventPlayer, EventSlot, itemTierLabel, KillEvent, killboardBattleUrl, killboardEventUrl, SERVER_LABEL, shortNumber } from './albion';
 import { getApiItemIcon } from './buildCard';
 import { FONT_STACK } from './fonts';
 import { EventValue } from './marketPrices';
+import { kdRatio, StatEvent, StatSummary, summarize } from './killStats';
 import { baseEmbed, UI_COLORS } from './ui';
 
 /** Nombre de un ítem de la API con su tier: "Espada ancha 8.2". Si no está en el catálogo, el id. */
@@ -107,6 +108,68 @@ export function buildKillEmbed(config: GuildConfig, e: KillEvent, kind: 'kill' |
   if (helpers.length) embed.addFields({ name: top.length ? '🤝 Daño y curación' : '🤝 Asistencias', value: helpers.join(top.length ? '\n' : ', ').slice(0, 1024) });
   const weapon = (kind === 'kill' ? e.killer : e.victim).equipment.MainHand;
   if (weapon) embed.setThumbnail(apiItemIconUrl(weapon.type, weapon.quality, 128));
+  return embed;
+}
+
+// ---------- Batallas y resumen semanal ----------
+
+const rankLines = (rows: Array<[string, number]>, unit: (n: number) => string, medals = true) =>
+  rows.map(([name, n], i) => `${(medals && ['🥇', '🥈', '🥉'][i]) || '▫️'} **${esc(name)}** · ${unit(n)}`).join('\n') || '—';
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Líneas de totales comunes a la batalla y al resumen semanal. */
+function totalsText(t: StatSummary): string {
+  const lines = [
+    `⚔️ Kills **${t.kills}** · 💀 Muertes **${t.deaths}** · K/D **${kdRatio(t.kills, t.deaths)}**`,
+    `✨ Fama ganada **${shortNumber(t.fameWon)}** · perdida **${shortNumber(t.fameLost)}**`,
+  ];
+  if (t.valueWon || t.valueLost) lines.push(`💰 Plata ganada **${silverLabel(t.valueWon)}** · perdida **${silverLabel(t.valueLost)}**`);
+  return lines.join('\n');
+}
+
+/** Una kill o muerte en una línea, para el mejor y el peor evento. */
+function eventLine(e: StatEvent): string {
+  const amount = e.value ? silverLabel(e.value) : `${shortNumber(e.fame)} de fama`;
+  const text = e.kind === 'kill' ? `**${esc(e.ourName)}** mató a ${esc(e.otherName)}` : `**${esc(e.ourName)}** cayó ante ${esc(e.otherName)}`;
+  return `[${text}](${killboardEventUrl(e.id)}) · ${amount}`;
+}
+
+/**
+ * Mensaje de una batalla: totales y los que más destacaron. Se edita a medida que llegan más
+ * kills y muertes de la misma batalla.
+ */
+export function buildBattleEmbed(config: GuildConfig, battleId: number, server: AlbionServer, events: StatEvent[]): EmbedBuilder {
+  const t = summarize(events);
+  const won = t.kills > t.deaths ? UI_COLORS.success : t.kills < t.deaths ? UI_COLORS.danger : UI_COLORS.brand;
+  const from = Math.min(...events.map((e) => e.at));
+  const to = Math.max(...events.map((e) => e.at));
+  const embed = baseEmbed(config, 'Killboard')
+    .setColor(won)
+    .setTitle(`🏰 Batalla · ${plural(t.kills, 'kill', 'kills')} y ${plural(t.deaths, 'muerte', 'muertes')}`)
+    .setURL(killboardBattleUrl(battleId))
+    .setDescription(`${totalsText(t)}\n🕒 <t:${Math.floor(from / 1000)}:t> – <t:${Math.floor(to / 1000)}:t> · ${SERVER_LABEL[server]}`);
+  if (t.topKillers.length) embed.addFields({ name: '🏆 Más kills', value: rankLines(t.topKillers, (n) => plural(n, 'kill', 'kills')), inline: true });
+  if (t.fallen.length) embed.addFields({ name: '🪦 Caídos', value: rankLines(t.fallen, (n) => plural(n, 'muerte', 'muertes'), false), inline: true });
+  if (t.rivals.length) embed.addFields({ name: '🛡️ Rivales', value: rankLines(t.rivals, (n) => plural(n, 'evento', 'eventos'), false), inline: true });
+  if (t.bestKill) embed.addFields({ name: '💎 Mejor kill', value: eventLine(t.bestKill) });
+  if (t.worstDeath) embed.addFields({ name: '🩸 Peor muerte', value: eventLine(t.worstDeath) });
+  return embed.setFooter({ text: `Batalla ${battleId} · se actualiza mientras dure` });
+}
+
+/** Resumen de una semana [from, to) del killboard. */
+export function buildWeeklyEmbed(config: GuildConfig, events: StatEvent[], from: number, to: number): EmbedBuilder {
+  const t = summarize(events);
+  const day = (ms: number) => `<t:${Math.floor(ms / 1000)}:d>`;
+  const embed = baseEmbed(config, 'Killboard')
+    .setColor(UI_COLORS.brand)
+    .setTitle('📊 Resumen semanal del killboard')
+    .setDescription(events.length ? `${day(from)} – ${day(to - 1)}\n\n${totalsText(t)}` : `${day(from)} – ${day(to - 1)}\n\nSin kills ni muertes esta semana.`);
+  if (!events.length) return embed;
+  if (t.topKillers.length) embed.addFields({ name: '🏆 Top asesinos', value: rankLines(t.topKillers, (n) => plural(n, 'kill', 'kills')), inline: true });
+  if (t.fallen.length) embed.addFields({ name: '🪦 Más caídas', value: rankLines(t.fallen, (n) => plural(n, 'muerte', 'muertes'), false), inline: true });
+  if (t.rivals.length) embed.addFields({ name: '🛡️ Rivales', value: rankLines(t.rivals, (n) => plural(n, 'evento', 'eventos'), false), inline: true });
+  if (t.bestKill) embed.addFields({ name: '💎 Mejor kill', value: eventLine(t.bestKill) });
+  if (t.worstDeath) embed.addFields({ name: '🩸 Peor muerte', value: eventLine(t.worstDeath) });
   return embed;
 }
 

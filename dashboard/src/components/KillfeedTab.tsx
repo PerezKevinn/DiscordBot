@@ -160,6 +160,32 @@ export function KillfeedTab({ data }: { data: GuildData }) {
               </label>
             </div>
 
+            <h3 style={{ margin: '8px 0 0' }}>Batallas y resumen</h3>
+            <div className="grid-2">
+              <label className="field">
+                Agrupar batallas desde
+                <select value={s.battleMinEvents} onChange={(e) => setS({ ...s, battleMinEvents: Number(e.target.value) })}>
+                  <option value={0}>No agrupar</option>
+                  {[3, 5, 8, 10, 15, 20].map((n) => (
+                    <option key={n} value={n}>{n} kills y muertes</option>
+                  ))}
+                </select>
+                <span className="muted small">
+                  En las peleas grandes, un solo mensaje con el resumen (kills, muertes, plata, top jugadores y rivales) que se va actualizando, en vez de uno por kill.
+                </span>
+              </label>
+              <label className="field">
+                Resumen semanal
+                <label className="row small" style={{ gap: 8, marginTop: 6 }}>
+                  <input type="checkbox" style={{ width: 18, height: 18 }} checked={s.weeklySummary} onChange={(e) => setS({ ...s, weeklySummary: e.target.checked })} />
+                  Publicar cada lunes en el canal del killboard
+                </label>
+                <span className="muted small">
+                  Lunes a las 12:00 UTC: kills, muertes, K/D, fama y plata, top asesinos, mejor kill y peor muerte de la semana. El primero sale el lunes siguiente a activarlo.
+                </span>
+              </label>
+            </div>
+
             <label className="row small" style={{ gap: 8 }}>
               <input type="checkbox" style={{ width: 18, height: 18 }} disabled={!pro} checked={s.linkedOnly} onChange={(e) => setS({ ...s, linkedOnly: e.target.checked })} />
               Solo eventos de jugadores vinculados{premiumTag}

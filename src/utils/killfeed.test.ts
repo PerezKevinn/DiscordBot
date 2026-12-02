@@ -23,7 +23,7 @@ const ev = (id: number, killer: EventPlayer, victim: EventPlayer, fame = 100_000
 });
 
 const tracked: Tracked = { guildIds: new Set(['G']), playerIds: new Set(['suelto']) };
-const settings: KillfeedSettings = { enabled: true, mode: 'all', minFame: 0, minIp: 0, minValue: 0, highlightValue: 0, guilds: [], linkedOnly: false, includeLinked: false };
+const settings: KillfeedSettings = { enabled: true, mode: 'all', minFame: 0, minIp: 0, minValue: 0, highlightValue: 0, battleMinEvents: 0, weeklySummary: false, guilds: [], linkedOnly: false, includeLinked: false };
 
 test('kill, muerte, asistencia y pelea interna', () => {
   assert.equal(classifyEvent(ev(1, player('a', 'G'), player('b', 'X')), tracked), 'kill');
