@@ -7,6 +7,7 @@ import { PingRoster } from '../scenes/PingRoster';
 import { Wizard } from '../scenes/Wizard';
 import { C, FONT_BODY } from '../theme';
 import { LootGG, LootLog, LootModal, LootReparto, UserMsg } from '../videos/LootVideo';
+import { AlbKillboard, AlbRegear, AlbRegearCheat, AlbVincular } from '../videos/AlbionScenes';
 import { NovHora, NovLoot, NovPanel, NovSwaps, NovTickets } from '../videos/NovedadesVideo';
 import { LOOP_DUR, PayoffKey, ShortProps, TURN_DUR, shortTimeline } from './timeline';
 
@@ -23,6 +24,10 @@ const SCENES: Record<PayoffKey, React.FC> = {
   lootcorto: NovLoot,
   tickets: NovTickets,
   panel: NovPanel,
+  vincular: AlbVincular,
+  killboard: AlbKillboard,
+  regear: AlbRegear,
+  regearpillo: AlbRegearCheat,
 };
 
 const EMOJI_RE = /(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)/u;
@@ -284,7 +289,7 @@ export const Short: React.FC<ShortProps> = (props) => {
       </HideSteps.Provider>
       <Sequence from={tl.outro}>
         <Punch dur={tl.total - tl.outro}>
-          <Outro tagline={<Rich text={props.tagline} />} chips={props.chips} footer={props.footer ?? 'Link en el perfil 👆'} speed={1.6} />
+          <Outro tagline={<Rich text={props.tagline} />} chips={props.chips} footer={props.footer ?? 'Busca massup.shop 🔎'} speed={1.6} />
         </Punch>
       </Sequence>
       {/* bucle: los últimos fotogramas funden con el primero y TikTok lo repite sin corte */}

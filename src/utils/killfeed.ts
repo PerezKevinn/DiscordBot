@@ -9,6 +9,10 @@
  *  - Los ids de evento crecen con el tiempo: cada fuente guarda el último id publicado y solo se
  *    publican los mayores. La primera vez que se ve una fuente solo se guarda el cursor, para no
  *    inundar el canal con el historial.
+ *  - /events?guildId solo trae las kills del gremio, no sus muertes. Para las muertes se mira la
+ *    lista de miembros de cada gremio seguido cada MEMBERS_EVERY_MS: a quien le ha subido la fama
+ *    de muertes se le piden sus 10 últimas muertes (como mucho DEATH_FETCHES_PER_TICK por vuelta y
+ *    servidor de Albion). Esto se comparte entre todos los servidores de Discord.
  *  - Los vinculados sueltos se consultan por turnos (sus 10 últimos kills y muertes), como mucho
  *    PLAYERS_PER_TICK por vuelta.
  *
@@ -21,7 +25,7 @@ import fs from 'fs';
 import path from 'path';
 import { AttachmentBuilder, ChannelType, Client, PermissionFlagsBits } from 'discord.js';
 import { GuildConfig, KillfeedSettings } from '../types/ping';
-import { AlbionServer, getGuildEvents, getPlayerEvents, KillEvent } from './albion';
+import { AlbionServer, getGuildEvents, getGuildMembers, getPlayerEvents, KillEvent, PlayerStatus } from './albion';
 import { albionSettings, listLinks } from './albionLinks';
 import { ConfigManager } from './configManager';
 import { getLimits } from './plans';
@@ -39,6 +43,12 @@ const PLAYERS_PER_TICK = 4;
 export const MAX_LINKED_PLAYERS = 15;
 const PLAYER_EVERY_MS = 15 * 60 * 1000;
 const POSTED_KEEP = 300;
+/** Cada cuánto se revisa la lista de miembros de un gremio seguido para detectar muertes. */
+const MEMBERS_EVERY_MS = 6 * 60 * 1000;
+/** Miembros con muertes nuevas cuyas muertes se piden como mucho por vuelta y servidor de Albion. */
+const DEATH_FETCHES_PER_TICK = 12;
+/** Margen hacia atrás al aceptar muertes de un jugador, por si la fama llega antes que el evento. */
+const DEATH_MARGIN_MS = 10 * 60 * 1000;
 
 /** Ajustes del feed del servidor (los valores por defecto si nunca se configuraron). */
 export function killfeedSettings(config: GuildConfig): KillfeedSettings {
@@ -98,6 +108,35 @@ export function newEvents(events: KillEvent[], cursor: number | undefined, max =
   return { fresh: fresh.slice(-max), cursor: top };
 }
 
+/** Lo que se sabe de un miembro de un gremio seguido para detectar sus muertes. */
+export interface MemberDeathState {
+  /** Fama de muertes ya revisada. */
+  fame: number;
+  /** Última vez que se revisaron sus muertes (o que se vio por primera vez), en ms. */
+  checkedAt: number;
+}
+
+/**
+ * Compara la lista de miembros con lo que se sabía. Los nuevos solo se apuntan; devuelve los que
+ * tienen más fama de muertes que la revisada (han muerto desde entonces), con su fama nueva.
+ */
+export function membersWithNewDeaths(members: PlayerStatus[], known: Map<string, MemberDeathState>, now: number): Map<string, number> {
+  const died = new Map<string, number>();
+  for (const m of members) {
+    if (typeof m.deathFame !== 'number') continue;
+    const prev = known.get(m.id);
+    if (!prev) known.set(m.id, { fame: m.deathFame, checkedAt: now });
+    else if (m.deathFame > prev.fame) died.set(m.id, m.deathFame);
+    else if (m.deathFame < prev.fame) prev.fame = m.deathFame;
+  }
+  return died;
+}
+
+/** Muertes de la lista que son posteriores a la última revisión (con margen). */
+export function deathsSince(events: KillEvent[], checkedAt: number, margin = DEATH_MARGIN_MS): KillEvent[] {
+  return events.filter((e) => e.at > checkedAt - margin);
+}
+
 // ---------- Estado ----------
 
 interface State {
@@ -145,6 +184,61 @@ export function purgeKillfeed(guildId: string): void {
 let running = false;
 // Última consulta de cada vinculado suelto: "<server>:<playerId>" -> ms. Solo en memoria.
 const playerPolledAt = new Map<string, number>();
+
+/** Seguimiento de muertes de un gremio de Albion ("<server>:<albionGuildId>"). Solo en memoria. */
+interface GuildDeathWatch {
+  scannedAt: number;
+  members: Map<string, MemberDeathState>;
+  /** Miembros que han muerto y cuyas muertes faltan por pedir: id -> fama de muertes nueva. */
+  pending: Map<string, number>;
+}
+const deathWatches = new Map<string, GuildDeathWatch>();
+
+/**
+ * Muertes nuevas de los miembros de los gremios dados, por gremio ("<server>:<albionGuildId>").
+ * La primera vez que se ve un gremio solo se apunta la fama de cada miembro.
+ */
+async function scanGuildDeaths(targets: Map<string, { server: AlbionServer; albionId: string }>): Promise<Map<string, KillEvent[]>> {
+  const out = new Map<string, KillEvent[]>();
+  const now = Date.now();
+  const budget = new Map<AlbionServer, number>();
+  for (const k of [...deathWatches.keys()]) if (!targets.has(k)) deathWatches.delete(k);
+
+  for (const [key, { server, albionId }] of targets) {
+    let w = deathWatches.get(key);
+    if (!w || now - w.scannedAt >= MEMBERS_EVERY_MS) {
+      const members = await getGuildMembers(server, albionId).catch(() => undefined);
+      if (members) {
+        const first = !w;
+        w ??= { scannedAt: now, members: new Map(), pending: new Map() };
+        w.scannedAt = now;
+        const ids = new Set(members.map((m) => m.id));
+        for (const id of [...w.members.keys()]) if (!ids.has(id)) w.members.delete(id);
+        const died = membersWithNewDeaths(members, w.members, now);
+        if (!first) for (const [id, fame] of died) w.pending.set(id, fame);
+        deathWatches.set(key, w);
+      }
+    }
+    if (!w?.pending.size) continue;
+
+    const events: KillEvent[] = [];
+    for (const [id, fame] of [...w.pending]) {
+      const left = budget.get(server) ?? DEATH_FETCHES_PER_TICK;
+      if (left <= 0) break;
+      budget.set(server, left - 1);
+      const list = await getPlayerEvents(server, id, 'deaths', { background: true }).catch(() => null);
+      if (!list) continue;
+      const m = w.members.get(id);
+      w.pending.delete(id);
+      if (!m) continue;
+      events.push(...deathsSince(list, m.checkedAt));
+      m.fame = fame;
+      m.checkedAt = Date.now();
+    }
+    if (events.length) out.set(key, events);
+  }
+  return out;
+}
 
 /** Gremios que sigue el servidor según su plan. */
 export function activeKillfeedGuilds(config: GuildConfig) {
@@ -195,6 +289,17 @@ async function tick(client: Client) {
   let changed = false;
 
   try {
+    // Gremios seguidos por algún servidor con el feed activo, para sacar sus muertes una sola vez.
+    const deathTargets = new Map<string, { server: AlbionServer; albionId: string }>();
+    for (const guildId of client.guilds.cache.keys()) {
+      const config = ConfigManager.peekConfig(guildId);
+      const s = config ? killfeedSettings(config) : undefined;
+      if (!config || !s?.enabled || !s.channelId || s.mode === 'kills') continue;
+      const server = albionSettings(config).server;
+      for (const g of activeKillfeedGuilds(config)) deathTargets.set(`${server}:${g.albionId}`, { server, albionId: g.albionId });
+    }
+    const guildDeaths = await scanGuildDeaths(deathTargets);
+
     for (const guildId of client.guilds.cache.keys()) {
       const config = ConfigManager.peekConfig(guildId);
       const s = config ? killfeedSettings(config) : undefined;
@@ -210,6 +315,7 @@ async function tick(client: Client) {
 
       const candidates: KillEvent[] = [];
       for (const g of guilds) {
+        if (s.mode !== 'kills') candidates.push(...(guildDeaths.get(`${server}:${g.albionId}`) ?? []));
         const key = `${guildId}|g:${server}:${g.albionId}`;
         let events = await fetchGuild(server, g.albionId, 0, 10);
         const cursor = st.cursors[key];

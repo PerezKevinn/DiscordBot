@@ -332,6 +332,8 @@ export interface PlayerStatus {
   guildName?: string;
   allianceId?: string;
   allianceTag?: string;
+  /** Fama acumulada por muertes; sube cada vez que el jugador muere en PvP. */
+  deathFame?: number;
 }
 
 /**
@@ -364,6 +366,7 @@ function toStatus(p: ApiPlayer): PlayerStatus {
     guildName: p.GuildName || undefined,
     allianceId: p.AllianceId || undefined,
     allianceTag: p.AllianceTag || undefined,
+    deathFame: typeof p.DeathFame === 'number' ? p.DeathFame : undefined,
   };
 }
 
@@ -453,9 +456,12 @@ export function toKillEvent(server: AlbionServer, e: ApiEvent): KillEvent | null
 }
 
 /**
- * Kills y muertes recientes de un gremio, de la más nueva a la más antigua. La API da como mucho
+ * Kills recientes de un gremio, de la más nueva a la más antigua. La API da como mucho
  * 51 por página y un desplazamiento de 1000. Cada evento pesa unos 20 KB, así que se piden pocos y
  * nunca se guardan en la caché.
+ *
+ * Ojo: la API solo devuelve los eventos en los que el gremio mata (asesino o participantes), no
+ * las muertes de sus miembros. Las muertes se sacan de /players/{id}/deaths (ver killfeed.ts).
  */
 export async function getGuildEvents(server: AlbionServer, guildId: string, offset = 0, limit = 10): Promise<KillEvent[]> {
   if (!ALBION_ID_RE.test(guildId)) throw new AlbionError('Gremio no válido.');
