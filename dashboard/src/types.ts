@@ -64,6 +64,8 @@ export interface Content {
 export interface Me {
   user: { id: string; name: string; avatar: string | null; isOwner: boolean };
   guilds: Array<{ id: string; name: string; icon: string | null; botPresent: boolean; inviteUrl: string }>;
+  /** Invitación al servidor de soporte. */
+  supportUrl: string;
 }
 
 /** Todo lo que el panel necesita de un servidor (GET /api/guilds/:id y casi todas las escrituras). */
@@ -90,9 +92,11 @@ export interface GuildData {
     premiumUntil: number | null;
     /** Fin del Premium. null si no vence o si es gratis; se distingue con tier. */
     endsAt: number | null;
-    timed: { source: 'manual' | 'code' | 'payment'; until: number | null } | null;
+    timed: { source: 'manual' | 'code' | 'payment' | 'trial'; until: number | null } | null;
     subscription: { endsAt: number | null } | null;
     storeUrl: string | null;
+    /** Prueba de Premium por unirse al servidor de soporte; available es false si el servidor ya la usó o tuvo Premium. */
+    trial: { available: boolean; days: number; supportUrl: string };
     payments: { test: boolean; packages: PremiumPackage[] } | null;
     history: Array<{ at: number; type: MembershipEventType; days?: number | null; until?: number | null; code?: string }>;
   };
@@ -226,7 +230,8 @@ export type MembershipEventType =
   | 'subscription_started'
   | 'subscription_updated'
   | 'subscription_ended'
-  | 'expired';
+  | 'expired'
+  | 'trial';
 
 /** Entrada del historial de Premium. */
 export interface MembershipEvent {
@@ -253,7 +258,7 @@ export interface AdminGuild {
   /** null si no vence o si es gratis; se distingue con tier. */
   endsAt: number | null;
   lifetime: boolean;
-  timed: { source: 'manual' | 'code' | 'payment'; until: number | null } | null;
+  timed: { source: 'manual' | 'code' | 'payment' | 'trial'; until: number | null } | null;
   subscription: { active: boolean; endsAt: number | null; userId: string } | null;
 }
 
@@ -287,6 +292,7 @@ export const EVENT_LABELS: Record<MembershipEventType, string> = {
   extend: 'Días añadidos',
   revoke: 'Premium retirado',
   code_redeemed: 'Código canjeado',
+  trial: 'Prueba gratuita',
   subscription_started: 'Suscripción iniciada',
   subscription_updated: 'Suscripción actualizada',
   subscription_ended: 'Suscripción terminada',

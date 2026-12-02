@@ -54,6 +54,7 @@ import { handleStatsCommand, handleTicketCommand, handleTicketInteraction } from
 import { handleAlbionInteraction, handleLinkCommand, handleUnlinkCommand } from './albionHandler';
 import { handleRegearAutocomplete, handleRegearCommand, handleRegearInteraction } from './regearHandler';
 import { handleRouteAutocomplete, handleRouteCommand, handleRouteInteraction } from './routeHandler';
+import { handleTrialButton, supportHint, TRIAL_BUTTON } from '../utils/community';
 import { reportError } from '../utils/alerts';
 import { cleanPartySize, joinGoesToBench, partyJoined, partyMax } from '../utils/party';
 
@@ -187,6 +188,13 @@ export async function handleInteraction(interaction: Interaction) {
       else if (interaction.commandName === 'regear' && interaction.inGuild()) await handleRegearAutocomplete(interaction);
       else if (interaction.commandName === 'ruta' && interaction.inGuild()) await handleRouteAutocomplete(interaction);
       else await interaction.respond([]);
+      return;
+    }
+
+    // Prueba de Premium por unirse al servidor de soporte. Va antes de la comprobación de servidor
+    // porque el botón también sale en la bienvenida que se manda por privado al dueño.
+    if (interaction.isButton() && interaction.customId === TRIAL_BUTTON) {
+      await handleTrialButton(interaction);
       return;
     }
 
@@ -514,7 +522,7 @@ export async function handleInteraction(interaction: Interaction) {
     void reportError(`Interacción ${where}`, err);
     if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
       await interaction
-        .reply({ content: '⚠️ Ocurrió un error procesando esta acción. Inténtalo de nuevo.', flags: MessageFlags.Ephemeral })
+        .reply({ content: `⚠️ Ocurrió un error procesando esta acción. Inténtalo de nuevo.\n-# ${supportHint()}`, flags: MessageFlags.Ephemeral })
         .catch(() => null);
     }
   }

@@ -52,4 +52,17 @@ export const NOVEDADES: Novedad[] = [
       'Un admin lo configura con `/ruta configurar`: canal, quién registra portales y la zona del HO.',
     ].join('\n'),
   },
+  {
+    id: '2026-12-02-prueba-premium',
+    title: '🎁 Prueba Premium 7 días gratis',
+    body: [
+      'Si estás en este servidor, ya puedes probar **Premium** en el tuyo durante **7 días**, gratis y sin tarjeta.',
+      '',
+      '1️⃣ En tu servidor, escribe `/plan` (necesitas *Gestionar servidor*)',
+      '2️⃣ Pulsa **🎁 Probar Premium 7 días**',
+      '',
+      'También desde el panel: https://panel.massup.shop → pestaña **Plan**.',
+      'Una prueba por servidor. Al terminar vuelve a Gratis sin perder nada de lo configurado.',
+    ].join('\n'),
+  },
 ];
