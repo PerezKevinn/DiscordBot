@@ -48,7 +48,7 @@ export function PingsTab({ data, save }: { data: GuildData; save: Save }) {
 
   return (
     <div className="stack">
-      <div className="pg-stats">
+      <div className="kpis">
         <Stat value={upcoming.length} label="Abiertos" hint="esperando la salida" />
         <Stat value={live.length} label="En ruta" hint="ya salieron" tone="live" />
         <Stat value={players} label="Jugadores" hint="anotados en total" />
@@ -75,9 +75,9 @@ export function PingsTab({ data, save }: { data: GuildData; save: Save }) {
 
 function Stat({ value, label, hint, tone }: { value: number | string; label: string; hint: string; tone?: 'live' | 'warn' }) {
   return (
-    <div className={`pg-stat${tone ? ` pg-stat-${tone}` : ''}`}>
-      <div className="pg-stat-value">{value}</div>
-      <div className="pg-stat-label">{label}</div>
+    <div className={`kpi${tone ? ` kpi-${tone}` : ''}`}>
+      <div className="kpi-value">{value}</div>
+      <div className="kpi-label">{label}</div>
       <div className="muted small">{hint}</div>
     </div>
   );
