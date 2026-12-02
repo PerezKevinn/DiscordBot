@@ -61,16 +61,32 @@ export function killTitle(e: KillEvent, kind: 'kill' | 'death', highlight = fals
   return `${highlight ? '🔥 Gran pérdida: ' : '💀 '}${e.victim.name} cayó ante ${e.killer.name}`;
 }
 
+/** Participantes con daño o curación, de más a menos aporte (incluido el asesino). */
+export function topParticipants(e: KillEvent, max = 6): EventPlayer[] {
+  return e.participants
+    .filter((p) => (p.damage ?? 0) > 0 || (p.healing ?? 0) > 0)
+    .sort((a, b) => (b.damage ?? 0) + (b.healing ?? 0) - ((a.damage ?? 0) + (a.healing ?? 0)))
+    .slice(0, max);
+}
+
+/** "12,3 K daño · 4 K curación" (solo lo que no es cero). */
+export function contributionLabel(p: EventPlayer): string {
+  const parts: string[] = [];
+  if (p.damage) parts.push(`${shortNumber(p.damage)} daño`);
+  if (p.healing) parts.push(`${shortNumber(p.healing)} curación`);
+  return parts.join(' · ');
+}
+
 /**
  * Embed de un evento. kind dice si es una kill o una muerte de los nuestros (cambia el color y el título).
  * @param value valor estimado de lo que perdió la víctima, si se pudo calcular.
  */
 export function buildKillEmbed(config: GuildConfig, e: KillEvent, kind: 'kill' | 'death', value: EventValue | null = null, highlight = false): EmbedBuilder {
-  const helpers = e.participants
-    .filter((p) => p.id !== e.killer.id)
-    .sort((a, b) => (b.damage ?? 0) + (b.healing ?? 0) - ((a.damage ?? 0) + (a.healing ?? 0)))
-    .slice(0, 5)
-    .map((p) => esc(p.name));
+  const top = topParticipants(e, 5);
+  // Sin datos de daño (eventos viejos), los que ayudaron sin cifras como antes.
+  const helpers = top.length
+    ? top.map((p) => `**${esc(p.name)}** · ${contributionLabel(p)}`)
+    : e.participants.filter((p) => p.id !== e.killer.id).slice(0, 5).map((p) => esc(p.name));
   const embed = baseEmbed(config, 'Killboard')
     .setColor(highlight ? UI_COLORS.brand : kind === 'kill' ? UI_COLORS.success : UI_COLORS.danger)
     .setTitle(killTitle(e, kind, highlight))
@@ -88,7 +104,7 @@ export function buildKillEmbed(config: GuildConfig, e: KillEvent, kind: 'kill' |
   if (e.inventory.length) {
     embed.addFields({ name: `🎒 Inventario (${e.inventory.length})`, value: inventoryFieldText(e, value) });
   }
-  if (helpers.length) embed.addFields({ name: '🤝 Asistencias', value: helpers.join(', ').slice(0, 1024) });
+  if (helpers.length) embed.addFields({ name: top.length ? '🤝 Daño y curación' : '🤝 Asistencias', value: helpers.join(top.length ? '\n' : ', ').slice(0, 1024) });
   const weapon = (kind === 'kill' ? e.killer : e.victim).equipment.MainHand;
   if (weapon) embed.setThumbnail(apiItemIconUrl(weapon.type, weapon.quality, 128));
   return embed;
@@ -149,6 +165,41 @@ function drawSide(ctx: SKRSContext2D, p: EventPlayer, x: number, label: string, 
   ctx.fillText(truncate(ctx, `${guild} · IP ${p.ip}`, SIDE_W), x, 130);
 }
 
+const PART_ROW = 26;
+const PART_COLS = 2;
+
+/** Dibuja el daño y la curación de los participantes en dos columnas, con una barra proporcional. */
+function drawParticipants(ctx: SKRSContext2D, parts: EventPlayer[], x: number, y: number, width: number) {
+  const colW = (width - 24) / PART_COLS;
+  const maxDmg = Math.max(1, ...parts.map((p) => p.damage ?? 0));
+  const maxHeal = Math.max(1, ...parts.map((p) => p.healing ?? 0));
+  const NAME_W = 140;
+  const TEXT_W = 200;
+  const barW = colW - NAME_W - TEXT_W - 16;
+  parts.forEach((p, i) => {
+    const cx = x + (i % PART_COLS) * (colW + 24);
+    const cy = y + Math.floor(i / PART_COLS) * PART_ROW;
+    ctx.textAlign = 'left';
+    ctx.font = `bold 14px ${FONT_STACK}`;
+    ctx.fillStyle = '#f2efe6';
+    ctx.fillText(truncate(ctx, p.name, NAME_W - 8), cx, cy + 9);
+    // Barra de daño (dorada) y, debajo, la de curación (verde).
+    const bx = cx + NAME_W;
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.fillRect(bx, cy + 2, barW, 8);
+    ctx.fillRect(bx, cy + 12, barW, 4);
+    ctx.fillStyle = '#D4AF37';
+    ctx.fillRect(bx, cy + 2, Math.round((barW * (p.damage ?? 0)) / maxDmg), 8);
+    ctx.fillStyle = '#2a9d8f';
+    ctx.fillRect(bx, cy + 12, Math.round((barW * (p.healing ?? 0)) / maxHeal), 4);
+    ctx.font = `13px ${FONT_STACK}`;
+    ctx.fillStyle = '#b9b2a0';
+    ctx.textAlign = 'right';
+    ctx.fillText(truncate(ctx, contributionLabel(p), TEXT_W - 8), cx + colW, cy + 9);
+  });
+  ctx.textAlign = 'left';
+}
+
 const INV_ICON = 48;
 const INV_GAP = 4;
 const INV_ROWS = 2;
@@ -195,8 +246,15 @@ export async function generateKillCard(e: KillEvent, kind: 'kill' | 'death', val
   const innerW = width - PAD * 2;
   const perRow = Math.floor((innerW + INV_GAP) / (INV_ICON + INV_GAP));
   const invRows = Math.min(INV_ROWS, Math.ceil(inventory.length / perRow));
-  const INV_Y = 348;
-  const height = invRows ? INV_Y + invRows * (INV_ICON + INV_GAP) + 48 : 360;
+  const parts = topParticipants(e, 6);
+  const partRows = Math.ceil(parts.length / PART_COLS);
+  // Secciones bajo el equipo (que acaba en y = 306): participantes y luego inventario.
+  let y = 312;
+  const PART_Y = y + 34;
+  if (partRows) y = PART_Y + partRows * PART_ROW;
+  const INV_Y = y + 36;
+  if (invRows) y = INV_Y + invRows * (INV_ICON + INV_GAP);
+  const height = partRows || invRows ? y + 44 : 360;
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext('2d');
 
@@ -239,6 +297,13 @@ export async function generateKillCard(e: KillEvent, kind: 'kill' | 'death', val
 
   await drawEquipment(ctx, e.killer, leftX, 156);
   await drawEquipment(ctx, e.victim, rightX, 156);
+
+  if (partRows) {
+    ctx.font = `bold 13px ${FONT_STACK}`;
+    ctx.fillStyle = '#D4AF37';
+    ctx.fillText(`DAÑO Y CURACIÓN · ${e.participants.length} participante${e.participants.length === 1 ? '' : 's'}`, PAD, PART_Y - 16);
+    drawParticipants(ctx, parts, PAD, PART_Y, innerW);
+  }
 
   if (invRows) {
     const count = inventory.length;
