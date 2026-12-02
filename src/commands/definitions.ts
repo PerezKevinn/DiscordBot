@@ -3,7 +3,7 @@
  * src/handlers/interactionHandler.ts. setDefaultMemberPermissions es solo el valor por defecto:
  * los administradores de cada servidor pueden cambiarlo en Ajustes > Integraciones.
  */
-import { PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
+import { ChannelType, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 
 /** Comandos públicos; se registran globalmente, en todos los servidores. */
 export const publicCommands = [
@@ -116,6 +116,43 @@ export const publicCommands = [
     .setDMPermission(false)
     .addStringOption((o) => o.setName('salida').setDescription('Salida en la que moriste (vacío = la busca el bot)').setAutocomplete(true))
     .addStringOption((o) => o.setName('evento').setDescription('Enlace o número del evento en el killboard, si no aparece en la lista').setMaxLength(120)),
+
+  new SlashCommandBuilder()
+    .setName('ruta')
+    .setDescription('Rutas por el mapa de Albion con los portales de Avalon que registra el gremio')
+    .setDMPermission(false)
+    .addSubcommand((s) =>
+      s
+        .setName('buscar')
+        .setDescription('Calcula la ruta con menos saltos entre dos zonas o hacia el HO, el continente real…')
+        .addStringOption((o) => o.setName('desde').setDescription('Zona de salida (o el HO)').setRequired(true).setAutocomplete(true))
+        .addStringOption((o) => o.setName('hasta').setDescription('Zona de destino, el HO, el continente real, una ciudad real…').setRequired(true).setAutocomplete(true))
+        .addBooleanOption((o) => o.setName('evitar_peligro').setDescription('No pasar por zonas rojas ni negras'))
+        .addBooleanOption((o) => o.setName('publicar').setDescription('Publicar la ruta en el canal de rutas para todo el gremio'))
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('portal')
+        .setDescription('Registra un portal de los Caminos de Avalon y cuándo se cierra')
+        .addStringOption((o) => o.setName('desde').setDescription('Zona donde está el portal').setRequired(true).setAutocomplete(true))
+        .addStringOption((o) => o.setName('hasta').setDescription('Zona a la que lleva').setRequired(true).setAutocomplete(true))
+        .addStringOption((o) => o.setName('tiempo').setDescription('Tiempo que le queda, como en el juego: 3h20, 3:20 o 45m').setRequired(true).setMaxLength(10))
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('quitar')
+        .setDescription('Quita un portal mal registrado')
+        .addStringOption((o) => o.setName('portal').setDescription('Portal a quitar').setRequired(true).setAutocomplete(true))
+    )
+    .addSubcommand((s) => s.setName('portales').setDescription('Lista los portales activos del gremio'))
+    .addSubcommand((s) =>
+      s
+        .setName('configurar')
+        .setDescription('Canal fijo, quién registra portales y el HO (Gestionar servidor)')
+        .addChannelOption((o) => o.setName('canal').setDescription('Canal del tablero de portales y las rutas publicadas').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement))
+        .addRoleOption((o) => o.setName('rol').setDescription('Rol que registra portales (@everyone = todos)'))
+        .addStringOption((o) => o.setName('ho').setDescription('Zona donde está el HO del gremio').setAutocomplete(true))
+    ),
 
   new SlashCommandBuilder()
     .setName('ticket')

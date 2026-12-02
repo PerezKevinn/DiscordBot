@@ -37,4 +37,19 @@ export const NOVEDADES: Novedad[] = [
       'Actívalo en el panel → pestaña **Killboard**: https://panel.massup.shop',
     ].join('\n'),
   },
+  {
+    id: '2026-12-02-rutas',
+    title: '🧭 Nuevo: rutas por los Caminos de Avalon',
+    body: [
+      'Registra los portales de Avalon que encuentre tu gremio y deja que el bot calcule la ruta más corta.',
+      '',
+      '🌀 `/ruta portal`: apunta un portal y el tiempo que le queda (`3h20`, `45m`…)',
+      '🧭 `/ruta buscar`: ruta de cualquier zona a otra, al **HO**, al **continente real**, a la **ciudad real** o a la **ciudad portal** más cercana',
+      '🛡️ Opción para evitar zonas rojas y negras',
+      '🗺️ Canal fijo con el tablero de portales activos, que se actualiza solo y borra los que se cierran',
+      '📣 Publica una ruta para el gremio y se marca como caducada cuando se cierra un portal',
+      '',
+      'Un admin lo configura con `/ruta configurar`: canal, quién registra portales y la zona del HO.',
+    ].join('\n'),
+  },
 ];
