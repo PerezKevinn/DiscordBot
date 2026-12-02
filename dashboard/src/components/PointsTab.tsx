@@ -44,44 +44,57 @@ export function PointsTab({ data }: { data: GuildData }) {
   if (error) return <div className="card empty"><p>{error}</p></div>;
   if (!points) return <p className="muted">Cargando puntos…</p>;
 
-  const pendingCount = points.pending.filter((p) => p.awarded === null).length;
+  const pending = points.pending.filter((p) => p.awarded === null);
+  const scored = points.pending.filter((p) => p.awarded !== null);
+  const totalPts = points.ranking.reduce((n, r) => n + r.points, 0);
+  const settings = <SettingsCard points={points} run={(fn) => run(fn)} guildId={guildId} period={period} />;
 
   return (
     <div className="stack">
-      <SettingsCard points={points} run={(fn) => run(fn)} guildId={guildId} period={period} />
-
-      {points.settings.enabled && (
+      {!points.settings.enabled ? (
+        <div className="card">{settings}</div>
+      ) : (
         <>
-          <div className="card stack">
-            <div className="card-head">
-              <h2 style={{ margin: 0 }}>Salidas por puntuar{pendingCount ? ` (${pendingCount})` : ''}</h2>
-              <span className="muted small">Sin puntos: 3 días tras el GG · ya puntuadas: 24 h</span>
-            </div>
-            {points.pending.length === 0 ? (
-              <p className="empty">No hay salidas terminadas recientes. Al dar GG a una salida aparecerá aquí.</p>
-            ) : (
-              <div className="list">
-                {points.pending.map((p) => (
-                  <div key={p.pingId} className="list-item">
-                    <div style={{ flex: 1, minWidth: 200 }}>
-                      <strong>{p.title}</strong>{' '}
-                      {p.awarded === null ? <span className="badge">Sin puntos</span> : <span className="badge premium">{p.awarded} pts repartidos</span>}
+          <div className="kpis">
+            <Kpi value={totalPts.toLocaleString('es')} label="Puntos repartidos" hint={periodHint(points)} />
+            <Kpi value={points.ranking.length} label="Jugadores" hint="con puntos en el ranking" />
+            <Kpi value={pending.length} label="Por puntuar" hint="salidas terminadas" tone={pending.length ? 'gold' : undefined} />
+            <Kpi value={points.ranking[0]?.name ?? '—'} label="Líder" hint={points.ranking[0] ? `${points.ranking[0].points.toLocaleString('es')} pts` : 'todavía nadie'} small />
+          </div>
+
+          {pending.length > 0 && (
+            <div className="card stack pt-pending">
+              <div className="card-head" style={{ marginBottom: 0 }}>
+                <h2 style={{ margin: 0 }}>🏆 Salidas por puntuar</h2>
+                <span className="muted small">Se guardan 3 días tras el GG</span>
+              </div>
+              <div className="pt-pending-list">
+                {pending.map((p) => (
+                  <div key={p.pingId} className="pt-pending-item">
+                    <div style={{ minWidth: 0 }}>
+                      <strong className="pt-ellipsis">{p.title}</strong>
                       <div className="muted small">
-                        {p.contentName} · Caller {p.callerName} · {p.participants} participantes · terminó {fmtDate(p.closedAt, true)}
+                        {p.contentName} · {p.callerName} · {p.participants} jugadores · {fmtDate(p.closedAt, true)}
                       </div>
                     </div>
-                    <button className={`btn-sm${p.awarded === null ? ' btn-primary' : ''}`} onClick={() => setEditing(p.pingId)}>
-                      {p.awarded === null ? 'Repartir puntos' : 'Corregir'}
-                    </button>
+                    <button className="btn-sm btn-primary" onClick={() => setEditing(p.pingId)}>Repartir puntos</button>
                   </div>
                 ))}
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          <RankingCard points={points} period={period} setPeriod={setPeriod} onAdjust={setAdjusting} run={run} guildId={guildId} />
+          <RankingCard points={points} setPeriod={setPeriod} onAdjust={setAdjusting} run={run} guildId={guildId} />
 
-          <HistoryCard points={points} run={run} guildId={guildId} period={period} />
+          <HistoryCard points={points} run={run} guildId={guildId} period={period} scored={scored} onEdit={setEditing} />
+
+          <details className="card pt-settings">
+            <summary>
+              <strong>⚙️ Ajustes de puntos</strong>
+              <span className="muted small"> · {points.settings.defaultAward} pts por defecto · máximo {points.settings.maxPerActivity} por salida</span>
+            </summary>
+            <div style={{ marginTop: 16 }}>{settings}</div>
+          </details>
         </>
       )}
 
@@ -109,6 +122,21 @@ export function PointsTab({ data }: { data: GuildData }) {
   );
 }
 
+function periodHint(points: PointsData): string {
+  if (points.period !== 'total') return PERIOD_LABEL[points.period].toLowerCase();
+  return points.seasonStart ? `temporada desde ${fmtDate(points.seasonStart)}` : 'desde el principio';
+}
+
+function Kpi({ value, label, hint, tone, small }: { value: number | string; label: string; hint: string; tone?: 'gold'; small?: boolean }) {
+  return (
+    <div className={`kpi${tone ? ` kpi-${tone}` : ''}`}>
+      <div className={`kpi-value${small ? ' kpi-value-sm' : ''}`} title={String(value)}>{value}</div>
+      <div className="kpi-label">{label}</div>
+      <div className="muted small">{hint}</div>
+    </div>
+  );
+}
+
 function SettingsCard({ points, run, guildId, period }: { points: PointsData; run: (fn: () => Promise<PointsData>) => Promise<boolean>; guildId: string; period: RankingPeriod }) {
   const [s, setS] = useState(points.settings);
   useEffect(() => setS(points.settings), [points.settings]);
@@ -116,8 +144,8 @@ function SettingsCard({ points, run, guildId, period }: { points: PointsData; ru
   const valid = Number.isInteger(s.defaultAward) && Number.isInteger(s.maxPerActivity) && s.maxPerActivity >= 1 && s.defaultAward >= 0 && s.defaultAward <= s.maxPerActivity;
 
   return (
-    <div className="card stack">
-      <div className="card-head">
+    <div className="stack">
+      <div className="card-head" style={{ marginBottom: 0 }}>
         <h2 style={{ margin: 0 }}>Puntos de actividad</h2>
         <label className="row small" style={{ gap: 8 }}>
           <input type="checkbox" style={{ width: 18, height: 18 }} checked={s.enabled} onChange={(e) => setS({ ...s, enabled: e.target.checked })} />
@@ -151,9 +179,8 @@ function SettingsCard({ points, run, guildId, period }: { points: PointsData; ru
   );
 }
 
-function RankingCard({ points, period, setPeriod, onAdjust, run, guildId }: {
+function RankingCard({ points, setPeriod, onAdjust, run, guildId }: {
   points: PointsData;
-  period: RankingPeriod;
   setPeriod: (p: RankingPeriod) => void;
   onAdjust: (t: { userId: string; name: string }) => void;
   run: Run;
@@ -162,52 +189,88 @@ function RankingCard({ points, period, setPeriod, onAdjust, run, guildId }: {
   const [adjustId, setAdjustId] = useState('');
   const newSeason = () => {
     if (!window.confirm('¿Empezar una temporada nueva? El ranking vuelve a cero para todos. El historial se conserva.')) return;
-    void run(() => api.newSeason(guildId, period), 'Temporada nueva');
+    void run(() => api.newSeason(guildId, points.period), 'Temporada nueva');
   };
+  const top = points.ranking[0]?.points || 1;
+  const podium = points.ranking.slice(0, 3);
+  const rest = points.ranking.slice(3);
 
   return (
     <div className="card stack">
-      <div className="card-head">
+      <div className="card-head" style={{ marginBottom: 0 }}>
         <h2 style={{ margin: 0 }}>Ranking</h2>
-        <div className="row" style={{ gap: 6 }}>
+        <div className="segmented" role="tablist" aria-label="Periodo del ranking">
           {(Object.keys(PERIOD_LABEL) as RankingPeriod[]).map((p) => (
             <button
               key={p}
-              className={`btn-sm${points.period === p ? ' btn-primary' : ''}`}
+              role="tab"
+              aria-selected={points.period === p}
+              className={points.period === p ? 'active' : ''}
               disabled={!points.pro && p !== 'total'}
               title={!points.pro && p !== 'total' ? 'Premium' : undefined}
               onClick={() => setPeriod(p)}
             >
               {PERIOD_LABEL[p]}
+              {!points.pro && p !== 'total' && ' 💎'}
             </button>
           ))}
         </div>
       </div>
-      <p className="muted small" style={{ margin: 0 }}>
-        {points.period === 'total' ? `Temporada desde ${points.seasonStart ? fmtDate(points.seasonStart) : 'el principio'}.` : `Puntos de los ${PERIOD_LABEL[points.period].toLowerCase()}.`}
-        {!points.pro && ` En Discord, /ranking muestra el top ${points.rankingSize}. Premium añade ranking semanal y mensual, temporadas, ajustes manuales y top 25.`}
-      </p>
-      {points.ranking.length === 0 ? (
-        <p className="empty">Todavía nadie tiene puntos en este periodo.</p>
-      ) : (
-        <div className="list">
-          {points.ranking.map((r) => (
-            <div key={r.userId} className="list-item">
-              <strong style={{ width: 40 }}>{MEDALS[r.rank - 1] ?? `${r.rank}.`}</strong>
-              <div style={{ flex: 1, minWidth: 140 }}>
-                {r.name}
-                <div className="muted small">{r.activities} {r.activities === 1 ? 'actividad' : 'actividades'}</div>
-              </div>
-              <strong>{r.points} pts</strong>
-              {points.pro && <button className="btn-sm" onClick={() => onAdjust({ userId: r.userId, name: r.name })}>Ajustar</button>}
-            </div>
-          ))}
-        </div>
+      {!points.pro && (
+        <p className="muted small" style={{ margin: 0 }}>
+          En Discord, <code>/ranking</code> muestra el top {points.rankingSize}. Premium añade ranking semanal y mensual, temporadas, ajustes manuales y top 25.
+        </p>
       )}
+
+      {points.ranking.length === 0 ? (
+        <div className="pt-empty">
+          <div style={{ fontSize: '2rem' }}>🏆</div>
+          <strong>Todavía nadie tiene puntos en este periodo</strong>
+          <span className="muted small">Reparte puntos al terminar una salida y aparecerán aquí.</span>
+        </div>
+      ) : (
+        <>
+          <div className="pt-podium">
+            {podium.map((r) => (
+              <div key={r.userId} className={`pt-podium-item pt-rank-${r.rank}`}>
+                <div className="pt-medal">{MEDALS[r.rank - 1]}</div>
+                <div className="pt-podium-name" title={r.name}>{r.name}</div>
+                <div className="pt-podium-points">{r.points.toLocaleString('es')} <span>pts</span></div>
+                <div className="muted small">{r.activities} {r.activities === 1 ? 'salida' : 'salidas'}</div>
+                {points.pro && (
+                  <button className="btn-sm btn-ghost" onClick={() => onAdjust({ userId: r.userId, name: r.name })}>Ajustar</button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {rest.length > 0 && (
+            <div className="pt-table" role="table">
+              {rest.map((r) => (
+                <div key={r.userId} className="pt-row" role="row">
+                  <span className="pt-pos">{r.rank}</span>
+                  <div className="pt-who">
+                    <span className="pt-ellipsis">{r.name}</span>
+                    <div className="pt-bar"><div style={{ width: `${Math.max(3, Math.round((r.points / top) * 100))}%` }} /></div>
+                  </div>
+                  <span className="muted small pt-acts">{r.activities} {r.activities === 1 ? 'salida' : 'salidas'}</span>
+                  <strong className="pt-pts">{r.points.toLocaleString('es')}</strong>
+                  {points.pro ? (
+                    <button className="btn-sm btn-ghost" onClick={() => onAdjust({ userId: r.userId, name: r.name })}>Ajustar</button>
+                  ) : (
+                    <span />
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
       {points.pro && (
-        <div className="row" style={{ flexWrap: 'wrap' }}>
+        <div className="row pt-tools">
           <input
-            style={{ maxWidth: 260 }}
+            style={{ maxWidth: 240 }}
             value={adjustId}
             onChange={(e) => setAdjustId(e.target.value.trim())}
             placeholder="ID de usuario para ajustar a otro"
@@ -216,14 +279,21 @@ function RankingCard({ points, period, setPeriod, onAdjust, run, guildId }: {
             Ajustar
           </button>
           <span className="spacer" />
-          <button className="btn-sm btn-danger" onClick={newSeason}>Empezar temporada nueva</button>
+          <button className="btn-sm btn-ghost pg-cancel" onClick={newSeason}>Empezar temporada nueva</button>
         </div>
       )}
     </div>
   );
 }
 
-function HistoryCard({ points, run, guildId, period }: { points: PointsData; run: Run; guildId: string; period: RankingPeriod }) {
+function HistoryCard({ points, run, guildId, period, scored, onEdit }: {
+  points: PointsData;
+  run: Run;
+  guildId: string;
+  period: RankingPeriod;
+  scored: PointsData['pending'];
+  onEdit: (pingId: string) => void;
+}) {
   const [open, setOpen] = useState<string | null>(null);
   const undo = (id: string, title: string) => {
     if (!window.confirm(`¿Deshacer “${title}”? Se quitan esos puntos del ranking.`)) return;
@@ -231,37 +301,60 @@ function HistoryCard({ points, run, guildId, period }: { points: PointsData; run
   };
   return (
     <div className="card stack">
-      <div className="card-head">
+      <div className="card-head" style={{ marginBottom: 0 }}>
         <h2 style={{ margin: 0 }}>Historial</h2>
         <span className="muted small">{points.pro ? 'Últimos 100 movimientos' : 'Últimos 10 movimientos (Premium: 100)'}</span>
       </div>
+      {scored.length > 0 && (
+        <p className="muted small" style={{ margin: 0 }}>
+          ¿Te equivocaste en un reparto reciente?{' '}
+          {scored.map((p, i) => (
+            <span key={p.pingId}>
+              {i > 0 && ' · '}
+              <button className="pt-link" onClick={() => onEdit(p.pingId)}>Corregir «{p.title}»</button>
+            </span>
+          ))}
+        </p>
+      )}
       {points.awards.length === 0 ? (
         <p className="empty">Sin movimientos todavía.</p>
       ) : (
-        <div className="list">
+        <div className="pt-timeline">
           {points.awards.map((a) => (
-            <div key={a.id} className="list-item" style={{ flexWrap: 'wrap' }}>
-              <div style={{ flex: 1, minWidth: 200 }}>
-                <strong>{a.kind === 'adjust' ? `Ajuste · ${a.entries[0]?.name}` : a.title}</strong>{' '}
-                <span className="badge">{a.total > 0 ? '+' : ''}{a.total} pts</span>
+            <div key={a.id} className="pt-event">
+              <span className="pt-event-icon">{a.kind === 'adjust' ? '✏️' : '🏆'}</span>
+              <div style={{ minWidth: 0 }}>
+                <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                  <strong className="pt-ellipsis">{a.kind === 'adjust' ? `Ajuste a ${a.entries[0]?.name}` : a.title}</strong>
+                  <span className={`pt-delta ${a.total < 0 ? 'neg' : 'pos'}`}>
+                    {a.total > 0 ? '+' : ''}
+                    {a.total.toLocaleString('es')} pts
+                  </span>
+                </div>
                 <div className="muted small">
                   {fmtDate(a.at, true)} · por {a.byName ?? a.by}
                   {a.kind === 'activity' && ` · ${a.entries.length} jugadores`}
                   {a.updatedAt && ' · corregido'}
-                  {a.note && ` · ${a.note}`}
+                  {a.note && ` · «${a.note}»`}
                 </div>
                 {open === a.id && (
-                  <div className="small" style={{ marginTop: 6 }}>
-                    {a.entries.map((e) => `${e.name}: ${e.points}`).join(' · ')}
+                  <div className="pt-entries">
+                    {a.entries.map((e) => (
+                      <span key={e.userId}>
+                        {e.name} <strong>{e.points}</strong>
+                      </span>
+                    ))}
                   </div>
                 )}
               </div>
-              {a.kind === 'activity' && (
-                <button className="btn-sm btn-ghost" onClick={() => setOpen(open === a.id ? null : a.id)}>
-                  {open === a.id ? 'Ocultar' : 'Ver jugadores'}
-                </button>
-              )}
-              <button className="btn-sm btn-danger" onClick={() => undo(a.id, a.kind === 'adjust' ? 'Ajuste' : a.title)}>Deshacer</button>
+              <div className="pt-event-actions">
+                {a.kind === 'activity' && (
+                  <button className="btn-sm btn-ghost" onClick={() => setOpen(open === a.id ? null : a.id)}>
+                    {open === a.id ? 'Ocultar' : 'Jugadores'}
+                  </button>
+                )}
+                <button className="btn-sm btn-ghost pg-cancel" onClick={() => undo(a.id, a.kind === 'adjust' ? 'Ajuste' : a.title)}>Deshacer</button>
+              </div>
             </div>
           ))}
         </div>
