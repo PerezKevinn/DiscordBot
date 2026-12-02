@@ -103,7 +103,8 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
     return found ? structuredClone(found) : null;
   });
   const atLimit = data.contents.length >= data.plan.limits.maxContentTypes;
-  const [shared, setShared] = useState<{ name: string; code: string } | null>(null);
+  const [shared, setShared] = useState<{ id: string; code: string; copied: boolean } | null>(null);
+  const [sharing, setSharing] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const toast = useToast();
 
@@ -122,12 +123,34 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
 
   const builds = (c: Content) => c.roles.filter((r) => Object.keys(r.build).length > 0).length;
   const newDraft = readDraft(data.guild.id, '');
+  // Copia al portapapeles; algunos navegadores lo bloquean y entonces queda el botón Copiar.
+  const copy = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      toast('Código copiado');
+      return true;
+    } catch {
+      toast('No se pudo copiar solo: selecciona el código y cópialo', true);
+      return false;
+    }
+  };
   const share = async (c: Content) => {
+    setSharing(c.id);
     try {
       const { code } = await api.shareContent(data.guild.id, c.id);
-      setShared({ name: c.name, code });
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(code);
+        copied = true;
+      } catch {
+        /* sin permiso de portapapeles: se muestra el código para copiarlo a mano */
+      }
+      setShared({ id: c.id, code, copied });
+      toast(`✅ Código de «${c.name}» generado${copied ? ' y copiado' : ''}: ${code}`);
     } catch (e) {
-      toast((e as Error).message, true);
+      toast(`No se pudo generar el código: ${(e as Error).message}`, true);
+    } finally {
+      setSharing(null);
     }
   };
 
@@ -142,18 +165,6 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
         <button className="btn-primary" disabled={atLimit} onClick={() => setEditing(blankContent())}>+ Nuevo contenido</button>
       </div>
       {importing && <ImportCompo data={data} save={save} atLimit={atLimit} onDone={() => setImporting(false)} />}
-      {shared && (
-        <div className="notice row" style={{ margin: 0 }}>
-          <span>
-            🔑 Código de <strong>{shared.name}</strong>: <code style={{ fontSize: '1rem' }}>{shared.code}</code>
-            <br />
-            <span className="small">Quien lo reciba lo ve con <code>/compo ver</code> y lo importa con <code>/compo importar</code> o aquí, con «Importar con código».</span>
-          </span>
-          <span className="spacer" />
-          <button className="btn-sm" onClick={() => void navigator.clipboard.writeText(shared.code).then(() => toast('Código copiado'))}>Copiar</button>
-          <button className="btn-sm btn-ghost" onClick={() => setShared(null)}>✕</button>
-        </div>
-      )}
       {newDraft && !atLimit && (
         <p className="notice row" style={{ margin: 0 }}>
           ✏️ Tienes un contenido nuevo sin guardar{newDraft.content.name ? ` («${newDraft.content.name}»)` : ''}, {ago(newDraft.savedAt)}.
@@ -164,42 +175,50 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
       <div className="list">
         {data.contents.map((c) => {
           const slots = partyOf(c);
+          const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
           return (
-            <div key={c.id} className="list-item clickable" onClick={() => setEditing(structuredClone(c))} role="button" tabIndex={0}
+            <div key={c.id} className="list-item clickable content-row" onClick={() => setEditing(structuredClone(c))} role="button" tabIndex={0}
               onKeyDown={(e) => e.key === 'Enter' && setEditing(structuredClone(c))}>
               <span className="emoji">{c.emoji}</span>
-              <div style={{ flex: 1, minWidth: 200 }}>
+              <div style={{ minWidth: 0 }}>
                 <strong>{c.name}</strong>
-                <div className="muted small">
+                {readDraft(data.guild.id, c.id) && <span className="badge" style={{ marginLeft: 8 }} title="Hay cambios sin guardar en este navegador">✏️ Sin guardar</span>}
+                <div className="muted small content-roles" title={c.roles.map((r) => `${r.emoji} ${r.name}`).join(' · ')}>
                   {c.roles.map((r) => `${r.emoji} ${r.name}`).join(' · ')}
                 </div>
               </div>
-              <span className="muted small">{c.roles.length} roles{slots ? ` · party de ${slots}` : ''}</span>
-              {readDraft(data.guild.id, c.id) && <span className="badge" title="Hay cambios sin guardar en este navegador">✏️ Sin guardar</span>}
-              <span className={`badge${builds(c) > 0 ? ' ok' : ''}`}>🧩 {builds(c)}/{c.roles.length} builds</span>
-              <button
-                className="btn-sm btn-ghost"
-                disabled={atLimit}
-                title={atLimit ? 'Llegaste al límite de contenidos de tu plan' : 'Crear un contenido nuevo con esta compo y sus builds'}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setEditing(duplicateContent(c));
-                }}
-                onKeyDown={(e) => e.stopPropagation()}
-              >
-                ⧉ Duplicar
-              </button>
-              <button
-                className="btn-sm btn-ghost"
-                title="Generar un código para compartir esta compo y sus builds con otros servidores"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void share(c);
-                }}
-                onKeyDown={(e) => e.stopPropagation()}
-              >
-                🔗 Compartir
-              </button>
+              <span className="muted small content-meta">{c.roles.length} roles{slots ? ` · party de ${slots}` : ''}</span>
+              <span className={`badge content-builds${builds(c) > 0 ? ' ok' : ''}`}>🧩 {builds(c)}/{c.roles.length} builds</span>
+              <div className="content-actions" onClick={stop} onKeyDown={stop}>
+                <button
+                  className="btn-sm btn-ghost"
+                  disabled={atLimit}
+                  title={atLimit ? 'Llegaste al límite de contenidos de tu plan' : 'Crear un contenido nuevo con esta compo y sus builds'}
+                  onClick={() => setEditing(duplicateContent(c))}
+                >
+                  ⧉ Duplicar
+                </button>
+                <button
+                  className="btn-sm btn-ghost"
+                  disabled={sharing === c.id}
+                  title="Generar un código para compartir esta compo y sus builds con otros servidores"
+                  onClick={() => void share(c)}
+                >
+                  {sharing === c.id ? 'Generando…' : '🔗 Compartir'}
+                </button>
+              </div>
+              {shared?.id === c.id && (
+                <div className="notice row content-share" style={{ margin: 0 }} onClick={stop} onKeyDown={stop}>
+                  <span>
+                    ✅ Código generado{shared.copied ? ' y copiado' : ''}: <code style={{ fontSize: '1rem' }}>{shared.code}</code>
+                    <br />
+                    <span className="small">Quien lo reciba lo ve con <code>/compo ver</code> y lo importa con <code>/compo importar</code> o aquí, con «Importar con código».</span>
+                  </span>
+                  <span className="spacer" />
+                  <button className="btn-sm" onClick={() => void copy(shared.code)}>Copiar</button>
+                  <button className="btn-sm btn-ghost" onClick={() => setShared(null)}>✕</button>
+                </div>
+              )}
             </div>
           );
         })}
