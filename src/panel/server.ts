@@ -9,6 +9,7 @@
  * Variables de entorno: PANEL_URL, PANEL_PORT, DISCORD_CLIENT_SECRET, SESSION_SECRET y las de
  * Mercado Pago (ver src/payments/mercadopago.ts).
  */
+import { seasonEndEmbed } from '../handlers/pointsHandler';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -73,6 +74,9 @@ import {
   seasonStart,
   setActivityAward,
   startSeason,
+  currentSeasonName,
+  pastSeason,
+  pastSeasons,
   updatePointsSettings,
 } from '../utils/points';
 import { authorizeUrl, canManage, exchangeCode, fetchUser, fetchUserGuilds, PanelEnv } from './discordOAuth';
@@ -87,7 +91,8 @@ import {
   pointsAdjustSchema,
   pointsAwardSchema,
   pointsSettingsSchema,
-  rankingPeriodSchema,
+  seasonIdSchema,
+  newSeasonSchema,
   codeUpdateSchema,
   contentSchema,
   createCodesSchema,
@@ -727,10 +732,12 @@ export async function startPanel(client: Client) {
     }
   };
 
-  const serializePoints = (guild: Guild, config: GuildConfig, period: 'total' | 'month' | 'week') => {
+  const serializePoints = (guild: Guild, config: GuildConfig, seasonId: string) => {
     const limits = getLimits(config);
     const pro = limits.pointsPro;
-    const p = pro ? period : 'total'; // Semana y mes son Premium.
+    const past = seasonId !== 'current' ? pastSeason(guild.id, seasonId) : undefined;
+    const current = ranking(guild.id);
+    const rows = past ? past.ranking : current;
     const nameOf = (id: string) => guild.members.cache.get(id)?.displayName ?? null;
     // Las salidas sin puntos se ven mientras el ping siga guardado (3 días); las ya puntuadas solo
     // las primeras 24 h tras el GG, por si hay que corregir. Después se corrigen desde el historial.
@@ -755,9 +762,21 @@ export async function startPanel(client: Client) {
       settings: pointsSettings(config),
       pro,
       rankingSize: limits.pointsRankingSize,
-      period: p,
-      seasonStart: seasonStart(guild.id),
-      ranking: ranking(guild.id, p).slice(0, pro ? 200 : limits.pointsRankingSize),
+      seasons: [
+        { id: 'current', name: currentSeasonName(guild.id), start: seasonStart(guild.id), end: null },
+        ...pastSeasons(guild.id).map((s) => ({ id: s.id, name: s.name, start: s.start, end: s.end })),
+      ],
+      season: past
+        ? { id: past.id, name: past.name, start: past.start, end: past.end, players: past.players, totalPoints: past.totalPoints }
+        : {
+            id: 'current',
+            name: currentSeasonName(guild.id),
+            start: seasonStart(guild.id),
+            end: null,
+            players: current.length,
+            totalPoints: current.reduce((n, r) => n + r.points, 0),
+          },
+      ranking: rows.slice(0, pro ? 200 : limits.pointsRankingSize),
       awards: recentAwards(guild.id, pro ? 100 : 10).map((a) => ({
         id: a.id,
         kind: a.kind,
@@ -775,7 +794,7 @@ export async function startPanel(client: Client) {
     };
   };
 
-  const periodOf = (req: FastifyRequest) => rankingPeriodSchema.parse((req.query as { period?: string }).period);
+  const periodOf = (req: FastifyRequest) => seasonIdSchema.parse((req.query as { season?: string }).season);
 
   app.get('/api/guilds/:guildId/points', async (req) => {
     const { guild, config } = await requireGuild(req);
@@ -838,8 +857,18 @@ export async function startPanel(client: Client) {
 
   app.post('/api/guilds/:guildId/points/season', async (req) => {
     const { guild, config } = await requireGuild(req);
-    pointsCall(() => startSeason(config));
-    return serializePoints(guild, config, periodOf(req));
+    const { name, announceChannelId } = parse(newSeasonSchema, req.body ?? {});
+    const channel = announceChannelId ? guild.channels.cache.get(announceChannelId) : undefined;
+    if (announceChannelId && (!channel || !channel.isTextBased())) throw new HttpError(400, 'Canal no válido');
+    const ended = pointsCall(() => startSeason(config, name));
+    if (channel?.isTextBased()) {
+      await channel
+        .send({ embeds: [seasonEndEmbed(config, ended, currentSeasonName(guild.id))], allowedMentions: { parse: [] } })
+        .catch(() => {
+          throw new HttpError(400, 'La temporada se cerró, pero no pude publicar el anuncio en ese canal (revisa mis permisos).');
+        });
+    }
+    return serializePoints(guild, config, 'current');
   });
 
   // ---------- Reparto de loot ----------

@@ -7,6 +7,7 @@
  */
 import {
   ActionRowBuilder,
+  AutocompleteInteraction,
   ButtonBuilder,
   ButtonInteraction,
   ButtonStyle,
@@ -27,14 +28,17 @@ import { DELETE_AFTER_POINTS_MS, schedulePingMessageDelete } from '../utils/ping
 import { getLimits, PREMIUM_UPSELL } from '../utils/plans';
 import {
   assertCanAward,
-  PERIOD_LABEL,
+  currentSeasonName,
+  pastSeason,
+  pastSeasons,
   playerStats,
   pointsSettings,
   PointsEntry,
   PointsError,
   proposedEntries,
   ranking,
-  RankingPeriod,
+  RankingRow,
+  SeasonRecord,
   seasonStart,
   setActivityAward,
 } from '../utils/points';
@@ -296,26 +300,45 @@ async function announceAward(interaction: ButtonInteraction, ping: ActivePing, e
 
 // ---------- Comandos ----------
 
-function periodOption(interaction: ChatInputCommandInteraction): RankingPeriod {
-  const p = interaction.options.getString('periodo');
-  return p === 'week' || p === 'month' ? p : 'total';
+function seasonText(start: number | null, end?: number) {
+  const from = start ? `<t:${Math.floor(start / 1000)}:D>` : 'el principio';
+  return end ? `del ${from} al <t:${Math.floor(end / 1000)}:D>` : `desde ${from}`;
 }
 
-function seasonText(guildId: string) {
-  const start = seasonStart(guildId);
-  return start ? `desde <t:${Math.floor(start / 1000)}:D>` : 'desde el principio';
+const medal = (rank: number) => ['🥇', '🥈', '🥉'][rank - 1] ?? `\`${String(rank).padStart(2, ' ')}.\``;
+
+/** Líneas del ranking para un embed. */
+export function rankingLines(rows: RankingRow[]): string[] {
+  return rows.map((r) => `${medal(r.rank)} <@${r.userId}> — **${r.points}** pts · ${r.activities} ${r.activities === 1 ? 'salida' : 'salidas'}`);
 }
 
-/** /ranking: tabla de puntos del servidor, visible para todos. Semana y mes son Premium. */
+/** Anuncio de fin de temporada: podio final y la temporada que empieza. */
+export function seasonEndEmbed(config: GuildConfig, ended: SeasonRecord, nextName: string) {
+  const podium = ended.ranking.filter((r) => r.rank <= 3);
+  return baseEmbed(config, 'Ranking')
+    .setTitle(`🏁 Termina ${ended.name}`.slice(0, 256))
+    .setDescription(
+      [
+        podium.length ? `**Podio final**\n${rankingLines(podium).join('\n')}` : 'Nadie tuvo puntos esta temporada.',
+        '',
+        `-# ${ended.players} jugadores · ${ended.totalPoints} puntos repartidos · ${seasonText(ended.start, ended.end)}`,
+        '',
+        `🚀 Empieza **${escapeMarkdown(nextName)}**: todos vuelven a cero. Consulta la clasificación con \`/ranking\`.`,
+      ].join('\n')
+    );
+}
+
+/** /ranking [temporada]: tabla de puntos de la temporada actual o de una anterior, visible para todos. */
 export async function handleRankingCommand(interaction: ChatInputCommandInteraction, config: GuildConfig) {
   if (!pointsSettings(config).enabled) {
     await interaction.reply({ content: 'Los puntos están desactivados en este servidor.', flags: MessageFlags.Ephemeral });
     return;
   }
   const limits = getLimits(config);
-  const period = periodOption(interaction);
-  if (period !== 'total' && !limits.pointsPro) {
-    await interaction.reply({ content: `El ranking semanal y mensual es Premium. ${PREMIUM_UPSELL}`, flags: MessageFlags.Ephemeral });
+  const seasonId = interaction.options.getString('temporada');
+  const past = seasonId && seasonId !== 'current' ? pastSeason(config.guildId, seasonId) : undefined;
+  if (seasonId && seasonId !== 'current' && !past) {
+    await interaction.reply({ content: 'No encuentro esa temporada. Elígela de la lista.', flags: MessageFlags.Ephemeral });
     return;
   }
   const wait = takeCooldown(`ranking:${config.guildId}:${interaction.channelId}`, 15_000);
@@ -324,21 +347,35 @@ export async function handleRankingCommand(interaction: ChatInputCommandInteract
     return;
   }
 
-  const rows = ranking(config.guildId, period);
+  const rows = past ? past.ranking : ranking(config.guildId);
+  const total = past ? past.players : rows.length;
   const top = rows.slice(0, limits.pointsRankingSize);
-  const medal = (rank: number) => ['🥇', '🥈', '🥉'][rank - 1] ?? `\`${String(rank).padStart(2, ' ')}.\``;
-  const lines = top.map((r) => `${medal(r.rank)} <@${r.userId}> — **${r.points}** pts · ${r.activities} ${r.activities === 1 ? 'actividad' : 'actividades'}`);
+  const name = past ? past.name : currentSeasonName(config.guildId);
   const embed = baseEmbed(config, 'Ranking')
-    .setTitle(`🏆 Ranking · ${PERIOD_LABEL[period]}`)
+    .setTitle(`🏆 ${name}${past ? ' · final' : ''}`.slice(0, 256))
     .setDescription(
-      lines.length
-        ? `${period === 'total' ? `-# Temporada ${seasonText(config.guildId)}\n` : ''}${lines.join('\n')}`
-        : 'Todavía nadie tiene puntos. Se reparten al terminar cada salida (botón **GG** del Caller).'
+      top.length
+        ? `-# ${past ? 'Terminada' : 'En curso'} · ${past ? seasonText(past.start, past.end) : seasonText(seasonStart(config.guildId))}\n${rankingLines(top).join('\n')}`
+        : past
+          ? 'Nadie tuvo puntos en esa temporada.'
+          : 'Todavía nadie tiene puntos. Se reparten al terminar cada salida (botón **GG** del Caller).'
     );
-  if (rows.length > top.length) {
-    embed.addFields({ name: '​', value: `-# ${rows.length - top.length} jugadores más con puntos.${limits.pointsPro ? '' : ' Premium muestra el top 25.'}` });
+  if (total > top.length) {
+    embed.addFields({ name: '\u200b', value: `-# ${total - top.length} jugadores más con puntos.${limits.pointsPro ? '' : ' Premium muestra el top 25.'}` });
   }
   await interaction.reply({ embeds: [fitEmbed(embed)], allowedMentions: { parse: [] } });
+}
+
+/** Autocompletado de /ranking temporada: la actual y las terminadas. */
+export async function handleRankingAutocomplete(interaction: AutocompleteInteraction) {
+  if (!interaction.guildId) return interaction.respond([]);
+  const q = String(interaction.options.getFocused()).toLowerCase();
+  const fmt = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const choices = [
+    { name: `${currentSeasonName(interaction.guildId)} (en curso)`, value: 'current' },
+    ...pastSeasons(interaction.guildId).map((s) => ({ name: `${s.name} (terminó ${fmt(s.end)})`, value: s.id })),
+  ].filter((c) => c.name.toLowerCase().includes(q));
+  return interaction.respond(choices.slice(0, 25).map((c) => ({ ...c, name: c.name.slice(0, 100) })));
 }
 
 /** /puntos [jugador]: puntos, puesto y últimos movimientos de un jugador, en un mensaje efímero. */
@@ -348,24 +385,30 @@ export async function handlePointsCommand(interaction: ChatInputCommandInteracti
     return;
   }
   const user = interaction.options.getUser('jugador') ?? interaction.user;
-  const pro = getLimits(config).pointsPro;
-  const { row, recent } = playerStats(config.guildId, user.id, 'total');
+  const { row, recent, past } = playerStats(config.guildId, user.id);
   const self = user.id === interaction.user.id;
 
   const embed = baseEmbed(config, 'Puntos').setTitle(`🏆 Puntos de ${self ? 'ti' : user.displayName}`.slice(0, 256));
   if (!row) {
     embed.setDescription(`${self ? 'Todavía no tienes' : `<@${user.id}> todavía no tiene`} puntos en esta temporada. Se ganan participando en las salidas.`);
   } else {
-    const desc = [`**${row.points}** pts · puesto **#${row.rank}** · ${row.activities} ${row.activities === 1 ? 'actividad' : 'actividades'}`, `-# Temporada ${seasonText(config.guildId)}`];
-    if (pro) {
-      const week = playerStats(config.guildId, user.id, 'week').row;
-      const month = playerStats(config.guildId, user.id, 'month').row;
-      desc.push('', `📅 Últimos 7 días: **${week?.points ?? 0}** pts${week ? ` (#${week.rank})` : ''}`, `🗓️ Últimos 30 días: **${month?.points ?? 0}** pts${month ? ` (#${month.rank})` : ''}`);
-    }
+    const desc = [
+      `**${row.points}** pts · puesto **#${row.rank}** · ${row.activities} ${row.activities === 1 ? 'salida' : 'salidas'}`,
+      `-# ${currentSeasonName(config.guildId)} · ${seasonText(seasonStart(config.guildId))}`,
+    ];
     if (recent.length) {
       desc.push('', '**Últimos puntos**', ...recent.map((a) => `${a.points > 0 ? '+' : ''}${a.points} · ${escapeMarkdown(a.title)} · <t:${Math.floor(a.at / 1000)}:R>`));
     }
     embed.setDescription(desc.join('\n'));
+  }
+  if (past.length) {
+    embed.addFields({
+      name: '🏅 Temporadas anteriores',
+      value: past
+        .slice(0, 6)
+        .map((p) => `${medal(p.rank)} ${escapeMarkdown(p.name)} · **${p.points}** pts`)
+        .join('\n'),
+    });
   }
   await interaction.reply({ embeds: [fitEmbed(embed)], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 }
