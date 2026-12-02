@@ -148,6 +148,8 @@ export interface GuildConfig {
   killfeed?: KillfeedSettings;
   /** Solicitudes de regear (ver utils/regear.ts). Sin valor, desactivado. */
   regear?: RegearSettings;
+  /** Rutas: canal fijo, rol que registra portales y HO del gremio (ver utils/routes.ts). */
+  routes?: RouteSettings;
   contentTypes: ContentTypeConfig[];
   /** Versión de la corrección a nombres oficiales del juego ya aplicada (ver data/gameNames.ts). */
   namesVersion?: number;
@@ -361,6 +363,16 @@ export interface KillfeedSettings {
   linkedOnly: boolean;
   /** Seguir también a los vinculados que no están en esos gremios (Premium). */
   includeLinked: boolean;
+}
+
+/** Ajustes de las rutas de un servidor. */
+export interface RouteSettings {
+  /** Canal fijo: tablero de portales activos y rutas publicadas. */
+  channelId?: string;
+  /** Rol que puede registrar y quitar portales; sin valor, cualquiera. */
+  editorRoleId?: string;
+  /** Zona del HO del gremio (id del catálogo de zonas). */
+  hoZoneId?: string;
 }
 
 /** Ajustes del regear de un servidor. */
