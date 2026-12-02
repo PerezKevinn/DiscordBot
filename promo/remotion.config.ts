@@ -10,3 +10,7 @@ Config.setColorSpace('bt709');
 Config.setPixelFormat('yuv420p');
 // Navegador propio opcional (p. ej. en servidores sin el Chrome que descarga Remotion)
 if (process.env.REMOTION_BROWSER) Config.setBrowserExecutable(process.env.REMOTION_BROWSER);
+// Un solo proceso de render: con varias pestañas a 1080×1920, Chrome sin GPU a veces deja sin pintar
+// tarjetas enteras en fotogramas sueltos (parpadeo en las escenas de killboard y vincular). Un video
+// corto tarda ~35 s igualmente. Se puede subir con REMOTION_CONCURRENCY si el equipo tiene GPU.
+Config.setConcurrency(Number(process.env.REMOTION_CONCURRENCY) || 1);
