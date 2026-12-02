@@ -23,5 +23,15 @@
     "date": "2026-11-28",
     "id": "server-basura",
     "dir": "out/diario/2026-11-28-server-basura"
+  },
+  {
+    "date": "2026-11-29",
+    "id": "reclutar-a-ciegas",
+    "dir": "out/diario/2026-11-29-reclutar-a-ciegas"
+  },
+  {
+    "date": "2026-11-30",
+    "id": "build-de-clear",
+    "dir": "out/diario/2026-11-30-build-de-clear"
   }
 ]
