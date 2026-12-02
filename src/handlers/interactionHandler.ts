@@ -1119,6 +1119,10 @@ async function handleCallerStatusAction(interaction: ButtonInteraction, config: 
       return;
     }
 
+    // Buscar el hilo, reabrirlo y escribir puede pasar de los 3 s que da Discord para responder:
+    // se confirma ya la interacción y el resultado se pone después con editReply.
+    await interaction.deferUpdate();
+
     // En el hilo del ping para no saturar el canal; si no hay hilo o falla, en el canal del ping.
     // Nunca en interaction.channel: el Mando es privado y puede estar abierto en otro canal (/mando).
     const ids = Array.from(allUserIds);
@@ -1139,7 +1143,7 @@ async function handleCallerStatusAction(interaction: ButtonInteraction, config: 
         .catch(() => false);
     };
     const where = (await sendTo(ping.threadId)) ? ping.threadId : (await sendTo(ping.channelId)) ? ping.channelId : null;
-    await interaction.update({
+    await interaction.editReply({
       ...callerPanel(
         config,
         ping,
