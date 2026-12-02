@@ -453,7 +453,6 @@ Premium es **por servidor**: lo activas una vez y lo aprovecha todo tu gremio.
 | Marca propia (nombre, siglas, lema, color) | — | ✅ |
 | Sin el pie "Creado con MassUp" | — | ✅ |
 | Gremios en el killboard | 1 | 3 |
-| Tarjeta de la kill con equipo, daño e inventario | — | ✅ |
 | Kills grandes destacadas con mención a un rol | — | ✅ |
 | Resúmenes de batalla y resumen semanal | — | ✅ |
 | Regear con historial completo, CSV y avisos por privado | — | ✅ |
@@ -560,13 +559,13 @@ Invita a tus oficiales y Callers: https://discord.gg/PwePmR8gak
 🎒 Lo que llevaba la víctima en la bolsa
 🤝 Quién hizo más daño y curación
 🔎 Nuevo filtro de valor mínimo: publica solo las kills que valen la pena
+🖼️ Cada kill sale con una tarjeta: equipo de los dos lados, valor, inventario y daño
 🩸 Arreglo: las muertes de tu gremio ya se publican
 
 **Premium** 💎
 🔥 Kills grandes destacadas en dorado, con aviso a un rol
 🏰 En las ZvZ, un solo mensaje por batalla que se actualiza solo: kills, muertes, plata, top jugadores y rivales
 📊 Resumen semanal cada lunes: K/D, plata ganada y perdida, top asesinos, mejor kill y peor muerte
-🖼️ La tarjeta de la kill ahora incluye el daño y el inventario
 
 Actívalo en el panel → pestaña **Killboard**: https://panel.massup.shop
 ```
