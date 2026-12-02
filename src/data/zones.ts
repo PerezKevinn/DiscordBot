@@ -97,12 +97,7 @@ export function searchZones(query: string, max = 25, filter?: (z: Zone) => boole
   return [...starts, ...contains].slice(0, max);
 }
 
-/**
- * "🟣 Qiitun-Et-Vynsom" o, con detalle, "⚫ Deadpine Forest T6" y "🟣 Quaent-Vynsum T6 · 🏠 admite HO"
- * en los Caminos de Avalon donde se puede construir un HO.
- */
-export function zoneLabel(z: Zone, detailed = false): string {
-  const base = `${ZONE_EMOJI[z.kind]} ${z.name}`;
-  if (!detailed) return base;
-  return `${base}${z.tier ? ` T${z.tier}` : ''}${z.hideout ? ' · 🏠 admite HO' : ''}`;
+/** "🟣 Qiitun-Et-Vynsom" o, con tier, "⚫ Deadpine Forest T6". */
+export function zoneLabel(z: Zone, withTier = false): string {
+  return `${ZONE_EMOJI[z.kind]} ${z.name}${withTier && z.tier ? ` T${z.tier}` : ''}`;
 }
