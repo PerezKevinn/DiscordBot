@@ -9,6 +9,17 @@ import type { GuildData, KillfeedData, KillfeedSettings } from '../types';
 import { AlbionGuildSearch } from './AlbionTab';
 import { useToast } from './Toast';
 
+/** Plata en corto para las ayudas de los campos: 12500000 → "12,5 M". */
+function silver(n: number): string {
+  const fmt = (v: number) => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+  if (n >= 1e9) return `${fmt(n / 1e9)} B`;
+  if (n >= 1e6) return `${fmt(n / 1e6)} M`;
+  if (n >= 1e3) return `${fmt(n / 1e3)} K`;
+  return String(n);
+}
+
+const toSilver = (raw: string) => Math.min(1e12, Math.max(0, Math.trunc(Number(raw) || 0)));
+
 /** Carga el killboard del servidor y muestra sus ajustes. */
 export function KillfeedTab({ data }: { data: GuildData }) {
   const guildId = data.guild.id;
@@ -117,6 +128,35 @@ export function KillfeedTab({ data }: { data: GuildData }) {
                 IP mínima de la víctima{premiumTag}
                 <input type="number" min={0} max={2500} step={50} disabled={!pro} value={s.minIp} onChange={(e) => setS({ ...s, minIp: Math.min(2500, Math.max(0, Math.trunc(Number(e.target.value) || 0))) })} />
                 <span className="muted small">Para no publicar muertes de recolectores o con equipo barato. 0 sin filtro.</span>
+              </label>
+              <label className="field">
+                Valor mínimo (plata)
+                <input type="number" min={0} step={100000} value={s.minValue} onChange={(e) => setS({ ...s, minValue: toSilver(e.target.value) })} />
+                <span className="muted small">
+                  {s.minValue > 0 ? `Solo eventos de ${silver(s.minValue)} o más. ` : '0 publica todo. '}
+                  Valor estimado del equipo y la bolsa de la víctima, con precios del mercado.
+                </span>
+              </label>
+            </div>
+
+            <h3 style={{ margin: '8px 0 0' }}>Destacar las grandes</h3>
+            <div className="grid-2">
+              <label className="field">
+                Destacar desde (plata)
+                <input type="number" min={0} step={1000000} value={s.highlightValue} onChange={(e) => setS({ ...s, highlightValue: toSilver(e.target.value) })} />
+                <span className="muted small">
+                  {s.highlightValue > 0 ? `Kills y muertes de ${silver(s.highlightValue)} o más salen en dorado como «Gran kill» o «Gran pérdida».` : '0 no destaca ninguna.'}
+                </span>
+              </label>
+              <label className="field">
+                Rol a mencionar
+                <select value={s.highlightRoleId ?? ''} disabled={!s.highlightValue} onChange={(e) => setS({ ...s, highlightRoleId: e.target.value || null })}>
+                  <option value="">Sin mención</option>
+                  {data.discord.roles.map((r) => (
+                    <option key={r.id} value={r.id}>@{r.name}{r.mentionable ? '' : ' (no mencionable)'}</option>
+                  ))}
+                </select>
+                <span className="muted small">Se le menciona solo en los destacados.</span>
               </label>
             </div>
 

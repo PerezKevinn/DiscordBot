@@ -1049,8 +1049,15 @@ export async function startPanel(client: Client) {
         issues.push(`El bot no puede publicar en #${ch.name} (necesita Ver canal, Enviar mensajes, Insertar enlaces y Adjuntar archivos).`);
       }
     }
+    if (s.highlightValue > 0 && s.highlightRoleId && me) {
+      const role = guild.roles.cache.get(s.highlightRoleId);
+      if (!role) issues.push('El rol de los destacados ya no existe.');
+      else if (!role.mentionable && !me.permissions.has(PermissionFlagsBits.MentionEveryone)) {
+        issues.push(`@${role.name} no es mencionable: actívalo en el rol o da al bot el permiso Mencionar a todos, o no recibirán aviso.`);
+      }
+    }
     return {
-      settings: { ...s, channelId: s.channelId ?? null, deathsChannelId: s.deathsChannelId ?? null },
+      settings: { ...s, channelId: s.channelId ?? null, deathsChannelId: s.deathsChannelId ?? null, highlightRoleId: s.highlightRoleId ?? null },
       limits: { maxGuilds: limits.killfeedGuilds, pro: limits.killfeedPro, maxLinkedPlayers: MAX_LINKED_PLAYERS },
       server,
       linkedCount: listLinks(guild.id).filter((l) => l.status === 'verified').length,
@@ -1077,6 +1084,9 @@ export async function startPanel(client: Client) {
       return Boolean(c && (c.type === ChannelType.GuildText || c.type === ChannelType.GuildAnnouncement));
     };
     if (!textOk(body.channelId) || !textOk(body.deathsChannelId)) throw new HttpError(400, 'Canal no válido');
+    if (body.highlightRoleId && (!guild.roles.cache.has(body.highlightRoleId) || body.highlightRoleId === guild.id || guild.roles.cache.get(body.highlightRoleId)!.managed)) {
+      throw new HttpError(400, 'Rol no válido');
+    }
     if (body.enabled && !body.channelId) throw new HttpError(400, 'Elige el canal donde publicar');
 
     // Los nombres salen de la API; los gremios que ya estaban no se vuelven a consultar.
@@ -1099,6 +1109,9 @@ export async function startPanel(client: Client) {
       mode: body.mode,
       minFame: body.minFame,
       minIp: body.minIp,
+      minValue: body.minValue,
+      highlightValue: body.highlightValue,
+      highlightRoleId: body.highlightRoleId ?? undefined,
       guilds,
       linkedOnly: body.linkedOnly,
       includeLinked: body.includeLinked,

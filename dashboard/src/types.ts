@@ -503,6 +503,11 @@ export interface KillfeedSettings {
   mode: 'all' | 'kills' | 'deaths';
   minFame: number;
   minIp: number;
+  /** Valor estimado mínimo en plata; 0 sin filtro. */
+  minValue: number;
+  /** Desde este valor el evento sale destacado; 0 nunca. */
+  highlightValue: number;
+  highlightRoleId: string | null;
   guilds: Array<{ albionId: string; name: string }>;
   linkedOnly: boolean;
   includeLinked: boolean;

@@ -345,6 +345,12 @@ export interface KillfeedSettings {
   minFame: number;
   /** IP mínima de la víctima (Premium); 0 sin filtro. */
   minIp: number;
+  /** Valor estimado mínimo (plata) de lo que perdió la víctima; 0 sin filtro. */
+  minValue: number;
+  /** Desde este valor estimado el evento sale destacado; 0 nunca. */
+  highlightValue: number;
+  /** Rol al que se menciona en los eventos destacados. */
+  highlightRoleId?: string;
   /** Gremios de Albion que se siguen, con su nombre cuando se añadieron. */
   guilds: Array<{ albionId: string; name: string }>;
   /** Publicar solo los eventos en los que hay un jugador vinculado (Premium). */
