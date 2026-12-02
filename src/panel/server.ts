@@ -385,6 +385,22 @@ export async function startPanel(client: Client) {
         url: `https://discord.com/channels/${guild.id}/${p.channelId}/${p.messageId}`,
         joined: partyJoined(p),
         max: partyMax(p.roles, p.partySize) ?? 0,
+        contentEmoji: config.contentTypes.find((c) => c.id === p.contentTypeId)?.emoji ?? '⚔️',
+        zone: p.departureLocation,
+        gearTier: p.gearTier,
+        mount: p.mountRequired,
+        callerAvatar: p.callerAvatarUrl ?? null,
+        threadUrl: p.threadId ? `https://discord.com/channels/${guild.id}/${p.threadId}` : null,
+        hasVoice: Boolean(p.voiceChannelId),
+        roles: p.roles.map((r) => ({
+          id: r.id,
+          emoji: r.emoji,
+          label: r.label,
+          max: r.maxSlots,
+          players: (p.roster[r.id] ?? []).map((u) => u.displayName || u.username),
+        })),
+        bench: p.bench.map((u) => u.displayName || u.username),
+        absent: p.absent.length,
       }));
 
     return {
