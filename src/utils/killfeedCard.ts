@@ -55,19 +55,25 @@ export function inventoryFieldText(e: KillEvent, v: EventValue | null, max = 8):
   return text;
 }
 
+/** Título del embed; los destacados llevan delante «Gran kill» o «Gran pérdida». */
+export function killTitle(e: KillEvent, kind: 'kill' | 'death', highlight = false): string {
+  if (kind === 'kill') return `${highlight ? '🔥 Gran kill: ' : '⚔️ '}${e.killer.name} mató a ${e.victim.name}`;
+  return `${highlight ? '🔥 Gran pérdida: ' : '💀 '}${e.victim.name} cayó ante ${e.killer.name}`;
+}
+
 /**
  * Embed de un evento. kind dice si es una kill o una muerte de los nuestros (cambia el color y el título).
  * @param value valor estimado de lo que perdió la víctima, si se pudo calcular.
  */
-export function buildKillEmbed(config: GuildConfig, e: KillEvent, kind: 'kill' | 'death', value: EventValue | null = null): EmbedBuilder {
+export function buildKillEmbed(config: GuildConfig, e: KillEvent, kind: 'kill' | 'death', value: EventValue | null = null, highlight = false): EmbedBuilder {
   const helpers = e.participants
     .filter((p) => p.id !== e.killer.id)
     .sort((a, b) => (b.damage ?? 0) + (b.healing ?? 0) - ((a.damage ?? 0) + (a.healing ?? 0)))
     .slice(0, 5)
     .map((p) => esc(p.name));
   const embed = baseEmbed(config, 'Killboard')
-    .setColor(kind === 'kill' ? UI_COLORS.success : UI_COLORS.danger)
-    .setTitle(kind === 'kill' ? `⚔️ ${e.killer.name} mató a ${e.victim.name}` : `💀 ${e.victim.name} cayó ante ${e.killer.name}`)
+    .setColor(highlight ? UI_COLORS.brand : kind === 'kill' ? UI_COLORS.success : UI_COLORS.danger)
+    .setTitle(killTitle(e, kind, highlight))
     .setURL(killboardEventUrl(e.id))
     .setDescription(`🗡️ ${sideLine(e.killer)}\n🩸 ${sideLine(e.victim)}`)
     .addFields(
@@ -178,8 +184,9 @@ async function drawInventory(ctx: SKRSContext2D, items: EventItem[], x: number, 
  * Genera la tarjeta PNG de un evento: asesino a la izquierda, víctima a la derecha, con su equipo
  * y, debajo, el inventario de la víctima.
  * @param value valor estimado de lo que perdió la víctima, si se pudo calcular.
+ * @param highlight evento destacado: marco más grueso y dorado, y «GRAN KILL» / «GRAN PÉRDIDA».
  */
-export async function generateKillCard(e: KillEvent, kind: 'kill' | 'death', value: EventValue | null = null): Promise<Buffer> {
+export async function generateKillCard(e: KillEvent, kind: 'kill' | 'death', value: EventValue | null = null, highlight = false): Promise<Buffer> {
   const PAD = 28;
   const MID = 90;
   const width = PAD * 2 + SIDE_W * 2 + MID;
@@ -199,14 +206,14 @@ export async function generateKillCard(e: KillEvent, kind: 'kill' | 'death', val
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
   const accent = kind === 'kill' ? '#D4AF37' : '#e63946';
-  ctx.strokeStyle = kind === 'kill' ? 'rgba(212,175,55,0.7)' : 'rgba(230,57,70,0.7)';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = highlight ? '#D4AF37' : kind === 'kill' ? 'rgba(212,175,55,0.7)' : 'rgba(230,57,70,0.7)';
+  ctx.lineWidth = highlight ? 5 : 2;
   ctx.strokeRect(6, 6, width - 12, height - 12);
 
   ctx.textBaseline = 'middle';
   ctx.font = `bold 20px ${FONT_STACK}`;
   ctx.fillStyle = accent;
-  ctx.fillText(kind === 'kill' ? 'KILL' : 'MUERTE', PAD, 38);
+  ctx.fillText(kind === 'kill' ? (highlight ? 'GRAN KILL' : 'KILL') : highlight ? 'GRAN PÉRDIDA' : 'MUERTE', PAD, 38);
   ctx.textAlign = 'right';
   ctx.font = `bold 20px ${FONT_STACK}`;
   ctx.fillStyle = '#f2efe6';

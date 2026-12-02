@@ -31,7 +31,7 @@ import { ConfigManager } from './configManager';
 import { getLimits } from './plans';
 import { reportError } from './alerts';
 import { buildKillEmbed, generateKillCard } from './killfeedCard';
-import { estimateEventValue } from './marketPrices';
+import { estimateEventValue, EventValue } from './marketPrices';
 
 const STATE_FILE = path.join(process.cwd(), 'data', 'albion', 'killfeed.json');
 const TICK_MS = 3 * 60 * 1000;
@@ -53,7 +53,9 @@ const DEATH_MARGIN_MS = 10 * 60 * 1000;
 
 /** Ajustes del feed del servidor (los valores por defecto si nunca se configuraron). */
 export function killfeedSettings(config: GuildConfig): KillfeedSettings {
-  return config.killfeed ?? { enabled: false, mode: 'all', minFame: 0, minIp: 0, guilds: [], linkedOnly: false, includeLinked: false };
+  const defaults: KillfeedSettings = { enabled: false, mode: 'all', minFame: 0, minIp: 0, minValue: 0, highlightValue: 0, guilds: [], linkedOnly: false, includeLinked: false };
+  // Las configuraciones guardadas antes de añadir un ajuste no lo tienen.
+  return { ...defaults, ...config.killfeed };
 }
 
 // ---------- Clasificación y filtros ----------
@@ -96,6 +98,19 @@ export function passesFilters(e: KillEvent, kind: Exclude<EventKind, null>, s: K
     if (!involved) return false;
   }
   return true;
+}
+
+/**
+ * Filtro de valor mínimo. Sin precios (la API del mercado falló) el evento pasa: mejor publicarlo
+ * que perderlo por un servicio externo.
+ */
+export function passesValueFilter(value: EventValue | null, s: KillfeedSettings): boolean {
+  return !(s.minValue > 0 && value && value.total < s.minValue);
+}
+
+/** Si el evento sale destacado: hay límite y el valor estimado lo alcanza. */
+export function isHighlight(value: EventValue | null, s: KillfeedSettings): boolean {
+  return s.highlightValue > 0 && !!value && value.total >= s.highlightValue;
 }
 
 /**
@@ -246,7 +261,12 @@ export function activeKillfeedGuilds(config: GuildConfig) {
   return killfeedSettings(config).guilds.slice(0, getLimits(config).killfeedGuilds);
 }
 
-async function postEvent(client: Client, config: GuildConfig, s: KillfeedSettings, e: KillEvent, kind: 'kill' | 'death', pro: boolean) {
+/** Valor estimado del evento, o null si la API de precios falla. */
+function eventValue(e: KillEvent): Promise<EventValue | null> {
+  return estimateEventValue(e).catch(() => null);
+}
+
+async function postEvent(client: Client, config: GuildConfig, s: KillfeedSettings, e: KillEvent, kind: 'kill' | 'death', pro: boolean, value: EventValue | null) {
   const channelId = kind === 'death' && pro && s.deathsChannelId ? s.deathsChannelId : s.channelId;
   if (!channelId) return;
   const channel = await client.channels.fetch(channelId).catch(() => null);
@@ -254,18 +274,24 @@ async function postEvent(client: Client, config: GuildConfig, s: KillfeedSetting
   const me = channel.guild.members.me;
   if (me && !channel.permissionsFor(me)?.has([PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) return;
 
-  // Precios del mercado (fuente externa): si fallan, se publica igual sin el valor.
-  const value = await estimateEventValue(e).catch(() => null);
-  const embed = buildKillEmbed(config, e, kind, value);
+  const highlight = isHighlight(value, s);
+  const embed = buildKillEmbed(config, e, kind, value, highlight);
   const files: AttachmentBuilder[] = [];
   if (pro) {
-    const png = await generateKillCard(e, kind, value).catch(() => null);
+    const png = await generateKillCard(e, kind, value, highlight).catch(() => null);
     if (png) {
       files.push(new AttachmentBuilder(png, { name: `kill-${e.id}.png` }));
       embed.setImage(`attachment://kill-${e.id}.png`).setThumbnail(null);
     }
   }
-  await channel.send({ embeds: [embed], files, allowedMentions: { parse: [] } });
+  // Solo se menciona al rol elegido en los destacados; nunca a nadie más.
+  const roleId = highlight ? s.highlightRoleId : undefined;
+  await channel.send({
+    content: roleId ? `<@&${roleId}>` : undefined,
+    embeds: [embed],
+    files,
+    allowedMentions: roleId ? { roles: [roleId] } : { parse: [] },
+  });
 }
 
 /**
@@ -275,7 +301,7 @@ async function postEvent(client: Client, config: GuildConfig, s: KillfeedSetting
 export async function postTestEvent(client: Client, config: GuildConfig, e: KillEvent, kind: 'kill' | 'death') {
   const s = killfeedSettings(config);
   if (!s.channelId) throw new Error('Elige primero el canal del killboard.');
-  await postEvent(client, config, s, e, kind, getLimits(config).killfeedPro);
+  await postEvent(client, config, s, e, kind, getLimits(config).killfeedPro, await eventValue(e));
 }
 
 async function tick(client: Client) {
@@ -356,7 +382,10 @@ async function tick(client: Client) {
         posted.add(e.id);
         const kind = classifyEvent(e, tracked);
         if (!kind || !passesFilters(e, kind, s, linkedIds, pro)) continue;
-        await postEvent(client, config, s, e, kind, pro).catch((err) => console.warn(`[${guildId}] No se pudo publicar la kill ${e.id}:`, (err as Error).message));
+        // Los precios se piden después de los filtros baratos (el de valor necesita el precio).
+        const value = await eventValue(e);
+        if (!passesValueFilter(value, s)) continue;
+        await postEvent(client, config, s, e, kind, pro, value).catch((err) => console.warn(`[${guildId}] No se pudo publicar la kill ${e.id}:`, (err as Error).message));
       }
       if (unique.length) {
         st.posted[guildId] = [...posted].slice(-POSTED_KEEP);

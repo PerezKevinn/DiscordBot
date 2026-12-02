@@ -1,7 +1,9 @@
 /** Tests del feed del killboard: clasificación de eventos, filtros y cursores. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyEvent, deathsSince, MemberDeathState, membersWithNewDeaths, newEvents, passesFilters, Tracked } from './killfeed';
+import { classifyEvent, deathsSince, isHighlight, killfeedSettings, MemberDeathState, membersWithNewDeaths, newEvents, passesFilters, passesValueFilter, Tracked } from './killfeed';
+import type { EventValue } from './marketPrices';
+import type { GuildConfig } from '../types/ping';
 import type { EventPlayer, KillEvent } from './albion';
 import type { KillfeedSettings } from '../types/ping';
 
@@ -21,7 +23,7 @@ const ev = (id: number, killer: EventPlayer, victim: EventPlayer, fame = 100_000
 });
 
 const tracked: Tracked = { guildIds: new Set(['G']), playerIds: new Set(['suelto']) };
-const settings: KillfeedSettings = { enabled: true, mode: 'all', minFame: 0, minIp: 0, guilds: [], linkedOnly: false, includeLinked: false };
+const settings: KillfeedSettings = { enabled: true, mode: 'all', minFame: 0, minIp: 0, minValue: 0, highlightValue: 0, guilds: [], linkedOnly: false, includeLinked: false };
 
 test('kill, muerte, asistencia y pelea interna', () => {
   assert.equal(classifyEvent(ev(1, player('a', 'G'), player('b', 'X')), tracked), 'kill');
@@ -69,4 +71,25 @@ test('muertes por fama de muertes de los miembros', () => {
   const old = { ...ev(1, player('x'), player('b', 'G')), at: 0 };
   const recent = { ...ev(2, player('x'), player('b', 'G')), at: 5000 };
   assert.deepEqual(deathsSince([recent, old], 2000, 1000).map((e) => e.id), [2]);
+});
+
+test('valor mínimo y destacados', () => {
+  const v = (total: number) => ({ total, equipment: total, inventory: 0, inventoryItems: [], unpriced: 0 }) as EventValue;
+  const s = { ...settings, minValue: 1_000_000, highlightValue: 10_000_000 };
+  assert.equal(passesValueFilter(v(500_000), s), false);
+  assert.equal(passesValueFilter(v(1_000_000), s), true);
+  assert.equal(passesValueFilter(null, s), true, 'sin precios se publica');
+  assert.equal(passesValueFilter(v(0), settings), true, 'sin filtro');
+  assert.equal(isHighlight(v(10_000_000), s), true);
+  assert.equal(isHighlight(v(9_999_999), s), false);
+  assert.equal(isHighlight(null, s), false);
+  assert.equal(isHighlight(v(50_000_000), settings), false, 'sin límite no se destaca');
+});
+
+test('ajustes antiguos sin los campos nuevos', () => {
+  const old = { killfeed: { enabled: true, mode: 'all', minFame: 5, minIp: 0, guilds: [], linkedOnly: false, includeLinked: false } } as unknown as GuildConfig;
+  const s = killfeedSettings(old);
+  assert.equal(s.minValue, 0);
+  assert.equal(s.highlightValue, 0);
+  assert.equal(s.minFame, 5);
 });
