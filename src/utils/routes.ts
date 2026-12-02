@@ -10,7 +10,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { ROYAL_CITIES, STATIC_LINKS, Zone, zoneById } from '../data/zones';
+import { ROYAL_CITIES, searchZones, STATIC_LINKS, Zone, zoneById, zoneByName } from '../data/zones';
 
 const DIR = path.join(process.cwd(), 'data', 'routes');
 /** Conexiones activas como mucho por servidor. */
@@ -62,6 +62,78 @@ export function parseDuration(raw: string): number | null {
   if (minutes === null || minutes <= 0) return null;
   const ms = minutes * 60 * 1000;
   return ms <= MAX_PORTAL_MS ? ms : null;
+}
+
+// ---------- Registro rápido ----------
+
+/** Zona encontrada por un nombre escrito a mano, o sugerencias si no está clara. */
+export type LooseZone = { zone: Zone } | { suggestions: string[] };
+
+/**
+ * Busca una zona por un nombre escrito a mano: nombre exacto, o el único que empieza por el texto,
+ * o el único que lo contiene (sin distinguir mayúsculas, tildes ni guiones). Si no hay uno claro,
+ * devuelve hasta 3 sugerencias.
+ */
+export function resolveZoneLoose(text: string): LooseZone {
+  const exact = zoneByName(text);
+  if (exact) return { zone: exact };
+  const found = searchZones(text, 4);
+  const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const q = norm(text);
+  const starts = found.filter((z) => norm(z.name).startsWith(q));
+  if (q && starts.length === 1) return { zone: starts[0] };
+  // "fort ster" → "Fort Sterling" y no "Fort Sterling Portal": si el más corto es el principio de
+  // todos los demás, es ese.
+  if (q && starts.length > 1 && found.length === starts.length) {
+    const shortest = [...starts].sort((x, y) => x.name.length - y.name.length)[0];
+    if (starts.every((z) => norm(z.name).startsWith(norm(shortest.name)))) return { zone: shortest };
+  }
+  if (q && found.length === 1) return { zone: found[0] };
+  return { suggestions: found.slice(0, 3).map((z) => z.name) };
+}
+
+/** Una línea del registro rápido ya leída: el portal, o el motivo por el que no se entiende. */
+export type PortalLine = { line: string; a: Zone; b: Zone; ms: number } | { line: string; error: string };
+
+/**
+ * Lee el registro rápido de portales: una línea por portal, "Origen > Destino 3h20". Entre las
+ * zonas vale ">", "->", "→", "|", "," o " - " (con espacios, porque los nombres llevan guiones).
+ * Las líneas vacías se ignoran.
+ */
+export function parsePortalLines(text: string): PortalLine[] {
+  const out: PortalLine[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    // El tiempo es la última palabra, o las dos últimas si va como "3h 20m".
+    const two = /^(.*\S)\s+(\d{1,2}h)\s+(\d{1,3}m(?:in)?)$/i.exec(line);
+    const one = /^(.*\S)\s+(\S+)$/.exec(line);
+    const m = two ? { zones: two[1], time: `${two[2]}${two[3]}` } : one ? { zones: one[1], time: one[2] } : null;
+    const ms = m ? parseDuration(m.time) : null;
+    if (!m || !ms) {
+      out.push({ line, error: 'falta el tiempo al final (3h20, 3:20 o 45m)' });
+      continue;
+    }
+    const parts = m.zones.split(/\s*(?:->|→|>|\||,)\s*|\s+-\s+/).filter(Boolean);
+    if (parts.length !== 2) {
+      out.push({ line, error: 'escribe las dos zonas separadas por ">"' });
+      continue;
+    }
+    const [ra, rb] = parts.map(resolveZoneLoose);
+    const missing = (r: LooseZone, name: string) =>
+      'zone' in r ? null : `no reconozco «${name}»${r.suggestions.length ? ` (¿${r.suggestions.join(', ')}?)` : ''}`;
+    const err = missing(ra, parts[0]) ?? missing(rb, parts[1]);
+    if (err || !('zone' in ra) || !('zone' in rb)) {
+      out.push({ line, error: err ?? 'zona no válida' });
+      continue;
+    }
+    if (ra.zone.id === rb.zone.id) {
+      out.push({ line, error: 'las dos zonas son la misma' });
+      continue;
+    }
+    out.push({ line, a: ra.zone, b: rb.zone, ms });
+  }
+  return out;
 }
 
 // ---------- Destinos ----------

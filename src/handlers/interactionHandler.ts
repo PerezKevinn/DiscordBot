@@ -53,7 +53,7 @@ import { handleLootAutocomplete, handleLootCommand, handleLootInteraction, lootB
 import { handleStatsCommand, handleTicketCommand, handleTicketInteraction } from './ticketHandler';
 import { handleAlbionInteraction, handleLinkCommand, handleUnlinkCommand } from './albionHandler';
 import { handleRegearAutocomplete, handleRegearCommand, handleRegearInteraction } from './regearHandler';
-import { handleRouteAutocomplete, handleRouteCommand } from './routeHandler';
+import { handleRouteAutocomplete, handleRouteCommand, handleRouteInteraction } from './routeHandler';
 import { reportError } from '../utils/alerts';
 import { cleanPartySize, joinGoesToBench, partyJoined, partyMax } from '../utils/party';
 
@@ -221,6 +221,12 @@ export async function handleInteraction(interaction: Interaction) {
     // Vínculo de Albion: botones y menús con prefijo al_.
     if ((interaction.isButton() || interaction.isStringSelectMenu()) && interaction.customId.startsWith('al_')) {
       await handleAlbionInteraction(interaction, config);
+      return;
+    }
+
+    // Rutas: botón del tablero y formulario de portales, con prefijo rt_.
+    if ((interaction.isButton() || interaction.isModalSubmit()) && interaction.customId.startsWith('rt_')) {
+      await handleRouteInteraction(interaction, config);
       return;
     }
 

@@ -13,7 +13,15 @@
  * cuando se cierra su primer portal.
  */
 import {
+  ActionRowBuilder,
   AutocompleteInteraction,
+  ButtonBuilder,
+  ButtonInteraction,
+  ButtonStyle,
+  ModalBuilder,
+  ModalSubmitInteraction,
+  TextInputBuilder,
+  TextInputStyle,
   ChannelType,
   ChatInputCommandInteraction,
   Client,
@@ -36,6 +44,7 @@ import {
   guildsWithRoutes,
   matchesTarget,
   parseDuration,
+  parsePortalLines,
   removeConnection,
   Route,
   setBoard,
@@ -55,7 +64,7 @@ export function routeSettings(config: GuildConfig): RouteSettings {
   return config.routes ?? {};
 }
 
-function canEdit(interaction: ChatInputCommandInteraction | AutocompleteInteraction, s: RouteSettings): boolean {
+function canEdit(interaction: ChatInputCommandInteraction | AutocompleteInteraction | ButtonInteraction | ModalSubmitInteraction, s: RouteSettings): boolean {
   if (!s.editorRoleId) return true;
   if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) return true;
   const member = interaction.member;
@@ -103,7 +112,7 @@ function connLine(c: Connection): string {
 }
 
 /** Embed del tablero de portales activos del canal fijo. */
-export function boardEmbed(config: GuildConfig, conns: Connection[]): EmbedBuilder {
+export function boardEmbed(config: GuildConfig, conns: Connection[], withButton = true): EmbedBuilder {
   const lines = conns.map(connLine);
   let text = '';
   let shown = 0;
@@ -119,11 +128,24 @@ export function boardEmbed(config: GuildConfig, conns: Connection[]): EmbedBuild
     .setTitle(`🗺️ Portales activos (${conns.length})`)
     .setDescription(
       (conns.length ? text : 'No hay portales registrados ahora mismo.') +
-        `\n\nRegistra un portal con \`/ruta portal\` y busca una ruta con \`/ruta buscar\`.${ho ? `\n🏠 HO: ${zoneLabel(ho)}` : ''}\n-# Actualizado ${ts(Date.now())}`
+        `\n\nRegistra portales con ${withButton ? 'el botón de abajo o con ' : ''}\`/ruta portal\`, y busca una ruta con \`/ruta buscar\`.${ho ? `\n🏠 HO: ${zoneLabel(ho)}` : ''}\n-# Actualizado ${ts(Date.now())}`
     );
 }
 
 // ---------- Tablero ----------
+
+const ADD_BUTTON = 'rt_add';
+const ADD_MODAL = 'rt_add_modal';
+const ADD_FIELD = 'portales';
+/** Portales que se registran como mucho de una vez desde el formulario. */
+const MAX_LINES = 20;
+
+/** Botón del tablero para registrar varios portales de una vez. */
+function boardButtons() {
+  return new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder().setCustomId(ADD_BUTTON).setLabel('Registrar portales').setEmoji('🌀').setStyle(ButtonStyle.Primary)
+  );
+}
 
 async function routesChannel(client: Client, s: RouteSettings) {
   if (!s.channelId) return null;
@@ -139,7 +161,7 @@ async function refreshBoard(client: Client, config: GuildConfig) {
   const s = routeSettings(config);
   const channel = await routesChannel(client, s);
   if (!channel) return;
-  const payload = { embeds: [boardEmbed(config, activeConnections(config.guildId))], allowedMentions: { parse: [] as [] } };
+  const payload = { embeds: [boardEmbed(config, activeConnections(config.guildId))], components: [boardButtons()], allowedMentions: { parse: [] as [] } };
   const board = getBoard(config.guildId);
   if (board?.channelId === channel.id) {
     const ok = await channel.messages.edit(board.messageId, payload).then(
@@ -274,7 +296,7 @@ export async function handleRouteCommand(interaction: ChatInputCommandInteractio
   }
 
   if (sub === 'portales') {
-    return interaction.reply({ embeds: [boardEmbed(config, activeConnections(config.guildId))], flags: MessageFlags.Ephemeral });
+    return interaction.reply({ embeds: [boardEmbed(config, activeConnections(config.guildId), false)], flags: MessageFlags.Ephemeral });
   }
 
   if (sub === 'configurar') {
@@ -305,6 +327,56 @@ export async function handleRouteCommand(interaction: ChatInputCommandInteractio
         .join('\n')
     );
     return refreshBoard(interaction.client, config).catch(() => undefined);
+  }
+}
+
+/**
+ * Botón «Registrar portales» del tablero y su formulario: varios portales de una vez, uno por línea
+ * ("Origen > Destino 3h20"). Responde con lo registrado y el motivo de cada línea que no entiende.
+ */
+export async function handleRouteInteraction(interaction: ButtonInteraction | ModalSubmitInteraction, config: GuildConfig) {
+  const s = routeSettings(config);
+  if (!canEdit(interaction, s)) {
+    return interaction.reply({ content: `⛔ Solo <@&${s.editorRoleId}> puede registrar portales.`, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+  }
+
+  if (interaction.isButton() && interaction.customId === ADD_BUTTON) {
+    const input = new TextInputBuilder()
+      .setCustomId(ADD_FIELD)
+      .setLabel(`Un portal por línea (máximo ${MAX_LINES})`)
+      .setStyle(TextInputStyle.Paragraph)
+      .setPlaceholder('Qiitun-Et-Vynsom > Qiitun-Vietis 3h20\nQiitun-Vietis > Haytor 45m')
+      .setRequired(true)
+      .setMaxLength(2000);
+    return interaction.showModal(
+      new ModalBuilder().setCustomId(ADD_MODAL).setTitle('Registrar portales de Avalon').addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input))
+    );
+  }
+
+  if (interaction.isModalSubmit() && interaction.customId === ADD_MODAL) {
+    const lines = parsePortalLines(interaction.fields.getTextInputValue(ADD_FIELD)).slice(0, MAX_LINES);
+    const name = interaction.member instanceof GuildMember ? interaction.member.displayName : interaction.user.username;
+    const ok: string[] = [];
+    const bad: string[] = [];
+    for (const l of lines) {
+      if ('error' in l) {
+        bad.push(`❌ \`${l.line.slice(0, 80)}\`: ${l.error}`);
+        continue;
+      }
+      try {
+        const c = addConnection(config.guildId, { a: l.a.id, b: l.b.id, expiresAt: Date.now() + l.ms, addedBy: interaction.user.id, addedByName: name });
+        ok.push(`🌀 ${connLine(c)}`);
+      } catch (err) {
+        bad.push(`❌ \`${l.line.slice(0, 80)}\`: ${(err as Error).message}`);
+      }
+    }
+    const text = [
+      ok.length ? `✅ **${ok.length} portal${ok.length === 1 ? '' : 'es'} registrado${ok.length === 1 ? '' : 's'}**` : '⚠️ No se registró ningún portal.',
+      ...ok,
+      ...(bad.length ? ['', ...bad, '-# Corrige esas líneas y vuelve a pulsar el botón.'] : []),
+    ].join('\n');
+    await interaction.reply({ content: text.slice(0, 2000), flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+    if (ok.length) await refreshBoard(interaction.client, config).catch(() => undefined);
   }
 }
 
