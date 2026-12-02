@@ -47,6 +47,10 @@ Escenas disponibles para `payoff` (duración en fotogramas a 30 fps; conviene qu
 | `lootcorto` | reparto compacto | 160 |
 | `tickets` | ticket de reclutamiento con ficha de Albion → Aceptar | 180 |
 | `panel` | panel web: claro/oscuro y borrador recuperado | 140 |
+| `vincular` | /vincular → «¿Eres …?» → vinculado y roles del gremio | 135 |
+| `killboard` | canal #killboard con kills (verde) y muertes (rojo) del gremio | 150 |
+| `regear` | 🩹 elegir la muerte → solicitud en #regear → Aprobar → Marcar entregado | 200 |
+| `regearpillo` | regear con armadura de menor tier → ⚠️ Revisar → Rechazar | 150 |
 
 ## Reglas para escribir ideas nuevas
 
@@ -56,6 +60,7 @@ Escenas disponibles para `payoff` (duración en fotogramas a 30 fps; conviene qu
 - **Solo funciones reales del bot**, como las de la tabla.
   - El reparto por total es gratis.
   - El log de AO Loot Logger es Premium.
+  - Vínculo de cuenta, killboard (1 gremio, en embed) y regear son gratis. La tarjeta de equipo del killboard, 3 gremios y el historial completo de regear son Premium.
   - Premium cuesta desde $15.000 COP con Mercado Pago (tarjeta, PSE o Efecty).
   - No inventes funciones ni números.
 - **Descripción (`caption`):**

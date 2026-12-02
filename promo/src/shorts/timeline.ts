@@ -17,6 +17,10 @@ export const PAYOFF_DUR = {
   lootcorto: 160, // reparto compacto
   tickets: 180, // ticket de reclutamiento con ficha de Albion → Aceptar
   panel: 140, // panel web: tema claro/oscuro y borrador recuperado
+  vincular: 135, // /vincular → «¿Eres …?» → vinculado y roles del gremio
+  killboard: 150, // canal #killboard con kills y muertes del gremio
+  regear: 200, // 🩹 elegir la muerte → solicitud → Aprobar → Marcar entregado
+  regearpillo: 150, // regear con armadura de menor tier → ⚠️ Revisar → Rechazar
 } as const;
 
 export type PayoffKey = keyof typeof PAYOFF_DUR;
