@@ -38,16 +38,7 @@ export const publicCommands = [
     .setName('ranking')
     .setDescription('Ranking de puntos de actividad del servidor')
     .setDMPermission(false)
-    .addStringOption((o) =>
-      o
-        .setName('periodo')
-        .setDescription('Periodo del ranking (semana y mes son Premium)')
-        .addChoices(
-          { name: 'Temporada', value: 'total' },
-          { name: 'Últimos 30 días', value: 'month' },
-          { name: 'Últimos 7 días', value: 'week' }
-        )
-    ),
+    .addStringOption((o) => o.setName('temporada').setDescription('Temporada (vacío = la actual)').setAutocomplete(true)),
 
   new SlashCommandBuilder()
     .setName('puntos')

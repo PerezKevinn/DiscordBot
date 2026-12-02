@@ -256,8 +256,16 @@ export const pointsAdjustSchema = z.object({
   note,
 });
 
-/** Periodo del ranking en la query; cualquier valor desconocido se trata como 'total'. */
-export const rankingPeriodSchema = z.enum(['total', 'month', 'week']).catch('total');
+/** Temporada del ranking en la query: 'current' o el id de una terminada ("s3"). Lo desconocido es 'current'. */
+export const seasonIdSchema = z.string().regex(/^(current|s\d{1,4})$/).catch('current');
+
+/** Cerrar la temporada (POST /points/season): nombre de la nueva y canal donde anunciar el top 3. */
+export const newSeasonSchema = z
+  .object({
+    name: text(60).optional().default(''),
+    announceChannelId: snowflake.nullable().optional(),
+  })
+  .strict();
 
 // ---------- Tickets ----------
 

@@ -23,7 +23,7 @@ import type {
   LootSettings,
   PointsData,
   PointsEditor,
-  RankingPeriod,
+  SeasonId,
   RedeemCode,
   SharedCompo,
   TicketsData,
@@ -119,20 +119,20 @@ export const api = {
   publishTicketPanel: (id: string, panelId: string) =>
     request<GuildData>('POST', `/api/guilds/${id}/tickets/panels/${encodeURIComponent(panelId)}/publish`, {}),
 
-  // Puntos de actividad. El periodo va en todas las llamadas porque la respuesta trae el ranking.
-  points: (id: string, period: RankingPeriod) => request<PointsData>('GET', `/api/guilds/${id}/points?period=${period}`),
-  savePointsSettings: (id: string, period: RankingPeriod, body: Partial<PointsData['settings']>) =>
-    request<PointsData>('PATCH', `/api/guilds/${id}/points/settings?period=${period}`, body),
+  // Puntos de actividad. La temporada va en todas las llamadas porque la respuesta trae su ranking.
+  points: (id: string, season: SeasonId) => request<PointsData>('GET', `/api/guilds/${id}/points?season=${season}`),
+  savePointsSettings: (id: string, season: SeasonId, body: Partial<PointsData['settings']>) =>
+    request<PointsData>('PATCH', `/api/guilds/${id}/points/settings?season=${season}`, body),
   pointsEditor: (id: string, pingId: string) =>
     request<PointsEditor>('GET', `/api/guilds/${id}/points/pings/${encodeURIComponent(pingId)}`),
-  saveActivityPoints: (id: string, period: RankingPeriod, pingId: string, entries: Array<{ userId: string; points: number }>) =>
-    request<PointsData>('PUT', `/api/guilds/${id}/points/pings/${encodeURIComponent(pingId)}?period=${period}`, { entries }),
-  adjustPoints: (id: string, period: RankingPeriod, body: { userId: string; points: number; note?: string }) =>
-    request<PointsData>('POST', `/api/guilds/${id}/points/adjust?period=${period}`, body),
-  deletePointsAward: (id: string, period: RankingPeriod, awardId: string) =>
-    request<PointsData>('DELETE', `/api/guilds/${id}/points/awards/${encodeURIComponent(awardId)}?period=${period}`),
-  newSeason: (id: string, period: RankingPeriod) =>
-    request<PointsData>('POST', `/api/guilds/${id}/points/season?period=${period}`, {}),
+  saveActivityPoints: (id: string, season: SeasonId, pingId: string, entries: Array<{ userId: string; points: number }>) =>
+    request<PointsData>('PUT', `/api/guilds/${id}/points/pings/${encodeURIComponent(pingId)}?season=${season}`, { entries }),
+  adjustPoints: (id: string, season: SeasonId, body: { userId: string; points: number; note?: string }) =>
+    request<PointsData>('POST', `/api/guilds/${id}/points/adjust?season=${season}`, body),
+  deletePointsAward: (id: string, season: SeasonId, awardId: string) =>
+    request<PointsData>('DELETE', `/api/guilds/${id}/points/awards/${encodeURIComponent(awardId)}?season=${season}`),
+  newSeason: (id: string, body: { name: string; announceChannelId: string | null }) =>
+    request<PointsData>('POST', `/api/guilds/${id}/points/season`, body),
 
   // Administración, solo para el dueño del bot.
   adminOverview: () => request<AdminOverview>('GET', '/api/admin/overview'),

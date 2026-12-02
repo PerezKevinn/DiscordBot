@@ -48,7 +48,7 @@ import { handlePanelCommand, handlePlanAdminCommand, handlePlanCommand, handleRe
 import { applyEntitlement } from '../utils/memberships';
 import { movedToPanelReply } from '../utils/panelLink';
 import { defaultUtcSlot, draftSlot, formatUtc, nextUtcStartUnix } from '../utils/pingTime';
-import { handlePointsCommand, handlePointsInteraction, handleRankingCommand, pointsButton } from './pointsHandler';
+import { handlePointsCommand, handlePointsInteraction, handleRankingAutocomplete, handleRankingCommand, pointsButton } from './pointsHandler';
 import { handleLootAutocomplete, handleLootCommand, handleLootInteraction, lootButton } from './lootHandler';
 import { handleStatsCommand, handleTicketCommand, handleTicketInteraction } from './ticketHandler';
 import { handleAlbionInteraction, handleLinkCommand, handleUnlinkCommand } from './albionHandler';
@@ -189,6 +189,7 @@ export async function handleInteraction(interaction: Interaction) {
       else if (interaction.commandName === 'regear' && interaction.inGuild()) await handleRegearAutocomplete(interaction);
       else if (interaction.commandName === 'ruta' && interaction.inGuild()) await handleRouteAutocomplete(interaction);
       else if (interaction.commandName === 'compo' && interaction.inGuild()) await handleCompoAutocomplete(interaction);
+      else if (interaction.commandName === 'ranking' && interaction.inGuild()) await handleRankingAutocomplete(interaction);
       else await interaction.respond([]);
       return;
     }
