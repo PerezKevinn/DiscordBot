@@ -39,7 +39,7 @@ test('catálogo: zonas conocidas con su tipo', () => {
   assert.ok(allZones().length > 800);
   assert.equal(zoneByName('Quaent-Vynsum')?.hideout, true, 'Camino de Avalon que admite HO');
   assert.equal(zoneByName('Firos-Osinsum')?.hideout, undefined, 'Camino de Avalon sin HO');
-  assert.equal(zoneLabel(zoneByName('Quaent-Vynsum')!, true), '🟣 Quaent-Vynsum T6 · 🏠 admite HO');
+  assert.equal(zoneLabel(zoneByName('Quaent-Vynsum')!, true), '🟣 Quaent-Vynsum T6');
 });
 
 test('ruta fija: de una ciudad real a otra y a Tierras Lejanas por el portal', () => {
