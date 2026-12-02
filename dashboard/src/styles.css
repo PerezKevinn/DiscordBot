@@ -469,3 +469,34 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .pt-season-badge.live { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
 .pt-season-select { display: grid; gap: 2px; min-width: 200px; margin-left: auto; }
 @media (max-width: 480px) { .pt-season-select { width: 100%; } }
+
+/* ---------- Reparto de loot ---------- */
+.lt-count { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: var(--gold-soft); color: var(--gold-text); font-size: 0.75rem; font-weight: 700; }
+.lt-split { display: grid; gap: 12px; padding: 16px 18px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); border-left: 4px solid var(--gold); }
+.lt-split.done { border-left-color: var(--success); }
+.lt-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.lt-title { font-size: 1.02rem; }
+.lt-per { text-align: right; }
+.lt-per-value { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--gold-text); line-height: 1.1; }
+.lt-flow { display: flex; height: 10px; border-radius: 999px; overflow: hidden; gap: 2px; background: var(--surface-3); }
+.lt-flow > div { min-width: 4px; }
+.lt-flow-players { background: var(--accent); }
+.lt-flow-guild { background: var(--gold); }
+.lt-flow-seller { background: var(--success); }
+.lt-flow-repairs { background: var(--muted); }
+.lt-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--text-2); }
+.lt-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: middle; margin-right: 2px; }
+.lt-pay { display: grid; gap: 6px; }
+.lt-status { font-weight: 600; color: var(--gold-text); }
+.lt-status.done { color: var(--success); }
+.lt-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
+.lt-member { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; padding: 7px 10px; border-radius: 10px; background: var(--surface); border: 1px dashed var(--border-strong); font-size: 0.88rem; box-shadow: none; }
+.lt-member strong { font-variant-numeric: tabular-nums; }
+.lt-member.paid { border-style: solid; border-color: var(--success-border); background: color-mix(in srgb, var(--success) 8%, var(--surface)); color: var(--text-2); }
+.lt-member.paid strong { color: var(--success); }
+.lt-looters { grid-column: 1 / -1; }
+@media (max-width: 560px) {
+  .lt-head { grid-template-columns: minmax(0, 1fr); }
+  .lt-per { text-align: left; }
+  .lt-members { grid-template-columns: minmax(0, 1fr); }
+}
