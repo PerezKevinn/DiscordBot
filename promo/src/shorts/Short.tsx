@@ -289,7 +289,7 @@ export const Short: React.FC<ShortProps> = (props) => {
       </HideSteps.Provider>
       <Sequence from={tl.outro}>
         <Punch dur={tl.total - tl.outro}>
-          <Outro tagline={<Rich text={props.tagline} />} chips={props.chips} footer={props.footer ?? 'Link en el perfil 👆'} speed={1.6} />
+          <Outro tagline={<Rich text={props.tagline} />} chips={props.chips} footer={props.footer ?? 'Busca massup.shop 🔎'} speed={1.6} />
         </Punch>
       </Sequence>
       {/* bucle: los últimos fotogramas funden con el primero y TikTok lo repite sin corte */}

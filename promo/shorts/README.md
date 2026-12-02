@@ -25,7 +25,7 @@ Ritmo TikTok: nada sale en negro, hay un corte cada 1–4 s y una barra de progr
 1. **Gancho (2,5–3 s):** titular estilo TikTok (Inter Black blanco con contorno; `*palabra*` en recuadro dorado) visible **desde el fotograma 0**, `kicker` como etiqueta roja («POV», «Nadie:»), y chat de Discord con el problema (`hook.chat`, de 2 a 5 mensajes cortos) que se acerca, suma menciones sin leer y al final tiembla con un destello rojo.
 2. **Giro (1,1 s):** destello blanco, sacudida y las palabras de `turn` caen una a una.
 3. **Demostración:** escenas reales del bot (`payoff`), cada una entra con golpe de zoom y destello. Se ocultan los «Paso N».
-4. **Cierre (3 s):** logo, `tagline`, `chips`, botón massup.shop y «Link en el perfil 👆». Los últimos 8 fotogramas funden con el primero: el video se repite sin corte y suma tiempo de visualización.
+4. **Cierre (3 s):** logo, `tagline`, `chips`, botón massup.shop y «Busca massup.shop 🔎» (el perfil aún no tiene enlace). Los últimos 8 fotogramas funden con el primero: el video se repite sin corte y suma tiempo de visualización.
 
 Audio: golpe en el primer fotograma, avisos de Discord con cada mensaje, «rayón» y golpe en el giro y golpe seco en cada corte.
 
@@ -66,7 +66,7 @@ Escenas disponibles para `payoff` (duración en fotogramas a 30 fps; conviene qu
 - **Descripción (`caption`):**
   - Primera línea: el gancho, con humor y un emoji.
   - Después, qué hace MassUp en 1–2 frases.
-  - Al final, el CTA: «Gratis y en español 👉 link en el perfil».
+  - Al final, el CTA: «Gratis y en español 👉 busca massup.shop».
   - Sin hashtags: van en `hashtags`, 2 o 3 específicos; los generales (#AlbionOnline #AlbionLatam #MMORPG #Discord) y la línea de búsqueda 🔎 se añaden solos. Máximo 6 en total.
 - **`comment`:** una pregunta que invite a comentar o a etiquetar a alguien.
 - **`cover`:** texto de portada de 30–55 caracteres. Marca con `*…*` lo que va en dorado; si no marcas nada, se destacan las dos últimas palabras.
