@@ -363,14 +363,13 @@ async function postEvent(client: Client, config: GuildConfig, s: KillfeedSetting
   if (!channel) return;
 
   const highlight = pro && isHighlight(value, s);
-  const embed = buildKillEmbed(config, e, kind, value, highlight);
+  // Con tarjeta, el embed es corto y el detalle va en la imagen; si la tarjeta falla, el embed completo.
+  const png = pro ? await generateKillCard(e, kind, value, highlight).catch(() => null) : null;
+  const embed = buildKillEmbed(config, e, kind, value, highlight, Boolean(png));
   const files: AttachmentBuilder[] = [];
-  if (pro) {
-    const png = await generateKillCard(e, kind, value, highlight).catch(() => null);
-    if (png) {
-      files.push(new AttachmentBuilder(png, { name: `kill-${e.id}.png` }));
-      embed.setImage(`attachment://kill-${e.id}.png`).setThumbnail(null);
-    }
+  if (png) {
+    files.push(new AttachmentBuilder(png, { name: `kill-${e.id}.png` }));
+    embed.setImage(`attachment://kill-${e.id}.png`);
   }
   // Solo se menciona al rol elegido en los destacados; nunca a nadie más.
   const roleId = highlight ? s.highlightRoleId : undefined;

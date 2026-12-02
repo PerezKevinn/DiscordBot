@@ -14,10 +14,42 @@ import { EventValue } from './marketPrices';
 import { kdRatio, StatEvent, StatSummary, summarize } from './killStats';
 import { baseEmbed, UI_COLORS } from './ui';
 
-/** Nombre de un ítem de la API con su tier: "Espada ancha 8.2". Si no está en el catálogo, el id. */
+// Materiales que no están en el catálogo (que solo tiene equipo, comida y pociones).
+const MATERIAL_NAMES: Record<string, string> = {
+  RUNE: 'Runa',
+  SOUL: 'Alma',
+  RELIC: 'Reliquia',
+  SHARD_AVALONIAN: 'Fragmento avaloniano',
+  ORE: 'Mineral',
+  WOOD: 'Madera',
+  ROCK: 'Piedra',
+  FIBER: 'Fibra',
+  HIDE: 'Piel',
+  METALBAR: 'Lingote',
+  PLANKS: 'Tablones',
+  STONEBLOCK: 'Bloque de piedra',
+  CLOTH: 'Tela',
+  LEATHER: 'Cuero',
+  ESSENCE: 'Esencia',
+  SKILLBOOK_STANDARD: 'Tomo de conocimiento',
+};
+
+/**
+ * Nombre legible de un ítem que no está en el catálogo: los materiales conocidos en español y el
+ * resto con el id en minúsculas ("T4_JOURNAL_WARRIOR" → "Journal warrior").
+ */
+export function fallbackItemName(type: string): string {
+  const base = type.replace(/^T\d+_/, '').replace(/@\d+$/, '').replace(/_LEVEL\d+$/, '');
+  if (MATERIAL_NAMES[base]) return MATERIAL_NAMES[base];
+  if (base.startsWith('JOURNAL')) return 'Diario';
+  const words = base.toLowerCase().replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** Nombre de un ítem de la API con su tier: "Espada ancha 8.2". Si no está en el catálogo, un nombre aproximado. */
 export function eventItemName(item: EventItem | undefined): string {
   if (!item) return '—';
-  const name = itemFromApiType(item.type)?.name ?? item.type.replace(/^T\d+_/, '').replace(/@\d+$/, '');
+  const name = itemFromApiType(item.type)?.name ?? fallbackItemName(item.type);
   const tier = itemTierLabel(item.type);
   return tier ? `${name} ${tier}` : name;
 }
@@ -81,8 +113,21 @@ export function contributionLabel(p: EventPlayer): string {
 /**
  * Embed de un evento. kind dice si es una kill o una muerte de los nuestros (cambia el color y el título).
  * @param value valor estimado de lo que perdió la víctima, si se pudo calcular.
+ * @param withCard el mensaje lleva la tarjeta en imagen: el embed se reduce a lo esencial y el
+ *   detalle (equipo, inventario, daño) va en la imagen.
  */
-export function buildKillEmbed(config: GuildConfig, e: KillEvent, kind: 'kill' | 'death', value: EventValue | null = null, highlight = false): EmbedBuilder {
+export function buildKillEmbed(config: GuildConfig, e: KillEvent, kind: 'kill' | 'death', value: EventValue | null = null, highlight = false, withCard = false): EmbedBuilder {
+  if (withCard) {
+    const stats = [`✨ ${shortNumber(e.fame)} de fama`];
+    if (value && value.total > 0) stats.push(`💰 ${silverLabel(value.total)}`);
+    stats.push(`👥 ${e.groupSize} jugador${e.groupSize === 1 ? '' : 'es'}`);
+    return baseEmbed(config, 'Killboard')
+      .setColor(highlight ? UI_COLORS.brand : kind === 'kill' ? UI_COLORS.success : UI_COLORS.danger)
+      .setTitle(killTitle(e, kind, highlight))
+      .setURL(killboardEventUrl(e.id))
+      .setDescription(`🗡️ ${sideLine(e.killer)}\n🩸 ${sideLine(e.victim)}\n${stats.join(' · ')}`)
+      .setTimestamp(e.at);
+  }
   const top = topParticipants(e, 5);
   // Sin datos de daño (eventos viejos), los que ayudaron sin cifras como antes.
   const helpers = top.length
@@ -200,6 +245,7 @@ export async function drawEquipment(ctx: SKRSContext2D, p: EventPlayer, x: numbe
     ctx.fillStyle = 'rgba(255,255,255,0.04)';
     ctx.fillRect(cx, cy, ICON, ICON);
     if (icons[i]) ctx.drawImage(icons[i]!, cx, cy, ICON, ICON);
+    if (item && item.count > 1) drawCount(ctx, item.count, cx + ICON - 6, cy + ICON - 7, 13);
     // El icono oficial ya trae el marco de la calidad; solo se dibuja borde en los huecos vacíos o
     // en los marcados.
     if (highlight.has(slot)) {
@@ -226,6 +272,22 @@ function drawSide(ctx: SKRSContext2D, p: EventPlayer, x: number, label: string, 
   ctx.fillStyle = '#b9b2a0';
   const guild = p.guildName ? `${p.allianceTag ? `[${p.allianceTag}] ` : ''}${p.guildName}` : 'Sin gremio';
   ctx.fillText(truncate(ctx, `${guild} · IP ${p.ip}`, SIDE_W), x, 130);
+}
+
+/** Cantidad de un montón en la esquina de su icono, con contorno para que se lea sobre cualquier fondo. */
+function drawCount(ctx: SKRSContext2D, count: number, right: number, bottom: number, size: number) {
+  const align = ctx.textAlign;
+  const base = ctx.textBaseline;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = `bold ${size}px ${FONT_STACK}`;
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#08080b';
+  ctx.strokeText(String(count), right, bottom);
+  ctx.fillStyle = '#f2efe6';
+  ctx.fillText(String(count), right, bottom);
+  ctx.textAlign = align;
+  ctx.textBaseline = base;
 }
 
 const PART_ROW = 26;
@@ -265,7 +327,8 @@ function drawParticipants(ctx: SKRSContext2D, parts: EventPlayer[], x: number, y
 
 const INV_ICON = 48;
 const INV_GAP = 4;
-const INV_ROWS = 2;
+// La bolsa tiene 48 huecos: con 16 iconos por fila caben enteros en 3 filas.
+const INV_ROWS = 3;
 
 /** Dibuja el inventario en filas de iconos pequeños, con la cantidad de cada montón. Devuelve cuántos dibujó. */
 async function drawInventory(ctx: SKRSContext2D, items: EventItem[], x: number, y: number, width: number): Promise<number> {
@@ -280,14 +343,7 @@ async function drawInventory(ctx: SKRSContext2D, items: EventItem[], x: number, 
     ctx.fillStyle = 'rgba(255,255,255,0.04)';
     ctx.fillRect(cx, cy, INV_ICON, INV_ICON);
     if (icons[i]) ctx.drawImage(icons[i]!, cx, cy, INV_ICON, INV_ICON);
-    if (it.count > 1) {
-      ctx.font = `bold 12px ${FONT_STACK}`;
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#08080b';
-      ctx.strokeText(String(it.count), cx + INV_ICON - 4, cy + INV_ICON - 5);
-      ctx.fillStyle = '#f2efe6';
-      ctx.fillText(String(it.count), cx + INV_ICON - 4, cy + INV_ICON - 5);
-    }
+    if (it.count > 1) drawCount(ctx, it.count, cx + INV_ICON - 4, cy + INV_ICON - 5, 12);
   });
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
