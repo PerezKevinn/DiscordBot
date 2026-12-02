@@ -194,6 +194,8 @@ function RankingCard({ points, setPeriod, onAdjust, run, guildId, channels }: {
   const top = points.ranking[0]?.points || 1;
   const podium = points.ranking.slice(0, 3);
   const rest = points.ranking.slice(3);
+  // Puestos compartidos (empate a puntos), para marcarlos.
+  const shared = new Set(points.ranking.filter((r, _, all) => all.filter((x) => x.rank === r.rank).length > 1).map((r) => r.rank));
   const range = (s: { start: number | null; end: number | null }) =>
     `${s.start ? fmtDate(s.start) : 'el principio'} – ${s.end ? fmtDate(s.end) : 'hoy'}`;
 
@@ -237,9 +239,10 @@ function RankingCard({ points, setPeriod, onAdjust, run, guildId, channels }: {
       ) : (
         <>
           <div className="pt-podium">
-            {podium.map((r) => (
-              <div key={r.userId} className={`pt-podium-item pt-rank-${r.rank}`}>
-                <div className="pt-medal">{MEDALS[r.rank - 1]}</div>
+            {podium.map((r, i) => (
+              <div key={r.userId} className={`pt-podium-item pt-pos-${i + 1}${i === 0 ? ' pt-first' : ''}`}>
+                <div className="pt-medal">{MEDALS[r.rank - 1] ?? `${r.rank}.`}</div>
+                {shared.has(r.rank) && <span className="pt-tie">Empate · {r.rank}.º</span>}
                 <div className="pt-podium-name" title={r.name}>{r.name}</div>
                 <div className="pt-podium-points">{r.points.toLocaleString('es')} <span>pts</span></div>
                 <div className="muted small">{r.activities} {r.activities === 1 ? 'salida' : 'salidas'}</div>
@@ -254,7 +257,9 @@ function RankingCard({ points, setPeriod, onAdjust, run, guildId, channels }: {
             <div className="pt-table" role="table">
               {rest.map((r) => (
                 <div key={r.userId} className="pt-row" role="row">
-                  <span className="pt-pos">{r.rank}</span>
+                  <span className="pt-pos" title={shared.has(r.rank) ? `Empatado en el puesto ${r.rank}` : undefined}>
+                    {shared.has(r.rank) ? `=${r.rank}` : r.rank}
+                  </span>
                   <div className="pt-who">
                     <span className="pt-ellipsis">{r.name}</span>
                     <div className="pt-bar"><div style={{ width: `${Math.max(3, Math.round((r.points / top) * 100))}%` }} /></div>
