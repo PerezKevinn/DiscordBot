@@ -24,9 +24,12 @@ Más módulos de gestión de gremio irán sumándose.
   lo aprueba en el canal de registro o en el panel. El bot da roles por gremio o alianza del juego y los revisa cada pocas
   horas con una petición de miembros por gremio; un rol solo se quita tras dos revisiones confirmadas seguidas y una
   retirada masiva se retiene hasta que la confirme un oficial.
-- **Killboard:** cada 3 min el bot pide los últimos eventos de los gremios que sigue el servidor (`/events?guildId`) y
-  publica las kills y muertes nuevas en un canal, con filtros de tipo y fama. En Premium, con una tarjeta en imagen con
-  el equipo de los dos lados, canal aparte para muertes, IP mínima y los vinculados que juegan fuera del gremio.
+- **Killboard:** cada 3 min el bot pide las kills de los gremios que sigue el servidor (`/events?guildId`) y, para las
+  muertes (que esa ruta no da), revisa la fama de muertes de sus miembros y pide las muertes de quien haya muerto.
+  Publica en un canal con filtros de tipo y fama, el inventario de la víctima y el valor estimado de lo que perdió
+  (precios del [Albion Online Data Project](https://www.albion-online-data.com), orientativos). En Premium, con una
+  tarjeta en imagen con el equipo de los dos lados y el inventario, canal aparte para muertes, IP mínima y los
+  vinculados que juegan fuera del gremio.
 - **Regear:** el jugador vinculado pulsa *🩹 Regear* en el ping (desde *En ruta*) o usa `/regear`. El bot busca sus
   muertes en el killboard que caen en la salida (de 30 min antes de la hora de salida a 30 min después del GG), compara
   el equipo perdido con la build de su rol y sus swaps y con el tier del ping, y manda la solicitud al canal de regear.

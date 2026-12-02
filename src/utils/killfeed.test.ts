@@ -17,6 +17,7 @@ const ev = (id: number, killer: EventPlayer, victim: EventPlayer, fame = 100_000
   participants,
   groupSize: participants.length,
   inventoryCount: 0,
+  inventory: [],
 });
 
 const tracked: Tracked = { guildIds: new Set(['G']), playerIds: new Set(['suelto']) };

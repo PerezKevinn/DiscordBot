@@ -31,6 +31,7 @@ import { ConfigManager } from './configManager';
 import { getLimits } from './plans';
 import { reportError } from './alerts';
 import { buildKillEmbed, generateKillCard } from './killfeedCard';
+import { estimateEventValue } from './marketPrices';
 
 const STATE_FILE = path.join(process.cwd(), 'data', 'albion', 'killfeed.json');
 const TICK_MS = 3 * 60 * 1000;
@@ -253,10 +254,12 @@ async function postEvent(client: Client, config: GuildConfig, s: KillfeedSetting
   const me = channel.guild.members.me;
   if (me && !channel.permissionsFor(me)?.has([PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) return;
 
-  const embed = buildKillEmbed(config, e, kind);
+  // Precios del mercado (fuente externa): si fallan, se publica igual sin el valor.
+  const value = await estimateEventValue(e).catch(() => null);
+  const embed = buildKillEmbed(config, e, kind, value);
   const files: AttachmentBuilder[] = [];
   if (pro) {
-    const png = await generateKillCard(e, kind).catch(() => null);
+    const png = await generateKillCard(e, kind, value).catch(() => null);
     if (png) {
       files.push(new AttachmentBuilder(png, { name: `kill-${e.id}.png` }));
       embed.setImage(`attachment://kill-${e.id}.png`).setThumbnail(null);
