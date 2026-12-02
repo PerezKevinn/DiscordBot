@@ -132,6 +132,120 @@
     "comment": "¿Cuál es el swap que tu gremio siempre olvida? 👇"
   },
   {
+    "id": "regear-pillo",
+    "cover": "El que pide regear de T8 y murió con *T6* 💀",
+    "props": {
+      "hook": { "kicker": "Nadie:", "title": "El que pide *regear* de T8", "chat": [
+        { "who": "Kael", "text": "@Oficial regear plis, full T8 🙏" },
+        { "who": "Oficial", "text": "¿seguro que era T8? 🤨" },
+        { "who": "Kael", "text": "sí sí, te lo juro" },
+        { "who": "Bruno", "text": "jaja yo lo vi con T6 💀" }
+      ] },
+      "turn": "MassUp *lo revisa solo*",
+      "payoff": ["regearpillo"],
+      "tagline": "Regear *sin trampas*.",
+      "chips": ["Gratis", "Revisa el killboard"]
+    },
+    "caption": "Ese compañero que pide regear de T8 con armadura T6 👀\n\nCon MassUp el bot busca su muerte en el killboard, la compara con la build del rol y con el tier de la salida, y avisa a los oficiales si algo no cuadra.\n\nGratis y en español 👉 link en el perfil",
+    "hashtags": ["#Regear", "#Gremio"],
+    "comment": "Etiqueta al que siempre pide regear de más 👇"
+  },
+  {
+    "id": "quien-nos-mato",
+    "cover": "El gremio después de morir en *Avalon* 💀",
+    "props": {
+      "hook": { "title": "¿Quién nos *mató*?", "chat": [
+        { "who": "Bruno", "text": "¿quién nos mató? 😭" },
+        { "who": "Nyx", "text": "unos de [DRK] creo" },
+        { "who": "Kael", "text": "¿alguien vio el killboard?" },
+        { "who": "Lyra", "text": "nadie, como siempre 💀" }
+      ] },
+      "turn": "El *killboard* ahora llega solo",
+      "payoff": ["killboard"],
+      "tagline": "Cada kill, *en su canal*.",
+      "chips": ["Gratis", "Cada 3 min"]
+    },
+    "caption": "Morir y no saber ni quién fue 💀\n\nCon MassUp cada kill y cada muerte de tu gremio sale sola en un canal de Discord: quién fue, con qué arma, cuánta fama y quién asistió.\n\nGratis y en español 👉 link en el perfil",
+    "hashtags": ["#Killboard", "#PvP"],
+    "comment": "¿Cuál fue la kill más épica de tu gremio? ⚔️👇"
+  },
+  {
+    "id": "roles-a-mano",
+    "cover": "El oficial dando *roles a mano* 😩",
+    "props": {
+      "hook": { "kicker": "POV", "title": "El oficial dando *roles* a mano", "chat": [
+        { "who": "Zorak", "text": "ya entré al gremio, ¿mi rol?" },
+        { "who": "Oficial", "text": "¿cómo te llamas en el juego?" },
+        { "who": "Zorak", "text": "Zorak… no, espera, Zor4k" },
+        { "who": "Oficial", "text": "😩 ¿y el que se fue sigue con rol?" }
+      ] },
+      "turn": "Ahora *se vinculan solos*",
+      "payoff": ["vincular"],
+      "tagline": "Roles del gremio, *automáticos*.",
+      "chips": ["Gratis", "Por gremio o alianza"]
+    },
+    "caption": "Dar roles uno por uno y quitárselos al que se fue… 😩\n\nCon MassUp cada jugador vincula su personaje de Albion con /vincular y el bot le da los roles de su gremio o alianza. Los revisa cada pocas horas, así que el que se va los pierde.\n\nGratis y en español 👉 link en el perfil",
+    "hashtags": ["#Gremio", "#DiscordServer"],
+    "comment": "¿Cuántos ex miembros siguen con rol en tu server? 👀👇"
+  },
+  {
+    "id": "regear-capturas",
+    "cover": "Oficiales revisando *capturas* de regear 📸",
+    "props": {
+      "hook": { "kicker": "POV", "title": "Oficiales revisando *capturas* de regear", "chat": [
+        { "who": "Nyx", "text": "regear porfa 📸📸" },
+        { "who": "Vortex", "text": "yo mandé 3 fotos, revisa" },
+        { "who": "Draven", "text": "¿y el mío? lo pedí ayer 😤" },
+        { "who": "Oficial", "text": "¿alguien tiene el link? 😩" }
+      ] },
+      "turn": "Ahora el regear *se pide solo*",
+      "payoff": ["regear"],
+      "tagline": "Pedido, revisado y *entregado*.",
+      "chips": ["Gratis", "Sin capturas"]
+    },
+    "caption": "Revisar regears por capturas es un segundo trabajo 😩\n\nCon MassUp el jugador pulsa 🩹 Regear en el ping, elige su muerte y el bot la comprueba en el killboard. Los oficiales aprueban y marcan como entregado.\n\nGratis y en español 👉 link en el perfil",
+    "hashtags": ["#Regear", "#Gremio"],
+    "comment": "¿Cuántos regears revisa tu gremio después de un ZvZ? 👇"
+  },
+  {
+    "id": "kill-sin-captura",
+    "cover": "Hice la kill de mi vida y *sin captura* 😭",
+    "props": {
+      "hook": { "kicker": "Nadie:", "title": "Yo después de una kill de *2,8 M*", "chat": [
+        { "who": "Vortex", "text": "MIREN MI KILL 🔥🔥" },
+        { "who": "Vortex", "text": "2,8 M de fama 😎" },
+        { "who": "Bruno", "text": "captura o no pasó" },
+        { "who": "Vortex", "text": "…se me olvidó 😭" }
+      ] },
+      "turn": "Ahora *queda registrada*",
+      "payoff": ["killboard"],
+      "tagline": "Tus kills, *publicadas solas*.",
+      "chips": ["Gratis", "Con asistencias"]
+    },
+    "caption": "Hacer la kill de tu vida y no tener captura 😭\n\nCon MassUp las kills de tu gremio se publican solas en Discord con la fama, el arma y las asistencias.\n\nGratis y en español 👉 link en el perfil",
+    "hashtags": ["#Killboard", "#PvP"],
+    "comment": "Etiqueta al que siempre presume sin pruebas 👇"
+  },
+  {
+    "id": "espia-en-el-server",
+    "cover": "Hay un *espía* en el Discord del gremio 👀",
+    "props": {
+      "hook": { "kicker": "POV", "title": "Hay un *espía* en el Discord", "chat": [
+        { "who": "Nyx", "text": "¿y ese quién es? 🤨" },
+        { "who": "Bruno", "text": "ni idea, lleva meses aquí" },
+        { "who": "Kael", "text": "es de [DRK] 💀" },
+        { "who": "Lyra", "text": "por eso nos esperaban 😡" }
+      ] },
+      "turn": "Roles solo para *tu gremio*",
+      "payoff": ["vincular"],
+      "tagline": "Si no es del gremio, *no entra*.",
+      "chips": ["Gratis", "Se revisa solo"]
+    },
+    "caption": "El de otro gremio que lleva meses leyendo tus pings 👀\n\nCon MassUp los roles van ligados al personaje de Albion: el bot solo se los da a quien está de verdad en tu gremio o alianza, y los revisa cada pocas horas.\n\nGratis y en español 👉 link en el perfil",
+    "hashtags": ["#Gremio", "#AlbionPvP"],
+    "comment": "¿Alguna vez pillaron a un espía en tu gremio? 👇"
+  },
+  {
     "id": "quien-tiene-el-loot",
     "cover": "¿Quién se llevó el loot? 👀",
     "props": {

@@ -7,6 +7,7 @@ import { PingRoster } from '../scenes/PingRoster';
 import { Wizard } from '../scenes/Wizard';
 import { C, FONT_BODY } from '../theme';
 import { LootGG, LootLog, LootModal, LootReparto, UserMsg } from '../videos/LootVideo';
+import { AlbKillboard, AlbRegear, AlbRegearCheat, AlbVincular } from '../videos/AlbionScenes';
 import { NovHora, NovLoot, NovPanel, NovSwaps, NovTickets } from '../videos/NovedadesVideo';
 import { LOOP_DUR, PayoffKey, ShortProps, TURN_DUR, shortTimeline } from './timeline';
 
@@ -23,6 +24,10 @@ const SCENES: Record<PayoffKey, React.FC> = {
   lootcorto: NovLoot,
   tickets: NovTickets,
   panel: NovPanel,
+  vincular: AlbVincular,
+  killboard: AlbKillboard,
+  regear: AlbRegear,
+  regearpillo: AlbRegearCheat,
 };
 
 const EMOJI_RE = /(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)/u;
