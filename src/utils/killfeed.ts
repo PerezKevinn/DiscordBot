@@ -17,9 +17,17 @@
  *    PLAYERS_PER_TICK por vuelta.
  *
  * Estado en data/albion/killfeed.json:
- *   { cursors: { "<guildId>|<fuente>": últimoId }, posted: { <guildId>: [ids recientes] } }
+ *   { cursors: { "<guildId>|<fuente>": últimoId }, posted: { <guildId>: [ids recientes] },
+ *     battles: { <guildId>: { <battleId>: BattleRecord } } }
  * posted evita publicar dos veces un evento que llega por dos fuentes (p. ej. una pelea entre dos
  * gremios seguidos).
+ *
+ * Batallas: si una vuelta trae battleMinEvents o más eventos publicables de la misma batalla, en
+ * vez de un mensaje por kill se publica uno de resumen, que se edita en las vueltas siguientes
+ * mientras sigan llegando eventos de esa batalla.
+ *
+ * Todas las kills y muertes (pasen o no los filtros) se apuntan en killStats para el resumen
+ * semanal, que sale los lunes a las 12:00 UTC si está activado.
  */
 import fs from 'fs';
 import path from 'path';
@@ -30,8 +38,9 @@ import { albionSettings, listLinks } from './albionLinks';
 import { ConfigManager } from './configManager';
 import { getLimits } from './plans';
 import { reportError } from './alerts';
-import { buildKillEmbed, generateKillCard } from './killfeedCard';
 import { estimateEventValue, EventValue } from './marketPrices';
+import { dueWeekly, isOurs, markWeekly, purgeStats, recordStats, StatEvent, statsBetween, toStatEvent, Tracked } from './killStats';
+import { buildBattleEmbed, buildKillEmbed, buildWeeklyEmbed, generateKillCard } from './killfeedCard';
 
 const STATE_FILE = path.join(process.cwd(), 'data', 'albion', 'killfeed.json');
 const TICK_MS = 3 * 60 * 1000;
@@ -50,10 +59,26 @@ const MEMBERS_EVERY_MS = 6 * 60 * 1000;
 const DEATH_FETCHES_PER_TICK = 12;
 /** Margen hacia atrás al aceptar muertes de un jugador, por si la fama llega antes que el evento. */
 const DEATH_MARGIN_MS = 10 * 60 * 1000;
+/** Tras cuánto sin eventos nuevos una batalla se da por terminada (los siguientes van sueltos). */
+const BATTLE_IDLE_MS = 2 * 60 * 60 * 1000;
+/** Eventos que se guardan como mucho por batalla. */
+const BATTLE_MAX_EVENTS = 1000;
 
 /** Ajustes del feed del servidor (los valores por defecto si nunca se configuraron). */
 export function killfeedSettings(config: GuildConfig): KillfeedSettings {
-  const defaults: KillfeedSettings = { enabled: false, mode: 'all', minFame: 0, minIp: 0, minValue: 0, highlightValue: 0, guilds: [], linkedOnly: false, includeLinked: false };
+  const defaults: KillfeedSettings = {
+    enabled: false,
+    mode: 'all',
+    minFame: 0,
+    minIp: 0,
+    minValue: 0,
+    highlightValue: 0,
+    battleMinEvents: 0,
+    weeklySummary: false,
+    guilds: [],
+    linkedOnly: false,
+    includeLinked: false,
+  };
   // Las configuraciones guardadas antes de añadir un ajuste no lo tienen.
   return { ...defaults, ...config.killfeed };
 }
@@ -63,18 +88,14 @@ export function killfeedSettings(config: GuildConfig): KillfeedSettings {
 /** Tipo de un evento para un servidor: kill de los nuestros, muerte de uno de los nuestros, o nada. */
 export type EventKind = 'kill' | 'death' | null;
 
-/** A quién sigue el servidor: ids de gremios y de jugadores vinculados. */
-export interface Tracked {
-  guildIds: Set<string>;
-  playerIds: Set<string>;
-}
+export type { Tracked } from './killStats';
 
 /**
  * Clasifica un evento. Cuenta como kill si el asesino o alguien que participó es de los nuestros,
  * y como muerte si la víctima lo es. Una pelea interna (los dos lados son nuestros) no se publica.
  */
 export function classifyEvent(e: KillEvent, t: Tracked): EventKind {
-  const ours = (p: { id: string; guildId?: string }) => Boolean((p.guildId && t.guildIds.has(p.guildId)) || t.playerIds.has(p.id));
+  const ours = (p: { id: string; guildId?: string }) => isOurs(p, t);
   const victim = ours(e.victim);
   const killer = ours(e.killer) || e.participants.some(ours);
   if (victim && killer) return null;
@@ -111,6 +132,24 @@ export function passesValueFilter(value: EventValue | null, s: KillfeedSettings)
 /** Si el evento sale destacado: hay límite y el valor estimado lo alcanza. */
 export function isHighlight(value: EventValue | null, s: KillfeedSettings): boolean {
   return s.highlightValue > 0 && !!value && value.total >= s.highlightValue;
+}
+
+/**
+ * Separa los eventos que van en un resumen de batalla de los que se publican sueltos. Van a la
+ * batalla los de una batalla que ya tiene mensaje o que reúne `min` eventos en esta vuelta.
+ */
+export function splitBattles<T extends { e: KillEvent }>(items: T[], min: number, open: Set<number>): { single: T[]; battles: Map<number, T[]> } {
+  const single: T[] = [];
+  const battles = new Map<number, T[]>();
+  if (min <= 0) return { single: items, battles };
+  const count = new Map<number, number>();
+  for (const it of items) if (it.e.battleId) count.set(it.e.battleId, (count.get(it.e.battleId) ?? 0) + 1);
+  for (const it of items) {
+    const b = it.e.battleId;
+    if (b && (open.has(b) || (count.get(b) ?? 0) >= min)) battles.set(b, [...(battles.get(b) ?? []), it]);
+    else single.push(it);
+  }
+  return { single, battles };
 }
 
 /**
@@ -155,9 +194,18 @@ export function deathsSince(events: KillEvent[], checkedAt: number, margin = DEA
 
 // ---------- Estado ----------
 
+/** Resumen de batalla publicado, que se edita mientras lleguen eventos de esa batalla. */
+interface BattleRecord {
+  channelId: string;
+  messageId?: string;
+  updatedAt: number;
+  events: StatEvent[];
+}
+
 interface State {
   cursors: Record<string, number>;
   posted: Record<string, number[]>;
+  battles: Record<string, Record<string, BattleRecord>>;
 }
 
 let state: State | null = null;
@@ -165,12 +213,13 @@ let state: State | null = null;
 function loadState(): State {
   if (state) return state;
   try {
-    state = fs.existsSync(STATE_FILE) ? (JSON.parse(fs.readFileSync(STATE_FILE, 'utf-8')) as State) : { cursors: {}, posted: {} };
+    state = fs.existsSync(STATE_FILE) ? (JSON.parse(fs.readFileSync(STATE_FILE, 'utf-8')) as State) : { cursors: {}, posted: {}, battles: {} };
     state.cursors ||= {};
     state.posted ||= {};
+    state.battles ||= {};
   } catch (err) {
     console.error('Estado del killboard dañado; se empieza de cero:', err);
-    state = { cursors: {}, posted: {} };
+    state = { cursors: {}, posted: {}, battles: {} };
   }
   return state;
 }
@@ -192,7 +241,9 @@ export function purgeKillfeed(guildId: string): void {
   const s = loadState();
   for (const k of Object.keys(s.cursors)) if (k.startsWith(`${guildId}|`)) delete s.cursors[k];
   delete s.posted[guildId];
+  delete s.battles[guildId];
   saveState();
+  purgeStats(guildId);
 }
 
 // ---------- Sondeo ----------
@@ -261,18 +312,54 @@ export function activeKillfeedGuilds(config: GuildConfig) {
   return killfeedSettings(config).guilds.slice(0, getLimits(config).killfeedGuilds);
 }
 
+/** Canal de texto donde el bot puede publicar embeds, o null. */
+async function sendableChannel(client: Client, channelId: string | undefined) {
+  if (!channelId) return null;
+  const channel = await client.channels.fetch(channelId).catch(() => null);
+  if (!channel || (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement)) return null;
+  const me = channel.guild.members.me;
+  if (me && !channel.permissionsFor(me)?.has([PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) return null;
+  return channel;
+}
+
+/** Añade eventos a la batalla y publica o edita su mensaje de resumen. */
+async function postBattle(client: Client, config: GuildConfig, s: KillfeedSettings, server: AlbionServer, battleId: number, events: StatEvent[], record: BattleRecord | undefined): Promise<BattleRecord | null> {
+  const r: BattleRecord = record ?? { channelId: s.channelId!, updatedAt: 0, events: [] };
+  const seen = new Set(r.events.map((e) => e.id));
+  for (const e of events) if (!seen.has(e.id)) r.events.push(e);
+  r.events = r.events.slice(-BATTLE_MAX_EVENTS);
+  r.updatedAt = Date.now();
+  const channel = await sendableChannel(client, r.channelId);
+  if (!channel) return r;
+  const payload = { embeds: [buildBattleEmbed(config, battleId, server, r.events)], allowedMentions: { parse: [] as [] } };
+  if (r.messageId) {
+    const ok = await channel.messages.edit(r.messageId, payload).then(() => true, () => false);
+    if (ok) return r;
+  }
+  const msg = await channel.send(payload);
+  r.messageId = msg.id;
+  return r;
+}
+
+/** Publica el resumen semanal si toca. */
+async function postWeekly(client: Client, config: GuildConfig, s: KillfeedSettings) {
+  const due = dueWeekly(config.guildId);
+  if (!due) return;
+  const channel = await sendableChannel(client, s.channelId);
+  if (!channel) return;
+  const events = statsBetween(config.guildId, due.from, due.to);
+  await channel.send({ embeds: [buildWeeklyEmbed(config, events, due.from, due.to)], allowedMentions: { parse: [] } });
+  markWeekly(config.guildId, due.to);
+}
+
 /** Valor estimado del evento, o null si la API de precios falla. */
 function eventValue(e: KillEvent): Promise<EventValue | null> {
   return estimateEventValue(e).catch(() => null);
 }
 
 async function postEvent(client: Client, config: GuildConfig, s: KillfeedSettings, e: KillEvent, kind: 'kill' | 'death', pro: boolean, value: EventValue | null) {
-  const channelId = kind === 'death' && pro && s.deathsChannelId ? s.deathsChannelId : s.channelId;
-  if (!channelId) return;
-  const channel = await client.channels.fetch(channelId).catch(() => null);
-  if (!channel || (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement)) return;
-  const me = channel.guild.members.me;
-  if (me && !channel.permissionsFor(me)?.has([PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) return;
+  const channel = await sendableChannel(client, kind === 'death' && pro && s.deathsChannelId ? s.deathsChannelId : s.channelId);
+  if (!channel) return;
 
   const highlight = isHighlight(value, s);
   const embed = buildKillEmbed(config, e, kind, value, highlight);
@@ -377,17 +464,41 @@ async function tick(client: Client) {
 
       const posted = new Set(st.posted[guildId] ?? []);
       const unique = [...new Map(candidates.map((e) => [e.id, e])).values()].sort((a, b) => a.id - b.id);
+      const ready: Array<{ e: KillEvent; kind: 'kill' | 'death'; value: EventValue | null; stat: StatEvent }> = [];
+      const stats: StatEvent[] = [];
       for (const e of unique) {
         if (posted.has(e.id)) continue;
         posted.add(e.id);
         const kind = classifyEvent(e, tracked);
-        if (!kind || !passesFilters(e, kind, s, linkedIds, pro)) continue;
-        // Los precios se piden después de los filtros baratos (el de valor necesita el precio).
+        if (!kind) continue;
+        // Con valor para las estadísticas aunque no se publique (los precios se guardan una hora).
         const value = await eventValue(e);
-        if (!passesValueFilter(value, s)) continue;
+        const stat = toStatEvent(e, kind, tracked, value?.total ?? 0);
+        stats.push(stat);
+        if (!passesFilters(e, kind, s, linkedIds, pro) || !passesValueFilter(value, s)) continue;
+        ready.push({ e, kind, value, stat });
+      }
+      recordStats(guildId, stats);
+
+      // Batallas abiertas de este servidor; las que llevan tiempo sin eventos se cierran.
+      const battles = (st.battles[guildId] ??= {});
+      for (const [id, b] of Object.entries(battles)) if (now - b.updatedAt > BATTLE_IDLE_MS) delete battles[id];
+      const { single, battles: grouped } = splitBattles(ready, s.battleMinEvents, new Set(Object.keys(battles).map(Number)));
+      for (const { e, kind, value } of single) {
         await postEvent(client, config, s, e, kind, pro, value).catch((err) => console.warn(`[${guildId}] No se pudo publicar la kill ${e.id}:`, (err as Error).message));
       }
-      if (unique.length) {
+      for (const [battleId, items] of grouped) {
+        const r = await postBattle(client, config, s, server, battleId, items.map((i) => i.stat), battles[battleId]).catch((err) => {
+          console.warn(`[${guildId}] No se pudo publicar la batalla ${battleId}:`, (err as Error).message);
+          return null;
+        });
+        if (r) battles[battleId] = r;
+      }
+      if (!Object.keys(battles).length) delete st.battles[guildId];
+
+      if (s.weeklySummary) await postWeekly(client, config, s).catch((err) => console.warn(`[${guildId}] No se pudo publicar el resumen semanal:`, (err as Error).message));
+
+      if (unique.length || grouped.size) {
         st.posted[guildId] = [...posted].slice(-POSTED_KEEP);
         changed = true;
       }

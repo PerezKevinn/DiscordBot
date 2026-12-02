@@ -508,6 +508,10 @@ export interface KillfeedSettings {
   /** Desde este valor el evento sale destacado; 0 nunca. */
   highlightValue: number;
   highlightRoleId: string | null;
+  /** Desde cuántos eventos de una batalla se agrupan en un mensaje; 0 nunca. */
+  battleMinEvents: number;
+  /** Resumen de la semana cada lunes. */
+  weeklySummary: boolean;
   guilds: Array<{ albionId: string; name: string }>;
   linkedOnly: boolean;
   includeLinked: boolean;

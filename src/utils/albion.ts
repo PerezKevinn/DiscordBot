@@ -417,6 +417,8 @@ export interface KillEvent {
   inventory: EventItem[];
   /** Zona general de la API (OPEN_WORLD…). La API no da el mapa concreto. */
   area?: string;
+  /** Batalla a la que pertenece, si la API lo agrupa en una (sin valor en las kills sueltas). */
+  battleId?: number;
 }
 
 function toEventPlayer(s: ApiEventSide): EventPlayer {
@@ -469,6 +471,8 @@ export function toKillEvent(server: AlbionServer, e: ApiEvent): KillEvent | null
     inventoryCount: (e.Victim.Inventory ?? []).filter(Boolean).length,
     inventory: toInventory(e.Victim.Inventory),
     area: e.KillArea || undefined,
+    // En las kills sueltas la API pone como batalla el propio evento.
+    battleId: e.BattleId && e.BattleId !== e.EventId ? e.BattleId : undefined,
   };
 }
 
@@ -515,6 +519,11 @@ export function itemTierLabel(type: string): string {
   const m = /^T(\d+)_.*?(?:@(\d+))?$/.exec(type);
   if (!m) return '';
   return `${m[1]}.${m[2] ?? '0'}`;
+}
+
+/** Enlace a una batalla en el killboard oficial. */
+export function killboardBattleUrl(battleId: number): string {
+  return `https://albiononline.com/killboard/battles/${battleId}`;
 }
 
 /** Enlace al evento en el killboard oficial (abre en América; en EU y Asia hay que cambiar el servidor). */

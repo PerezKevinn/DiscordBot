@@ -1112,6 +1112,8 @@ export async function startPanel(client: Client) {
       minValue: body.minValue,
       highlightValue: body.highlightValue,
       highlightRoleId: body.highlightRoleId ?? undefined,
+      battleMinEvents: body.battleMinEvents,
+      weeklySummary: body.weeklySummary,
       guilds,
       linkedOnly: body.linkedOnly,
       includeLinked: body.includeLinked,

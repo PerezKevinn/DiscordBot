@@ -336,6 +336,8 @@ export const killfeedSchema = z
     minValue: z.number().int().min(0).max(1_000_000_000_000),
     highlightValue: z.number().int().min(0).max(1_000_000_000_000),
     highlightRoleId: optionalSnowflake,
+    battleMinEvents: z.number().int().min(0).max(100),
+    weeklySummary: z.boolean(),
     guildIds: z.array(albionId).max(5),
     linkedOnly: z.boolean(),
     includeLinked: z.boolean(),
