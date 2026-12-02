@@ -67,7 +67,23 @@ La primera vez solo publica la entrada más reciente; las anteriores se dan por 
 publicado se guarda en `data/novedades-publicadas.json`: si borras ese archivo, la próxima vez
 vuelve a publicar la más reciente.
 
-## 4. Monitor de caídas
+## 4. Estado del bot en Discord
+
+El bot mantiene en un canal un mensaje con su estado y lo edita cada minuto: en línea, ping,
+encendido desde, servidores, killboard, API de Albion, versión y memoria. Al reiniciarse lo pone en
+«🔄 Reiniciando». Si el bot se cae no puede editarlo, pero el mensaje dice «Actualizado hace X»,
+que Discord recalcula solo: si pasa de unos minutos, algo va mal.
+
+1. Crea un canal de solo lectura (p. ej. `#estado`) y copia su id.
+2. Da al bot en ese canal: Ver canal, Enviar mensajes, Insertar enlaces y Leer el historial de
+   mensajes.
+3. En el `.env` del VPS añade `STATUS_CHANNEL_ID=<id del canal>` y reinicia el bot.
+
+El id del mensaje se guarda en `data/status-message.json`. Si borras el mensaje, el bot publica
+otro en el siguiente minuto. Para avisos cuando el bot está caído de verdad, usa además el monitor
+de caídas (sección 5).
+
+## 5. Monitor de caídas
 
 `https://panel.massup.shop/health` responde 200 si el bot está conectado a Discord y 503 si no.
 Crea un monitor HTTP gratuito en UptimeRobot (o Better Stack) con esa URL cada 5 minutos.
