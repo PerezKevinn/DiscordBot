@@ -1,58 +1,230 @@
-/** Pestaña "Pings activos": lista de pings abiertos con opción de cerrarlos o cancelarlos. */
+/**
+ * Pestaña "Pings activos": resumen arriba y una tarjeta por ping con la cuenta atrás, los datos de
+ * la salida, el llenado de la party y los roles, agrupados en "En ruta" y "Próximas salidas".
+ * La cuenta atrás se recalcula cada 30 s sin recargar los datos.
+ */
+import { useEffect, useState } from 'react';
 import { api } from '../api';
 import type { GuildData } from '../types';
 import type { Save } from './GuildPanel';
 
-function relative(unix: number) {
-  const diff = Math.round((unix * 1000 - Date.now()) / 60000);
-  if (Math.abs(diff) < 1) return 'ahora';
-  const abs = Math.abs(diff);
-  const text = abs >= 60 ? `${Math.floor(abs / 60)} h ${abs % 60} min` : `${abs} min`;
-  return diff > 0 ? `en ${text}` : `hace ${text}`;
+type Ping = GuildData['pings'][number];
+
+// "25 min", "1 h 05 min".
+function duration(min: number) {
+  if (min < 60) return `${min} min`;
+  return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
 }
+
+/** Texto y tono de la cuenta atrás de un ping. */
+function countdown(p: Ping, now: number): { text: string; tone: 'soon' | 'later' | 'live' | 'late' } {
+  const diff = Math.round((p.startTimeUnix * 1000 - now) / 60000);
+  if (p.status === 'IN_PROGRESS') return { text: diff <= 0 ? `En ruta · ${duration(-diff)}` : 'En ruta', tone: 'live' };
+  if (diff <= 0) return { text: diff === 0 ? 'Sale ahora' : `Debía salir hace ${duration(-diff)}`, tone: 'late' };
+  return { text: `Sale en ${duration(diff)}`, tone: diff <= 30 ? 'soon' : 'later' };
+}
+
+const clock = (unix: number) => new Date(unix * 1000).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 
 /** Pings abiertos o en ruta del servidor. */
 export function PingsTab({ data, save }: { data: GuildData; save: Save }) {
-  const channelName = (id: string) => data.discord.channels.find((c) => c.id === id)?.name ?? 'canal';
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
 
-  const close = (pingId: string, status: 'CLOSED' | 'CANCELLED') => {
-    const verb = status === 'CLOSED' ? 'cerrar (GG)' : 'cancelar';
-    if (!window.confirm(`¿Seguro que quieres ${verb} este ping? Se borrarán su voz y su hilo.`)) return;
-    void save(() => api.closePing(data.guild.id, pingId, status), status === 'CLOSED' ? 'Ping cerrado' : 'Ping cancelado');
+  const channelName = (id: string) => data.discord.channels.find((c) => c.id === id)?.name ?? 'canal';
+  const close = (p: Ping, status: 'CLOSED' | 'CANCELLED') => {
+    const verb = status === 'CLOSED' ? 'cerrar con GG' : 'cancelar';
+    if (!window.confirm(`¿Seguro que quieres ${verb} «${p.title}»? Se borrarán su voz y su hilo.`)) return;
+    void save(() => api.closePing(data.guild.id, p.id, status), status === 'CLOSED' ? 'Ping cerrado' : 'Ping cancelado');
   };
+
+  const live = data.pings.filter((p) => p.status === 'IN_PROGRESS').sort((a, b) => a.startTimeUnix - b.startTimeUnix);
+  const upcoming = data.pings.filter((p) => p.status === 'OPEN').sort((a, b) => a.startTimeUnix - b.startTimeUnix);
+  const players = data.pings.reduce((n, p) => n + p.joined, 0);
+  const limit = data.plan.limits.maxActivePings;
 
   return (
     <div className="stack">
-      <div className="card">
-        <div className="card-head">
-          <h2 style={{ margin: 0 }}>Pings abiertos</h2>
+      <div className="pg-stats">
+        <Stat value={upcoming.length} label="Abiertos" hint="esperando la salida" />
+        <Stat value={live.length} label="En ruta" hint="ya salieron" tone="live" />
+        <Stat value={players} label="Jugadores" hint="anotados en total" />
+        <Stat value={`${data.pings.length}/${limit}`} label="Límite del plan" hint="pings a la vez" tone={data.pings.length >= limit ? 'warn' : undefined} />
+      </div>
+
+      {data.pings.length === 0 ? (
+        <div className="card pg-empty">
+          <div className="pg-empty-icon">📭</div>
+          <strong>No hay pings activos</strong>
+          <p className="muted" style={{ margin: 0 }}>
+            Tira uno en Discord con <code>/ping</code> y aparecerá aquí al momento.
+          </p>
+        </div>
+      ) : (
+        <>
+          {live.length > 0 && <Group title="⚔️ En ruta" pings={live} now={now} channelName={channelName} close={close} />}
+          {upcoming.length > 0 && <Group title="🕒 Próximas salidas" pings={upcoming} now={now} channelName={channelName} close={close} />}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Stat({ value, label, hint, tone }: { value: number | string; label: string; hint: string; tone?: 'live' | 'warn' }) {
+  return (
+    <div className={`pg-stat${tone ? ` pg-stat-${tone}` : ''}`}>
+      <div className="pg-stat-value">{value}</div>
+      <div className="pg-stat-label">{label}</div>
+      <div className="muted small">{hint}</div>
+    </div>
+  );
+}
+
+function Group({
+  title,
+  pings,
+  now,
+  channelName,
+  close,
+}: {
+  title: string;
+  pings: Ping[];
+  now: number;
+  channelName: (id: string) => string;
+  close: (p: Ping, status: 'CLOSED' | 'CANCELLED') => void;
+}) {
+  return (
+    <section className="stack" style={{ gap: 12 }}>
+      <h2 className="pg-group-title">
+        {title} <span className="pg-count">{pings.length}</span>
+      </h2>
+      {pings.map((p) => (
+        <PingCard key={p.id} p={p} now={now} channel={channelName(p.channelId)} close={close} />
+      ))}
+    </section>
+  );
+}
+
+function PingCard({ p, now, channel, close }: { p: Ping; now: number; channel: string; close: (p: Ping, status: 'CLOSED' | 'CANCELLED') => void }) {
+  const [showRoster, setShowRoster] = useState(false);
+  const cd = countdown(p, now);
+  const pct = p.max ? Math.min(100, Math.round((p.joined / p.max) * 100)) : 0;
+  const full = p.max > 0 && p.joined >= p.max;
+  const chips = [
+    p.zone && { icon: '📍', text: p.zone },
+    p.gearTier && { icon: '⚙️', text: p.gearTier },
+    p.mount && { icon: '🐎', text: p.mount },
+    { icon: '#', text: channel },
+    p.hasVoice && { icon: '🔊', text: 'Voz creada' },
+  ].filter(Boolean) as Array<{ icon: string; text: string }>;
+
+  return (
+    <article className={`card pg-card pg-${cd.tone}`}>
+      <header className="pg-head">
+        <div className="pg-emoji">{p.contentEmoji}</div>
+        <div className="pg-title">
+          <h3>{p.title}</h3>
+          <div className="pg-caller">
+            {p.callerAvatar ? <img src={p.callerAvatar} alt="" /> : <span className="pg-avatar-fallback">👑</span>}
+            <span>
+              Caller <strong>{p.callerName}</strong> · {p.contentName}
+            </span>
+          </div>
+        </div>
+        <div className="pg-countdown">
+          <div className="pg-countdown-text">{cd.text}</div>
+          <div className="muted small">Salida {clock(p.startTimeUnix)}</div>
+        </div>
+      </header>
+
+      <div className="pg-chips">
+        {chips.map((c) => (
+          <span key={c.icon + c.text} className="pg-chip">
+            <span aria-hidden="true">{c.icon}</span> {c.text}
+          </span>
+        ))}
+      </div>
+
+      <div className="pg-fill">
+        <div className="pg-fill-row">
+          <strong>
+            {p.joined}
+            {p.max ? `/${p.max}` : ''} anotados
+          </strong>
           <span className="muted small">
-            {data.pings.length} de {data.plan.limits.maxActivePings} permitidos por tu plan
+            {full ? '✅ Party completa' : p.max ? `Faltan ${p.max - p.joined}` : 'Sin límite'}
+            {p.bench.length > 0 && ` · ${p.bench.length} en banca`}
+            {p.absent > 0 && ` · ${p.absent} no van`}
           </span>
         </div>
-        {data.pings.length === 0 ? (
-          <p className="empty">No hay pings abiertos. Tira uno en Discord con <code>/ping</code>.</p>
-        ) : (
-          <div className="list">
-            {data.pings.map((p) => (
-              <div key={p.id} className="list-item">
-                <div style={{ flex: 1, minWidth: 220 }}>
-                  <strong>{p.title}</strong>{' '}
-                  <span className="badge">{p.status === 'OPEN' ? 'Abierto' : 'En ruta'}</span>
-                  <div className="muted small">
-                    #{channelName(p.channelId)} · Caller {p.callerName} · salida {relative(p.startTimeUnix)} ·{' '}
-                    {p.joined}
-                    {p.max ? `/${p.max}` : ''} anotados
-                  </div>
-                </div>
-                <a className="btn btn-sm" href={p.url} target="_blank" rel="noopener">Ver en Discord</a>
-                <button className="btn-sm" onClick={() => close(p.id, 'CLOSED')}>GG</button>
-                <button className="btn-sm btn-danger" onClick={() => close(p.id, 'CANCELLED')}>Cancelar</button>
-              </div>
-            ))}
+        {p.max > 0 && (
+          <div className="pg-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+            <div className={`pg-bar-fill${full ? ' full' : ''}`} style={{ width: `${pct}%` }} />
           </div>
         )}
       </div>
-    </div>
+
+      <div className="pg-roles">
+        {p.roles.map((r) => {
+          const roleFull = r.max > 0 && r.players.length >= r.max;
+          return (
+            <div key={r.id} className={`pg-role${roleFull ? ' full' : r.players.length ? ' some' : ''}`} title={r.players.join(', ') || 'Nadie todavía'}>
+              <span className="pg-role-emoji">{r.emoji}</span>
+              <span className="pg-role-name">{r.label}</span>
+              <span className="pg-role-count">
+                {r.players.length}
+                {r.max ? `/${r.max}` : ''}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {showRoster && (
+        <div className="pg-roster">
+          {p.roles
+            .filter((r) => r.players.length)
+            .map((r) => (
+              <div key={r.id}>
+                <span className="muted small">
+                  {r.emoji} {r.label}
+                </span>
+                <div>{r.players.join(', ')}</div>
+              </div>
+            ))}
+          {p.bench.length > 0 && (
+            <div>
+              <span className="muted small">🪑 Banca</span>
+              <div>{p.bench.join(', ')}</div>
+            </div>
+          )}
+          {p.joined === 0 && p.bench.length === 0 && <span className="muted">Nadie se ha anotado todavía.</span>}
+        </div>
+      )}
+
+      <footer className="pg-actions">
+        <button className="btn-sm btn-ghost" onClick={() => setShowRoster(!showRoster)}>
+          {showRoster ? 'Ocultar jugadores' : '👥 Ver jugadores'}
+        </button>
+        <span className="spacer" />
+        <a className="btn btn-sm btn-primary" href={p.url} target="_blank" rel="noopener">
+          Abrir en Discord
+        </a>
+        {p.threadUrl && (
+          <a className="btn btn-sm" href={p.threadUrl} target="_blank" rel="noopener">
+            🧵 Hilo
+          </a>
+        )}
+        <button className="btn-sm" onClick={() => close(p, 'CLOSED')} title="Terminar la salida y repartir puntos">
+          🏁 GG
+        </button>
+        <button className="btn-sm btn-ghost pg-cancel" onClick={() => close(p, 'CANCELLED')}>
+          Cancelar
+        </button>
+      </footer>
+    </article>
   );
 }
