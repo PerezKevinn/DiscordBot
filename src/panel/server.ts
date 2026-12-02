@@ -56,6 +56,7 @@ import {
   trialBlocker,
 } from '../utils/memberships';
 import { isSupportMember, supportInviteUrl } from '../utils/community';
+import { getShared, importShared, shareContent, ShareError, toShareable, validateShared } from '../utils/sharedCompos';
 import { splitRoleLabel } from '../utils/ui';
 import { reportError } from '../utils/alerts';
 import { partyJoined, partyMax } from '../utils/party';
@@ -97,6 +98,8 @@ import {
   snowflake,
   ticketsSchema,
   toContentType,
+  newContentId,
+  importCompoSchema,
   albionSettingsSchema,
   albionGuildSearchSchema,
   albionSyncSchema,
@@ -567,16 +570,7 @@ export async function startPanel(client: Client) {
       throw new HttpError(403, `Tu plan permite ${getLimits(config).maxContentTypes} contenidos`);
     }
     const input = parse(contentSchema, req.body);
-    let id =
-      input.name
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '') // Quita las tildes que deja separadas normalize('NFD').
-        .replace(/[^a-z0-9]+/g, '_')
-        .replace(/^_|_$/g, '')
-        .slice(0, 24) || 'contenido';
-    while (config.contentTypes.some((c) => c.id === id)) id = `${id.slice(0, 20)}_${crypto.randomBytes(2).toString('hex')}`;
-    ConfigManager.upsertContentType(guild.id, toContentType(id, input));
+    ConfigManager.upsertContentType(guild.id, toContentType(newContentId(input.name, config.contentTypes), input));
     return serializeGuild(guild, ConfigManager.getConfig(guild.id));
   });
 
@@ -594,6 +588,45 @@ export async function startPanel(client: Client) {
     const { contentId } = req.params as { contentId: string };
     if (config.contentTypes.length <= 1) throw new HttpError(400, 'Debe quedar al menos un contenido');
     if (!ConfigManager.deleteContentType(guild.id, contentId)) throw new HttpError(404, 'Contenido no encontrado');
+    return serializeGuild(guild, ConfigManager.getConfig(guild.id));
+  });
+
+  // Compos compartidas con código (ver utils/sharedCompos.ts).
+  app.post('/api/guilds/:guildId/contents/:contentId/share', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req) => {
+    const { guild, config } = await requireGuild(req);
+    const { contentId } = req.params as { contentId: string };
+    const c = config.contentTypes.find((x) => x.id === contentId);
+    if (!c) throw new HttpError(404, 'Contenido no encontrado');
+    try {
+      return { code: shareContent(c, guild.name) };
+    } catch (err) {
+      if (err instanceof ShareError) throw new HttpError(400, err.message);
+      throw err;
+    }
+  });
+
+  app.get('/api/shared-compos/:code', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => {
+    requireSession(req);
+    const shared = getShared((req.params as { code: string }).code);
+    if (!shared) throw new HttpError(404, 'No existe ese código, o caducó por no usarse en meses');
+    try {
+      const c = toContentType('vista', validateShared(shared.content));
+      return { code: shared.code, fromGuild: shared.fromGuild, imports: shared.imports, content: toShareable(c) };
+    } catch (err) {
+      if (err instanceof ShareError) throw new HttpError(400, err.message);
+      throw err;
+    }
+  });
+
+  app.post('/api/guilds/:guildId/contents/import', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
+    const { guild, config } = await requireGuild(req);
+    const { code, replaceId } = parse(importCompoSchema, req.body);
+    try {
+      ConfigManager.upsertContentType(guild.id, importShared(code, config, { replaceId: replaceId ?? undefined, maxContents: getLimits(config).maxContentTypes }));
+    } catch (err) {
+      if (err instanceof ShareError) throw new HttpError(400, err.message);
+      throw err;
+    }
     return serializeGuild(guild, ConfigManager.getConfig(guild.id));
   });
 
