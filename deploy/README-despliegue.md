@@ -51,7 +51,23 @@ Sin estos secretos el flujo se salta sin fallar, y puedes seguir desplegando a m
 Llegará un aviso cada vez que el bot arranque (si no lo reiniciaste tú, es que se cayó) y
 cuando haya errores en comandos, en el panel, en los pagos o en la conexión con Discord.
 
-## 3. Monitor de caídas
+## 3. Novedades automáticas en Discord
+
+Tras cada despliegue, el bot publica en un canal las entradas nuevas de `src/data/novedades.ts`.
+
+1. Copia el id del canal (modo desarrollador → clic derecho en el canal → Copiar ID). En el
+   servidor de soporte es `#novedades`, de tipo **Anuncios**: así el mensaje llega también a los
+   servidores que siguen el canal.
+2. Da al bot en ese canal: Ver canal, Enviar mensajes e Insertar enlaces. Para mencionar a un rol
+   no mencionable, como `@Avisos`, también Mencionar @everyone.
+3. En el `.env` del VPS añade `NEWS_CHANNEL_ID=<id del canal>` y, si quieres mencionar a un rol,
+   `NEWS_ROLE_ID=<id del rol>`. Reinicia el bot.
+
+La primera vez solo publica la entrada más reciente; las anteriores se dan por publicadas. Lo ya
+publicado se guarda en `data/novedades-publicadas.json`: si borras ese archivo, la próxima vez
+vuelve a publicar la más reciente.
+
+## 4. Monitor de caídas
 
 `https://panel.massup.shop/health` responde 200 si el bot está conectado a Discord y 503 si no.
 Crea un monitor HTTP gratuito en UptimeRobot (o Better Stack) con esa URL cada 5 minutos.

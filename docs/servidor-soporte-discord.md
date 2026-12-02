@@ -570,4 +570,6 @@ Invita a tus oficiales y Callers: https://discord.gg/PwePmR8gak
 
 Actívalo en el panel → pestaña **Killboard**: https://panel.massup.shop
 ```
-> Publícalo cuando las novedades estén desplegadas en el bot.
+> No hace falta publicarlo a mano: con `NEWS_CHANNEL_ID` apuntando a `#novedades`, el bot lo publica
+> automáticamente tras el despliegue (es la entrada `2026-12-02-killboard` de `src/data/novedades.ts`).
+> Las siguientes novedades se añaden en ese archivo (ver `CONTRIBUTING.md`).
