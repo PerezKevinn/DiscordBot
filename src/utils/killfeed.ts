@@ -363,8 +363,11 @@ async function postEvent(client: Client, config: GuildConfig, s: KillfeedSetting
   if (!channel) return;
 
   const highlight = pro && isHighlight(value, s);
-  // Con tarjeta, el embed es corto y el detalle va en la imagen; si la tarjeta falla, el embed completo.
-  const png = pro ? await generateKillCard(e, kind, value, highlight).catch(() => null) : null;
+  // La tarjeta va en todos los planes: el embed es corto y el detalle va en la imagen. Si la
+  // tarjeta falla, se publica el embed completo.
+  const me = channel.guild.members.me;
+  const canAttach = !me || Boolean(channel.permissionsFor(me)?.has(PermissionFlagsBits.AttachFiles));
+  const png = canAttach ? await generateKillCard(e, kind, value, highlight).catch(() => null) : null;
   const embed = buildKillEmbed(config, e, kind, value, highlight, Boolean(png));
   const files: AttachmentBuilder[] = [];
   if (png) {

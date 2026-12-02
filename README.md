@@ -26,10 +26,10 @@ Más módulos de gestión de gremio irán sumándose.
   retirada masiva se retiene hasta que la confirme un oficial.
 - **Killboard:** cada 3 min el bot pide las kills de los gremios que sigue el servidor (`/events?guildId`) y, para las
   muertes (que esa ruta no da), revisa la fama de muertes de sus miembros y pide las muertes de quien haya muerto.
-  Cada evento lleva el inventario de la víctima, el daño y la curación de los participantes y el valor estimado de lo
-  que perdió (precios del [Albion Online Data Project](https://www.albion-online-data.com), orientativos), con filtros
-  de tipo, fama y valor mínimo. En Premium, además: tarjeta en imagen con el equipo de los dos lados, el daño y el
-  inventario; canal aparte para muertes; IP mínima; los vinculados que juegan fuera del gremio; destacar las kills
+  Cada evento sale con un embed corto y una tarjeta en imagen con el equipo de los dos lados, el inventario de la
+  víctima, el daño y la curación de los participantes y el valor estimado de lo que perdió (precios del
+  [Albion Online Data Project](https://www.albion-online-data.com), orientativos), con filtros de tipo, fama y valor
+  mínimo. En Premium, además: canal aparte para muertes; IP mínima; los vinculados que juegan fuera del gremio; destacar las kills
   grandes con mención a un rol; agrupar las peleas grandes en un resumen de batalla que se va editando, y un resumen
   semanal los lunes a las 12:00 UTC.
 - **Regear:** el jugador vinculado pulsa *🩹 Regear* en el ping (desde *En ruta*) o usa `/regear`. El bot busca sus
@@ -83,7 +83,7 @@ Los límites están en `src/utils/plans.ts` (`PLAN_LIMITS`). Ahora mismo:
 | Transcripción de tickets | Texto (.txt) | HTML con formato |
 | Reglas de rol por gremio o alianza de Albion | 1 | 5 |
 | Revisión de roles de Albion | Cada 6 h | Cada hora |
-| Killboard | 1 gremio; embed con valor, inventario y daño; filtros de fama y valor | 3 gremios, tarjeta de equipo, canal de muertes, IP mínima, vinculados, destacados con mención, resúmenes de batalla y resumen semanal |
+| Killboard | 1 gremio; tarjeta con equipo, valor, inventario y daño; filtros de fama y valor | 3 gremios, canal de muertes, IP mínima, vinculados, destacados con mención, resúmenes de batalla y resumen semanal |
 | Regear | Solicitudes, comparación con la build, 30 días de historial | Historial completo, CSV y avisos por privado |
 
 Formas de tener Premium (todas pasan por `getEffectiveTier()`):
