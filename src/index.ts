@@ -17,6 +17,7 @@ import { startMemberships } from './utils/memberships';
 import { startPanel } from './panel/server';
 import { startAlbionSync } from './utils/albionSync';
 import { startKillfeed } from './utils/killfeed';
+import { announceNovedades } from './utils/announcements';
 import { installErrorHandlers, reportError, reportInfo } from './utils/alerts';
 
 // Permisos mínimos que necesita el bot (nada de Administrador en un bot público).
@@ -95,6 +96,7 @@ async function main() {
     startMemberships(readyClient);
     startAlbionSync(readyClient);
     startKillfeed(readyClient);
+    void announceNovedades(readyClient).catch((err) => reportError('Novedades', err));
     startPanel(readyClient).catch((err) => void reportError('No se pudo arrancar el panel web', err));
     try {
       await registerSlashCommands(token, clientId, ownerGuildId);

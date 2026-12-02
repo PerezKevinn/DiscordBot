@@ -29,7 +29,7 @@
 
   <main class="legal">
     <h1>Política de privacidad</h1>
-    <p class="updated">Última actualización: 28 de noviembre de 2026</p>
+    <p class="updated">Última actualización: 2 de diciembre de 2026</p>
 
     <p>Esta política explica qué datos trata <strong>MassUp</strong>, un bot de Discord para organizar actividades de gremios de Albion Online, para qué los usa y durante cuánto tiempo los guarda.</p>
     <p>El responsable del bot es Kevin Pérez. Puedes contactar en <a href="mailto:contacto@massup.shop">contacto@massup.shop</a> o en nuestro <a href="https://discord.gg/PwePmR8gak">servidor de soporte</a>.</p>
@@ -48,7 +48,12 @@
     <p><strong>De Albion Online:</strong> en los tickets de reclutamiento y con <code>/stats</code> se escribe el nombre de un personaje. Lo consultamos en la API pública de Albion Online y guardamos el ID y el nombre del personaje junto al ticket. Además, para mostrar los gremios anteriores, guardamos para cada personaje consultado los gremios públicos en los que lo hemos visto y las fechas. Son datos públicos del juego, no de tu cuenta.</p>
     <p><strong>Del vínculo de cuentas de Albion:</strong> si usas <code>/vincular</code>, guardamos en ese servidor tu ID de usuario y tu apodo, el servidor de Albion, el ID y el nombre de tu personaje, si el vínculo está aprobado, quién lo aprobó y cuándo, y el gremio y la alianza públicos de tu personaje en la última revisión. Lo usamos para darte y quitarte los roles del gremio. Los administradores y oficiales del servidor ven la lista de vinculados en el panel.</p>
     <p><strong>Del regear:</strong> si pides un regear, guardamos tu ID de usuario y tu apodo, tu personaje, el evento de tu muerte en el killboard (hora, quién te mató, tu IP y el equipo que perdiste), la salida y el rol en que ibas, los avisos de la comparación con la build, y quién aprobó, rechazó o entregó la solicitud, con el motivo si se escribe.</p>
-    <p><strong>Del killboard:</strong> si un servidor lo activa, el bot publica en su canal las kills y muertes públicas de los gremios que elige (y, si lo pide, de sus vinculados) tal como las da la API de Albion Online. Solo guardamos el número del último evento publicado y los de los eventos recientes, para no repetirlos; el contenido del evento no se guarda.</p>
+    <p><strong>Del killboard:</strong> si un servidor lo activa, el bot publica en su canal las kills y muertes públicas de los gremios que elige (y, si lo pide, de sus vinculados) tal como las da la API de Albion Online. Para no repetirlas guardamos el número del último evento publicado y los de los eventos recientes. Para detectar las muertes, el bot mira la lista pública de miembros de esos gremios y guarda <strong>solo en memoria</strong> la fama de muertes de cada miembro. Además:</p>
+<ul>
+<li>Si el servidor agrupa las batallas, mientras dura una batalla guardamos de cada kill y muerte publicada: la fecha, el nombre del personaje del gremio, el del rival y su gremio, la fama y el valor estimado.</li>
+<li>Si el servidor activa el resumen semanal, guardamos esos mismos datos de todas las kills y muertes de los gremios que sigue, para calcular el resumen.</li>
+</ul>
+<p>Son datos públicos del juego sobre personajes, no sobre usuarios de Discord.</p>
     <p><strong>De cada ping de contenido:</strong></p>
     <ul>
       <li>Los datos del ping que escribe el Caller (título, lugar de masa, equipo, montura, notas y hora de salida).</li>
@@ -79,7 +84,7 @@
       <li>Gestionar los tickets: crear su canal o hilo, dar y quitar acceso, enviar la transcripción al registro y, si el staff acepta a un aspirante, darle los roles y el apodo configurados.</li>
       <li>Mostrar la ficha pública de un personaje de Albion Online.</li>
       <li>Gestionar las solicitudes de regear: comprobar la muerte en el killboard, compararla con la build y avisar a los oficiales.</li>
-      <li>Publicar en el canal del killboard las kills y muertes públicas de los gremios que sigue el servidor.</li>
+      <li>Publicar en el canal del killboard las kills y muertes públicas de los gremios que sigue el servidor, con su valor estimado, y, si el servidor lo activa, los resúmenes de batalla y el resumen semanal.</li>
       <li>Vincular tu usuario de Discord con tu personaje y darte o quitarte los roles del gremio o la alianza según la información pública del juego.</li>
     </ul>
     <p>No vendemos, alquilamos ni compartimos tus datos con terceros con fines comerciales, ni los usamos para publicidad.</p>
@@ -95,7 +100,10 @@
         <tr><td>Tickets (respuestas, autor, staff y decisión)</td><td>Mientras el ticket esté abierto y hasta 30 días después de cerrarlo. La transcripción queda en el canal de registro del servidor, que la gestionan sus administradores.</td></tr>
         <tr><td>Solicitudes de regear</td><td>Mientras el bot esté en ese servidor. Las resueltas se borran a los 180 días y se guardan como mucho las 2000 más recientes.</td></tr>
         <tr><td>Vínculo entre tu usuario de Discord y tu personaje de Albion</td><td>Hasta que te desvinculas, un oficial lo quita o sales del servidor (se borra en la siguiente revisión de roles).</td></tr>
-        <tr><td>Gremios en los que hemos visto a cada personaje de Albion</td><td>Mientras sigan consultándose. Guardamos como mucho 20 000 personajes y, al pasarnos, se borran los consultados hace más tiempo.</td></tr>
+        <tr><td>Kills y muertes de una batalla (para su resumen)</td><td>Hasta 2 horas después del último evento de esa batalla.</td></tr>
+<tr><td>Kills y muertes para el resumen semanal</td><td>35 días. Se borran en el momento si el servidor desactiva el resumen semanal o el killboard.</td></tr>
+<tr><td>Fama de muertes de los miembros de los gremios seguidos</td><td>Solo en memoria; se pierde al reiniciar el bot.</td></tr>
+<tr><td>Gremios en los que hemos visto a cada personaje de Albion</td><td>Mientras sigan consultándose. Guardamos como mucho 20 000 personajes y, al pasarnos, se borran los consultados hace más tiempo.</td></tr>
         <tr><td>Todos los datos de un servidor que expulsa al bot</td><td>30 días. Si el bot vuelve antes, se conservan; si no, se borran automáticamente.</td></tr>
         <tr><td>Historial del plan Premium, códigos canjeados y registro de pagos</td><td>2 años desde cada movimiento. Los pagos que se inician y no se completan se borran a los 7 días.</td></tr>
         <tr><td>Borradores y contadores en memoria</td><td>De 30 a 45 minutos, o hasta que el bot se reinicia.</td></tr>
@@ -110,7 +118,8 @@
       <li><strong>Proveedor de alojamiento</strong>: los datos se guardan en un servidor de Hostinger ubicado en Estados Unidos (Boston).</li>
       <li><strong>Mercado Pago</strong> (Colombia): procesa los pagos de Premium. Los datos de pago (tarjeta, cuenta, documento, correo) los recibe y trata Mercado Pago según su propia <a href="https://www.mercadopago.com.co/privacidad" rel="noopener">política de privacidad</a>. MassUp solo guarda la referencia de la transacción, el importe, el estado del pago y el ID de Discord de quien lo inició; no guarda datos de tarjetas ni del pagador.</li>
       <li>Si un servidor se suscribe a Premium desde Discord, MassUp solo recibe de Discord que la suscripción está activa y quién la paga (su ID).</li>
-      <li><strong>API pública de Albion Online</strong> (Sandbox Interactive): le enviamos el nombre o el ID del personaje que se consulta, nada más.</li>
+      <li><strong>API pública de Albion Online</strong> (Sandbox Interactive): le enviamos el nombre o el ID del personaje o del gremio que se consulta, nada más.</li>
+<li><strong>Albion Online Data Project</strong>: para estimar el valor de cada kill le pedimos los precios del mercado de los ítems del equipo. Solo le enviamos los códigos de los ítems, ningún dato de jugadores ni de usuarios.</li>
     </ul>
 
     <h2>6. Base legal</h2>
