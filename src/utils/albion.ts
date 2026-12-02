@@ -81,6 +81,18 @@ function withBackgroundSlot<T>(server: AlbionServer, fn: () => Promise<T>): Prom
 
 const cache = new Map<string, { at: number; data: unknown }>();
 
+/** Última respuesta buena y último fallo de la API, por servidor, para el mensaje de estado. */
+export interface AlbionHealth {
+  lastOkAt?: number;
+  lastFailAt?: number;
+}
+const health = new Map<AlbionServer, AlbionHealth>();
+
+/** Salud reciente de la API de Albion en un servidor (solo en memoria, desde el arranque). */
+export function albionHealth(server: AlbionServer): AlbionHealth {
+  return { ...health.get(server) };
+}
+
 /** Opciones de una petición a la API. */
 interface GetOptions {
   /** Saltarse la caché al leer (la respuesta se guarda igual, salvo con noStore). */
@@ -117,6 +129,7 @@ async function getJson<T>(server: AlbionServer, route: string, opts: boolean | G
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const data = o.background ? await withBackgroundSlot(server, doFetch) : await withSlot(doFetch);
+      health.set(server, { ...health.get(server), lastOkAt: Date.now() });
       if (!o.noStore) {
         if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value as string);
         cache.set(url, { at: Date.now(), data });
@@ -126,6 +139,7 @@ async function getJson<T>(server: AlbionServer, route: string, opts: boolean | G
       lastErr = err;
     }
   }
+  health.set(server, { ...health.get(server), lastFailAt: Date.now() });
   console.warn(`[albion] ${url} falló:`, (lastErr as Error)?.message);
   throw new AlbionError('La API de Albion no responde ahora mismo. Inténtalo de nuevo en unos minutos.');
 }

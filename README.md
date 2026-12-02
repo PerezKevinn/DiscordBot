@@ -104,6 +104,10 @@ Formas de tener Premium (todas pasan por `getEffectiveTier()`):
 Para producción: `DEV_MODE=false`, `npm run build` y `npm run start:prod` (o `npm start`) en un VPS.
 Los comandos globales pueden tardar un rato en aparecer la primera vez.
 
+Opcionales en el `.env` (ver `deploy/README-despliegue.md`): `ALERT_WEBHOOK_URL` para alertas de errores,
+`NEWS_CHANNEL_ID` y `NEWS_ROLE_ID` para publicar las novedades de `src/data/novedades.ts` tras cada despliegue, y
+`STATUS_CHANNEL_ID` para un mensaje de estado del bot que se actualiza cada minuto.
+
 ## Datos
 
 - `data/guilds/<id>.json`: config de cada servidor (se crea sola al entrar el bot).
@@ -113,6 +117,7 @@ Los comandos globales pueden tardar un rato en aparecer la primera vez.
 - `data/regears/<id>.json`: solicitudes de regear con la muerte, el equipo perdido y la salida copiados. Se guardan 2000 como máximo y las cerradas se borran a los 180 días.
 - `data/albion/killfeed.json`: último evento publicado de cada fuente del killboard y los ids recientes, para no repetir, y los resúmenes de batalla abiertos (se cierran a las 2 h sin eventos).
 - `data/albion/killstats/<id>.json`: kills y muertes de los gremios seguidos (jugador, rival, fama y valor) para el resumen semanal. Se guardan 35 días y se borran al purgar el killboard.
+- `data/novedades-publicadas.json` y `data/status-message.json`: novedades ya publicadas y el mensaje de estado que se edita.
 - `data/albion/links/<id>.json`: vínculos Discord–personaje de cada servidor y el resultado de la última revisión de roles.
 - `data/tickets/<id>.json`: tickets de cada servidor. Los cerrados se borran a los 30 días; la transcripción queda en el canal de registro.
 - `data/albion/players.json`: gremios en los que el bot ha visto a cada jugador de Albion (como mucho 20 000 jugadores).
