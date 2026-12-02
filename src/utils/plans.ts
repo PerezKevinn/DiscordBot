@@ -35,7 +35,7 @@ export interface PlanLimits {
   /** Gremios de Albion que sigue el feed del killboard. */
   killfeedGuilds: number;
   /**
-   * Killboard: tarjeta en imagen, canal aparte de muertes, IP mínima, filtros por vinculados,
+   * Killboard: canal aparte de muertes, IP mínima, filtros por vinculados,
    * destacados con mención, resúmenes de batalla y resumen semanal.
    */
   killfeedPro: boolean;
