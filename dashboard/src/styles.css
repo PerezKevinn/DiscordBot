@@ -463,3 +463,7 @@ input[type='checkbox'] { accent-color: var(--accent); }
   .pt-pending-item { grid-template-columns: minmax(0, 1fr); }
   .pt-pending-item .btn-primary { justify-self: start; }
 }
+.pt-season-badge { font-family: var(--font-body); font-size: 0.75rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; vertical-align: middle; margin-left: 6px; background: var(--surface-3); color: var(--muted); }
+.pt-season-badge.live { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+.pt-season-select { display: grid; gap: 2px; min-width: 200px; margin-left: auto; }
+@media (max-width: 480px) { .pt-season-select { width: 100%; } }

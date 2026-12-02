@@ -132,7 +132,7 @@ export async function handlePlanCommand(interaction: ChatInputCommandInteraction
           `✓ **${premium.maxContentTypes}** contenidos`,
           '✓ Marca propia: nombre, siglas, lema y color',
           `✓ Sin "Creado con ${botBrandName()}"`,
-          '✓ Ranking semanal/mensual, temporadas y ajustes',
+          '✓ Temporadas de ranking con su historial y ajustes',
           '✓ Loot: importar el log del loot logger, historial completo y CSV',
           `✓ ${premium.maxTicketTypes} tipos de ticket, gremios anteriores y transcripción HTML`,
           `✓ Roles de Albion: ${premium.albionRoleRules} gremios o alianzas, revisión cada hora`,

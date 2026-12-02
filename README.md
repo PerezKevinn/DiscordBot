@@ -55,7 +55,7 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 | `/panel-ping` | Gestionar mensajes | Pone el panel fijo de Callers en un canal |
 | `/panel` | Gestionar servidor | Enlace al panel web, donde se configura **todo** |
 | `/plan` | Todos | Plan del servidor y qué incluye |
-| `/ranking [periodo]` | Todos | Ranking de puntos de actividad (semana y mes: Premium) |
+| `/ranking [temporada]` | Todos | Ranking de la temporada actual o de una anterior (su clasificación final) |
 | `/puntos [jugador]` | Todos | Puntos y puesto de un jugador |
 | `/loot repartir salida` | Caller, tesorería u oficial | Reparte el loot de una salida terminada a partes iguales (importar el log del loot logger: Premium) |
 | `/loot pendientes [jugador]` | Todos | Plata de loot que te deben |
@@ -84,7 +84,7 @@ Los límites están en `src/utils/plans.ts` (`PLAN_LIMITS`). Ahora mismo:
 | Logo en el banner | Icono del servidor | Logo propio |
 | Marca propia (nombre/siglas/lema/color) | — | ✅ |
 | Pie "Creado con MassUp" | Sí | No |
-| Ranking de puntos | Temporada, top 10 | Semana, mes, temporadas y ajustes; top 25 |
+| Ranking de puntos | Temporada actual, top 10 | Temporadas con nombre e historial (podio final de cada una), ajustes; top 25 |
 | Paneles / tipos de ticket | 1 / 3 | 5 / 10 |
 | Gremios anteriores en la ficha de Albion | — | ✅ |
 | Transcripción de tickets | Texto (.txt) | HTML con formato |
@@ -126,7 +126,7 @@ Opcionales en el `.env` (ver `deploy/README-despliegue.md`): `ALERT_WEBHOOK_URL`
 - `data/guilds/<id>.json`: config de cada servidor (se crea sola al entrar el bot).
 - `data/pings/<id>.json`: pings de cada servidor. Los cerrados se limpian a los 3 días.
 - `data/logos/<id>.png`: logo propio del servidor (Premium).
-- `data/points/<id>.json`: puntos de actividad de cada servidor.
+- `data/points/<id>.json`: puntos de actividad de cada servidor y las temporadas terminadas (nombre, fechas y la clasificación final, hasta 100 jugadores; se guardan las 50 últimas).
 - `data/regears/<id>.json`: solicitudes de regear con la muerte, el equipo perdido y la salida copiados. Se guardan 2000 como máximo y las cerradas se borran a los 180 días.
 - `data/albion/killfeed.json`: último evento publicado de cada fuente del killboard y los ids recientes, para no repetir, y los resúmenes de batalla abiertos (se cierran a las 2 h sin eventos).
 - `data/albion/killstats/<id>.json`: kills y muertes de los gremios seguidos (jugador, rival, fama y valor) para el resumen semanal. Se guardan 35 días y se borran al purgar el killboard.

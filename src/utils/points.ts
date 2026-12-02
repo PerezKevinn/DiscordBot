@@ -5,7 +5,10 @@
  * Se guardan por servidor en data/points/<guildId>.json:
  *  - awards: un registro por actividad puntuada (su id es el del ping, así que se puede corregir)
  *    y uno por cada ajuste manual (Premium).
- *  - seasonStart: inicio de la temporada actual (Premium); el ranking 'total' cuenta desde ahí.
+ *  - seasonStart y seasonName: inicio y nombre de la temporada actual (Premium); el ranking
+ *    cuenta desde ahí.
+ *  - seasons: temporadas terminadas, con la foto de su clasificación final. Se guarda al cerrar
+ *    cada temporada porque los registros antiguos se compactan y no permitirían rehacerla.
  *  - base: totales de los registros antiguos ya compactados, para que el archivo no crezca sin límite.
  */
 import crypto from 'crypto';
@@ -14,7 +17,6 @@ import path from 'path';
 import { ActivePing, GuildConfig, PointsSettings } from '../types/ping';
 import { getLimits } from './plans';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const POINTS_DIR = path.join(process.cwd(), 'data', 'points');
 // Registros detallados por servidor; los más antiguos se resumen en `base`.
 const MAX_AWARDS = 3000;
@@ -24,14 +26,10 @@ export const MAX_ADJUST = 100_000;
 /** Ajustes de puntos de un servidor que nunca los ha cambiado. */
 export const DEFAULT_POINTS: PointsSettings = { enabled: true, defaultAward: 10, maxPerActivity: 100 };
 
-/** Periodo del ranking: 'total' es la temporada actual; los otros son ventanas móviles. */
-export type RankingPeriod = 'total' | 'month' | 'week';
-/** Nombre de cada periodo tal como se muestra en Discord y en el panel. */
-export const PERIOD_LABEL: Record<RankingPeriod, string> = {
-  total: 'Temporada',
-  month: 'Últimos 30 días',
-  week: 'Últimos 7 días',
-};
+/** Jugadores que se guardan de la clasificación final de una temporada. */
+const SEASON_RANKING_KEEP = 100;
+/** Temporadas terminadas que se guardan. */
+const MAX_SEASONS = 50;
 
 /** Puntos de un jugador dentro de un registro. */
 export interface PointsEntry {
@@ -56,9 +54,26 @@ export interface PointsAward {
   entries: PointsEntry[];
 }
 
+/** Temporada terminada, con la foto de su clasificación final. */
+export interface SeasonRecord {
+  /** "s1", "s2"… en orden. */
+  id: string;
+  name: string;
+  /** Inicio; null si fue la primera y empezó con el primer registro. */
+  start: number | null;
+  end: number;
+  /** Clasificación final (como mucho SEASON_RANKING_KEEP jugadores). */
+  ranking: RankingRow[];
+  /** Jugadores con puntos y total repartido en la temporada, aunque no se guarden todas las filas. */
+  players: number;
+  totalPoints: number;
+}
+
 interface GuildPoints {
   awards: PointsAward[];
   seasonStart?: number;
+  seasonName?: string;
+  seasons?: SeasonRecord[];
   base?: Record<string, { name: string; points: number; activities: number }>;
 }
 
@@ -253,14 +268,41 @@ export function deleteAward(guildId: string, awardId: string): PointsAward {
   return removed;
 }
 
-/** Empieza una temporada nueva (Premium): el ranking total vuelve a cero. El historial se conserva. */
-export function startSeason(config: GuildConfig, now = Date.now()) {
+/** Nombre de la temporada actual: el que se le puso o "Temporada N". */
+export function currentSeasonName(guildId: string): string {
+  const data = load(guildId);
+  return data.seasonName ?? `Temporada ${(data.seasons?.length ?? 0) + 1}`;
+}
+
+/**
+ * Cierra la temporada actual y empieza otra (Premium): guarda la foto de la clasificación final y
+ * el ranking vuelve a cero. El historial de registros se conserva.
+ * @param name nombre de la temporada nueva; sin él, "Temporada N".
+ * @returns la temporada que termina.
+ */
+export function startSeason(config: GuildConfig, name?: string, now = Date.now()): SeasonRecord {
   if (!getLimits(config).pointsPro) throw new PointsError('Las temporadas son Premium.');
   const data = load(config.guildId);
+  const rows = ranking(config.guildId);
+  const seasons = (data.seasons ||= []);
+  const ended: SeasonRecord = {
+    id: `s${seasons.length ? Number(seasons[seasons.length - 1].id.slice(1)) + 1 : 1}`,
+    name: currentSeasonName(config.guildId),
+    start: data.seasonStart ?? (data.awards.length ? Math.min(...data.awards.map((a) => a.at)) : null),
+    end: now,
+    ranking: rows.slice(0, SEASON_RANKING_KEEP),
+    players: rows.length,
+    totalPoints: rows.reduce((n, r) => n + r.points, 0),
+  };
+  seasons.push(ended);
+  data.seasons = seasons.slice(-MAX_SEASONS);
   data.seasonStart = now;
+  const clean = name?.trim().slice(0, 60);
+  if (clean) data.seasonName = clean;
+  else delete data.seasonName;
   delete data.base;
   save(config.guildId, data);
-  return now;
+  return ended;
 }
 
 /** Inicio de la temporada actual, o null si nunca se ha empezado una. */
@@ -268,10 +310,14 @@ export function seasonStart(guildId: string): number | null {
   return load(guildId).seasonStart ?? null;
 }
 
-function periodFrom(guildId: string, period: RankingPeriod, now: number): number {
-  if (period === 'week') return now - 7 * DAY_MS;
-  if (period === 'month') return now - 30 * DAY_MS;
-  return load(guildId).seasonStart ?? 0;
+/** Temporadas terminadas, de la más reciente a la más antigua. */
+export function pastSeasons(guildId: string): SeasonRecord[] {
+  return [...(load(guildId).seasons ?? [])].reverse();
+}
+
+/** Una temporada terminada por id, o undefined si no existe. */
+export function pastSeason(guildId: string, id: string): SeasonRecord | undefined {
+  return load(guildId).seasons?.find((s) => s.id === id);
 }
 
 /** Fila del ranking. */
@@ -284,14 +330,14 @@ export interface RankingRow {
 }
 
 /**
- * Ranking completo de un periodo, ordenado por puntos y, a igualdad, por actividades y nombre.
- * Los empates a puntos comparten puesto. Se muestra el nombre más reciente de cada jugador.
+ * Ranking completo de la temporada actual, ordenado por puntos y, a igualdad, por actividades y
+ * nombre. Los empates a puntos comparten puesto. Se muestra el nombre más reciente de cada jugador.
  */
-export function ranking(guildId: string, period: RankingPeriod = 'total', now = Date.now()): RankingRow[] {
+export function ranking(guildId: string): RankingRow[] {
   const data = load(guildId);
-  const from = periodFrom(guildId, period, now);
+  const from = data.seasonStart ?? 0;
   const rows = new Map<string, { name: string; nameAt: number; points: number; activities: number }>();
-  if (period === 'total' && data.base) {
+  if (data.base) {
     for (const [userId, b] of Object.entries(data.base)) rows.set(userId, { name: b.name, nameAt: 0, points: b.points, activities: b.activities });
   }
   for (const a of data.awards) {
@@ -317,16 +363,20 @@ export function ranking(guildId: string, period: RankingPeriod = 'total', now = 
   return sorted;
 }
 
-/** Puntos de un jugador: puesto en el periodo y sus últimos movimientos. */
-export function playerStats(guildId: string, userId: string, period: RankingPeriod = 'total', now = Date.now()) {
-  const row = ranking(guildId, period, now).find((r) => r.userId === userId) ?? null;
-  const from = periodFrom(guildId, period, now);
+/** Puntos de un jugador: puesto en la temporada actual, sus últimos movimientos y sus temporadas anteriores. */
+export function playerStats(guildId: string, userId: string) {
+  const row = ranking(guildId).find((r) => r.userId === userId) ?? null;
+  const from = load(guildId).seasonStart ?? 0;
   const recent = load(guildId)
     .awards.filter((a) => a.at >= from && a.entries.some((e) => e.userId === userId))
     .sort((a, b) => b.at - a.at)
     .slice(0, 5)
     .map((a) => ({ id: a.id, kind: a.kind, title: a.title, at: a.at, points: a.entries.find((e) => e.userId === userId)!.points }));
-  return { row, recent };
+  const past = pastSeasons(guildId)
+    .map((s) => ({ name: s.name, row: s.ranking.find((r) => r.userId === userId) }))
+    .filter((x): x is { name: string; row: RankingRow } => Boolean(x.row))
+    .map((x) => ({ name: x.name, rank: x.row.rank, points: x.row.points }));
+  return { row, recent, past };
 }
 
 /** Últimos registros (repartos y ajustes), del más reciente al más antiguo. */

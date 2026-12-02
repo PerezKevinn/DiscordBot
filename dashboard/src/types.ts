@@ -346,15 +346,8 @@ export function iconUrl(item: CatalogItem, size = 64) {
 
 // ---------- Puntos ----------
 
-/** Periodo del ranking: 'total' es la temporada actual. */
-export type RankingPeriod = 'total' | 'month' | 'week';
-
-/** Nombre de cada periodo; coincide con los del bot. */
-export const PERIOD_LABEL: Record<RankingPeriod, string> = {
-  total: 'Temporada',
-  month: 'Últimos 30 días',
-  week: 'Últimos 7 días',
-};
+/** Temporada del ranking: 'current' o el id de una terminada ("s3"). */
+export type SeasonId = string;
 
 /** Puntos de un jugador dentro de un registro. */
 export interface PointsEntry {
@@ -369,8 +362,10 @@ export interface PointsData {
   /** El servidor tiene las funciones de puntos Premium. */
   pro: boolean;
   rankingSize: number;
-  period: RankingPeriod;
-  seasonStart: number | null;
+  /** Temporadas: la actual primero (id 'current', end null) y luego las terminadas, de la más reciente a la más antigua. */
+  seasons: Array<{ id: SeasonId; name: string; start: number | null; end: number | null }>;
+  /** Temporada que se está viendo, con sus totales. */
+  season: { id: SeasonId; name: string; start: number | null; end: number | null; players: number; totalPoints: number };
   ranking: Array<{ userId: string; name: string; points: number; activities: number; rank: number }>;
   awards: Array<{
     id: string;

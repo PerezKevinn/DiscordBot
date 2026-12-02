@@ -293,7 +293,7 @@ Escribe `/panel` (necesitas *Gestionar servidor*) y entra en https://panel.massu
 `/mando`: Mando del Caller privado: En ruta, ¡A voz!, GG, Cancelar, puntos y loot.
 `/panel-ping`: deja en un canal un panel fijo para que los Callers abran pings con un botón.
 `/plan`: plan del servidor (Gratis o Premium) y qué incluye.
-`/ranking`: ranking de puntos de actividad.
+`/ranking`: ranking de puntos de la temporada (o de una anterior).
 `/puntos`: tus puntos o los de otro jugador.
 `/loot`: reparte el loot de una salida a partes iguales, mira lo que te deben y la guía del loot logger.
 `/stats`: ficha de Albion de un jugador (PvP, PvE, recolección y gremios).
@@ -450,7 +450,7 @@ Premium es **por servidor**: lo activas una vez y lo aprovecha todo tu gremio.
 |---|---|---|
 | Pings abiertos a la vez | 3 | 25 |
 | Tipos de contenido | 12 | 25 |
-| Ranking semanal y mensual | — | ✅ |
+| Temporadas de ranking con su historial | — | ✅ |
 | Logo propio en el banner | — | ✅ |
 | Marca propia (nombre, siglas, lema, color) | — | ✅ |
 | Sin el pie "Creado con MassUp" | — | ✅ |
