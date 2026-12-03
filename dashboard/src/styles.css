@@ -537,3 +537,47 @@ input[type='checkbox'] { accent-color: var(--accent); }
   .segmented.rg-tabs { display: flex; flex-wrap: nowrap; width: 100%; overflow-x: auto; scrollbar-width: none; }
   .segmented.rg-tabs button { flex: 0 0 auto; }
 }
+
+/* ---------- Tickets ---------- */
+.tk-step { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; margin-right: 6px; font-family: var(--font-body); font-size: 0.85rem; font-weight: 700; background: var(--gold-soft); color: var(--gold-text); vertical-align: 2px; }
+.tk-state { font-size: 0.75rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; background: var(--surface-3); color: var(--muted); }
+.tk-state-ok { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+.tk-state-pending, .tk-state-gold { background: var(--gold-soft); color: var(--gold-text); }
+.tk-state-gold { margin-right: 6px; }
+
+/* Botones con los colores de Discord, para la vista previa. */
+.tk-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 6px; font-size: 0.88rem; font-weight: 500; color: #fff; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tk-btn-primary { background: #5865f2; }
+.tk-btn-secondary { background: #4e5058; }
+.tk-btn-success { background: #248046; }
+.tk-btn-danger { background: #da373c; }
+
+.tk-open { display: grid; gap: 6px; }
+.tk-open-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); border-left: 4px solid var(--success-border); }
+.tk-open-row.unclaimed { border-left-color: var(--gold); }
+.tk-open-emoji { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-3); font-size: 1.1rem; }
+
+.tk-type { border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); overflow: hidden; }
+.tk-type.open { border-color: var(--border-strong); }
+.tk-type-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; width: 100%; padding: 10px 14px; border: 0; border-radius: 0; background: transparent; text-align: left; box-shadow: none; }
+.tk-type-head:hover { background: var(--surface-3); }
+.tk-type-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-type-body { padding: 16px; border-top: 1px solid var(--border); background: var(--surface); }
+
+.tk-panel { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; padding: 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+.tk-preview { padding: 12px; border-radius: 10px; background: #313338; color: #dbdee1; align-self: start; }
+.tk-preview .muted { color: #949ba4; }
+.tk-embed { padding: 10px 12px; border-radius: 4px; background: #2b2d31; border-left: 4px solid var(--gold); display: grid; gap: 4px; color: #f2f3f5; }
+.tk-embed-text { color: #dbdee1; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tk-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+.savebar { position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--gold); box-shadow: var(--shadow-pop); }
+
+@media (max-width: 900px) { .tk-panel { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .tk-open-row { grid-template-columns: 32px minmax(0, 1fr) auto; }
+  .tk-open-row .tk-state { display: none; }
+  .tk-type-head { grid-template-columns: minmax(0, 1fr) auto; }
+  .tk-type-meta { grid-column: 1 / -1; grid-row: 2; white-space: normal; }
+}
+@media (max-width: 560px) { .tk-open-row .muted.pt-ellipsis { white-space: normal; } }
