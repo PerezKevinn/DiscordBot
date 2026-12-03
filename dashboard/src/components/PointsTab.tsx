@@ -467,7 +467,6 @@ function AwardEditor({ guildId, pingId, onClose, onSave }: {
 }) {
   const [editor, setEditor] = useState<PointsEditor | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [all, setAll] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -476,77 +475,105 @@ function AwardEditor({ guildId, pingId, onClose, onSave }: {
 
   const setPts = (userId: string, value: number) =>
     setEditor((ed) => ed && { ...ed, entries: ed.entries.map((e) => (e.userId === userId ? { ...e, points: value } : e)) });
+  const setAll = (value: number) => setEditor((ed) => ed && { ...ed, entries: ed.entries.map((e) => ({ ...e, points: value })) });
 
-  const invalid = editor?.entries.some((e) => !Number.isInteger(e.points) || e.points < 0 || e.points > editor.max) ?? true;
+  const valid = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
+  const invalid = editor?.entries.some((e) => !valid(e.points, editor.max)) ?? true;
   const total = editor?.entries.reduce((s, e) => s + (e.points || 0), 0) ?? 0;
+  const withPoints = editor?.entries.filter((e) => e.points > 0).length ?? 0;
+  // Atajos para "poner a todos": 0, unos valores redondos y el máximo.
+  const presets = editor ? [...new Set([0, 5, 10, 20, editor.max].filter((n) => n <= editor.max))] : [];
+  const sameForAll = editor && editor.entries.length > 0 && editor.entries.every((e) => e.points === editor.entries[0].points) ? editor.entries[0].points : null;
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-label="Repartir puntos">
+      <div className="modal aw-modal" role="dialog" aria-label="Repartir puntos">
         <div className="modal-head">
           <div className="row">
-            <h3 style={{ margin: 0 }}>🏆 {editor?.title ?? 'Puntos'}</h3>
+            <div className="aw-title">
+              <span className="aw-icon">🏆</span>
+              <div style={{ minWidth: 0 }}>
+                <h3 style={{ margin: 0 }}>{editor?.title ?? 'Repartir puntos'}</h3>
+                <span className="muted small">
+                  {editor ? `${editor.entries.length} participantes · máximo ${editor.max} por jugador` : 'Cargando…'}
+                </span>
+              </div>
+            </div>
             <span className="spacer" />
             <button className="btn-sm btn-ghost" onClick={onClose} aria-label="Cerrar">✕</button>
           </div>
           {editor && editor.entries.length > 0 && (
-            <div className="row" style={{ flexWrap: 'wrap' }}>
-              <input style={{ maxWidth: 120 }} type="number" min={0} max={editor.max} value={all} onChange={(e) => setAll(e.target.value)} placeholder="Puntos" />
-              <button
-                className="btn-sm"
-                disabled={all === '' || !Number.isInteger(Number(all)) || Number(all) < 0 || Number(all) > editor.max}
-                onClick={() => setEditor({ ...editor, entries: editor.entries.map((e) => ({ ...e, points: Number(all) })) })}
-              >
-                Poner a todos
-              </button>
-              <span className="muted small">0 = sin puntos · máximo {editor.max} por jugador</span>
+            <div className="aw-presets">
+              <span className="muted small">A todos:</span>
+              {presets.map((n) => (
+                <button key={n} className={`ip-chip${sameForAll === n ? ' on' : ''}`} onClick={() => setAll(n)}>
+                  {n === 0 ? 'Sin puntos' : `${n} pts`}
+                </button>
+              ))}
             </div>
           )}
         </div>
-        <div className="modal-body stack">
+        <div className="modal-body">
           {error ? (
             <p className="error">{error}</p>
           ) : !editor ? (
             <p className="muted">Cargando participantes…</p>
           ) : editor.entries.length === 0 ? (
-            <p className="empty">Nadie se anotó en esta salida. Puedes añadir jugadores desde Discord con el botón 🏆 Repartir puntos.</p>
+            <div className="pt-empty">
+              <div className="pg-empty-icon">🫥</div>
+              <strong>Nadie se anotó en esta salida</strong>
+              <span className="muted small">Puedes añadir jugadores desde Discord con el botón 🏆 Repartir puntos.</span>
+            </div>
           ) : (
-            <>
-              <div className="list">
-                {editor.entries.map((e) => (
-                  <div key={e.userId} className="list-item">
-                    <span style={{ flex: 1 }}>{e.name}</span>
-                    <input
-                      style={{ width: 100 }}
-                      type="number"
-                      min={0}
-                      max={editor.max}
-                      value={Number.isNaN(e.points) ? '' : e.points}
-                      onChange={(ev) => setPts(e.userId, ev.target.value === '' ? NaN : Math.trunc(Number(ev.target.value)))}
-                      aria-label={`Puntos de ${e.name}`}
-                    />
+            <div className="aw-list">
+              {editor.entries.map((e) => {
+                const bad = !valid(e.points, editor.max);
+                return (
+                  <div key={e.userId} className={`aw-row${bad ? ' bad' : e.points > 0 ? ' on' : ''}`}>
+                    <span className="aw-avatar" aria-hidden="true">{e.name.slice(0, 1).toUpperCase()}</span>
+                    <span className="aw-name">{e.name}</span>
+                    <div className="aw-stepper">
+                      <button className="btn-sm btn-ghost" aria-label={`Restar a ${e.name}`} disabled={!(e.points > 0)} onClick={() => setPts(e.userId, Math.max(0, (e.points || 0) - 1))}>−</button>
+                      <input
+                        type="number"
+                        min={0}
+                        max={editor.max}
+                        value={Number.isNaN(e.points) ? '' : e.points}
+                        onChange={(ev) => setPts(e.userId, ev.target.value === '' ? NaN : Math.trunc(Number(ev.target.value)))}
+                        aria-label={`Puntos de ${e.name}`}
+                        aria-invalid={bad}
+                      />
+                      <button className="btn-sm btn-ghost" aria-label={`Sumar a ${e.name}`} disabled={(e.points || 0) >= editor.max} onClick={() => setPts(e.userId, Math.min(editor.max, (e.points || 0) + 1))}>+</button>
+                    </div>
                   </div>
-                ))}
-              </div>
-              <div className="row">
-                <span className="muted small">{total} pts en total</span>
-                <span className="spacer" />
-                <button className="btn-ghost" onClick={onClose}>Cancelar</button>
-                <button
-                  className="btn-primary"
-                  disabled={invalid || busy}
-                  onClick={async () => {
-                    setBusy(true);
-                    await onSave(editor.entries.map(({ userId, points }) => ({ userId, points })));
-                    setBusy(false);
-                  }}
-                >
-                  Guardar
-                </button>
-              </div>
-            </>
+                );
+              })}
+            </div>
           )}
         </div>
+        {editor && editor.entries.length > 0 && (
+          <div className="aw-foot">
+            <div>
+              <strong className="aw-total">{total} pts</strong>
+              <div className="muted small">
+                {invalid ? <span className="aw-warn">⚠️ Revisa los valores: de 0 a {editor.max}</span> : `${withPoints} de ${editor.entries.length} jugadores reciben puntos`}
+              </div>
+            </div>
+            <span className="spacer" />
+            <button className="btn-ghost" onClick={onClose}>Cancelar</button>
+            <button
+              className="btn-primary"
+              disabled={invalid || busy}
+              onClick={async () => {
+                setBusy(true);
+                await onSave(editor.entries.map(({ userId, points }) => ({ userId, points })));
+                setBusy(false);
+              }}
+            >
+              {busy ? 'Guardando…' : 'Guardar puntos'}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -557,29 +584,54 @@ function AdjustDialog({ target, onClose, onSave }: {
   onClose: () => void;
   onSave: (body: { userId: string; points: number; note?: string }) => Promise<void>;
 }) {
+  const [mode, setMode] = useState<'add' | 'sub'>('add');
   const [pts, setPts] = useState('');
   const [note, setNote] = useState('');
-  const n = Number(pts);
-  const ok = pts !== '' && Number.isInteger(n) && n !== 0 && Math.abs(n) <= 100000;
+  const abs = Number(pts);
+  const ok = pts !== '' && Number.isInteger(abs) && abs > 0 && abs <= 100000;
+  const n = mode === 'add' ? abs : -abs;
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-label="Ajustar puntos" style={{ width: 'min(440px, 100%)' }}>
         <div className="modal-head">
           <div className="row">
-            <h3 style={{ margin: 0 }}>Ajustar a {target.name}</h3>
+            <div className="aw-title">
+              <span className="aw-avatar" aria-hidden="true">{target.name.slice(0, 1).toUpperCase()}</span>
+              <div style={{ minWidth: 0 }}>
+                <h3 style={{ margin: 0 }}>Ajustar puntos</h3>
+                <span className="muted small">{target.name}</span>
+              </div>
+            </div>
             <span className="spacer" />
             <button className="btn-sm btn-ghost" onClick={onClose} aria-label="Cerrar">✕</button>
           </div>
         </div>
         <div className="modal-body stack">
+          <div className="segmented" role="tablist" style={{ justifySelf: 'start' }}>
+            <button role="tab" aria-selected={mode === 'add'} className={mode === 'add' ? 'active' : ''} onClick={() => setMode('add')}>➕ Sumar</button>
+            <button role="tab" aria-selected={mode === 'sub'} className={mode === 'sub' ? 'active' : ''} onClick={() => setMode('sub')}>➖ Restar</button>
+          </div>
           <label className="field">
-            Puntos (negativo para restar)
-            <input type="number" value={pts} onChange={(e) => setPts(e.target.value)} placeholder="Ej: 20 o -15" autoFocus />
+            Puntos
+            <input type="number" min={1} value={pts} onChange={(e) => setPts(e.target.value.replace('-', ''))} placeholder="Ej: 20" autoFocus />
           </label>
+          <div className="aw-presets">
+            {[5, 10, 25, 50].map((v) => (
+              <button key={v} className={`ip-chip${abs === v ? ' on' : ''}`} onClick={() => setPts(String(v))}>
+                {mode === 'add' ? '+' : '−'}{v}
+              </button>
+            ))}
+          </div>
           <label className="field">
             Motivo (opcional)
-            <input value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} placeholder="Ej: ayudó a organizar la ZvZ" />
+            <input value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} placeholder={mode === 'add' ? 'Ej: ayudó a organizar la ZvZ' : 'Ej: no se presentó a la salida'} />
           </label>
+          {ok && (
+            <div className={`aw-preview ${mode}`}>
+              {mode === 'add' ? '➕' : '➖'} {target.name} {mode === 'add' ? 'gana' : 'pierde'} <strong>{abs} pts</strong>
+              {note && <span className="muted"> · «{note}»</span>}
+            </div>
+          )}
           <div className="row">
             <span className="spacer" />
             <button className="btn-ghost" onClick={onClose}>Cancelar</button>
