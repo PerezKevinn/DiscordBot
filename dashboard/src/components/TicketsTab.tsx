@@ -225,6 +225,15 @@ function TypeEditor({ t, data, onChange, onDelete }: { t: TicketType; data: Guil
   );
 }
 
+/** Botón como se verá en Discord, con su color. */
+function ButtonPreview({ t }: { t: TicketType }) {
+  return (
+    <span className={`tk-btn tk-btn-${t.buttonStyle}`}>
+      {t.emoji} {t.name || 'Sin nombre'}
+    </span>
+  );
+}
+
 function PanelEditor({ p, types, data, dirty, onChange, onDelete, onPublish }: {
   p: TicketPanel;
   types: TicketType[];
@@ -236,51 +245,88 @@ function PanelEditor({ p, types, data, dirty, onChange, onDelete, onPublish }: {
 }) {
   const set = <K extends keyof TicketPanel>(k: K, v: TicketPanel[K]) => onChange({ ...p, [k]: v });
   const saved = data.tickets.panels.some((x) => x.id === p.id);
+  const channel = data.discord.channels.find((c) => c.id === p.channelId);
+  const status = !saved || dirty ? { cls: 'pending', text: 'Cambios sin guardar' } : p.url ? { cls: 'ok', text: 'Publicado' } : { cls: 'off', text: 'Sin publicar' };
+  const shown = types.filter((t) => p.typeIds.includes(t.id));
   return (
-    <div className="card stack" style={{ margin: 0 }}>
-      <div className="grid-2">
+    <div className="tk-panel">
+      <div className="tk-panel-form stack">
+        <div className="row" style={{ gap: 8 }}>
+          <strong>{channel ? `#${channel.name}` : 'Panel sin canal'}</strong>
+          <span className={`tk-state tk-state-${status.cls}`}>{status.text}</span>
+        </div>
+        <div className="grid-2">
+          <label className="field">
+            Canal
+            <select value={p.channelId} onChange={(e) => set('channelId', e.target.value)}>
+              <option value="">Elige un canal…</option>
+              {data.discord.channels.map((c) => (
+                <option key={c.id} value={c.id}>#{c.name}{c.botCanSend ? '' : ' (el bot no puede escribir)'}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            Título
+            <input value={p.title} maxLength={100} onChange={(e) => set('title', e.target.value)} />
+          </label>
+        </div>
         <label className="field">
-          Canal
-          <select value={p.channelId} onChange={(e) => set('channelId', e.target.value)}>
-            <option value="">Elige un canal…</option>
-            {data.discord.channels.map((c) => (
-              <option key={c.id} value={c.id}>#{c.name}{c.botCanSend ? '' : ' (el bot no puede escribir)'}</option>
+          Texto
+          <textarea rows={2} value={p.description} maxLength={1500} onChange={(e) => set('description', e.target.value)} />
+        </label>
+        <div className="field">
+          Botones del panel
+          <div className="row" style={{ gap: 16, flexWrap: 'wrap' }}>
+            {types.map((t) => (
+              <Check
+                key={t.id}
+                checked={p.typeIds.includes(t.id)}
+                onChange={(v) => set('typeIds', v ? [...p.typeIds, t.id] : p.typeIds.filter((id) => id !== t.id))}
+              >
+                {t.emoji} {t.name || 'Sin nombre'}
+              </Check>
             ))}
-          </select>
-        </label>
-        <label className="field">
-          Título
-          <input value={p.title} maxLength={100} onChange={(e) => set('title', e.target.value)} />
-        </label>
-      </div>
-      <label className="field">
-        Texto
-        <textarea rows={2} value={p.description} maxLength={1500} onChange={(e) => set('description', e.target.value)} />
-      </label>
-      <div className="field">
-        Botones del panel
-        <div className="row" style={{ gap: 16, flexWrap: 'wrap' }}>
-          {types.map((t) => (
-            <Check
-              key={t.id}
-              checked={p.typeIds.includes(t.id)}
-              onChange={(v) => set('typeIds', v ? [...p.typeIds, t.id] : p.typeIds.filter((id) => id !== t.id))}
-            >
-              {t.emoji} {t.name || 'Sin nombre'}
-            </Check>
-          ))}
-          {types.length === 0 && <span className="muted">Crea antes un tipo de ticket.</span>}
+            {types.length === 0 && <span className="muted">Crea antes un tipo de ticket.</span>}
+          </div>
+        </div>
+        <div className="row">
+          <button className="btn-primary btn-sm" disabled={dirty || !saved || !p.channelId} onClick={onPublish} title={dirty ? 'Guarda los cambios antes de publicar' : undefined}>
+            {p.url ? '🔄 Actualizar en Discord' : '📤 Publicar en Discord'}
+          </button>
+          {p.url && <a className="btn btn-sm btn-ghost" href={p.url} target="_blank" rel="noreferrer">Ver mensaje</a>}
+          <span className="spacer" />
+          <button className="btn-sm btn-ghost pg-cancel" onClick={onDelete}>Borrar panel</button>
         </div>
       </div>
-      <div className="row">
-        <button className="btn-primary btn-sm" disabled={dirty || !saved} onClick={onPublish} title={dirty ? 'Guarda los cambios antes de publicar' : undefined}>
-          {p.url ? 'Actualizar en Discord' : 'Publicar en Discord'}
-        </button>
-        {p.url && <a className="btn btn-sm" href={p.url} target="_blank" rel="noreferrer">Ver mensaje</a>}
-        {dirty && <span className="muted small">Guarda los cambios para publicar.</span>}
-        <span className="spacer" />
-        <button className="btn-danger btn-sm" onClick={onDelete}>Borrar panel</button>
+      <div className="tk-preview" aria-label="Vista previa en Discord">
+        <div className="muted small" style={{ marginBottom: 6 }}>Vista previa</div>
+        <div className="tk-embed">
+          <strong>{p.title || 'Sin título'}</strong>
+          <div className="small tk-embed-text">{p.description}</div>
+        </div>
+        <div className="tk-buttons">
+          {shown.length ? shown.map((t) => <ButtonPreview key={t.id} t={t} />) : <span className="muted small">Sin botones</span>}
+        </div>
       </div>
+    </div>
+  );
+}
+
+/** "hace 25 min", "hace 3 h", "hace 2 días". */
+function ago(ms: number): string {
+  const min = Math.max(0, Math.round((Date.now() - ms) / 60000));
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 48) return `hace ${h} h`;
+  return `hace ${Math.round(h / 24)} días`;
+}
+
+function Kpi({ value, label, hint, tone }: { value: number | string; label: string; hint: string; tone?: 'gold' }) {
+  return (
+    <div className={`kpi${tone ? ` kpi-${tone}` : ''}`}>
+      <div className="kpi-value">{value}</div>
+      <div className="kpi-label">{label}</div>
+      <div className="muted small">{hint}</div>
     </div>
   );
 }
@@ -319,6 +365,11 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
     setS(initial());
   }
 
+  const open = [...data.tickets.open].sort((a, b) => Number(a.claimed) - Number(b.claimed) || a.createdAt - b.createdAt);
+  const unclaimed = open.filter((o) => !o.claimed).length;
+  const published = data.tickets.panels.filter((p) => p.url).length;
+  const typeOf = (name: string) => s.types.find((t) => t.name === name);
+
   return (
     <div className="stack">
       {data.tickets.issues.length > 0 && (
@@ -332,8 +383,133 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
         </div>
       )}
 
+      <div className="kpis">
+        <Kpi value={open.length} label="Abiertos" hint="tickets en curso" />
+        <Kpi value={unclaimed} label="Sin atender" hint={unclaimed ? 'nadie del staff los ha tomado' : 'todo atendido'} tone={unclaimed ? 'gold' : undefined} />
+        <Kpi value={`${s.types.length}/${limits.maxTicketTypes}`} label="Tipos" hint="botones disponibles" />
+        <Kpi value={`${published}/${data.tickets.panels.length}`} label="Paneles" hint="publicados en Discord" />
+      </div>
+
       <div className="card stack">
-        <h2>General</h2>
+        <div className="card-head" style={{ marginBottom: 0 }}>
+          <h2 style={{ margin: 0 }}>🎫 Tickets abiertos</h2>
+          <span className="muted small">{open.length ? 'Primero los que nadie atiende' : ''}</span>
+        </div>
+        {open.length === 0 ? (
+          <div className="pt-empty">
+            <div style={{ fontSize: '2rem' }}>📭</div>
+            <strong>No hay tickets abiertos</strong>
+            <span className="muted small">Cuando alguien pulse un botón de tus paneles, aparecerá aquí.</span>
+          </div>
+        ) : (
+          <div className="tk-open">
+            {open.map((o) => (
+              <div key={o.id} className={`tk-open-row${o.claimed ? '' : ' unclaimed'}`}>
+                <span className="tk-open-emoji">{typeOf(o.typeName)?.emoji ?? '🎫'}</span>
+                <div style={{ minWidth: 0 }}>
+                  <div className="row" style={{ gap: 8 }}>
+                    <strong className="pt-ellipsis">{o.userName}</strong>
+                    <span className="muted small">#{o.number}</span>
+                  </div>
+                  <div className="muted small pt-ellipsis">
+                    {o.typeName}
+                    {o.character && ` · 🧙 ${o.character}`} · {ago(o.createdAt)}
+                  </div>
+                </div>
+                <span className={`tk-state tk-state-${o.claimed ? 'ok' : 'pending'}`}>{o.claimed ? 'Atendido' : 'Sin atender'}</span>
+                <a className="btn btn-sm" href={o.url} target="_blank" rel="noreferrer">Abrir</a>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="card stack">
+        <div className="card-head" style={{ marginBottom: 0 }}>
+          <h2 style={{ margin: 0 }}>
+            <span className="tk-step">1</span> Tipos de ticket
+          </h2>
+          <div className="row" style={{ gap: 6 }}>
+            <button className="btn-sm" disabled={s.types.length >= limits.maxTicketTypes} onClick={() => addType(true)}>+ Reclutamiento</button>
+            <button className="btn-sm" disabled={s.types.length >= limits.maxTicketTypes} onClick={() => addType(false)}>+ Otro tipo</button>
+          </div>
+        </div>
+        <p className="muted small" style={{ margin: 0 }}>
+          Cada tipo es un botón: qué formulario pide, quién lo atiende y dónde se abre. {s.types.length} de {limits.maxTicketTypes}.
+          {s.types.length >= limits.maxTicketTypes && !premium && ' 💎 Premium permite 10 tipos de ticket y 5 paneles.'}
+        </p>
+        {s.types.length === 0 && <p className="muted">Aún no hay tipos. Empieza por uno de reclutamiento.</p>}
+        <div className="stack" style={{ gap: 8 }}>
+          {s.types.map((t) => (
+            <div key={t.id} className={`tk-type${openType === t.id ? ' open' : ''}`}>
+              <button className="tk-type-head" onClick={() => setOpenType(openType === t.id ? null : t.id)} aria-expanded={openType === t.id}>
+                <ButtonPreview t={t} />
+                <span className="muted small tk-type-meta">
+                  {t.recruitment && <span className="tk-state tk-state-gold">Reclutamiento</span>}
+                  {t.mode === 'channel' ? 'Canal privado' : 'Hilo privado'} · {t.questions.length} {t.questions.length === 1 ? 'pregunta' : 'preguntas'} ·{' '}
+                  {t.staffRoleIds.length ? `${t.staffRoleIds.length} ${t.staffRoleIds.length === 1 ? 'rol' : 'roles'} de staff` : 'sin staff'}
+                </span>
+                <span className="muted">{openType === t.id ? '▲' : '▼'}</span>
+              </button>
+              {openType === t.id && (
+                <div className="tk-type-body">
+                  <TypeEditor
+                    t={t}
+                    data={data}
+                    onChange={(nt) => setType(t.id, nt)}
+                    onDelete={() => setS((prev) => ({
+                      ...prev,
+                      types: prev.types.filter((x) => x.id !== t.id),
+                      panels: prev.panels.map((p) => ({ ...p, typeIds: p.typeIds.filter((id) => id !== t.id) })),
+                    }))}
+                  />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card stack">
+        <div className="card-head" style={{ marginBottom: 0 }}>
+          <h2 style={{ margin: 0 }}>
+            <span className="tk-step">2</span> Paneles
+          </h2>
+          <button
+            className="btn-sm"
+            disabled={s.panels.length >= limits.maxTicketPanels || s.types.length === 0}
+            onClick={() =>
+              setS((prev) => ({
+                ...prev,
+                panels: [...prev.panels, { id: newId('p_'), channelId: '', title: 'Tickets', description: 'Pulsa un botón para abrir un ticket.', typeIds: prev.types.map((t) => t.id) }],
+              }))
+            }
+          >
+            + Panel
+          </button>
+        </div>
+        <p className="muted small" style={{ margin: 0 }}>
+          El panel es el mensaje con los botones. Guarda los cambios y pulsa «Publicar en Discord». {s.panels.length} de {limits.maxTicketPanels}.
+        </p>
+        {s.panels.length === 0 && <p className="muted">Aún no hay paneles.</p>}
+        {s.panels.map((p) => (
+          <PanelEditor
+            key={p.id}
+            p={{ ...p, url: data.tickets.panels.find((x) => x.id === p.id && x.channelId === p.channelId)?.url ?? null }}
+            types={s.types}
+            data={data}
+            dirty={dirty}
+            onChange={({ url: _u, ...np }) => (void _u, setPanel(p.id, np))}
+            onDelete={() => setS((prev) => ({ ...prev, panels: prev.panels.filter((x) => x.id !== p.id) }))}
+            onPublish={() => void save(() => api.publishTicketPanel(data.guild.id, p.id), 'Panel publicado')}
+          />
+        ))}
+      </div>
+
+      <div className="card stack">
+        <h2 style={{ margin: 0 }}>
+          <span className="tk-step">3</span> General
+        </h2>
         <div className="grid-2">
           <label className="field">
             Canal de registro (aperturas, cierres y transcripciones)
@@ -356,107 +532,14 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
         </p>
       </div>
 
-      <div className="card stack">
-        <div className="row">
-          <h2 style={{ margin: 0 }}>Tipos de ticket</h2>
-          <span className="muted">{s.types.length} de {limits.maxTicketTypes}</span>
+      {dirty && (
+        <div className="savebar" role="status">
+          <span>✏️ Tienes cambios sin guardar</span>
           <span className="spacer" />
-          <button className="btn-sm" disabled={s.types.length >= limits.maxTicketTypes} onClick={() => addType(true)}>+ Reclutamiento</button>
-          <button className="btn-sm" disabled={s.types.length >= limits.maxTicketTypes} onClick={() => addType(false)}>+ Otro tipo</button>
+          <button className="btn-ghost btn-sm" onClick={() => setS(initial())}>Descartar</button>
+          <button className="btn-primary btn-sm" onClick={() => void submit()}>Guardar cambios</button>
         </div>
-        {s.types.length >= limits.maxTicketTypes && !premium && (
-          <p className="muted small" style={{ margin: 0 }}>💎 Premium permite 10 tipos de ticket y 5 paneles.</p>
-        )}
-        {s.types.length === 0 && <p className="muted">Aún no hay tipos. Empieza por uno de reclutamiento.</p>}
-        <div className="list">
-          {s.types.map((t) => (
-            <div key={t.id} className="stack" style={{ gap: 8 }}>
-              <button className="list-item" style={{ textAlign: 'left', width: '100%' }} onClick={() => setOpenType(openType === t.id ? null : t.id)}>
-                <span className="emoji">{t.emoji}</span>
-                <span style={{ flex: 1 }}>
-                  <b>{t.name || 'Sin nombre'}</b>
-                  {t.recruitment && <span className="badge premium" style={{ marginLeft: 8 }}>Reclutamiento</span>}
-                  <span className="muted small" style={{ marginLeft: 8 }}>{t.mode === 'channel' ? 'Canal' : 'Hilo'} · {t.questions.length} preguntas</span>
-                </span>
-                <span className="muted">{openType === t.id ? '▲' : '▼'}</span>
-              </button>
-              {openType === t.id && (
-                <div className="card" style={{ margin: 0 }}>
-                  <TypeEditor
-                    t={t}
-                    data={data}
-                    onChange={(nt) => setType(t.id, nt)}
-                    onDelete={() => setS((prev) => ({
-                      ...prev,
-                      types: prev.types.filter((x) => x.id !== t.id),
-                      panels: prev.panels.map((p) => ({ ...p, typeIds: p.typeIds.filter((id) => id !== t.id) })),
-                    }))}
-                  />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="card stack">
-        <div className="row">
-          <h2 style={{ margin: 0 }}>Paneles</h2>
-          <span className="muted">{s.panels.length} de {limits.maxTicketPanels}</span>
-          <span className="spacer" />
-          <button
-            className="btn-sm"
-            disabled={s.panels.length >= limits.maxTicketPanels || s.types.length === 0}
-            onClick={() =>
-              setS((prev) => ({
-                ...prev,
-                panels: [...prev.panels, { id: newId('p_'), channelId: '', title: 'Tickets', description: 'Pulsa un botón para abrir un ticket.', typeIds: prev.types.map((t) => t.id) }],
-              }))
-            }
-          >
-            + Panel
-          </button>
-        </div>
-        <p className="muted small" style={{ margin: 0 }}>El panel es el mensaje con los botones. Guarda y pulsa «Publicar en Discord».</p>
-        {s.panels.map((p) => (
-          <PanelEditor
-            key={p.id}
-            p={{ ...p, url: data.tickets.panels.find((x) => x.id === p.id && x.channelId === p.channelId)?.url ?? null }}
-            types={s.types}
-            data={data}
-            dirty={dirty}
-            onChange={({ url: _u, ...np }) => (void _u, setPanel(p.id, np))}
-            onDelete={() => setS((prev) => ({ ...prev, panels: prev.panels.filter((x) => x.id !== p.id) }))}
-            onPublish={() => void save(() => api.publishTicketPanel(data.guild.id, p.id), 'Panel publicado')}
-          />
-        ))}
-      </div>
-
-      <div className="row">
-        <button className="btn-primary" disabled={!dirty} onClick={() => void submit()}>Guardar cambios</button>
-        {dirty && <button className="btn-ghost" onClick={() => setS(initial())}>Descartar</button>}
-      </div>
-
-      <div className="card stack">
-        <h2>Tickets abiertos ({data.tickets.open.length})</h2>
-        {data.tickets.open.length === 0 ? (
-          <p className="muted">No hay tickets abiertos.</p>
-        ) : (
-          <div className="list">
-            {data.tickets.open.map((o) => (
-              <div key={o.id} className="list-item">
-                <span className="muted">#{o.number}</span>
-                <span style={{ flex: 1 }}>
-                  <b>{o.typeName}</b> · {o.userName}
-                  {o.character && <span className="muted"> · 🧙 {o.character}</span>}
-                </span>
-                {o.claimed ? <span className="badge premium">Atendido</span> : <span className="badge">Sin atender</span>}
-                <a className="btn btn-sm" href={o.url} target="_blank" rel="noreferrer">Abrir</a>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 }
