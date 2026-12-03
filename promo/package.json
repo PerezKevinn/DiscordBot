@@ -7,13 +7,15 @@
     "studio": "remotion studio",
     "render:party": "remotion render PartyEn15s out/massup-party-15s-9x16-sin-audio.mp4 && remotion render PartyEn15sHorizontal out/massup-party-15s-16x9-sin-audio.mp4",
     "render:novedades": "remotion render NovedadesVertical out/massup-novedades-9x16-sin-audio.mp4 && remotion render NovedadesHorizontal out/massup-novedades-16x9-sin-audio.mp4",
+    "render:novedades2": "remotion render Novedades2Vertical out/massup-novedades-diciembre-9x16-sin-audio.mp4 && remotion render Novedades2Horizontal out/massup-novedades-diciembre-16x9-sin-audio.mp4",
     "render:loot": "remotion render LootVertical out/massup-loot-9x16-sin-audio.mp4 && remotion render LootHorizontal out/massup-loot-16x9-sin-audio.mp4",
-    "render:video": "npm run render:party && npm run render:novedades && npm run render:loot",
-    "audio": "node scripts/synthAudio.js party && node scripts/synthAudio.js novedades && node scripts/synthAudio.js loot",
+    "render:video": "npm run render:party && npm run render:novedades && npm run render:novedades2 && npm run render:loot",
+    "audio": "node scripts/synthAudio.js party && node scripts/synthAudio.js novedades && node scripts/synthAudio.js novedades2 && node scripts/synthAudio.js loot",
     "mux": "node scripts/mux.js",
     "render:all": "npm run render:video && npm run audio && npm run mux",
     "daily": "node ../node_modules/tsx/dist/cli.mjs scripts/daily.ts",
-    "portada": "node ../node_modules/tsx/dist/cli.mjs scripts/portada.ts"
+    "portada": "node ../node_modules/tsx/dist/cli.mjs scripts/portada.ts",
+    "assets:novedades2": "cd .. && node node_modules/tsx/dist/cli.mjs promo/scripts/renderNovedades2.ts"
   },
   "dependencies": {
     "@remotion/cli": "4.0.543",
