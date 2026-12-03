@@ -21,7 +21,7 @@ import { ChannelType, Client, Guild, PermissionFlagsBits } from 'discord.js';
 import { allItems } from '../data/items';
 import { cloneDefaultContentTypes } from '../data/defaultTemplates';
 import { ConfigManager } from '../utils/configManager';
-import { deleteCustomLogo, saveCustomLogoBuffer } from '../utils/logo';
+import { deleteCustomLogo, readCustomLogo, saveCustomLogoBuffer } from '../utils/logo';
 import { closePingExternally } from '../utils/pingSweeper';
 import {
   botBrandName,
@@ -692,6 +692,15 @@ export async function startPanel(client: Client) {
     config.customLogo = true;
     ConfigManager.saveConfig(config);
     return serializeGuild(guild, config);
+  });
+
+  // Logo propio, para la vista previa de la pestaña Marca.
+  app.get('/api/guilds/:guildId/logo', async (req, reply) => {
+    const { guild } = await requireGuild(req);
+    const png = readCustomLogo(guild.id);
+    if (!png) throw new HttpError(404, 'Este servidor no tiene logo propio');
+    reply.header('Cache-Control', 'private, max-age=60').type('image/png');
+    return png;
   });
 
   app.delete('/api/guilds/:guildId/logo', async (req) => {
