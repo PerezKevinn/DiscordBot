@@ -4,6 +4,7 @@ import { Promo } from './Promo';
 import { FPS, TOTAL } from './theme';
 import { LOOT_TOTAL, LootVideo } from './videos/LootVideo';
 import { NOVEDADES_TOTAL, NovedadesVideo } from './videos/NovedadesVideo';
+import { NOVEDADES2_TOTAL, Novedades2Video } from './videos/Novedades2Video';
 import { SHORT_DEFAULT, Short, calculateShortMetadata } from './shorts/Short';
 import { COVER_DEFAULT, COVER_FRAME, Cover } from './shorts/Cover';
 
@@ -18,6 +19,9 @@ export const Root: React.FC = () => (
     {/* «MassUp ahora hace más» · novedades */}
     <Composition id="NovedadesVertical" component={NovedadesVideo} durationInFrames={NOVEDADES_TOTAL} fps={FPS} {...V} />
     <Composition id="NovedadesHorizontal" component={NovedadesVideo} durationInFrames={NOVEDADES_TOTAL} fps={FPS} {...H} />
+    {/* «MassUp ahora conoce Albion» · novedades de diciembre */}
+    <Composition id="Novedades2Vertical" component={Novedades2Video} durationInFrames={NOVEDADES2_TOTAL} fps={FPS} {...V} />
+    <Composition id="Novedades2Horizontal" component={Novedades2Video} durationInFrames={NOVEDADES2_TOTAL} fps={FPS} {...H} />
     {/* «Del GG a la plata» · reparto de loot */}
     <Composition id="LootVertical" component={LootVideo} durationInFrames={LOOT_TOTAL} fps={FPS} {...V} />
     <Composition id="LootHorizontal" component={LootVideo} durationInFrames={LOOT_TOTAL} fps={FPS} {...H} />

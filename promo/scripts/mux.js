@@ -1,6 +1,6 @@
 /**
  * Une cada video «sin audio» de out/ con su pista de public/ y crea la versión «con audio».
- *   node scripts/mux.js [party|novedades|loot ...]   (sin argumentos: todos los que existan)
+ *   node scripts/mux.js [party|novedades|novedades2|loot ...]   (sin argumentos: todos los que existan)
  */
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -9,6 +9,7 @@ const path = require('path');
 const VIDEOS = {
   party: 'massup-party-15s',
   novedades: 'massup-novedades',
+  novedades2: 'massup-novedades-diciembre',
   loot: 'massup-loot',
 };
 const root = path.join(__dirname, '..');

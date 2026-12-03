@@ -9,6 +9,7 @@ import { C, FONT_BODY } from '../theme';
 import { LootGG, LootLog, LootModal, LootReparto, UserMsg } from '../videos/LootVideo';
 import { AlbKillboard, AlbRegear, AlbRegearCheat, AlbVincular } from '../videos/AlbionScenes';
 import { NovHora, NovLoot, NovPanel, NovSwaps, NovTickets } from '../videos/NovedadesVideo';
+import { Nov2Compos, Nov2Killboard, Nov2Rutas, Nov2Temporadas } from '../videos/Novedades2Video';
 import { LOOP_DUR, PayoffKey, ShortProps, TURN_DUR, shortTimeline } from './timeline';
 
 const SCENES: Record<PayoffKey, React.FC> = {
@@ -28,6 +29,10 @@ const SCENES: Record<PayoffKey, React.FC> = {
   killboard: AlbKillboard,
   regear: AlbRegear,
   regearpillo: AlbRegearCheat,
+  killcard: Nov2Killboard,
+  rutas: Nov2Rutas,
+  compos: Nov2Compos,
+  temporada: Nov2Temporadas,
 };
 
 const EMOJI_RE = /(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)/u;

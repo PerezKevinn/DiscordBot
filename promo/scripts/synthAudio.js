@@ -1,7 +1,7 @@
 /**
  * Sintetiza la pista de audio del video (música de fondo + efectos), 100 % generada por código:
  * sin samples ni música de terceros, así que no hay problemas de derechos.
- *   node scripts/synthAudio.js [party|novedades|loot]   (desde promo/) → public/audio-<video>.wav
+ *   node scripts/synthAudio.js [party|novedades|novedades2|loot]   (desde promo/) → public/audio-<video>.wav
  *   node scripts/synthAudio.js short <tiempos.json> <salida.wav>   (lo usa scripts/daily.ts)
  * Los tiempos salen de los fotogramas de las escenas (30 fps); ver GUION.md.
  */
@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 
 const VIDEO = process.argv[2] || 'party';
-const DURATIONS = { party: 25, novedades: 35, loot: 25 };
+const DURATIONS = { party: 25, novedades: 35, novedades2: 1235 / 30, loot: 25 };
 const SR = 48000;
 // «short»: tiempos de un video corto diario (los escribe scripts/daily.ts) y archivo de salida
 const SHORT = VIDEO === 'short' ? JSON.parse(fs.readFileSync(process.argv[3], 'utf8')) : null;
@@ -243,6 +243,63 @@ const VIDEOS = {
     click(f(760 + 100), 0.5);
     pop(f(760 + 104), 620, 0.3);
     outroHit(f(900));
+  },
+
+  // «MassUp ahora conoce Albion» · novedades de diciembre (≈ 41 s). Escenas: gancho 0, vincular 90,
+  // killboard 225, regear 390, rutas 590, compos 770, temporadas 935, cierre 1085 (fotogramas).
+  novedades2() {
+    add(0, 3.1, (x) => sin(D2 / 2)(x) + 0.4 * sin(D2)(x), (x) => Math.min(1, x / 0.3) * Math.min(1, (3.1 - x) / 0.3), 0.14);
+    riser(0.3, f(88) - 0.3, 0.12);
+    for (let i = 0; i < 6; i++) pop(f(24 + i * 6), 440 + i * 70, 0.3); // los 6 iconos
+    chime(f(60), [587.33, 880], 0.14, 0.05); // +6 novedades
+    boom(f(88), 0.7);
+    musicBed(f(90), f(1085), f(590));
+    // Novedad 1 · Vincular (/vincular escrito, «Sí, soy yo» y los roles)
+    whoosh(f(90) - 0.15);
+    for (let k = 0; k < 8; k++) key(f(90 + k * 3));
+    whoosh(f(90 + 26), 0.3, 0.12);
+    click(f(90 + 70), 0.5);
+    pop(f(90 + 92), 560, 0.3);
+    pop(f(90 + 102), 700, 0.3);
+    chime(f(90 + 104), [587.33, 739.99, 880], 0.12, 0.06);
+    // Novedad 2 · Killboard: el mensaje, la tarjeta y los tres recuadros
+    whoosh(f(225) - 0.15);
+    chime(f(225 + 6), [1046.5, 1318.5], 0.16, 0.11);
+    whoosh(f(225 + 26), 0.3, 0.14);
+    for (let k = 0; k < 5; k++) coin(f(225 + 60 + 2 * k), 0.09);
+    pop(f(225 + 84), 560, 0.28);
+    pop(f(225 + 108), 660, 0.28);
+    // Novedad 3 · Regear: elegir la muerte, comprobar, solicitud, aprobar y entregar
+    whoosh(f(390) - 0.15);
+    click(f(390 + 28), 0.5);
+    whoosh(f(390 + 62), 0.3, 0.14);
+    chime(f(390 + 64), [1046.5, 1318.5], 0.16, 0.11);
+    click(f(390 + 120), 0.55);
+    chime(f(390 + 124), [587.33, 739.99, 880], 0.12, 0.06);
+    click(f(390 + 160), 0.5);
+    for (let k = 0; k < 4; k++) coin(f(390 + 164 + 3 * k), 0.08);
+    // Novedad 4 · Rutas: /ruta buscar y un «pop» por salto (más agudo en los portales)
+    whoosh(f(590) - 0.15);
+    for (let k = 0; k < 8; k++) key(f(590 + k * 3));
+    whoosh(f(590 + 30), 0.3, 0.14);
+    [false, false, true, true, true, false].forEach((portal, i) => {
+      const at = f(590 + 44 + i * 12);
+      pop(at, portal ? 700 + i * 40 : 420 + i * 30, 0.28);
+      if (portal) add(at, 0.4, sweep(300, 900, 0.3), expEnv(0.01, 0.15), 0.06); // «zumbido» del portal
+    });
+    chime(f(590 + 44 + 5 * 12) + 0.1, [587.33, 880, 1174.66], 0.12, 0.05); // llegada
+    // Novedad 5 · Compos: código, tarjeta e importar
+    whoosh(f(770) - 0.15);
+    pop(f(770 + 30), 640, 0.3);
+    whoosh(f(770 + 22), 0.3, 0.12);
+    click(f(770 + 104), 0.55);
+    chime(f(770 + 110), [587.33, 739.99, 880, 1174.66], 0.13, 0.06);
+    // Novedad 6 · Temporadas: podio y la temporada nueva
+    whoosh(f(935) - 0.15);
+    [24, 38, 52].forEach((fr, i) => pop(f(935 + fr), 760 - i * 90, 0.3));
+    chime(f(935 + 54), [783.99, 987.77, 1174.66], 0.12, 0.06);
+    horn(D2 * 2, f(935 + 90), 1.2, 0.05);
+    outroHit(f(1085));
   },
 
   // «Del GG a la plata» · reparto de loot (25 s). Escenas: gancho 0, GG 75, modal 165,
