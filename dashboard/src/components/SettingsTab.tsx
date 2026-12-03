@@ -39,30 +39,11 @@ export function SettingsTab({ data, save }: { data: GuildData; save: Save }) {
     await save(() => api.saveSettings(data.guild.id, { ...s, pingRoles: pingRoles as Record<string, string> }));
   };
 
-  const channelName = (id: string | null) => channels.find((c) => c.id === id)?.name;
   const roleName = (id: string | null) => roles.find((r) => r.id === id)?.name;
   const custom = Object.keys(s.pingRoles).length;
 
   return (
     <div className="stack">
-      <div className="kpis">
-        <div className="kpi">
-          <div className="kpi-value kpi-value-sm">{s.callerRoleId ? `@${roleName(s.callerRoleId) ?? 'rol'}` : 'Todos'}</div>
-          <div className="kpi-label">Pueden tirar pings</div>
-          <div className="muted small">{s.callerRoleId ? 'solo ese rol y los admins' : 'cualquier miembro'}</div>
-        </div>
-        <div className="kpi">
-          <div className="kpi-value kpi-value-sm">{s.pingTargetChannelId ? `#${channelName(s.pingTargetChannelId) ?? 'canal'}` : 'Libre'}</div>
-          <div className="kpi-label">Canal de pings</div>
-          <div className="muted small">{s.pingTargetChannelId ? 'por defecto' : 'donde se use /ping'}</div>
-        </div>
-        <div className="kpi">
-          <div className="kpi-value">{custom}/{data.contents.length}</div>
-          <div className="kpi-label">Avisos propios</div>
-          <div className="muted small">contenidos con su rol</div>
-        </div>
-      </div>
-
       {!s.callerRoleId && custom > 0 && (
         <p className="notice" style={{ margin: 0 }}>⚠️ Cualquier miembro puede tirar pings que avisan a tus roles. Elige un rol de Caller para limitarlo.</p>
       )}
@@ -105,6 +86,7 @@ export function SettingsTab({ data, save }: { data: GuildData; save: Save }) {
       <div className="card stack">
         <div className="card-head" style={{ marginBottom: 0 }}>
           <h2 style={{ margin: 0 }}>🔔 A quién avisa cada contenido</h2>
+          <span className="muted small" style={{ marginLeft: 'auto' }}>{custom} de {data.contents.length} con rol propio</span>
         </div>
         <label className="field st-default">
           Aviso por defecto
@@ -121,7 +103,6 @@ export function SettingsTab({ data, save }: { data: GuildData; save: Save }) {
                   <span className="emoji">{c.emoji}</span>
                   <span className="pt-ellipsis">{c.name}</span>
                 </span>
-                <span className="al-arrow">→</span>
                 <RoleSelect
                   value={own}
                   onChange={(v) => {
