@@ -196,7 +196,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
             </label>
             {pro && s.includeLinked && (
               <p className="muted small" style={{ margin: '-8px 0 0 26px' }}>
-                Hasta {kf.limits.maxLinkedPlayers} jugadores, cada uno cada 15 minutos. Hay {kf.linkedCount} vinculados en total (pestaña Vínculos de Albion).
+                Hasta {kf.limits.maxLinkedPlayers} jugadores, cada uno cada 15 minutos. Hay {kf.linkedCount} vinculados en total (pestaña Vincular personaje).
               </p>
             )}
 
@@ -239,7 +239,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
               />
             )}
             <p className="muted small" style={{ margin: 0 }}>
-              El servidor de Albion es el de la pestaña Vínculos de Albion. Al añadir un gremio, el bot empieza a publicar desde ese momento, sin el historial anterior.
+              El servidor de Albion es el de la pestaña Vincular personaje. Al añadir un gremio, el bot empieza a publicar desde ese momento, sin el historial anterior.
             </p>
           </>
         )}

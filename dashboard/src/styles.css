@@ -504,7 +504,7 @@ input[type='checkbox'] { accent-color: var(--accent); }
 /* ---------- Regear ---------- */
 .kpi-accent .kpi-value { color: var(--accent); }
 .muted-count { background: var(--surface-3); color: var(--muted); }
-.rg-tabs { align-self: flex-start; flex-wrap: wrap; }
+.rg-tabs { justify-self: start; flex-wrap: wrap; }
 .rg-card { display: grid; gap: 12px; padding: 16px 18px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); border-left: 4px solid var(--border-strong); }
 .rg-card.rg-pending { border-left-color: var(--gold); }
 .rg-card.rg-approved { border-left-color: var(--accent); }
@@ -581,3 +581,37 @@ input[type='checkbox'] { accent-color: var(--accent); }
   .tk-type-meta { grid-column: 1 / -1; grid-row: 2; white-space: normal; }
 }
 @media (max-width: 560px) { .tk-open-row .muted.pt-ellipsis { white-space: normal; } }
+
+/* ---------- Vincular personaje ---------- */
+.kpi-warn .kpi-value { color: var(--danger); }
+.al-initial { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--accent-soft); color: var(--accent); flex: none; }
+.al-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 9px 12px; border-radius: 10px; }
+.al-list { display: grid; gap: 2px; }
+.al-list .al-row:nth-child(odd) { background: var(--surface-2); }
+.al-row-pending { grid-template-columns: 36px minmax(0, 1fr) auto; background: var(--gold-soft); }
+.al-row-out .al-initial { background: var(--danger-soft); color: var(--danger); }
+.al-actions { display: flex; gap: 6px; align-items: center; }
+.al-guild { font-size: 0.82rem; padding: 3px 10px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.al-guild.out { background: var(--danger-soft); color: var(--danger); }
+.al-filter { max-width: 280px; margin-left: auto; }
+.al-count-out { background: var(--danger-soft); color: var(--danger); }
+
+.al-rules { display: grid; gap: 6px; }
+.al-rule { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
+.al-rule.off { opacity: 0.5; }
+.al-rule-from { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.al-arrow { text-align: center; color: var(--muted); }
+.al-role { justify-self: start; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 0.86rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.al-sync { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--text-2); }
+.al-plus { color: var(--success); }
+.al-minus { color: var(--danger); }
+.al-held { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 10px; background: var(--gold-soft); font-size: 0.9rem; }
+
+@media (max-width: 640px) {
+  .al-row { grid-template-columns: 36px minmax(0, 1fr) auto; }
+  .al-row .al-guild { grid-column: 2 / -1; grid-row: 2; justify-self: start; }
+  .al-row-pending .al-actions { grid-column: 1 / -1; justify-content: flex-end; }
+  .al-filter { max-width: none; width: 100%; margin-left: 0; }
+  .al-rule { grid-template-columns: minmax(0, 1fr); }
+  .al-arrow { display: none; }
+}
