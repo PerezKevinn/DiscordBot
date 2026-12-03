@@ -5,10 +5,11 @@
  */
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { MAX_SWAPS_PER_ROLE, type BuildSwap, type Content, type GuildData, type Role, type SharedCompo } from '../types';
+import { BUILD_SLOTS, iconUrl, MAX_SWAPS_PER_ROLE, type BuildSwap, type Content, type GuildData, type Role, type SharedCompo } from '../types';
 import { useToast } from './Toast';
 import type { Save } from './GuildPanel';
 import { BuildEditor } from './BuildEditor';
+import { useCatalog } from './ItemPicker';
 import { ago, clearDraft, readDraft, setReopen, takeReopen, writeDraft, type ContentDraft } from '../drafts';
 
 const COMMON_EMOJIS = ['🛡️', '⚔️', '⛓️', '💚', '✨', '🌿', '🍃', '🔮', '⚡', '🗡️', '🔥', '💥', '🏹', '❄️', '👁️', '🔍', '⛏️', '🐎', '💰', '🚩'];
@@ -322,6 +323,8 @@ function ContentEditor({
 }) {
   const [c, setC] = useState<Content>(initial);
   const isNew = !initial.id;
+  // Roles desplegados: en uno nuevo, todos; al editar, ninguno (se ven en una línea).
+  const [openRoles, setOpenRoles] = useState<Set<string>>(() => new Set(isNew ? initial.roles.map((r, i) => r.id ?? `nuevo-${i}`) : []));
   const guildId = data.guild.id;
   const same = (a: Content, b: Content) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -417,13 +420,38 @@ function ContentEditor({
   const capped = c.roles.filter((r) => r.maxSlots > 0).reduce((a, r) => a + r.maxSlots, 0);
   const partyTooSmall = Boolean(c.partySize && capped > c.partySize);
   const partyNeeded = !c.partySize && sumSlots === null;
+  const withBuild = c.roles.filter((r) => Object.keys(r.build).length > 0).length;
+  const keyOf = (r: Role, i: number) => r.id ?? `nuevo-${i}`;
+  const toggle = (k: string) => setOpenRoles((prev) => {
+    const next = new Set(prev);
+    if (next.has(k)) next.delete(k);
+    else next.add(k);
+    return next;
+  });
+  const addRole = () => {
+    if (c.roles.length >= 20) return;
+    setOpenRoles((prev) => new Set(prev).add(`nuevo-${c.roles.length}`));
+    set('roles', [...c.roles, blankRole()]);
+  };
 
   return (
     <div className="stack">
-      <div className="row">
-        <button className="btn-ghost" onClick={leave}>← Volver</button>
-        <h2 style={{ margin: 0 }}>{isNew ? 'Nuevo contenido' : `${initial.emoji} ${initial.name}`}</h2>
-        {dirty && !offer && <span className="badge" title="Se guarda en este navegador hasta que pulses Guardar">✏️ Cambios sin guardar</span>}
+      <div className="ce-head">
+        <button className="btn-ghost btn-sm" onClick={leave}>← Volver</button>
+        <h2 style={{ margin: 0 }} className="pt-ellipsis">{isNew ? '✨ Nuevo contenido' : `${initial.emoji} ${initial.name}`}</h2>
+        {dirty && !offer && <span className="tk-state tk-state-pending" title="Se guarda en este navegador hasta que pulses Guardar">✏️ Sin guardar</span>}
+        <span className="spacer" />
+        {!isNew && (
+          <button
+            className="btn-sm btn-ghost"
+            disabled={!onDuplicate}
+            title={onDuplicate ? 'Crear un contenido nuevo con esta compo y sus builds (incluye cambios sin guardar)' : 'Llegaste al límite de contenidos de tu plan'}
+            onClick={() => onDuplicate?.(c)}
+          >
+            ⧉ Duplicar
+          </button>
+        )}
+        {!isNew && <button className="btn-sm btn-ghost pg-cancel" onClick={remove}>Borrar</button>}
       </div>
 
       {offer && (
@@ -436,65 +464,155 @@ function ContentEditor({
         </p>
       )}
 
-      <div className="card stack">
-        <h3>Datos del contenido</h3>
-        <div className="grid-3">
-          <label className="field">
-            Nombre
-            <input value={c.name} maxLength={60} onChange={(e) => set('name', e.target.value)} placeholder="Gankeo en Tierras Lejanas" />
-          </label>
-          <label className="field">
-            Emoji
-            <input value={c.emoji} maxLength={16} onChange={(e) => set('emoji', e.target.value)} />
-          </label>
-          <label className="field">
-            Color del banner
-            <input type="color" value={c.accentColor} onChange={(e) => set('accentColor', e.target.value.toUpperCase())} />
-          </label>
-          <label className="field">
-            Subtítulo del banner
-            <input value={c.subtitle} maxLength={60} onChange={(e) => set('subtitle', e.target.value)} />
-          </label>
-          <label className="field">
-            IP / build por defecto
-            <input value={c.defaultGearTier} maxLength={100} onChange={(e) => set('defaultGearTier', e.target.value)} />
-          </label>
-          <label className="field">
-            Montura por defecto
-            <input value={c.defaultMount} maxLength={100} onChange={(e) => set('defaultMount', e.target.value)} />
-          </label>
-          <label className="field">
-            Lugar de masa por defecto
-            <input value={c.defaultZone} maxLength={100} onChange={(e) => set('defaultZone', e.target.value)} />
-          </label>
-        </div>
-        <div className="row" style={{ gap: 24 }}>
-          <label className="row" style={{ gap: 8, cursor: 'pointer' }}>
-            <input type="checkbox" style={{ width: 18, height: 18 }} checked={c.createVoice !== false}
-              onChange={(e) => set('createVoice', e.target.checked)} />
-            Crear canal de voz temporal al publicar
-          </label>
-          <label className="row" style={{ gap: 8, cursor: 'pointer' }}>
-            <input type="checkbox" style={{ width: 18, height: 18 }} checked={c.createThread !== false}
-              onChange={(e) => set('createThread', e.target.checked)} />
-            Crear hilo de builds al publicar
-          </label>
-        </div>
-        <p className="muted small" style={{ margin: 0 }}>
-          Todo esto es lo que usa cada <code>/ping</code> de este contenido: en Discord solo se elige la hora y el canal.
-        </p>
-      </div>
+      <div className="ce-layout">
+        <div className="stack">
+          <div className="card stack">
+            <h2 style={{ margin: 0 }}><span className="tk-step">1</span> Datos del contenido</h2>
+            <div className="ce-banner" style={{ ['--brand' as string]: c.accentColor }}>
+              <span className="ce-banner-emoji">{c.emoji || '⚔️'}</span>
+              <div style={{ minWidth: 0 }}>
+                <div className="ce-banner-name">{c.name || 'Nombre del contenido'}</div>
+                <div className="ce-banner-sub">{c.subtitle || 'SUBTÍTULO DEL BANNER'}</div>
+              </div>
+            </div>
+            <div className="ce-fields">
+              <label className="field ce-wide">
+                Nombre
+                <input value={c.name} maxLength={60} onChange={(e) => set('name', e.target.value)} placeholder="Gankeo en Tierras Lejanas" />
+              </label>
+              <label className="field">
+                Emoji
+                <input value={c.emoji} maxLength={16} onChange={(e) => set('emoji', e.target.value)} />
+              </label>
+              <label className="field">
+                Color del banner
+                <span className="br-color">
+                  <input type="color" value={c.accentColor} onChange={(e) => set('accentColor', e.target.value.toUpperCase())} />
+                  <code>{c.accentColor}</code>
+                </span>
+              </label>
+              <label className="field ce-wide">
+                Subtítulo del banner
+                <input value={c.subtitle} maxLength={60} onChange={(e) => set('subtitle', e.target.value)} placeholder="ZONA NEGRA • CAZA DE JUGADORES" />
+              </label>
+            </div>
+            <details className="ce-more">
+              <summary>Valores por defecto del ping (IP, montura, lugar, voz e hilo)</summary>
+              <div className="ce-fields" style={{ marginTop: 12 }}>
+                <label className="field">
+                  IP / build por defecto
+                  <input value={c.defaultGearTier} maxLength={100} onChange={(e) => set('defaultGearTier', e.target.value)} />
+                </label>
+                <label className="field">
+                  Montura por defecto
+                  <input value={c.defaultMount} maxLength={100} onChange={(e) => set('defaultMount', e.target.value)} />
+                </label>
+                <label className="field ce-wide">
+                  Lugar de masa por defecto
+                  <input value={c.defaultZone} maxLength={100} onChange={(e) => set('defaultZone', e.target.value)} />
+                </label>
+              </div>
+              <div className="row" style={{ gap: 24, marginTop: 10 }}>
+                <label className="kf-check small">
+                  <input type="checkbox" checked={c.createVoice !== false} onChange={(e) => set('createVoice', e.target.checked)} />
+                  Crear canal de voz temporal al publicar
+                </label>
+                <label className="kf-check small">
+                  <input type="checkbox" checked={c.createThread !== false} onChange={(e) => set('createThread', e.target.checked)} />
+                  Crear hilo de builds al publicar
+                </label>
+              </div>
+              <p className="muted small" style={{ margin: '8px 0 0' }}>
+                Es lo que usa cada <code>/ping</code> de este contenido: en Discord solo se elige la hora y el canal.
+              </p>
+            </details>
+          </div>
 
-      <div className="card stack">
-        <div className="card-head" style={{ margin: 0 }}>
-          <h3 style={{ margin: 0 }}>Compo y builds</h3>
-          <span className="muted small">{c.roles.length} roles · {total ? `party de ${total}` : 'party sin tamaño fijo'}</span>
-          <span className="spacer" />
-          <button className="btn-sm" disabled={c.roles.length >= 20} onClick={() => set('roles', [...c.roles, blankRole()])}>+ Añadir rol</button>
+          <div className="card stack">
+            <div className="card-head" style={{ margin: 0 }}>
+              <h2 style={{ margin: 0 }}><span className="tk-step">2</span> Roles y builds</h2>
+              <button className="btn-sm" style={{ marginLeft: 'auto' }} disabled={c.roles.length >= 20} onClick={addRole}>+ Añadir rol</button>
+            </div>
+            <p className="muted small" style={{ margin: 0 }}>Pulsa un rol para editar su nombre, cupos, descripción, build y swaps.</p>
+
+            <div className="ce-roles">
+              {c.roles.map((r, i) => {
+                const k = keyOf(r, i);
+                const open = openRoles.has(k);
+                return (
+                  <div key={k} className={`ce-role${open ? ' open' : ''}`}>
+                    <div className="ce-role-head">
+                      <button className="ce-role-toggle" onClick={() => toggle(k)} aria-expanded={open}>
+                        <span className="ce-role-emoji">{r.emoji}</span>
+                        <span className="ce-role-name">
+                          <strong className="pt-ellipsis">{r.name || 'Rol sin nombre'}</strong>
+                          {r.weapons && <span className="muted small pt-ellipsis">{r.weapons}</span>}
+                        </span>
+                        <span className="ce-slots">{r.maxSlots === 0 ? '∞' : `×${r.maxSlots}`}</span>
+                        <BuildStrip build={r.build} />
+                        <span className="ce-swaps">{r.swaps.length > 0 && <span className="tk-state" title={`${r.swaps.length} swaps`}>🔄 {r.swaps.length}</span>}</span>
+                        <span className="muted">{open ? '▲' : '▼'}</span>
+                      </button>
+                      <div className="ce-role-actions">
+                        <button className="btn-icon btn-ghost" title="Subir" disabled={i === 0} onClick={() => moveRole(i, -1)}>↑</button>
+                        <button className="btn-icon btn-ghost" title="Bajar" disabled={i === c.roles.length - 1} onClick={() => moveRole(i, 1)}>↓</button>
+                        <button className="btn-icon btn-ghost" title="Duplicar rol con su build" disabled={c.roles.length >= 20} onClick={() => duplicateRole(i)}>⧉</button>
+                        <button className="btn-icon btn-ghost pg-cancel" title="Quitar rol" disabled={c.roles.length <= 1}
+                          onClick={() => set('roles', c.roles.filter((_, j) => j !== i))}>✕</button>
+                      </div>
+                    </div>
+                    {open && (
+                      <div className="ce-role-body stack">
+                        <div className="role-top">
+                          <label className="field">
+                            Emoji
+                            <select value={r.emoji} onChange={(e) => setRole(i, { emoji: e.target.value })}>
+                              {[...new Set([r.emoji, ...COMMON_EMOJIS])].map((e) => (
+                                <option key={e} value={e}>{e}</option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="field">
+                            Nombre del rol
+                            <input value={r.name} maxLength={60} onChange={(e) => setRole(i, { name: e.target.value })} placeholder="Tanque, Sanador, Daño…" />
+                          </label>
+                          <label className="field">
+                            Armas sugeridas (texto)
+                            <input value={r.weapons} maxLength={80} onChange={(e) => setRole(i, { weapons: e.target.value })} placeholder="Opcional si pones build" />
+                          </label>
+                          <label className="field">
+                            Cupos
+                            <select value={r.maxSlots} onChange={(e) => setRole(i, { maxSlots: Number(e.target.value) })}>
+                              <option value={0}>Sin límite</option>
+                              {Array.from({ length: 30 }, (_, n) => n + 1).map((n) => (
+                                <option key={n} value={n}>{n}</option>
+                              ))}
+                            </select>
+                          </label>
+                        </div>
+                        <label className="field">
+                          Descripción (se ve al elegir el rol en Discord)
+                          <input value={r.description} maxLength={100} onChange={(e) => setRole(i, { description: e.target.value })} />
+                        </label>
+                        <BuildEditor build={r.build} onChange={(build) => setRole(i, { build })} />
+                        <SwapsEditor role={r} onChange={(swaps) => setRole(i, { swaps })} />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <button className="ce-add" disabled={c.roles.length >= 20} onClick={addRole}>+ Añadir rol</button>
+          </div>
         </div>
 
-        <div className="row" style={{ gap: 16, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-          <label className="field" style={{ maxWidth: 260 }}>
+        <aside className="card stack ce-summary">
+          <h2 style={{ margin: 0 }}>👥 La compo</h2>
+          <div className="ce-summary-total">
+            <div className="kpi-value">{total ?? '∞'}</div>
+            <div className="muted small">{total ? 'jugadores en la party' : 'party sin tamaño fijo'}</div>
+          </div>
+          <label className="field">
             Tamaño de la party
             <select value={c.partySize ?? 0} onChange={(e) => set('partySize', Number(e.target.value) || null)}>
               <option value={0}>{sumSlots ? `Automático (suma de cupos: ${sumSlots})` : 'Sin tamaño fijo'}</option>
@@ -502,85 +620,52 @@ function ContentEditor({
                 <option key={n} value={n}>{n} jugadores</option>
               ))}
             </select>
+            <span className="muted small">Si hay roles «Sin límite». Al llenarse, quien se anote va a banca.</span>
           </label>
-          <p className="muted small" style={{ margin: 0, flex: 1, minWidth: 220 }}>
-            Úsalo si hay roles «Sin límite» (p. ej. varias armas de daño a elegir). Al llenarse la party, quien se anote va a banca.
-          </p>
-        </div>
-        {partyNeeded && (
-          <p className="notice" style={{ margin: 0 }}>
-            ⚠️ Hay roles sin límite y la party no tiene tamaño fijo: el ping no mostrará un total ni mandará a nadie a banca.
-          </p>
-        )}
-        {partyTooSmall && (
-          <p className="notice" style={{ margin: 0 }}>
-            ⚠️ Los roles con cupo ya suman {capped}, más que la party de {c.partySize}: algunos cupos nunca se llenarán.
-          </p>
-        )}
-
-        {c.roles.map((r, i) => (
-          <div key={r.id ?? `nuevo-${i}`} className="role-card">
-            <div className="role-top">
-              <label className="field">
-                Emoji
-                <select value={r.emoji} onChange={(e) => setRole(i, { emoji: e.target.value })}>
-                  {[...new Set([r.emoji, ...COMMON_EMOJIS])].map((e) => (
-                    <option key={e} value={e}>{e}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                Nombre del rol
-                <input value={r.name} maxLength={60} onChange={(e) => setRole(i, { name: e.target.value })} placeholder="Tanque, Sanador, Daño…" />
-              </label>
-              <label className="field">
-                Armas sugeridas (texto)
-                <input value={r.weapons} maxLength={80} onChange={(e) => setRole(i, { weapons: e.target.value })} placeholder="Opcional si pones build" />
-              </label>
-              <label className="field">
-                Cupos
-                <select value={r.maxSlots} onChange={(e) => setRole(i, { maxSlots: Number(e.target.value) })}>
-                  <option value={0}>Sin límite</option>
-                  {Array.from({ length: 30 }, (_, n) => n + 1).map((n) => (
-                    <option key={n} value={n}>{n}</option>
-                  ))}
-                </select>
-              </label>
-              <div className="row" style={{ gap: 4 }}>
-                <button className="btn-icon btn-ghost" title="Subir" disabled={i === 0} onClick={() => moveRole(i, -1)}>↑</button>
-                <button className="btn-icon btn-ghost" title="Bajar" disabled={i === c.roles.length - 1} onClick={() => moveRole(i, 1)}>↓</button>
-                <button className="btn-icon btn-ghost" title="Duplicar rol con su build" disabled={c.roles.length >= 20}
-                  onClick={() => duplicateRole(i)}>⧉</button>
-                <button className="btn-icon btn-danger" title="Quitar rol" disabled={c.roles.length <= 1}
-                  onClick={() => set('roles', c.roles.filter((_, j) => j !== i))}>✕</button>
-              </div>
-            </div>
-            <label className="field">
-              Descripción (se ve al elegir el rol en Discord)
-              <input value={r.description} maxLength={100} onChange={(e) => setRole(i, { description: e.target.value })} />
-            </label>
-            <BuildEditor build={r.build} onChange={(build) => setRole(i, { build })} />
-            <SwapsEditor role={r} onChange={(swaps) => setRole(i, { swaps })} />
+          <div className="ce-summary-list">
+            {c.roles.map((r, i) => (
+              <button key={keyOf(r, i)} className="ce-summary-row" onClick={() => setOpenRoles((prev) => new Set(prev).add(keyOf(r, i)))}>
+                <span>{r.emoji}</span>
+                <span className="pt-ellipsis">{r.name || 'Rol sin nombre'}</span>
+                <span className={`ce-dot${Object.keys(r.build).length ? ' ok' : ''}`} title={Object.keys(r.build).length ? 'Con build' : 'Sin build'} />
+                <strong>{r.maxSlots === 0 ? '∞' : r.maxSlots}</strong>
+              </button>
+            ))}
           </div>
-        ))}
+          <div className="muted small">🧩 {withBuild}/{c.roles.length} roles con build</div>
+          {partyNeeded && <p className="notice small" style={{ margin: 0 }}>⚠️ Hay roles sin límite y la party no tiene tamaño fijo: el ping no mostrará un total ni mandará a nadie a banca.</p>}
+          {partyTooSmall && <p className="notice small" style={{ margin: 0 }}>⚠️ Los roles con cupo ya suman {capped}, más que la party de {c.partySize}: algunos cupos nunca se llenarán.</p>}
+        </aside>
       </div>
 
-      <div className="row">
-        <button className="btn-primary" onClick={() => void submit()}>{isNew ? 'Crear contenido' : 'Guardar cambios'}</button>
-        <button className="btn-ghost" onClick={leave}>Cancelar</button>
-        <span className="spacer" />
-        {!isNew && (
-          <button
-            className="btn-ghost"
-            disabled={!onDuplicate}
-            title={onDuplicate ? 'Crear un contenido nuevo con esta compo y sus builds (incluye cambios sin guardar)' : 'Llegaste al límite de contenidos de tu plan'}
-            onClick={() => onDuplicate?.(c)}
-          >
-            ⧉ Duplicar contenido
-          </button>
-        )}
-        {!isNew && <button className="btn-danger" onClick={remove}>Borrar contenido</button>}
-      </div>
+      {(dirty || isNew) && (
+        <div className="savebar" role="status">
+          <span>{isNew ? '✨ Contenido nuevo' : '✏️ Tienes cambios sin guardar'}</span>
+          <span className="spacer" />
+          <button className="btn-ghost btn-sm" onClick={leave}>Cancelar</button>
+          <button className="btn-primary btn-sm" onClick={() => void submit()}>{isNew ? 'Crear contenido' : 'Guardar cambios'}</button>
+        </div>
+      )}
     </div>
+  );
+}
+
+/** Tira con los iconos de la build de un rol, para verla sin desplegar el rol. */
+function BuildStrip({ build }: { build: Role['build'] }) {
+  const catalog = useCatalog();
+  const ids = BUILD_SLOTS.map(({ slot }) => build[slot]).filter((id): id is string => Boolean(id));
+  if (ids.length === 0) return <span className="tk-state">Sin build</span>;
+  return (
+    <span className="ce-strip">
+      {ids.slice(0, 4).map((id) => {
+        const item = catalog?.find((x) => x.id === id);
+        return item ? (
+          <img key={id} src={iconUrl(item, 64)} alt="" title={item.name} loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+        ) : (
+          <span key={id} className="ce-strip-empty" />
+        );
+      })}
+      {ids.length > 4 && <span className="muted small">+{ids.length - 4}</span>}
+    </span>
   );
 }
