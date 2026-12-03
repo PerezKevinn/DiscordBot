@@ -51,6 +51,10 @@ Escenas disponibles para `payoff` (duración en fotogramas a 30 fps; conviene qu
 | `killboard` | canal #killboard con kills (verde) y muertes (rojo) del gremio | 150 |
 | `regear` | 🩹 elegir la muerte → solicitud en #regear → Aprobar → Marcar entregado | 200 |
 | `regearpillo` | regear con armadura de menor tier → ⚠️ Revisar → Rechazar | 150 |
+| `killcard` | kill con su tarjeta: equipo de los dos lados, valor, daño e inventario | 165 |
+| `rutas` | /ruta buscar → ruta por los portales de Avalon | 180 |
+| `compos` | compo compartida con un código → 📥 Importar | 165 |
+| `temporada` | fin de temporada: podio final y temporada nueva (historial: Premium) | 150 |
 
 ## Reglas para escribir ideas nuevas
 
@@ -60,7 +64,8 @@ Escenas disponibles para `payoff` (duración en fotogramas a 30 fps; conviene qu
 - **Solo funciones reales del bot**, como las de la tabla.
   - El reparto por total es gratis.
   - El log de AO Loot Logger es Premium.
-  - Vínculo de cuenta, killboard (1 gremio, en embed) y regear son gratis. La tarjeta de equipo del killboard, 3 gremios y el historial completo de regear son Premium.
+  - Vínculo de cuenta, killboard (1 gremio, con su tarjeta de equipo, valor, daño e inventario), regear, rutas por Avalon y compartir compos son gratis. 3 gremios en el killboard, el historial completo de regear y las temporadas con historial del ranking son Premium.
+  - Prueba de Premium: 7 días gratis uniéndose al servidor de soporte (`/plan` → 🎁 Probar Premium 7 días).
   - Premium cuesta desde $15.000 COP con Mercado Pago (tarjeta, PSE o Efecty).
   - No inventes funciones ni números.
 - **Descripción (`caption`):**
