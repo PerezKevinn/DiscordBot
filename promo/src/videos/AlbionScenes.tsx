@@ -9,7 +9,7 @@ import { Caption, Cursor, DButton, Emoji, Gold, Mention, Stage } from '../common
 import { Card, DSelect, Embed, Small } from '../discord';
 import { C, FONT_BODY } from '../theme';
 
-const useIn = (at: number, damping = 200) => {
+export const useIn = (at: number, damping = 200) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return frame < at ? 0 : spring({ frame: frame - at, fps, config: { damping } });
@@ -20,7 +20,7 @@ const useIn = (at: number, damping = 200) => {
  * se desvanece encima. Con opacidad y transformaciones sobre la propia tarjeta, Chrome a resolución
  * completa a veces no pintaba su contenido en algún fotograma suelto y la tarjeta parpadeaba.
  */
-const SlideIn: React.FC<{ at: number; children: React.ReactNode; style?: React.CSSProperties }> = ({ at, children, style }) => {
+export const SlideIn: React.FC<{ at: number; children: React.ReactNode; style?: React.CSSProperties }> = ({ at, children, style }) => {
   const frame = useCurrentFrame();
   if (frame < at) return null;
   const s = interpolate(frame - at, [0, 9], [0, 1], { extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
@@ -33,7 +33,7 @@ const SlideIn: React.FC<{ at: number; children: React.ReactNode; style?: React.C
 };
 
 /** Barra de comandos de Discord con el texto escrito letra a letra */
-const CommandBar: React.FC<{ text: string; from: number; to: number }> = ({ text, from, to }) => {
+export const CommandBar: React.FC<{ text: string; from: number; to: number }> = ({ text, from, to }) => {
   const frame = useCurrentFrame();
   const n = Math.round(Math.max(0, Math.min(1, (frame - from) / (to - from))) * text.length);
   return (
@@ -44,7 +44,7 @@ const CommandBar: React.FC<{ text: string; from: number; to: number }> = ({ text
   );
 };
 
-const Field: React.FC<{ name: React.ReactNode; value: React.ReactNode }> = ({ name, value }) => (
+export const Field: React.FC<{ name: React.ReactNode; value: React.ReactNode }> = ({ name, value }) => (
   <div style={{ fontSize: 25, lineHeight: 1.4 }}>
     <div style={{ fontWeight: 700, color: '#f2f3f5' }}>{name}</div>
     <div>{value}</div>
@@ -54,12 +54,12 @@ const Field: React.FC<{ name: React.ReactNode; value: React.ReactNode }> = ({ na
 // ---------- Vincular cuenta ----------
 const LINK_CLICK = 70;
 /** /vincular → «¿Eres Kaelthorn?» → Sí, soy yo → vinculado y roles del gremio */
-export const AlbVincular: React.FC = () => {
+export const AlbVincular: React.FC<{ step?: string }> = ({ step }) => {
   const frame = useCurrentFrame();
   const card = useIn(26);
   const roles = [useIn(LINK_CLICK + 22, 12), useIn(LINK_CLICK + 32, 12)];
   return (
-    <Stage caption={<Caption title={<>Vincula tu <Gold>personaje</Gold></>} sub="Y el bot da los roles de tu gremio o alianza de Albion." />}>
+    <Stage caption={<Caption step={step} title={<>Vincula tu <Gold>personaje</Gold></>} sub="Y el bot da los roles de tu gremio o alianza de Albion." />}>
       <div style={{ position: 'relative', width: 920 }}>
         <CommandBar text="/vincular personaje: Kaelthorn" from={0} to={22} />
         {card > 0 && (
@@ -147,7 +147,7 @@ const DELIVER = 160;
  * 🩹 Regear: elige la muerte de la salida → el bot la comprueba en el killboard → solicitud al canal
  * de regear. Con `cheat`, la armadura era de menor tier que la que pedía la salida y el oficial la rechaza.
  */
-export const AlbRegear: React.FC<{ cheat?: boolean }> = ({ cheat }) => {
+export const AlbRegear: React.FC<{ cheat?: boolean; step?: string }> = ({ cheat, step }) => {
   const frame = useCurrentFrame();
   const req = Math.min(1, useIn(POST));
   const decided = frame >= DECIDE + 4;
@@ -160,7 +160,7 @@ export const AlbRegear: React.FC<{ cheat?: boolean }> = ({ cheat }) => {
         cheat ? (
           <Caption title={<>El bot <Gold>revisa la build</Gold></>} sub="Compara el equipo perdido con la build del rol y el tier de la salida." />
         ) : (
-          <Caption title={<>Regear <Gold>en 3 clics</Gold></>} sub="El bot comprueba la muerte en el killboard y los oficiales la aprueban." />
+          <Caption step={step} title={<>Regear <Gold>en 3 clics</Gold></>} sub="El bot comprueba la muerte en el killboard y los oficiales la aprueban." />
         )
       }
     >

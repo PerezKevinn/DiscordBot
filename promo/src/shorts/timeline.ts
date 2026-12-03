@@ -21,6 +21,10 @@ export const PAYOFF_DUR = {
   killboard: 150, // canal #killboard con kills y muertes del gremio
   regear: 200, // 🩹 elegir la muerte → solicitud → Aprobar → Marcar entregado
   regearpillo: 150, // regear con armadura de menor tier → ⚠️ Revisar → Rechazar
+  killcard: 165, // kill con su tarjeta: equipo, valor, daño e inventario
+  rutas: 180, // /ruta buscar → ruta por los portales de Avalon
+  compos: 165, // compo compartida con un código → 📥 Importar
+  temporada: 150, // fin de temporada: podio final y temporada nueva
 } as const;
 
 export type PayoffKey = keyof typeof PAYOFF_DUR;
