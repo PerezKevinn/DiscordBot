@@ -56,7 +56,7 @@ export const NAV: NavGroup[] = [
     label: 'Gremio',
     items: [
       { id: 'tickets', label: 'Tickets', icon: ICONS.tickets, badge: (d) => d.tickets.open.length || null },
-      { id: 'albion', label: 'Vínculos de Albion', icon: ICONS.albion },
+      { id: 'albion', label: 'Vincular personaje', icon: ICONS.albion },
       { id: 'killboard', label: 'Killboard', icon: ICONS.killboard },
     ],
   },
