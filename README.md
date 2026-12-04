@@ -68,6 +68,7 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 | `/compo compartir\|ver\|importar` | Callers y admins (importar: Gestionar servidor) | Comparte una compo con sus builds con un código (`MU-XXXX-XXXX`) y la importa en otro servidor |
 | `/ruta buscar\|portal\|quitar\|portales\|configurar` | Todos (configurar: Gestionar servidor) | Rutas por el mapa con los portales de Avalon que registra el gremio |
 | `/ticket añadir\|quitar\|renombrar\|cerrar` | Staff del ticket (cerrar: también el autor) | Gestiona el ticket del canal |
+| `/votar` | Todos | Enlaces para votar por el bot en top.gg y otros directorios, y cuándo puedes volver a votar |
 | `/canjear` | Gestionar servidor | Canjea un código de Premium |
 | `/plan-admin` | Solo `BOT_OWNER_ID`, solo en tu servidor | Da o quita Premium a un servidor |
 
