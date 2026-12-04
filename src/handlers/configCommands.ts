@@ -1,6 +1,6 @@
 /**
- * Comandos de Discord sobre la configuración y el plan del servidor: /panel, /plan, /canjear y
- * /plan-admin. La configuración en sí se hace en el panel web; aquí solo se enlaza a él.
+ * Comandos de Discord sobre la configuración y el plan del servidor: /panel, /plan, /canjear,
+ * /plan-admin y /votar. La configuración en sí se hace en el panel web; aquí solo se enlaza a él.
  */
 import { supportButton, trialButton } from '../utils/community';
 import {
@@ -8,6 +8,7 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ChatInputCommandInteraction,
+  EmbedBuilder,
   MessageFlags,
   PermissionFlagsBits,
 } from 'discord.js';
@@ -18,6 +19,7 @@ import { mercadoPagoEnv } from '../payments/mercadopago';
 import { getEffectiveTier, hasActiveSubscription, hasTimedPremium, PLAN_LIMITS, botBrandName, premiumSkuId } from '../utils/plans';
 import { panelButtonRow, panelUrl } from '../utils/panelLink';
 import { baseEmbed, fitEmbed } from '../utils/ui';
+import { lastVote, VOTE_COOLDOWN_MS, voteLinks } from '../utils/botLists';
 
 /** /panel: responde con el enlace al panel web del servidor. */
 export async function handlePanelCommand(interaction: ChatInputCommandInteraction) {
@@ -197,4 +199,31 @@ export async function handlePlanAdminCommand(interaction: ChatInputCommandIntera
     }.`,
     flags: MessageFlags.Ephemeral,
   });
+}
+
+/** /votar: enlaces para votar por el bot en los directorios activos y cuándo se puede volver a votar. */
+export async function handleVoteCommand(interaction: ChatInputCommandInteraction) {
+  const links = voteLinks(interaction.client.user.id);
+  if (links.length === 0) {
+    await interaction.reply({ content: 'Las votaciones todavía no están abiertas. ¡Gracias por querer apoyar!', flags: MessageFlags.Ephemeral });
+    return;
+  }
+  const now = Date.now();
+  const lines = links.map(({ site, name }) => {
+    const last = lastVote(site, interaction.user.id);
+    if (last && now - last < VOTE_COOLDOWN_MS) {
+      return `✅ **${name}**: ya votaste. Puedes volver a votar <t:${Math.floor((last + VOTE_COOLDOWN_MS) / 1000)}:R>.`;
+    }
+    return `🗳️ **${name}**: puedes votar ahora.`;
+  });
+  const embed = new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle(`🗳️ Vota por ${botBrandName()}`)
+    .setDescription(
+      `Cada voto ayuda a que más gremios encuentren ${botBrandName()}. Se puede votar cada 12 horas.\n\n${lines.join('\n')}`
+    );
+  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    links.map(({ name, url }) => new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(`Votar en ${name}`).setURL(url))
+  );
+  await interaction.reply({ embeds: [embed], components: [row], flags: MessageFlags.Ephemeral });
 }

@@ -44,7 +44,7 @@ import { baseEmbed, fitEmbed, hexToInt, UI_COLORS } from '../utils/ui';
 import { cleanPlayerText, cleanUserText, clearCooldown, COOLDOWNS, takeCooldown } from '../utils/security';
 import { canCreatePings, canMentionEveryone, displayNameOf, isGuildManager } from '../utils/permissions';
 import { handleCompoInteraction, parseRolesText } from './compoEditor';
-import { handlePanelCommand, handlePlanAdminCommand, handlePlanCommand, handleRedeemCommand } from './configCommands';
+import { handlePanelCommand, handlePlanAdminCommand, handlePlanCommand, handleRedeemCommand, handleVoteCommand } from './configCommands';
 import { applyEntitlement } from '../utils/memberships';
 import { movedToPanelReply } from '../utils/panelLink';
 import { defaultUtcSlot, draftSlot, formatUtc, nextUtcStartUnix } from '../utils/pingTime';
@@ -264,6 +264,7 @@ export async function handleInteraction(interaction: Interaction) {
         return;
       }
       if (commandName === 'plan') return handlePlanCommand(interaction, config);
+      if (commandName === 'votar') return handleVoteCommand(interaction);
       if (commandName === 'plan-admin') return handlePlanAdminCommand(interaction);
       if (commandName === 'canjear') return handleRedeemCommand(interaction, config);
       if (commandName === 'ranking') return handleRankingCommand(interaction, config);

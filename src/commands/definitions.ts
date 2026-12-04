@@ -35,6 +35,11 @@ export const publicCommands = [
     .setDMPermission(false),
 
   new SlashCommandBuilder()
+    .setName('votar')
+    .setDescription('Vota por el bot en top.gg y otros directorios (cada 12 h) para ayudarle a crecer')
+    .setDMPermission(false),
+
+  new SlashCommandBuilder()
     .setName('ranking')
     .setDescription('Ranking de puntos de actividad del servidor')
     .setDMPermission(false)
