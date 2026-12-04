@@ -20,6 +20,7 @@ import { startKillfeed } from './utils/killfeed';
 import { announceNovedades } from './utils/announcements';
 import { startStatusBoard } from './utils/statusBoard';
 import { startRoutes } from './handlers/routeHandler';
+import { startBotLists } from './utils/botLists';
 import { sendWelcome } from './utils/community';
 import { panelUrl } from './utils/panelLink';
 import { installErrorHandlers, reportError, reportInfo } from './utils/alerts';
@@ -103,6 +104,7 @@ async function main() {
     void announceNovedades(readyClient).catch((err) => reportError('Novedades', err));
     startStatusBoard(readyClient);
     startRoutes(readyClient);
+    startBotLists(readyClient);
     startPanel(readyClient).catch((err) => void reportError('No se pudo arrancar el panel web', err));
     try {
       await registerSlashCommands(token, clientId, ownerGuildId);
