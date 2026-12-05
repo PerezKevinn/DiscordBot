@@ -1,7 +1,7 @@
 /** Tests del tamaño de la party, los cupos y el paso a la banca. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanPartySize, isPartyFull, joinGoesToBench, partyCountLabel, partyMax } from './party';
+import { cleanPartySize, cleanVoiceLimit, isPartyFull, joinGoesToBench, partyCountLabel, partyMax, voiceLimitLabel, voiceUserLimit } from './party';
 import type { ActivePing, RoleTemplate } from '../types/ping';
 
 const role = (id: string, maxSlots: number): RoleTemplate => ({ id, label: id, emoji: '⚔️', maxSlots });
@@ -64,4 +64,27 @@ test('sin tamaño fijo se mantiene el comportamiento de siempre', () => {
   const p = ping({ patas: 20 });
   assert.equal(isPartyFull(p), false);
   assert.equal(joinGoesToBench(p, gankeoAva[5]), false);
+});
+
+test('cleanVoiceLimit: solo party o un número de 1 a 99', () => {
+  assert.equal(cleanVoiceLimit('party'), 'party');
+  assert.equal(cleanVoiceLimit(7), 7);
+  assert.equal(cleanVoiceLimit(0), undefined);
+  assert.equal(cleanVoiceLimit(100), undefined);
+  assert.equal(cleanVoiceLimit('7'), undefined);
+  assert.equal(cleanVoiceLimit(undefined), undefined);
+});
+
+test('voiceUserLimit: límite de Discord según el ajuste del contenido', () => {
+  const roles = [role('tank', 1), role('heal', 1), role('dps', 3)];
+  assert.equal(voiceUserLimit(undefined, roles), 0);
+  assert.equal(voiceUserLimit(10, roles), 10);
+  assert.equal(voiceUserLimit('party', roles), 5);
+  assert.equal(voiceUserLimit('party', roles, 7), 7);
+  // Party sin máximo (rol ilimitado y sin tamaño fijo): sin límite.
+  assert.equal(voiceUserLimit('party', [role('dps', 0)]), 0);
+  // Party de 100: Discord admite como mucho 99.
+  assert.equal(voiceUserLimit('party', roles, 100), 99);
+  assert.equal(voiceLimitLabel(undefined, roles), 'sin límite');
+  assert.equal(voiceLimitLabel('party', roles), 'máx. 5 personas');
 });

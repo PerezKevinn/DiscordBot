@@ -422,7 +422,7 @@ function ContentEditor({
 
   const submit = async () => {
     const { id, ...rest } = c;
-    const body = { ...rest, partySize: c.partySize ?? null, createVoice: c.createVoice !== false, createThread: c.createThread !== false };
+    const body = { ...rest, partySize: c.partySize ?? null, createVoice: c.createVoice !== false, voiceLimit: c.voiceLimit ?? null, createThread: c.createThread !== false };
     const ok = await save(
       () => (isNew ? api.createContent(data.guild.id, body) : api.saveContent(data.guild.id, id, body)),
       isNew ? 'Contenido creado' : 'Contenido guardado'
@@ -662,6 +662,29 @@ function ContentEditor({
               <input type="checkbox" checked={c.createVoice !== false} onChange={(e) => set('createVoice', e.target.checked)} />
               🔊 Crear canal de voz temporal al publicar
             </label>
+            {c.createVoice !== false && (
+              <label className="field ce-voice-limit">
+                Límite de personas en la voz
+                <select
+                  value={c.voiceLimit == null ? 'none' : String(c.voiceLimit)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    set('voiceLimit', v === 'none' ? null : v === 'party' ? 'party' : Number(v));
+                  }}
+                >
+                  <option value="none">Sin límite</option>
+                  <option value="party">{partyOf(c) ? `Tamaño de la party (${Math.min(partyOf(c)!, 99)})` : 'Tamaño de la party (sin máximo ahora)'}</option>
+                  {Array.from({ length: 99 }, (_, n) => n + 1).map((n) => (
+                    <option key={n} value={n}>{n} {n === 1 ? 'persona' : 'personas'}</option>
+                  ))}
+                </select>
+                <span className="muted small">
+                  {c.voiceLimit === 'party' && !partyOf(c)
+                    ? 'Algún rol no tiene cupo y no hay tamaño fijo: la voz se creará sin límite.'
+                    : 'Los que tienen el permiso Mover miembros (staff) pueden entrar aunque esté llena.'}
+                </span>
+              </label>
+            )}
             <label className="kf-check">
               <input type="checkbox" checked={c.createThread !== false} onChange={(e) => set('createThread', e.target.checked)} />
               🧵 Crear hilo de builds al publicar
