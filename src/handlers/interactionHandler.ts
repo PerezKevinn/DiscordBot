@@ -57,6 +57,7 @@ import { handleRouteAutocomplete, handleRouteCommand, handleRouteInteraction } f
 import { handleTrialButton, supportHint, TRIAL_BUTTON } from '../utils/community';
 import { COMPO_SHARE_PREFIX, handleCompoAutocomplete, handleCompoCommand, handleCompoShareButton } from './compoShareHandler';
 import { reportError } from '../utils/alerts';
+import { describeExpired, isExpiredInteractionError, maxEventLoopBlockMs } from '../utils/interactionTiming';
 import { cleanPartySize, joinGoesToBench, partyJoined, partyMax, voiceUserLimit } from '../utils/party';
 
 const NO_CALLER_PERMS = '⛔ Solo los Callers (o admins) pueden tirar pings en este servidor.';
@@ -182,6 +183,8 @@ function isPingFinished(ping: ActivePing) {
  * puede, se responde al usuario con un mensaje genérico.
  */
 export async function handleInteraction(interaction: Interaction) {
+  // Cuánto tardó la interacción en llegar desde que se pulsó; sirve para diagnosticar las caducadas.
+  const receivedAfterMs = Date.now() - interaction.createdTimestamp;
   try {
     if (interaction.isAutocomplete()) {
       // /loot repartir y /regear usan autocompletado para elegir la salida.
@@ -530,6 +533,12 @@ export async function handleInteraction(interaction: Interaction) {
       : 'customId' in interaction
         ? String(interaction.customId).split(':')[0]
         : String(interaction.type);
+    // Caducada: ya no se puede responder, así que solo se avisa con el diagnóstico.
+    if (isExpiredInteractionError(err)) {
+      const totalMs = Date.now() - interaction.createdTimestamp;
+      void reportError(`Interacción ${where}`, new Error(describeExpired(where, receivedAfterMs, totalMs, maxEventLoopBlockMs())));
+      return;
+    }
     void reportError(`Interacción ${where}`, err);
     if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
       await interaction
