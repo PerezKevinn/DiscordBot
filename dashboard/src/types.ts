@@ -57,6 +57,8 @@ export interface Content {
   /** Tamaño fijo de la party; sin valor, la suma de los cupos de los roles. */
   partySize?: number | null;
   createVoice?: boolean;
+  /** Límite de la voz temporal: 'party' = tamaño de la party, un número = ese límite, sin valor = sin límite. */
+  voiceLimit?: 'party' | number | null;
   createThread?: boolean;
 }
 

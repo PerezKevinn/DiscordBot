@@ -57,7 +57,7 @@ import { handleRouteAutocomplete, handleRouteCommand, handleRouteInteraction } f
 import { handleTrialButton, supportHint, TRIAL_BUTTON } from '../utils/community';
 import { COMPO_SHARE_PREFIX, handleCompoAutocomplete, handleCompoCommand, handleCompoShareButton } from './compoShareHandler';
 import { reportError } from '../utils/alerts';
-import { cleanPartySize, joinGoesToBench, partyJoined, partyMax } from '../utils/party';
+import { cleanPartySize, joinGoesToBench, partyJoined, partyMax, voiceUserLimit } from '../utils/party';
 
 const NO_CALLER_PERMS = '⛔ Solo los Callers (o admins) pueden tirar pings en este servidor.';
 const NO_ADMIN_PERMS = '⛔ Necesitas el permiso **Gestionar servidor** para hacer esto.';
@@ -714,6 +714,8 @@ async function launchOfficialPing(interaction: ButtonInteraction, config: GuildC
           name: `${contentConfig.emoji}︱${newPing.title.slice(0, 22)} (${callerDisplayName.slice(0, 12)})`,
           type: ChannelType.GuildVoice,
           parent: parentId ?? undefined,
+          // 0 = sin límite. Quien tiene Mover miembros (staff) puede entrar aunque esté lleno.
+          userLimit: voiceUserLimit(contentConfig.voiceLimit, newPing.roles, newPing.partySize),
           reason: `Voz temporal para el ping ${newPing.title} de ${callerDisplayName}`,
         });
         newPing.voiceChannelId = voiceChannel.id;
