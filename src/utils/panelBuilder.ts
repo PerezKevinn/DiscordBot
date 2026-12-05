@@ -16,7 +16,7 @@ import { panelUrl } from './panelLink';
 import { componentEmoji } from './emoji';
 import { draftSlot, formatUtc, MINUTE_STEP, nextUtcStartUnix } from './pingTime';
 import { baseEmbed, fitEmbed, formatCompo, formatCompoInline, hexToInt } from './ui';
-import { partyMax } from './party';
+import { partyMax, voiceLimitLabel } from './party';
 
 /** Rol que se mencionará para un contenido: el suyo propio o, si no tiene, el rol por defecto. */
 export function resolvePingRoleId(config: GuildConfig, contentTypeId: string): string | undefined {
@@ -127,7 +127,7 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
       { name: '📺 Canal', value: draft.targetChannelId ? `<#${draft.targetChannelId}>` : 'Este canal', inline: true },
       {
         name: '🔊 Extras',
-        value: `${content.createVoice !== false ? '✅' : '❌'} Voz temporal · ${content.createThread !== false ? '✅' : '❌'} Hilo de builds`,
+        value: `${content.createVoice !== false ? `✅ Voz temporal (${voiceLimitLabel(content.voiceLimit, roles, content.partySize)})` : '❌ Voz temporal'} · ${content.createThread !== false ? '✅' : '❌'} Hilo de builds`,
         inline: false,
       }
     );

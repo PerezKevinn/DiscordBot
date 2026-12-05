@@ -60,6 +60,8 @@ export function toShareable(c: ContentTypeConfig): Record<string, unknown> {
     }),
     partySize: c.partySize ?? null,
     createVoice: c.createVoice ?? true,
+    // Solo si tiene límite, para que una compo ya compartida siga dando el mismo código.
+    ...(c.voiceLimit ? { voiceLimit: c.voiceLimit } : {}),
     createThread: c.createThread ?? true,
   };
 }

@@ -78,4 +78,18 @@ export const NOVEDADES: Novedad[] = [
       '¿Tienes una compo que funciona? ¡Compártela en el servidor! 👇',
     ].join('\n'),
   },
+  {
+    id: '2026-12-05-limite-voz',
+    title: '🔊 Límite de personas en la voz temporal',
+    body: [
+      'Ahora eliges si la voz de cada ping tiene límite de personas o no:',
+      '',
+      '♾️ **Sin límite**: como hasta ahora',
+      '👥 **Tamaño de la party**: si la compo es de 7, la voz admite 7',
+      '🔢 **Un número**: de 1 a 99 personas',
+      '',
+      'Se configura por contenido en el panel → **Contenidos** → editar → **Opciones del ping**: https://panel.massup.shop',
+      '-# El staff con el permiso *Mover miembros* puede entrar aunque la voz esté llena.',
+    ].join('\n'),
+  },
 ];
