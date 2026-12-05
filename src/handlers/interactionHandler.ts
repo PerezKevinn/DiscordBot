@@ -536,7 +536,7 @@ export async function handleInteraction(interaction: Interaction) {
     // Caducada: ya no se puede responder, así que solo se avisa con el diagnóstico.
     if (isExpiredInteractionError(err)) {
       const totalMs = Date.now() - interaction.createdTimestamp;
-      void reportError(`Interacción ${where}`, new Error(describeExpired(where, receivedAfterMs, totalMs, maxEventLoopBlockMs())));
+      void reportError(`Interacción ${where}`, new Error(describeExpired(where, receivedAfterMs, totalMs, maxEventLoopBlockMs(), interaction.client.ws.ping)));
       return;
     }
     void reportError(`Interacción ${where}`, err);

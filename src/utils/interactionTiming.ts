@@ -34,7 +34,7 @@ export function isExpiredInteractionError(err: unknown): boolean {
  * Texto del aviso. receivedAfterMs = cuánto tardó en llegar al bot desde que se pulsó;
  * totalMs = desde que se pulsó hasta que falló la respuesta.
  */
-export function describeExpired(where: string, receivedAfterMs: number, totalMs: number, blockMs: number): string {
+export function describeExpired(where: string, receivedAfterMs: number, totalMs: number, blockMs: number, wsPingMs = -1): string {
   const cause =
     receivedAfterMs >= INTERACTION_DEADLINE_MS
       ? 'llegó al bot cuando el plazo ya había pasado: el proceso estaba ocupado, la conexión con Discord iba lenta o el reloj del servidor está desfasado'
@@ -45,6 +45,7 @@ export function describeExpired(where: string, receivedAfterMs: number, totalMs:
           : 'la respuesta tardó demasiado';
   return (
     `Interacción caducada en ${where}: llegó al bot a los ${receivedAfterMs} ms y falló la respuesta a los ${totalMs} ms ` +
-    `(límite ${INTERACTION_DEADLINE_MS} ms). Bloqueo máximo del proceso en el último minuto: ${blockMs} ms. Causa probable: ${cause}.`
+    `(límite ${INTERACTION_DEADLINE_MS} ms). Bloqueo máximo del proceso en el último minuto: ${blockMs} ms. ` +
+    `Latencia con Discord: ${wsPingMs >= 0 ? `${wsPingMs} ms` : 'desconocida'}. Causa probable: ${cause}.`
   );
 }
