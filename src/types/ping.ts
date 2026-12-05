@@ -31,6 +31,9 @@ export interface BuildSwap {
   build: RoleBuild;
 }
 
+/** Límite de la voz temporal de un contenido (ver ContentTypeConfig.voiceLimit). */
+export type VoiceLimit = 'party' | number;
+
 /** Plantilla de un tipo de contenido (Gankeo, ZvZ…): valores por defecto del ping y compo de roles. */
 export interface ContentTypeConfig {
   id: string;
@@ -47,6 +50,11 @@ export interface ContentTypeConfig {
   partySize?: number;
   /** Crear canal de voz temporal al publicar. Por defecto, sí. */
   createVoice?: boolean;
+  /**
+   * Límite de personas de la voz temporal: 'party' = el tamaño de la party (sin límite si la party
+   * no tiene máximo), un número = ese límite (1 a 99). Sin valor = sin límite.
+   */
+  voiceLimit?: VoiceLimit;
   /** Crear hilo de builds al publicar. Por defecto, sí. */
   createThread?: boolean;
 }

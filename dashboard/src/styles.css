@@ -856,3 +856,4 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .gp-go { color: var(--muted); font-size: 1.1rem; transition: transform 0.15s; }
 .gp-card:hover .gp-go { color: var(--accent); transform: translateX(3px); }
 .gp-invite { flex: none; pointer-events: none; }
+.ce-voice-limit { max-width: 360px; margin-left: 26px; }
