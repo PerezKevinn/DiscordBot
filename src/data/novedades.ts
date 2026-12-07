@@ -105,4 +105,18 @@ export const NOVEDADES: Novedad[] = [
       '-# Los comandos y mensajes del bot en Discord siguen en español.',
     ].join('\n'),
   },
+  {
+    id: '2026-12-07-paypal',
+    title: '💳 Premium desde cualquier país con PayPal',
+    body: [
+      'Ahora puedes pagar Premium desde cualquier país, en dólares:',
+      '',
+      '🌎 **PayPal o tarjeta**: con tu cuenta PayPal o con cualquier tarjeta de débito o crédito, sin crear cuenta',
+      '💵 **US$4.99** al mes · US$12.99 por 3 meses · US$44.99 por 12 meses',
+      '🇨🇴 En Colombia sigues pagando en pesos con **Mercado Pago** (tarjeta, PSE o Efecty)',
+      '',
+      'Pago único y sin renovación automática: los días se suman al Premium que ya tengas.',
+      'Cómpralo en el panel → pestaña **Plan**: https://panel.massup.shop',
+    ].join('\n'),
+  },
 ];
