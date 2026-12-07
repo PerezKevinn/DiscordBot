@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import type { GuildData } from '../types';
 import type { Save } from './GuildPanel';
+import { locale, t } from '../i18n';
 
 type Ping = GuildData['pings'][number];
 
@@ -19,12 +20,12 @@ function duration(min: number) {
 /** Texto y tono de la cuenta atrás de un ping. */
 function countdown(p: Ping, now: number): { text: string; tone: 'soon' | 'later' | 'live' | 'late' } {
   const diff = Math.round((p.startTimeUnix * 1000 - now) / 60000);
-  if (p.status === 'IN_PROGRESS') return { text: diff <= 0 ? `En ruta · ${duration(-diff)}` : 'En ruta', tone: 'live' };
-  if (diff <= 0) return { text: diff === 0 ? 'Sale ahora' : `Debía salir hace ${duration(-diff)}`, tone: 'late' };
-  return { text: `Sale en ${duration(diff)}`, tone: diff <= 30 ? 'soon' : 'later' };
+  if (p.status === 'IN_PROGRESS') return { text: diff <= 0 ? t('En ruta · {d}', { d: duration(-diff) }) : t('En ruta'), tone: 'live' };
+  if (diff <= 0) return { text: diff === 0 ? t('Sale ahora') : t('Debía salir hace {d}', { d: duration(-diff) }), tone: 'late' };
+  return { text: t('Sale en {d}', { d: duration(diff) }), tone: diff <= 30 ? 'soon' : 'later' };
 }
 
-const clock = (unix: number) => new Date(unix * 1000).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+const clock = (unix: number) => new Date(unix * 1000).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
 /** Pings abiertos o en ruta del servidor. */
 export function PingsTab({ data, save }: { data: GuildData; save: Save }) {
@@ -38,7 +39,7 @@ export function PingsTab({ data, save }: { data: GuildData; save: Save }) {
   const close = (p: Ping, status: 'CLOSED' | 'CANCELLED') => {
     const verb = status === 'CLOSED' ? 'cerrar con GG' : 'cancelar';
     if (!window.confirm(`¿Seguro que quieres ${verb} «${p.title}»? Se borrarán su voz y su hilo.`)) return;
-    void save(() => api.closePing(data.guild.id, p.id, status), status === 'CLOSED' ? 'Ping cerrado' : 'Ping cancelado');
+    void save(() => api.closePing(data.guild.id, p.id, status), status === 'CLOSED' ? t('Ping cerrado') : t('Ping cancelado'));
   };
 
   const live = data.pings.filter((p) => p.status === 'IN_PROGRESS').sort((a, b) => a.startTimeUnix - b.startTimeUnix);
@@ -49,24 +50,24 @@ export function PingsTab({ data, save }: { data: GuildData; save: Save }) {
   return (
     <div className="stack">
       <div className="kpis">
-        <Stat value={upcoming.length} label="Abiertos" hint="esperando la salida" />
-        <Stat value={live.length} label="En ruta" hint="ya salieron" tone="live" />
-        <Stat value={players} label="Jugadores" hint="anotados en total" />
-        <Stat value={`${data.pings.length}/${limit}`} label="Límite del plan" hint="pings a la vez" tone={data.pings.length >= limit ? 'warn' : undefined} />
+        <Stat value={upcoming.length} label={t('Abiertos')} hint={t('esperando la salida')} />
+        <Stat value={live.length} label={t('En ruta')} hint={t('ya salieron')} tone="live" />
+        <Stat value={players} label={t('Jugadores')} hint={t('anotados en total')} />
+        <Stat value={`${data.pings.length}/${limit}`} label={t('Límite del plan')} hint={t('pings a la vez')} tone={data.pings.length >= limit ? 'warn' : undefined} />
       </div>
 
       {data.pings.length === 0 ? (
         <div className="card pg-empty">
           <div className="pg-empty-icon">📭</div>
-          <strong>No hay pings activos</strong>
+          <strong>{t('No hay pings activos')}</strong>
           <p className="muted" style={{ margin: 0 }}>
-            Tira uno en Discord con <code>/ping</code> y aparecerá aquí al momento.
+            <span dangerouslySetInnerHTML={{ __html: t('Tira uno en Discord con <code>/ping</code> y aparecerá aquí al momento.') }} />
           </p>
         </div>
       ) : (
         <>
-          {live.length > 0 && <Group title="⚔️ En ruta" pings={live} now={now} channelName={channelName} close={close} />}
-          {upcoming.length > 0 && <Group title="🕒 Próximas salidas" pings={upcoming} now={now} channelName={channelName} close={close} />}
+          {live.length > 0 && <Group title={t('⚔️ En ruta')} pings={live} now={now} channelName={channelName} close={close} />}
+          {upcoming.length > 0 && <Group title={t('🕒 Próximas salidas')} pings={upcoming} now={now} channelName={channelName} close={close} />}
         </>
       )}
     </div>
@@ -118,7 +119,7 @@ function PingCard({ p, now, channel, close }: { p: Ping; now: number; channel: s
     p.gearTier && { icon: '⚙️', text: p.gearTier },
     p.mount && { icon: '🐎', text: p.mount },
     { icon: '#', text: channel },
-    p.hasVoice && { icon: '🔊', text: 'Voz creada' },
+    p.hasVoice && { icon: '🔊', text: t('Voz creada') },
   ].filter(Boolean) as Array<{ icon: string; text: string }>;
 
   return (
@@ -130,13 +131,13 @@ function PingCard({ p, now, channel, close }: { p: Ping; now: number; channel: s
           <div className="pg-caller">
             {p.callerAvatar ? <img src={p.callerAvatar} alt="" /> : <span className="pg-avatar-fallback">👑</span>}
             <span>
-              Caller <strong>{p.callerName}</strong> · {p.contentName}
+              {t('Caller')} <strong>{p.callerName}</strong> · {p.contentName}
             </span>
           </div>
         </div>
         <div className="pg-countdown">
           <div className="pg-countdown-text">{cd.text}</div>
-          <div className="muted small">Salida {clock(p.startTimeUnix)}</div>
+          <div className="muted small">{t('Salida {time}', { time: clock(p.startTimeUnix) })}</div>
         </div>
       </header>
 
@@ -151,13 +152,12 @@ function PingCard({ p, now, channel, close }: { p: Ping; now: number; channel: s
       <div className="pg-fill">
         <div className="pg-fill-row">
           <strong>
-            {p.joined}
-            {p.max ? `/${p.max}` : ''} anotados
+            {t('{n} anotados', { n: p.max ? `${p.joined}/${p.max}` : p.joined })}
           </strong>
           <span className="muted small">
-            {full ? '✅ Party completa' : p.max ? `Faltan ${p.max - p.joined}` : 'Sin límite'}
-            {p.bench.length > 0 && ` · ${p.bench.length} en banca`}
-            {p.absent > 0 && ` · ${p.absent} no van`}
+            {full ? t('✅ Party completa') : p.max ? t('Faltan {n}', { n: p.max - p.joined }) : t('Sin límite')}
+            {p.bench.length > 0 && t(' · {n} en banca', { n: p.bench.length })}
+            {p.absent > 0 && t(' · {n} no van', { n: p.absent })}
           </span>
         </div>
         {p.max > 0 && (
@@ -171,7 +171,7 @@ function PingCard({ p, now, channel, close }: { p: Ping; now: number; channel: s
         {p.roles.map((r) => {
           const roleFull = r.max > 0 && r.players.length >= r.max;
           return (
-            <div key={r.id} className={`pg-role${roleFull ? ' full' : r.players.length ? ' some' : ''}`} title={r.players.join(', ') || 'Nadie todavía'}>
+            <div key={r.id} className={`pg-role${roleFull ? ' full' : r.players.length ? ' some' : ''}`} title={r.players.join(', ') || t('Nadie todavía')}>
               <span className="pg-role-emoji">{r.emoji}</span>
               <span className="pg-role-name">{r.label}</span>
               <span className="pg-role-count">
@@ -197,32 +197,32 @@ function PingCard({ p, now, channel, close }: { p: Ping; now: number; channel: s
             ))}
           {p.bench.length > 0 && (
             <div>
-              <span className="muted small">🪑 Banca</span>
+              <span className="muted small">{t('🪑 Banca')}</span>
               <div>{p.bench.join(', ')}</div>
             </div>
           )}
-          {p.joined === 0 && p.bench.length === 0 && <span className="muted">Nadie se ha anotado todavía.</span>}
+          {p.joined === 0 && p.bench.length === 0 && <span className="muted">{t('Nadie se ha anotado todavía.')}</span>}
         </div>
       )}
 
       <footer className="pg-actions">
         <button className="btn-sm btn-ghost" onClick={() => setShowRoster(!showRoster)}>
-          {showRoster ? 'Ocultar jugadores' : '👥 Ver jugadores'}
+          {showRoster ? t('Ocultar jugadores') : t('👥 Ver jugadores')}
         </button>
         <span className="spacer" />
         <a className="btn btn-sm btn-primary" href={p.url} target="_blank" rel="noopener">
-          Abrir en Discord
+          {t('Abrir en Discord')}
         </a>
         {p.threadUrl && (
           <a className="btn btn-sm" href={p.threadUrl} target="_blank" rel="noopener">
-            🧵 Hilo
+            {t('🧵 Hilo')}
           </a>
         )}
-        <button className="btn-sm" onClick={() => close(p, 'CLOSED')} title="Terminar la salida y repartir puntos">
+        <button className="btn-sm" onClick={() => close(p, 'CLOSED')} title={t('Terminar la salida y repartir puntos')}>
           🏁 GG
         </button>
         <button className="btn-sm btn-ghost pg-cancel" onClick={() => close(p, 'CANCELLED')}>
-          Cancelar
+          {t('Cancelar')}
         </button>
       </footer>
     </article>

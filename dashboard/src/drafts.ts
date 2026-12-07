@@ -4,6 +4,7 @@
  * navegador. Todo va en try/catch: en modo privado o sin almacenamiento simplemente no hay borrador.
  */
 import type { Content } from './types';
+import { t } from './i18n';
 
 /** Borrador guardado de un contenido. */
 export interface ContentDraft {
@@ -81,8 +82,8 @@ export function takeReopen(guildId: string): string | null {
 /** Tiempo transcurrido en texto: "hace 20 min", "hace 3 h", "hace 2 días". */
 export function ago(ms: number): string {
   const min = Math.max(1, Math.round((Date.now() - ms) / 60000));
-  if (min < 60) return `hace ${min} min`;
+  if (min < 60) return t('hace {n} min', { n: min });
   const h = Math.round(min / 60);
-  if (h < 48) return `hace ${h} h`;
-  return `hace ${Math.round(h / 24)} días`;
+  if (h < 48) return t('hace {n} h', { n: h });
+  return t('hace {n} días', { n: Math.round(h / 24) });
 }

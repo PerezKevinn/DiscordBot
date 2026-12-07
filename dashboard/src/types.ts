@@ -3,6 +3,7 @@
  * Reflejan lo que serializa src/panel/server.ts, no los tipos internos del bot: si cambia una
  * respuesta allí, hay que actualizarla aquí a mano.
  */
+import { locale } from './i18n';
 
 /** Hueco de equipo de una build. */
 export type ItemSlot = 'weapon' | 'offhand' | 'head' | 'armor' | 'shoes' | 'cape' | 'mount' | 'food' | 'potion';
@@ -325,7 +326,7 @@ export const EVENT_LABELS: Record<MembershipEventType, string> = {
 /** Fecha en formato local, opcionalmente con hora. Sin valor devuelve "—". */
 export function fmtDate(ms: number | null | undefined, withTime = false) {
   if (!ms) return '—';
-  return new Date(ms).toLocaleString('es', withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' });
+  return new Date(ms).toLocaleString(locale(), withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' });
 }
 
 /** Huecos de la build en el orden en que se muestran, como en el juego. */

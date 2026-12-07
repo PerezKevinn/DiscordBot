@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { BUILD_SLOTS, iconUrl, type ItemSlot, type RoleBuild } from '../types';
 import { ItemPicker, useCatalog } from './ItemPicker';
+import { itemName, t } from '../i18n';
 
 /**
  * Fila de 9 huecos (arma, mano secundaria, cabeza…) como en el inventario del juego.
@@ -30,12 +31,13 @@ export function BuildEditor({ build, onChange, base }: { build: RoleBuild; onCha
   return (
     <>
       <div className="build">
-        {BUILD_SLOTS.map(({ slot, label }) => {
+        {BUILD_SLOTS.map(({ slot, label: rawLabel }) => {
+          const label = t(rawLabel);
           const own = byId(build[slot]);
           const inherited = !own && isSwap ? byId(base?.[slot]) : undefined;
           const item = own ?? inherited;
           const disabled = slot === 'offhand' && twoHanded;
-          const caption = disabled ? 'Dos manos' : own ? own.name : inherited ? 'Igual' : isSwap ? 'Sin cambio' : '—';
+          const caption = disabled ? t('Dos manos') : own ? itemName(own) : inherited ? t('Igual') : isSwap ? t('Sin cambio') : '—';
           return (
             <div key={slot}>
               <button
@@ -45,15 +47,15 @@ export function BuildEditor({ build, onChange, base }: { build: RoleBuild; onCha
                 onClick={() => setPicking(slot)}
                 title={
                   disabled
-                    ? 'Arma a dos manos'
+                    ? t('Arma a dos manos')
                     : own
-                      ? `${label}: ${own.name}${isSwap ? ' (cambia en este swap)' : ''}`
+                      ? `${label}: ${itemName(own)}${isSwap ? ` (${t('cambia en este swap')})` : ''}`
                       : inherited
-                        ? `${label}: igual que la build principal (${inherited.name}). Clic para cambiarlo en este swap.`
-                        : `Elegir ${label.toLowerCase()}`
+                        ? t('{slot}: igual que la build principal ({item}). Clic para cambiarlo en este swap.', { slot: label, item: itemName(inherited) })
+                        : t('Elegir {slot}', { slot: label.toLowerCase() })
                 }
               >
-                {item ? <img src={iconUrl(item, 96)} alt={item.name} /> : <span className="slot-label">{label}</span>}
+                {item ? <img src={iconUrl(item, 96)} alt={itemName(item)} /> : <span className="slot-label">{label}</span>}
               </button>
               <div className="slot-caption">{caption}</div>
             </div>
