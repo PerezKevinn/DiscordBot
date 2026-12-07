@@ -139,12 +139,27 @@ code { background: var(--surface-2); border: 1px solid var(--border); border-rad
 /* En pantallas estrechas el logo va sin el nombre para que quepan el idioma, el tema y el botón. */
 @media (max-width: 480px) { .nav .brand { font-size: 0; gap: 0; } .nav-links { gap: 10px; } }
 
-.lang-select {
-  appearance: none; -webkit-appearance: none; height: 36px; padding: 0 26px 0 12px; border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a94a6' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center / 12px;
-  color: var(--text); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+/* Selector de idioma: <details> con enlaces, funciona sin JavaScript. */
+.lang-menu { position: relative; }
+.lang-menu summary {
+  list-style: none; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 0.85rem; font-weight: 600; cursor: pointer;
 }
-.lang-select:hover { border-color: var(--accent); }
+.lang-menu summary::-webkit-details-marker { display: none; }
+.lang-menu summary::after {
+  content: ''; width: 7px; height: 7px; margin: -3px 2px 0 1px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg);
+}
+.lang-menu summary:hover, .lang-menu[open] summary { border-color: var(--accent); }
+.flag { width: 21px; height: 14px; border-radius: 2px; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.lang-list {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; min-width: 170px; padding: 6px; display: grid; gap: 2px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 20px 50px rgba(18, 23, 34, 0.2);
+}
+.nav-links .lang-list a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--text); font-weight: 500; }
+.nav-links .lang-list a:hover { background: var(--surface-2); text-decoration: none; }
+.nav-links .lang-list a[aria-current="page"] { font-weight: 700; }
+.nav-links .lang-list a[aria-current="page"]::after { content: '✓'; margin-left: auto; color: var(--accent); }
+@media (max-width: 480px) { .lang-menu .lang-code { display: none; } .lang-list { position: fixed; top: 64px; right: 12px; left: auto; } }
 .theme-toggle {
   display: none; /* solo se muestra cuando theme.js está activo */
   width: 38px; height: 38px; border-radius: 999px; place-items: center;
