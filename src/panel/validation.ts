@@ -215,7 +215,12 @@ export const createCodesSchema = z.object({
 export const codeUpdateSchema = z.object({ disabled: z.boolean() });
 
 /** Compra de un paquete de Premium; los ids salen de premiumPackages(). */
-export const checkoutSchema = z.object({ packageId: z.enum(['1m', '3m', '12m']) });
+// provider es opcional para que un panel antiguo en caché siga pagando con Mercado Pago.
+export const checkoutSchema = z.object({
+  packageId: z.enum(['1m', '3m', '12m']),
+  provider: z.enum(['mercadopago', 'paypal']).default('mercadopago'),
+  lang: z.enum(['es', 'en', 'pt']).optional(),
+});
 
 // ---------- Puntos ----------
 

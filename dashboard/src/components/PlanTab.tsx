@@ -1,18 +1,52 @@
 /**
- * Pestaña "Plan" del panel: estado del Premium, compra con Mercado Pago, canje de códigos e historial.
+ * Pestaña "Plan" del panel: estado del Premium, compra (Mercado Pago en Colombia, PayPal en el resto
+ * del mundo), canje de códigos e historial.
  */
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { cop, EVENT_LABELS, fmtDate, type GuildData, type PremiumPackage } from '../types';
+import { EVENT_LABELS, fmtDate, money, type GuildData, type PaymentMethod, type PremiumPackage } from '../types';
 import type { Save } from './GuildPanel';
 import { useToast } from './Toast';
-import { t } from '../i18n';
+import { getLang, t } from '../i18n';
 
 const SOURCE_LABEL = { manual: 'Premium concedido', code: 'Código canjeado', payment: 'Premium pagado', trial: 'Prueba gratuita' } as const;
 
+const METHOD_KEY = 'massup-pay-method';
+
+/** Textos de cada pasarela: botón del selector y nota bajo los paquetes. */
+const METHOD_INFO: Record<PaymentMethod['id'], { tab: string; note: string }> = {
+  mercadopago: {
+    tab: '🇨🇴 Colombia · Mercado Pago',
+    note: 'Pago único en pesos colombianos con tarjeta, PSE, Efecty o saldo de Mercado Pago. Los días se suman al Premium que ya tengas; sin renovación automática, te avisamos antes de que venza.',
+  },
+  paypal: {
+    tab: '🌎 Internacional · PayPal',
+    note: 'Pago único en dólares con tu cuenta de PayPal o con tarjeta de débito o crédito, sin crear cuenta. Los días se suman al Premium que ya tengas; sin renovación automática, te avisamos antes de que venza.',
+  },
+};
+
+/**
+ * Pasarela que se muestra primero: la última que eligió el usuario o, si no, Mercado Pago para quien
+ * parece estar en Colombia (zona horaria de Bogotá o navegador es-CO) y PayPal para los demás.
+ */
+function preferredMethod(methods: PaymentMethod[]): PaymentMethod['id'] | null {
+  if (!methods.length) return null;
+  const ids = methods.map((m) => m.id);
+  try {
+    const stored = localStorage.getItem(METHOD_KEY) as PaymentMethod['id'] | null;
+    if (stored && ids.includes(stored)) return stored;
+  } catch {
+    // Sin almacenamiento.
+  }
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const colombia = tz === 'America/Bogota' || (navigator.languages ?? [navigator.language]).some((l) => /-co$/i.test(l));
+  const wanted = colombia ? 'mercadopago' : 'paypal';
+  return ids.includes(wanted) ? wanted : ids[0];
+}
+
 /**
  * Muestra el plan del servidor y permite comprar o canjear Premium.
- * Si la URL trae ?pago=<orden> (vuelta desde Mercado Pago), consulta la orden hasta que se resuelva.
+ * Si la URL trae ?pago=<orden> (vuelta desde Mercado Pago o PayPal), consulta la orden hasta que se resuelva.
  */
 export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
   const { plan } = data;
@@ -21,10 +55,15 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState<string | null>(null);
   const [returning, setReturning] = useState<'waiting' | 'paid' | 'rejected' | 'pending' | null>(null);
+  const methods = plan.payments?.methods ?? [];
+  const [method, setMethod] = useState<PaymentMethod['id'] | null>(() => preferredMethod(methods));
+  const current = methods.find((m) => m.id === method) ?? methods[0];
+  const currency = current?.currency ?? 'COP';
+  const priceOf = (p: PremiumPackage) => (currency === 'USD' ? p.priceUsd : p.priceCop);
   const toast = useToast();
   const lifetime = Boolean(plan.timed && !plan.timed.until);
 
-  // Al volver de Mercado Pago la orden puede seguir sin confirmar: el webhook llega servidor a
+  // Al volver de la pasarela la orden puede seguir sin confirmar: el webhook llega servidor a
   // servidor y tarda unos segundos. Se consulta cada 3 s durante unos 2 min; si no se resuelve,
   // se muestra como pendiente (con PSE o Efecty la confirmación puede tardar más).
   useEffect(() => {
@@ -56,11 +95,21 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const chooseMethod = (id: PaymentMethod['id']) => {
+    setMethod(id);
+    try {
+      localStorage.setItem(METHOD_KEY, id);
+    } catch {
+      // Sin almacenamiento: solo dura esta visita.
+    }
+  };
+
   const buy = async (pkg: PremiumPackage) => {
+    if (!current) return;
     setPaying(pkg.id);
     try {
-      const { url } = await api.checkout(data.guild.id, pkg.id);
-      // El pago se hace en la web de Mercado Pago; al terminar vuelve a /pago/respuesta/<orden>.
+      const { url } = await api.checkout(data.guild.id, pkg.id, current.id, getLang());
+      // El pago se hace en la web de la pasarela; al terminar vuelve al panel con ?pago=<orden>.
       window.location.assign(url);
     } catch (e) {
       toast(t((e as Error).message), true);
@@ -83,9 +132,13 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
 
   const until = plan.timed?.until ?? plan.subscription?.endsAt ?? null;
   const daysLeft = until ? Math.max(0, Math.ceil((until - Date.now()) / 86_400_000)) : null;
-  const monthly = (p: PremiumPackage) => Math.round(p.priceCop / (p.days / 30));
+  // Precio mensual equivalente: pesos sin decimales, dólares con dos.
+  const monthly = (p: PremiumPackage) => {
+    const m = priceOf(p) / (p.days / 30);
+    return currency === 'USD' ? Math.round(m * 100) / 100 : Math.round(m);
+  };
   const base = plan.payments?.packages.find((p) => p.days <= 31);
-  const saving = (p: PremiumPackage) => (base && p.days > 31 ? Math.round((1 - monthly(p) / base.priceCop) * 100) : 0);
+  const saving = (p: PremiumPackage) => (base && p.days > 31 ? Math.round((1 - monthly(p) / priceOf(base)) * 100) : 0);
   const best = plan.payments?.packages.reduce<PremiumPackage | null>((a, p) => (!a || saving(p) > saving(a) ? p : a), null);
 
   return (
@@ -121,11 +174,11 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
 
       {returning && (
         <p className="notice">
-          {returning === 'waiting' && t('⏳ Esperando la confirmación de Mercado Pago… Puede tardar unos segundos.')}
+          {returning === 'waiting' && t('⏳ Esperando la confirmación del pago… Puede tardar unos segundos.')}
           {returning === 'paid' && t('✅ Pago aprobado. Tu Premium ya está activo.')}
           {returning === 'rejected' && t('❌ El pago no se aprobó. No se te cobró; puedes intentarlo de nuevo.')}
           {returning === 'pending' &&
-            t('⏳ El pago sigue pendiente (por ejemplo, PSE o Efecty). Cuando Mercado Pago lo confirme, el Premium se activa solo.')}
+            t('⏳ El pago sigue pendiente (por ejemplo, PSE, Efecty o una revisión de PayPal). Cuando se confirme, el Premium se activa solo.')}
         </p>
       )}
 
@@ -149,8 +202,17 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
         <div className="card stack">
           <div className="card-head" style={{ marginBottom: 0 }}>
             <h2 style={{ margin: 0 }}>{premium ? t('Añadir tiempo de Premium') : t('Pasar a Premium')}</h2>
-            {plan.payments.test && <span className="badge">{t('Modo prueba')}</span>}
+            {current?.test && <span className="badge">{t('Modo prueba')}</span>}
           </div>
+          {methods.length > 1 && !lifetime && (
+            <div className="segmented" role="tablist" aria-label={t('Forma de pago')}>
+              {methods.map((m) => (
+                <button key={m.id} role="tab" aria-selected={m.id === current?.id} className={m.id === current?.id ? 'active' : ''} onClick={() => chooseMethod(m.id)}>
+                  {t(METHOD_INFO[m.id].tab)}
+                </button>
+              ))}
+            </div>
+          )}
           {lifetime ? (
             <p className="muted" style={{ margin: 0 }}>{t('Este servidor ya tiene Premium de por vida.')}</p>
           ) : (
@@ -160,9 +222,9 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
                   <div key={p.id} className={`pl-package${best && saving(best) > 0 && best.id === p.id ? ' best' : ''}`}>
                     {best && saving(best) > 0 && best.id === p.id && <span className="pl-best">{t('Mejor precio')}</span>}
                     <strong>{t(p.label)}</strong>
-                    <div className="pl-price">{cop(p.priceCop)}</div>
+                    <div className="pl-price">{money(priceOf(p), currency)}</div>
                     <div className="muted small">
-                      {p.days > 31 ? t('{price} al mes', { price: cop(monthly(p)) }) : t('{n} días', { n: p.days })}
+                      {p.days > 31 ? t('{price} al mes', { price: money(monthly(p), currency) }) : t('{n} días', { n: p.days })}
                       {saving(p) > 0 && <span className="pl-save">{t(' · ahorras {n} %', { n: saving(p) })}</span>}
                     </div>
                     <button className={p.id === best?.id ? 'btn-primary' : ''} disabled={paying !== null} onClick={() => void buy(p)}>
@@ -172,7 +234,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
                 ))}
               </div>
               <p className="muted small" style={{ margin: 0 }}>
-                {t('Pago único con tarjeta, PSE, Efecty o saldo de Mercado Pago. Los días se suman al Premium que ya tengas; sin renovación automática, te avisamos antes de que venza.')}
+                {current && t(METHOD_INFO[current.id].note)}
               </p>
             </>
           )}

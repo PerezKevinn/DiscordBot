@@ -85,18 +85,21 @@ export type OrderStatus = 'created' | 'pending' | 'paid' | 'rejected' | 'reverse
 
 /** Compra de un paquete de Premium. No se guarda ningún dato del pagador. */
 export interface PaymentOrder {
-  /** Número de orden propio; es el external_reference en Mercado Pago. */
+  /** Número de orden propio; es el external_reference en Mercado Pago y el custom_id en PayPal. */
   invoice: string;
   /** Sin valor: orden antigua de ePayco. */
-  provider?: 'mercadopago' | 'epayco';
+  provider?: 'mercadopago' | 'paypal' | 'epayco';
+  /** Id de la orden en la pasarela, si lo tiene (PayPal). */
+  providerOrderId?: string;
   guildId: string;
   guildName?: string;
   /** Usuario que inició el pago en el panel. */
   userId: string;
   packageId: string;
   days: number;
+  /** Importe en la moneda de la orden: pesos sin decimales o dólares con hasta dos. */
   amount: number;
-  currency: 'COP';
+  currency: 'COP' | 'USD';
   status: OrderStatus;
   test: boolean;
   createdAt: number;
@@ -397,7 +400,18 @@ export function listOrders(opts: { guildId?: string; limit?: number } = {}): Pay
     .slice(0, opts.limit ?? 100);
 }
 
-const money = (n: number) => `$${n.toLocaleString('es-CO')} COP`;
+/** Importe con su moneda para el historial: "$15.000 COP" o "$4.99 USD". */
+export const money = (n: number, currency: PaymentOrder['currency'] = 'COP') =>
+  currency === 'USD' ? `$${n.toFixed(2)} USD` : `$${n.toLocaleString('es-CO')} COP`;
+
+/** Guarda el id de la orden en la pasarela (p. ej. la orden de PayPal) en nuestra orden. */
+export function setProviderOrderId(invoice: string, providerOrderId: string) {
+  const order = load().orders[invoice];
+  if (!order) throw new MembershipError(`Orden desconocida: ${invoice}`);
+  order.providerOrderId = providerOrderId;
+  order.updatedAt = Date.now();
+  persist();
+}
 
 /**
  * Aplica a una orden el estado que confirma la pasarela. Es idempotente: la pasarela reintenta
@@ -445,12 +459,12 @@ export function settleOrder(
     order.paidAt = Date.now();
     if (hasTimedPremium(config) && !config.premiumUntil) {
       // Ya era de por vida: el pago se registra pero no hay días que sumar.
-      log({ guildId: order.guildId, guildName: config.guildName, type: 'payment', actorId: order.userId, days: order.days, until: null, note: `${money(order.amount)} · ref ${order.paymentRef ?? '?'} · ya tenía Premium de por vida` });
+      log({ guildId: order.guildId, guildName: config.guildName, type: 'payment', actorId: order.userId, days: order.days, until: null, note: `${money(order.amount, order.currency)} · ref ${order.paymentRef ?? '?'} · ya tenía Premium de por vida` });
     } else {
       addDays(config, order.days);
       config.premiumSource = 'payment';
       ConfigManager.saveConfig(config);
-      log({ guildId: order.guildId, guildName: config.guildName, type: 'payment', actorId: order.userId, days: order.days, until: config.premiumUntil ?? null, note: `${money(order.amount)} · ref ${order.paymentRef ?? '?'}${order.test ? ' · PRUEBA' : ''}` });
+      log({ guildId: order.guildId, guildName: config.guildName, type: 'payment', actorId: order.userId, days: order.days, until: config.premiumUntil ?? null, note: `${money(order.amount, order.currency)} · ref ${order.paymentRef ?? '?'}${order.test ? ' · PRUEBA' : ''}` });
     }
   } else if (next === 'reversed') {
     if (hasTimedPremium(config) && config.premiumUntil) {
@@ -462,7 +476,7 @@ export function settleOrder(
       }
       ConfigManager.saveConfig(config);
     }
-    log({ guildId: order.guildId, guildName: config.guildName, type: 'payment_reversed', actorId: order.userId, days: order.days, until: config.premiumUntil ?? null, note: `${money(order.amount)} · ref ${order.paymentRef ?? '?'}` });
+    log({ guildId: order.guildId, guildName: config.guildName, type: 'payment_reversed', actorId: order.userId, days: order.days, until: config.premiumUntil ?? null, note: `${money(order.amount, order.currency)} · ref ${order.paymentRef ?? '?'}` });
   }
   persist();
   return { order, changed: true };
