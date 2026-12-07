@@ -10,6 +10,7 @@
     "start:prod": "node dist/index.js",
     "avatar": "tsx scripts/generateAvatar.ts",
     "banner": "tsx scripts/generateBanner.ts",
+    "web:images": "tsx scripts/generateWebImages.ts",
     "panel:install": "npm --prefix dashboard ci",
     "panel:build": "npm --prefix dashboard run build",
     "panel:dev": "npm --prefix dashboard run dev",

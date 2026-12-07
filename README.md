@@ -223,3 +223,5 @@ Comprobaciones antes de un PR y guía de estilo de los comentarios: [CONTRIBUTIN
 ## Vista previa del banner
 
 `npm run samples` genera en `samples/` un banner y una tarjeta de builds de ejemplo (sirve para comprobar fuentes e iconos en un servidor nuevo).
+
+`npm run web:images` vuelve a generar las imágenes con texto de la web (banner, imagen para redes y cabecera del ping de ejemplo) en español, inglés y portugués, en `web/img/`, `web/img/en/` y `web/img/pt/`.
