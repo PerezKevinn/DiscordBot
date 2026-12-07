@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MassUp · Discord bot for Albion Online guilds</title>
+  <meta name="description" content="Discord bot for Albion Online guilds: content pings with a role roster, role notifications, temporary voice channels, a killboard with the value of every kill, battle summaries, regear checks and recruitment tickets with the Albion player card." />
+  <meta property="og:title" content="MassUp · Discord bot for Albion Online guilds" />
+  <meta property="og:description" content="Ganking, group dungeons, chests, faction warfare, ZvZ and more: content pings with a role roster for your Discord server." />
+  <meta property="og:image" content="https://www.massup.shop/img/og.png" />
+  <meta property="og:url" content="https://www.massup.shop/en" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="MassUp, Discord bot for Albion Online guilds" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:site_name" content="MassUp" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="canonical" href="https://www.massup.shop/en" />
+  <link rel="alternate" hreflang="es" href="https://www.massup.shop/" />
+  <link rel="alternate" hreflang="en" href="https://www.massup.shop/en" />
+  <link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt" />
+  <link rel="alternate" hreflang="x-default" href="https://www.massup.shop/" />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#f5f7fa" />
+  <meta name="color-scheme" content="light dark" />
+  <script src="/theme.js"></script>
+  <link rel="icon" type="image/png" href="/img/favicon.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://www.massup.shop/#org",
+      "name": "MassUp",
+      "url": "https://www.massup.shop/",
+      "logo": "https://www.massup.shop/img/avatar.png",
+      "sameAs": [
+        "https://discord.gg/PwePmR8gak"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://www.massup.shop/#web",
+      "url": "https://www.massup.shop/",
+      "name": "MassUp",
+      "inLanguage": [
+        "es",
+        "en",
+        "pt-BR"
+      ],
+      "publisher": {
+        "@id": "https://www.massup.shop/#org"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "MassUp",
+      "applicationCategory": "GameApplication",
+      "applicationSubCategory": "Discord bot",
+      "operatingSystem": "Discord",
+      "inLanguage": "es",
+      "url": "https://www.massup.shop/en",
+      "installUrl": "https://discord.com/oauth2/authorize?client_id=1567335010954907720&permissions=395539893264&integration_type=0&scope=bot+applications.commands",
+      "image": "https://www.massup.shop/img/og.png",
+      "description": "Discord bot for Albion Online guilds: content pings with a role roster, role notifications, temporary voice channels, a killboard with the value of every kill, battle summaries, regear checks and recruitment tickets with the Albion player card.",
+      "publisher": {
+        "@id": "https://www.massup.shop/#org"
+      },
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": "Free",
+          "price": "0",
+          "priceCurrency": "COP"
+        },
+        {
+          "@type": "Offer",
+          "name": "Premium",
+          "price": "15000",
+          "priceCurrency": "COP"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "en",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is the bot available in English?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not yet: commands, messages and the dashboard are in Spanish. Content names, roles and builds are yours to write, so your pings can be in English. Questions? Ask us on the support server."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What permissions does the bot need?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "View and send messages, embed links and attach files (for the ping and its image), create and manage threads (builds thread), manage channels (temporary voice) and mention roles (to notify each content's role). It does not ask for Administrator."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can anyone post pings?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "By default, yes. In the dashboard (Ajustes → Rol de Caller) you choose a role, and only those members (and admins) can post pings. @here and @everyone mentions are only available to people who already have that permission in Discord."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I change the roles and comps?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Admins edit content, comps and builds in the dashboard, and each Caller can tweak the comp of a specific ping before posting it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens to the voice channels it creates?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "They delete themselves: when you press GG or Cancel, when the party leaves the channel empty for 10 minutes or, if nobody joined, 30 minutes after the start time."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where does the value of each kill come from?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "From the market prices collected by the community in the Albion Online Data Project, for your region: the median sell price in the cities over the last 7 days. It's an estimate; some rarely traded items may have no price."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What data does it store?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Only what it needs to work: your server's settings and the pings (with who signed up) until 3 days after they close. Details in the privacy policy (in Spanish)."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="container">
+      <a class="brand" href="/en"><img src="/img/avatar-96.webp" alt="" width="34" height="34" />MassUp</a>
+      <nav class="nav-links">
+        <a class="nav-sec" href="#features">Features</a>
+        <a class="nav-sec" href="#get-started">Get started</a>
+        <a class="nav-sec" href="#plans">Plans</a>
+        <a class="nav-sec" href="#faq">FAQ</a>
+        <a class="nav-sec" href="/comandos">Commands</a>
+        <a class="nav-sec" href="https://panel.massup.shop">Panel</a>
+        <button class="theme-toggle" type="button" aria-label="Toggle theme"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+        <a class="btn btn-primary btn-sm" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div>
+          <span class="eyebrow">Discord bot for Albion Online</span>
+          <h1>The command center of <span>your guild</span></h1>
+          <p class="lead">Post content pings in seconds. Your members sign up for their role, the bot notifies the right role, opens a voice channel and a builds thread, and cleans everything up when you're done.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">
+              Add to Discord
+            </a>
+            <a class="btn btn-ghost" href="https://panel.massup.shop">Open the dashboard</a>
+          </div>
+          <ul class="trust">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>No admin permissions</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Free</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Bot in Spanish</li>
+          </ul>
+        </div>
+
+        <!-- Maqueta de un ping publicado -->
+        <div class="discord-mock" aria-label="Example of a MassUp ping in Discord (the bot posts in Spanish)">
+          <div class="dm-head">
+            <img src="/img/avatar-96.webp" alt="" width="38" height="38" />
+            <span class="dm-name">MassUp</span><span class="dm-app">APP</span><span class="dm-time">hoy a las 21:00</span>
+          </div>
+          <div class="dm-content"><span class="mention">@Gankeo</span> — <b>¡SALE GANKEO EN CAMINOS DE AVALON! Anótense abajo</b></div>
+          <div class="dm-embed">
+            <div class="author">TU GREMIO [TAG] • Gankeo en Caminos de Avalon</div>
+            <div class="title">🌀 GANKEO EN CAMINOS DE AVALON</div>
+            <div class="line">🟢 <b>Abierto</b> — ¡anótate en tu rol!</div>
+            <div class="line">⏰ <b>Salida:</b> 21:15 · en 15 minutos</div>
+            <div class="line">📍 <b>Mass en:</b> Brecilien / Portal de Caminos</div>
+            <div class="line">🛡️ <b>IP / Build:</b> Equivalente T7</div>
+            <div class="line">👥 <b>Party:</b> 4/7 ▰▰▰▰▰▰▱▱▱▱</div>
+            <div class="dm-fields">
+              <div class="dm-field"><div class="fname">⛓️ CC · 1/2</div><div class="sub">Maza pesada / Doble Filo</div><span class="mention">@Vortex</span></div>
+              <div class="dm-field"><div class="fname">✨ Healer · 1/1</div><div class="sub">Bastón sagrado</div><span class="mention">@Aurelia</span></div>
+              <div class="dm-field"><div class="fname">🗡️ DPS · 2/3</div><div class="sub">Patas de Oso / Dagas Dobles</div><span class="mention">@Nyx</span> <span class="mention">@Draven</span></div>
+            </div>
+            <img src="/img/ping-header.webp" alt="Ping banner" width="960" height="200" />
+          </div>
+          <div class="dm-select"><span>⚔️ ¿De qué vas? Elige tu rol…</span><span>⌄</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Content</span>
+          <h2>For the content your guild actually runs</h2>
+          <p>Ready-to-use templates. Every server can edit them or create its own.</p>
+        </div>
+        <div class="chips">
+          <span class="chip">🐺 Ganking in the Outlands</span>
+          <span class="chip">🌀 Ganking in the Roads of Avalon</span>
+          <span class="chip">🗝️ Group dungeons</span>
+          <span class="chip">🔷 Blue chests</span>
+          <span class="chip">🏆 Gold chests</span>
+          <span class="chip">🏛️ Avalonian dungeons</span>
+          <span class="chip">🚩 Faction warfare</span>
+          <span class="chip">⚔️ ZvZ / CTA</span>
+          <span class="chip">🔥 Hellgate 5v5</span>
+          <span class="chip">🐾 Tracking</span>
+          <span class="chip">⛏️ Gathering</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Features</span>
+          <h2>Everything a Caller needs</h2>
+          <p>Less time organizing, more time playing.</p>
+        </div>
+        <div class="grid">
+          <div class="card"><div class="icon">⚔️</div><h3>Pings in seconds</h3><p>A private wizard: pick the content, time and mass-up location, and post. With a banner and your guild's logo.</p></div>
+          <div class="card"><div class="icon">👥</div><h3>Role roster</h3><p>Each player picks their role from a menu. Slots per role, an automatic bench when it fills up and a weapon/IP note.</p></div>
+          <div class="card"><div class="icon">🔔</div><h3>Notify the right role</h3><p>Ganking pings @Ganking, faction warfare pings @Factions. No more bothering the whole server with @everyone.</p></div>
+          <div class="card"><div class="icon">🔊</div><h3>Temporary voice and thread</h3><p>Creates a voice channel and a builds thread for every run and deletes them when the party is done.</p></div>
+          <div class="card"><div class="icon">🛠️</div><h3>Custom comps</h3><p>A visual editor: add roles, set slots in one click and save the comp for future pings. Share it with a code and other guilds import it with its builds.</p></div>
+          <div class="card"><div class="icon">👑</div><h3>Caller controls</h3><p>Mark the run as on its way, call everyone to voice and close with GG. Only the Caller or officers can use them.</p></div>
+          <div class="card"><div class="icon">📬</div><h3>Recruitment tickets</h3><p>A button panel opens a private channel with the applicant and your recruiters. Accepting gives them their roles and sets their nickname to their character's name.</p></div>
+          <div class="card"><div class="icon">📜</div><h3>Albion player card</h3><p>When someone applies, MassUp posts their stats: PvP, PvE by zone, gathering and previous guilds. Also with <code>/stats</code>.</p></div>
+          <div class="card"><div class="icon">💀</div><h3>Live killboard</h3><p>Every kill and death of your guild with a card: both sides' gear, the estimated value in silver, what was in the bag and who did the most damage and healing.</p></div>
+          <div class="card"><div class="icon">🏰</div><h3>Battles and weekly recap</h3><p>In ZvZ, a single message that updates with kills, deaths, silver and top players. Every Monday, the weekly recap. Big kills are highlighted.</p></div>
+          <div class="card"><div class="icon">🩹</div><h3>Verified regear</h3><p>Players request their regear from the ping. MassUp finds the death on the killboard, compares it with the build and officers approve it with one button.</p></div>
+          <div class="card"><div class="icon">🔗</div><h3>Linked Albion account</h3><p>Each member links their character and the bot gives them their guild or alliance roles, and removes them if they leave.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="get-started" class="alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Get started</span>
+          <h2>Ready in 3 steps</h2>
+          <p>From invite to your first ping in under five minutes.</p>
+        </div>
+        <div class="steps">
+          <div class="step"><h3>Add MassUp</h3><p>Invite it to your server. It only asks for the permissions it needs.</p></div>
+          <div class="step"><h3>Set it up in the dashboard</h3><p>Log in to <a href="https://panel.massup.shop">panel.massup.shop</a> with Discord: choose which role each content notifies, who can post pings and the builds for each role. The dashboard is in Spanish.</p></div>
+          <div class="step"><h3>Post your first ping</h3><p>Type <code>/ping</code> or pin the Caller panel with <code>/panel-ping</code> in your Callers channel.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="plans">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Plans</span>
+          <h2>Start for free</h2>
+          <p>All the essentials are free. Premium is for guilds that want their own branding and the full killboard.</p>
+        </div>
+        <div class="plans">
+          <div class="plan">
+            <h3>Free</h3>
+            <div class="price">$0</div>
+            <p class="price-note">Forever, no card needed.</p>
+            <ul>
+              <li>Up to 3 open pings at once</li>
+              <li>Up to 12 content types</li>
+              <li>Roster, bench, voice and thread</li>
+              <li>Role notification for each content</li>
+              <li>Your server icon on the banner</li>
+              <li>Tickets with the Albion player card (3 types)</li>
+              <li>Even loot split</li>
+              <li>Killboard for 1 guild with a card for every kill: gear, value, inventory and damage</li>
+              <li>Regear verified on the killboard</li>
+              <li>Routes through the Roads of Avalon with <code>/ruta</code></li>
+            </ul>
+            <a class="btn btn-ghost" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord</a>
+          </div>
+          <div class="plan featured">
+            <span class="badge">Most popular</span>
+            <h3>💎 Premium</h3>
+            <div class="price">$15.000 <small>COP / month</small></div>
+            <p class="price-note">or $40,000 for 3 months · $150,000 for 12 months, in Colombian pesos (COP). One-time payment with Mercado Pago, no auto-renewal. <strong>Try it free for 7 days</strong> by joining our <a href="https://discord.gg/PwePmR8gak">support server</a>.</p>
+            <ul>
+              <li>Up to 25 open pings at once</li>
+              <li>Up to 25 content types</li>
+              <li>Your own logo on the banner</li>
+              <li>Your guild's name, tag, motto and color</li>
+              <li>Seasonal points leaderboard, with each season's podium</li>
+              <li>10 ticket types, previous guilds on the player card and formatted transcripts</li>
+              <li>Loot: import the loot logger file, full history and CSV</li>
+              <li>Killboard for 3 guilds with highlighted kills and mentions, battle summaries and a weekly recap</li>
+              <li>Regear: full history, CSV and DM notifications</li>
+              <li>No “Made with MassUp” footer</li>
+            </ul>
+            <a class="btn btn-primary" href="https://panel.massup.shop">Get Premium</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="alt">
+      <div class="container">
+        <div class="section-head"><span class="kicker">FAQ</span><h2>Frequently asked questions</h2></div>
+        <div class="faq">
+          <details>
+            <summary>Is the bot available in English?</summary>
+            <p>Not yet: commands, messages and the dashboard are in Spanish. Content names, roles and builds are yours to write, so your pings can be in English. Questions? Ask us on the support server.</p></details>
+          <details>
+            <summary>What permissions does the bot need?</summary>
+            <p>View and send messages, embed links and attach files (for the ping and its image), create and manage threads (builds thread), manage channels (temporary voice) and mention roles (to notify each content's role). It does not ask for Administrator.</p>
+          </details>
+          <details>
+            <summary>Can anyone post pings?</summary>
+            <p>By default, yes. In the dashboard (Ajustes → Rol de Caller) you choose a role, and only those members (and admins) can post pings. @here and @everyone mentions are only available to people who already have that permission in Discord.</p>
+          </details>
+          <details>
+            <summary>Can I change the roles and comps?</summary>
+            <p>Yes. Admins edit content, comps and builds in the <a href="https://panel.massup.shop">dashboard</a>, and each Caller can tweak the comp of a specific ping before posting it.</p>
+          </details>
+          <details>
+            <summary>What happens to the voice channels it creates?</summary>
+            <p>They delete themselves: when you press GG or Cancel, when the party leaves the channel empty for 10 minutes or, if nobody joined, 30 minutes after the start time.</p>
+          </details>
+          <details>
+            <summary>Where does the value of each kill come from?</summary>
+            <p>From the market prices collected by the community in the <a href="https://www.albion-online-data.com" target="_blank" rel="noopener">Albion Online Data Project</a>, for your region: the median sell price in the cities over the last 7 days. It's an estimate; some rarely traded items may have no price.</p>
+          </details>
+          <details>
+            <summary>What data does it store?</summary>
+            <p>Only what it needs to work: your server's settings and the pings (with who signed up) until 3 days after they close. Details in the <a href="/privacidad">privacy policy</a> (in Spanish).</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div class="container">
+        <img class="banner" src="/img/banner.webp" alt="MassUp · The command center of your guild" width="1360" height="480" loading="lazy" decoding="async" />
+        <h2>Organize. Rally. Conquer.</h2>
+        <p class="muted">Add MassUp to your server and post your first ping today.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord</a>
+          <a class="btn btn-ghost" href="https://discord.gg/PwePmR8gak">Support server</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <span>© 2026 MassUp</span>
+      <nav class="links">
+        <a href="/comandos">Commands</a>
+        <a href="/privacidad">Privacy</a>
+        <a href="/terminos">Terms</a>
+        <a href="https://discord.gg/PwePmR8gak">Support</a>
+      </nav>
+      <p class="lang-switch"><a href="/" hreflang="es" lang="es">Español</a> · <a href="/en" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/pt" hreflang="pt-BR" lang="pt-BR">Português</a></p>
+      <p class="disclaimer">MassUp is an independent project and is not affiliated with, sponsored or endorsed by Sandbox Interactive GmbH or Discord Inc. Albion Online is a trademark of Sandbox Interactive GmbH.</p>
+    </div>
+  </footer>
+</body>
+</html>
