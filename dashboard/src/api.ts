@@ -28,8 +28,9 @@ import type {
   SharedCompo,
   TicketsData,
 } from './types';
+import { t } from './i18n';
 
-/** Error de la API con su código HTTP; el mensaje es el que devuelve el servidor, apto para mostrar. */
+/** Error de la API con su código HTTP; el mensaje es el que devuelve el servidor (traducido si está en el diccionario), apto para mostrar. */
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -44,7 +45,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error || `Error ${res.status}`);
+  if (!res.ok) throw new ApiError(res.status, t((data as { error?: string }).error || `Error ${res.status}`));
   return data as T;
 }
 
