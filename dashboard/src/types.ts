@@ -108,7 +108,8 @@ export interface GuildData {
     storeUrl: string | null;
     /** Prueba de Premium por unirse al servidor de soporte; available es false si el servidor ya la usó o tuvo Premium. */
     trial: { available: boolean; days: number; supportUrl: string };
-    payments: { test: boolean; packages: PremiumPackage[] } | null;
+    /** Pasarelas activas (Mercado Pago en COP, PayPal en USD) y paquetes; null si no se vende Premium. */
+    payments: { test: boolean; methods: PaymentMethod[]; packages: PremiumPackage[] } | null;
     history: Array<{ at: number; type: MembershipEventType; days?: number | null; until?: number | null; code?: string }>;
   };
   settings: {
@@ -217,6 +218,14 @@ export interface PremiumPackage {
   label: string;
   days: number;
   priceCop: number;
+  priceUsd: number;
+}
+
+/** Pasarela de pago activa. */
+export interface PaymentMethod {
+  id: 'mercadopago' | 'paypal';
+  currency: 'COP' | 'USD';
+  test: boolean;
 }
 
 /** Orden de pago, tal como la ve la administración. */
@@ -228,18 +237,24 @@ export interface PaymentOrder {
   packageId: string;
   days: number;
   amount: number;
-  currency: 'COP';
+  currency: 'COP' | 'USD';
   status: 'created' | 'pending' | 'paid' | 'rejected' | 'reversed';
   test: boolean;
   createdAt: number;
   updatedAt: number;
   paymentRef?: string;
-  provider?: 'mercadopago' | 'epayco';
+  provider?: 'mercadopago' | 'paypal' | 'epayco';
   paidAt?: number;
 }
 
 /** Formatea un importe en pesos colombianos: "$15.000 COP". */
 export const cop = (n: number) => `$${n.toLocaleString('es-CO')} COP`;
+
+/** Formatea un importe en dólares: "US$4.99". */
+export const usd = (n: number) => `US$${n.toFixed(2)}`;
+
+/** Formatea un importe en su moneda. */
+export const money = (n: number, currency: 'COP' | 'USD') => (currency === 'USD' ? usd(n) : cop(n));
 
 /** Tipos de evento del historial de Premium; los textos están en EVENT_LABELS. */
 export type MembershipEventType =
@@ -305,7 +320,7 @@ export interface AdminOverview {
   guilds: AdminGuild[];
   codes: RedeemCode[];
   history: MembershipEvent[];
-  payments: { enabled: boolean; test: boolean; orders: PaymentOrder[]; revenue30d: number };
+  payments: { enabled: boolean; methods: PaymentMethod[]; orders: PaymentOrder[]; revenue30d: Record<'COP' | 'USD', number> };
 }
 
 /** Texto de cada tipo de evento del historial. */
