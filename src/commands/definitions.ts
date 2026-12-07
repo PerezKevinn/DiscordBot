@@ -4,6 +4,7 @@
  * los administradores de cada servidor pueden cambiarlo en Ajustes > Integraciones.
  */
 import { ChannelType, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
+import { localizeCommands } from './localizations';
 
 /** Comandos públicos; se registran globalmente, en todos los servidores. */
 export const publicCommands = [
@@ -213,6 +214,9 @@ export const publicCommands = [
       o.setName('codigo').setDescription('Código, ej: MASS-ABCD-EFGH').setRequired(true).setMinLength(8).setMaxLength(32)
     ),
 ].map((c) => c.toJSON());
+
+// Descripciones en inglés y portugués para quien tiene Discord en esos idiomas (ver localizations.ts).
+localizeCommands(publicCommands);
 
 /** Comandos del dueño del bot; solo se registran en su servidor (GUILD_ID). */
 export const ownerCommands = [

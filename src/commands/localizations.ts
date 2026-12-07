@@ -1,0 +1,120 @@
+/**
+ * Traducciones de las descripciones de los comandos (y de las opciones fijas) para quien tiene
+ * Discord en inglés o en portugués. Los nombres de los comandos no cambian, y el bot sigue
+ * respondiendo en español. La clave es el texto en español de definitions.ts; si falta una,
+ * Discord muestra el español.
+ */
+import type { RESTPostAPIApplicationCommandsJSONBody } from 'discord.js';
+
+type Pair = [en: string, pt: string];
+
+export const COMMAND_TEXTS: Record<string, Pair> = {
+  'Arma un ping de contenido (Gankeo, Grupal, Azules, Facciones, ZvZ...)': ['Set up a content ping (ganking, group, blue zones, factions, ZvZ...)', 'Monta um ping de conteúdo (gank, grupo, zonas azuis, facções, ZvZ...)'],
+  'Abre el Mando del Caller de tus pings (En ruta, ¡A voz!, GG, Cancelar, puntos y loot)': ['Open the Caller controls for your pings (on the way, to voice, GG, cancel, points, loot)', 'Abre o controle do Caller dos seus pings (a caminho, para a voz, GG, cancelar, pontos, loot)'],
+  'Pone el panel fijo de Callers en este canal': ['Post the pinned Callers panel in this channel', 'Coloca o painel fixo de Callers neste canal'],
+  'Abre el panel web para configurar contenidos, builds, avisos y marca': ['Open the web dashboard to set up contents, builds, notifications and branding', 'Abre o painel web para configurar conteúdos, builds, avisos e marca'],
+  'Muestra el plan del servidor (Gratis / Premium) y qué incluye': ["Show the server's plan (Free / Premium) and what it includes", 'Mostra o plano do servidor (Grátis / Premium) e o que inclui'],
+  'Vota por el bot en top.gg y otros directorios (cada 12 h) para ayudarle a crecer': ['Vote for the bot on top.gg and other lists (every 12 h) to help it grow', 'Vote no bot no top.gg e outros diretórios (a cada 12 h) para ajudá-lo a crescer'],
+  'Ranking de puntos de actividad del servidor': ["The server's activity points leaderboard", 'Ranking de pontos de atividade do servidor'],
+  'Temporada (vacío = la actual)': ['Season (empty = current one)', 'Temporada (vazio = a atual)'],
+  'Tus puntos de actividad (o los de otro jugador) y tu puesto': ['Your activity points (or another player’s) and your rank', 'Seus pontos de atividade (ou os de outro jogador) e sua posição'],
+  'Jugador a consultar (vacío = tú)': ['Player to look up (empty = you)', 'Jogador a consultar (vazio = você)'],
+  'Reparto de loot de las salidas: a partes iguales del total de plata': ['Loot splits for runs: the total silver split equally', 'Divisão de loot das saídas: a prata total em partes iguais'],
+  'Reparte (o corrige) el loot de una salida terminada': ['Split (or fix) the loot of a finished run', 'Divide (ou corrige) o loot de uma saída encerrada'],
+  'Salida terminada con GG': ['Run finished with GG', 'Saída encerrada com GG'],
+  'Plata de loot que te deben (o que le deben a otro jugador)': ['Loot silver you are owed (or another player is owed)', 'Prata de loot que te devem (ou que devem a outro jogador)'],
+  'Últimos repartos de loot del servidor': ["The server's latest loot splits", 'Últimas divisões de loot do servidor'],
+  'Cómo instalar y usar AO Loot Logger para registrar el loot': ['How to install and use AO Loot Logger to record loot', 'Como instalar e usar o AO Loot Logger para registrar o loot'],
+  'Publicarla en el canal para que la vean todos': ['Post it in the channel so everyone can see it', 'Publicar no canal para todos verem'],
+  'Ficha de un jugador de Albion: PvP, PvE, recolección y gremios': ['Albion player card: PvP, PvE, gathering and guilds', 'Ficha de um jogador do Albion: PvP, PvE, coleta e guildas'],
+  'Nombre del personaje, tal cual sale en el juego': ['Character name, exactly as it appears in game', 'Nome do personagem, exatamente como aparece no jogo'],
+  'Servidor de Albion (vacío = el del gremio)': ["Albion server (empty = the guild's)", 'Servidor do Albion (vazio = o da guilda)'],
+  'América': ['Americas', 'Américas'],
+  'Europa': ['Europe', 'Europa'],
+  'Asia': ['Asia', 'Ásia'],
+  'Vincula tu cuenta de Discord con tu personaje de Albion (roles automáticos del gremio)': ['Link your Discord account to your Albion character (automatic guild roles)', 'Vincula sua conta do Discord ao seu personagem do Albion (cargos automáticos da guilda)'],
+  'Nombre de tu personaje, tal cual sale en el juego': ['Your character name, exactly as it appears in game', 'Nome do seu personagem, exatamente como aparece no jogo'],
+  'Quita el vínculo con tu personaje de Albion y los roles que te dio el bot': ['Unlink your Albion character and remove the roles the bot gave you', 'Remove o vínculo com seu personagem do Albion e os cargos que o bot te deu'],
+  'Pide que te repongan el equipo de una muerte en una salida': ['Request a regear for a death during a run', 'Pede a reposição do equipamento de uma morte em uma saída'],
+  'Salida en la que moriste (vacío = la busca el bot)': ['Run where you died (empty = the bot finds it)', 'Saída em que você morreu (vazio = o bot procura)'],
+  'Enlace o número del evento en el killboard, si no aparece en la lista': ["Killboard event link or number, if it's not in the list", 'Link ou número do evento no killboard, se não aparecer na lista'],
+  'Comparte o importa compos con sus builds usando un código': ['Share or import comps with their builds using a code', 'Compartilhe ou importe comps com as builds usando um código'],
+  'Genera el código de uno de tus contenidos (roles, cupos, builds y swaps)': ['Generate the code for one of your contents (roles, slots, builds and swaps)', 'Gera o código de um dos seus conteúdos (funções, vagas, builds e swaps)'],
+  'Contenido a compartir': ['Content to share', 'Conteúdo a compartilhar'],
+  'Publicarlo en este canal con la tarjeta de builds': ['Post it in this channel with the builds card', 'Publicar neste canal com o cartão de builds'],
+  'Mira la compo de un código antes de importarla': ["Preview a code's comp before importing it", 'Veja a comp de um código antes de importar'],
+  'Código, p. ej. MU-7KQ3-PX9A': ['Code, e.g. MU-7KQ3-PX9A', 'Código, ex.: MU-7KQ3-PX9A'],
+  'Importa la compo de un código (Gestionar servidor)': ["Import a code's comp (Manage Server)", 'Importa a comp de um código (Gerenciar servidor)'],
+  'Contenido a sustituir (vacío = crear uno nuevo)': ['Content to replace (empty = create a new one)', 'Conteúdo a substituir (vazio = criar um novo)'],
+  'Rutas por el mapa de Albion con los portales de Avalon que registra el gremio': ["Routes across Albion's map using the Avalon portals your guild logs", 'Rotas pelo mapa do Albion com os portais de Avalon que a guilda registra'],
+  'Calcula la ruta con menos saltos entre dos zonas o hacia el HO, el continente real…': ['Find the route with the fewest jumps between two zones, or to the HO, the Royal Continent…', 'Calcula a rota com menos saltos entre duas zonas ou até o HO, o continente real…'],
+  'Zona de salida (o el HO)': ['Starting zone (or the HO)', 'Zona de saída (ou o HO)'],
+  'Zona de destino, el HO, el continente real, una ciudad real…': ['Destination zone, the HO, the Royal Continent, a royal city…', 'Zona de destino, o HO, o continente real, uma cidade real…'],
+  'No pasar por zonas rojas ni negras': ['Avoid red and black zones', 'Não passar por zonas vermelhas nem pretas'],
+  'Publicar la ruta en el canal de rutas para todo el gremio': ['Post the route in the routes channel for the whole guild', 'Publicar a rota no canal de rotas para toda a guilda'],
+  'Registra un portal de los Caminos de Avalon y cuándo se cierra': ['Log a Roads of Avalon portal and when it closes', 'Registra um portal das Estradas de Avalon e quando ele fecha'],
+  'Zona donde está el portal': ['Zone where the portal is', 'Zona onde está o portal'],
+  'Zona a la que lleva': ['Zone it leads to', 'Zona para onde leva'],
+  'Tiempo que le queda, como en el juego: 3h20, 3:20 o 45m': ['Time left, as shown in game: 3h20, 3:20 or 45m', 'Tempo restante, como no jogo: 3h20, 3:20 ou 45m'],
+  'Quita un portal mal registrado': ['Remove a wrongly logged portal', 'Remove um portal registrado errado'],
+  'Portal a quitar': ['Portal to remove', 'Portal a remover'],
+  'Lista los portales activos del gremio': ["List the guild's active portals", 'Lista os portais ativos da guilda'],
+  'Canal fijo, quién registra portales y el HO (Gestionar servidor)': ['Pinned channel, who logs portals and the HO (Manage Server)', 'Canal fixo, quem registra portais e o HO (Gerenciar servidor)'],
+  'Canal del tablero de portales y las rutas publicadas': ['Channel for the portal board and posted routes', 'Canal do quadro de portais e das rotas publicadas'],
+  'Rol que registra portales (@everyone = todos)': ['Role that logs portals (@everyone = everyone)', 'Cargo que registra portais (@everyone = todos)'],
+  'Zona donde está el HO del gremio': ["Zone where the guild's HO is", 'Zona onde fica o HO da guilda'],
+  'Gestiona el ticket de este canal': ["Manage this channel's ticket", 'Gerencia o ticket deste canal'],
+  'Da acceso a este ticket a otro miembro (staff)': ['Give another member access to this ticket (staff)', 'Dá acesso a este ticket a outro membro (staff)'],
+  'Miembro a añadir': ['Member to add', 'Membro a adicionar'],
+  'Quita a un miembro de este ticket (staff)': ['Remove a member from this ticket (staff)', 'Remove um membro deste ticket (staff)'],
+  'Miembro a quitar': ['Member to remove', 'Membro a remover'],
+  'Cambia el nombre del canal del ticket (staff)': ["Rename the ticket's channel (staff)", 'Muda o nome do canal do ticket (staff)'],
+  'Nuevo nombre': ['New name', 'Novo nome'],
+  'Cierra este ticket y guarda la transcripción': ['Close this ticket and save the transcript', 'Fecha este ticket e salva a transcrição'],
+  'Motivo del cierre': ['Reason for closing', 'Motivo do fechamento'],
+  'Canjea un código de Premium para este servidor': ['Redeem a Premium code for this server', 'Resgata um código Premium para este servidor'],
+  'Código, ej: MASS-ABCD-EFGH': ['Code, e.g. MASS-ABCD-EFGH', 'Código, ex.: MASS-ABCD-EFGH'],
+};
+
+/** Textos que Discord no muestra traducidos (comandos del dueño, solo en su servidor). */
+const SKIP = new Set(['[Dueño del bot] Cambia el plan de un servidor', 'ID del servidor', 'Plan', 'Gratis', 'Premium', 'Días de Premium (vacío = de por vida)']);
+
+const locales = (es: string) => {
+  const tr = COMMAND_TEXTS[es];
+  return tr ? { 'en-US': tr[0], 'en-GB': tr[0], 'pt-BR': tr[1] } : undefined;
+};
+
+interface Localizable {
+  description?: string;
+  description_localizations?: Record<string, string> | null;
+  choices?: Array<{ name: string; name_localizations?: Record<string, string> | null }>;
+  options?: Localizable[];
+}
+
+function walk(o: Localizable): void {
+  const d = o.description ? locales(o.description) : undefined;
+  if (d) o.description_localizations = d;
+  for (const c of o.choices ?? []) {
+    const n = locales(c.name);
+    if (n) c.name_localizations = n;
+  }
+  for (const x of o.options ?? []) walk(x);
+}
+
+/** Añade las traducciones a los comandos ya convertidos a JSON. */
+export function localizeCommands<T extends RESTPostAPIApplicationCommandsJSONBody>(commands: T[]): T[] {
+  for (const c of commands) walk(c as unknown as Localizable);
+  return commands;
+}
+
+/** Textos de los comandos sin traducción (para el test). */
+export function missingTexts(commands: RESTPostAPIApplicationCommandsJSONBody[]): string[] {
+  const out: string[] = [];
+  const visit = (o: Localizable) => {
+    if (o.description && !COMMAND_TEXTS[o.description] && !SKIP.has(o.description)) out.push(o.description);
+    for (const c of o.choices ?? []) if (!COMMAND_TEXTS[c.name] && !SKIP.has(c.name)) out.push(c.name);
+    for (const x of o.options ?? []) visit(x);
+  };
+  for (const c of commands) visit(c as unknown as Localizable);
+  return out;
+}

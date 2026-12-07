@@ -133,10 +133,24 @@ function truncateText(ctx: SKRSContext2D, text: string, maxWidth: number): strin
  * Genera el banner del ping. Recibe la config ya filtrada por plan (brandForRender), así que en
  * plan gratis no usa siglas, lema ni logo propios.
  */
+/** Textos fijos de la cabecera. El bot usa siempre los de por defecto (español); la web los traduce. */
+export interface PingBannerLabels {
+  forming: string;
+  inParty: string;
+  status: Record<ActivePing['status'], string>;
+}
+
+export const PING_BANNER_LABELS_ES: PingBannerLabels = {
+  forming: 'ARMANDO PARTY / MASS UP',
+  inParty: 'EN LA PARTY',
+  status: { OPEN: 'MASS UP ABIERTO', IN_PROGRESS: 'EN RUTA / ROAMING', CLOSED: 'GG / TERMINADO', CANCELLED: 'SE CANCELA' },
+};
+
 export async function generatePingBanner(
   ping: ActivePing,
   contentConfig: ContentTypeConfig,
-  guildConfig: GuildConfig
+  guildConfig: GuildConfig,
+  labels: PingBannerLabels = PING_BANNER_LABELS_ES
 ): Promise<Buffer> {
   const width = 960;
   // Altura reducida: los datos (hora, masa, IP…) van en el embed.
@@ -219,7 +233,7 @@ export async function generatePingBanner(
   ctx.textAlign = 'left';
   ctx.font = `bold 16px ${FONT_STACK}`;
   ctx.fillStyle = '#D4AF37';
-  ctx.fillText(`${guildConfig.guildName}  •  ARMANDO PARTY / MASS UP`, 172, 62);
+  ctx.fillText(`${guildConfig.guildName}  •  ${labels.forming}`, 172, 62);
 
   // El título se reduce de 36 a 24 px para caber entero; solo si aun así no cabe, se recorta.
   const titleText = ping.title.toUpperCase();
@@ -245,10 +259,10 @@ export async function generatePingBanner(
   const totalMax = partyMax(ping.roles, ping.partySize) ?? 0;
 
   const statusColors: Record<ActivePing['status'], { bg: string; border: string; label: string }> = {
-    OPEN: { bg: 'rgba(212, 175, 55, 0.16)', border: '#D4AF37', label: 'MASS UP ABIERTO' },
-    IN_PROGRESS: { bg: 'rgba(42, 157, 143, 0.25)', border: '#2A9D8F', label: 'EN RUTA / ROAMING' },
-    CLOSED: { bg: 'rgba(108, 117, 125, 0.25)', border: '#ADB5BD', label: 'GG / TERMINADO' },
-    CANCELLED: { bg: 'rgba(230, 57, 70, 0.25)', border: '#E63946', label: 'SE CANCELA' },
+    OPEN: { bg: 'rgba(212, 175, 55, 0.16)', border: '#D4AF37', label: labels.status.OPEN },
+    IN_PROGRESS: { bg: 'rgba(42, 157, 143, 0.25)', border: '#2A9D8F', label: labels.status.IN_PROGRESS },
+    CLOSED: { bg: 'rgba(108, 117, 125, 0.25)', border: '#ADB5BD', label: labels.status.CLOSED },
+    CANCELLED: { bg: 'rgba(230, 57, 70, 0.25)', border: '#E63946', label: labels.status.CANCELLED },
   };
   const st = statusColors[ping.status];
 
@@ -271,7 +285,7 @@ export async function generatePingBanner(
 
   ctx.font = `12px ${FONT_STACK}`;
   ctx.fillStyle = '#B8B8C8';
-  ctx.fillText('EN LA PARTY', width - 137, 119);
+  ctx.fillText(labels.inParty, width - 137, 119);
 
   // 8. Pie con el lema del gremio o, si no tiene, una indicación para anotarse.
   ctx.textAlign = 'center';
