@@ -281,7 +281,8 @@ input[type='checkbox'] { accent-color: var(--accent); }
   *, *::before, *::after { transition: none !important; }
 }
 .login { position: relative; }
-.login-theme { position: absolute; top: 16px; right: 16px; }
+.login-tools { position: absolute; top: 16px; right: 16px; display: flex; gap: 8px; align-items: center; }
+.lang-select { width: auto; min-height: 36px; height: 36px; padding: 0 28px 0 10px; font-size: 0.85rem; border-radius: 999px; }
 
 /* ---------- Navegación del servidor (barra lateral) ---------- */
 .page:has(.guild-layout) { max-width: 1280px; }
@@ -707,7 +708,7 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .pl-compare-row:last-child { border-bottom: 0; }
 .pl-compare-head { font-weight: 700; border-bottom: 2px solid var(--border-strong); }
 .pl-compare-head .current { color: var(--gold-text); }
-.pl-compare-head .current::after { content: ' · tu plan'; font-size: 0.75rem; font-weight: 500; color: var(--muted); }
+.pl-compare-head .current::after { content: attr(data-current); font-size: 0.75rem; font-weight: 500; color: var(--muted); }
 .pl-pro { color: var(--text); font-weight: 500; }
 @media (max-width: 640px) {
   .pl-compare-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

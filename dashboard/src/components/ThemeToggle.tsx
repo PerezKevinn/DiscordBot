@@ -1,5 +1,6 @@
 /** Botón para cambiar entre tema claro y oscuro. */
 import { useEffect, useState } from 'react';
+import { t } from '../i18n';
 
 type Theme = 'light' | 'dark';
 
@@ -28,7 +29,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
     setTheme(next);
   };
 
-  const label = `Cambiar a tema ${theme === 'dark' ? 'claro' : 'oscuro'}`;
+  const label = theme === 'dark' ? t('Cambiar a tema claro') : t('Cambiar a tema oscuro');
   return (
     <button type="button" className={`theme-toggle ${className}`.trim()} onClick={toggle} aria-label={label} title={label}>
       <svg className="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
