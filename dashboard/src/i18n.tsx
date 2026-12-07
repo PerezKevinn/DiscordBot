@@ -9,7 +9,7 @@
  * - Al cambiarlo se carga su diccionario y se vuelve a montar la aplicación (LangProvider usa el
  *   idioma como key). Los diccionarios van en archivos aparte para que el español no los descargue.
  */
-import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 export type Lang = 'es' | 'en' | 'pt';
 export const LANGS: { id: Lang; label: string; locale: string }[] = [
@@ -78,6 +78,32 @@ export function t(text: string, vars?: Record<string, string | number>): string 
   return out.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }
 
+// Plantillas del diccionario (claves con {variables}) convertidas en expresiones, por idioma.
+const PATTERNS: Partial<Record<Lang, Array<[RegExp, string]>>> = {};
+
+/**
+ * Traduce un aviso que llega del servidor. Además de los textos exactos, reconoce las claves con
+ * {variables}: «El bot no puede publicar en #{canal}…» traduce cualquier canal.
+ */
+export function tServer(text: string): string {
+  const dict = DICTS[current];
+  if (!dict) return text;
+  if (dict[text]) return dict[text];
+  const patterns = (PATTERNS[current] ??= Object.keys(dict)
+    .filter((k) => k.includes('{'))
+    .map((k): [RegExp, string] => {
+      const rx = k.split(/(\{\w+\})/).map((p) => (/^\{\w+\}$/.test(p) ? `(?<${p.slice(1, -1)}>.+?)` : p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('');
+      return [new RegExp(`^${rx}$`, 's'), dict[k]];
+    })
+    // Primero las plantillas con más texto fijo: son las más concretas.
+    .sort((x, y) => y[0].source.replace(/\(\?<\w+>\.\+\?\)/g, '').length - x[0].source.replace(/\(\?<\w+>\.\+\?\)/g, '').length));
+  for (const [rx, out] of patterns) {
+    const m = rx.exec(text);
+    if (m) return out.replace(/\{(\w+)\}/g, (s, k: string) => m.groups?.[k] ?? s);
+  }
+  return text;
+}
+
 /** Escapa texto para meterlo en una traducción que se muestra como HTML. */
 export const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -115,22 +141,99 @@ export function LangProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Selector de idioma para la cabecera. */
+/** Bandera de cada idioma (SVG, porque los emojis de bandera no se ven en Windows). */
+export function Flag({ lang }: { lang: Lang }) {
+  const common = { className: 'flag', viewBox: '0 0 30 20', 'aria-hidden': true } as const;
+  if (lang === 'es') {
+    // España, sin escudo: rojo, amarillo (el doble de alto) y rojo.
+    return (
+      <svg {...common}>
+        <rect width="30" height="20" fill="#c60b1e" />
+        <rect y="5" width="30" height="10" fill="#ffc400" />
+      </svg>
+    );
+  }
+  if (lang === 'en') {
+    // Estados Unidos, simplificada: franjas y cantón azul.
+    return (
+      <svg {...common}>
+        <rect width="30" height="20" fill="#fff" />
+        {[0, 2, 4, 6, 8, 10, 12].map((i) => (
+          <rect key={i} y={(i * 20) / 13} width="30" height={20 / 13} fill="#b22234" />
+        ))}
+        <rect width="13" height={(7 * 20) / 13} fill="#3c3b6e" />
+      </svg>
+    );
+  }
+  // Brasil: rombo amarillo y círculo azul sobre verde.
+  return (
+    <svg {...common}>
+      <rect width="30" height="20" fill="#009c3b" />
+      <path d="M15 2.5 27.5 10 15 17.5 2.5 10z" fill="#ffdf00" />
+      <circle cx="15" cy="10" r="4.6" fill="#002776" />
+    </svg>
+  );
+}
+
+/** Selector de idioma para la cabecera: botón con la bandera y menú con los tres idiomas. */
 export function LangSelect({ className = '' }: { className?: string }) {
   const { lang, setLang } = useContext(Ctx);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const choose = (l: Lang) => {
+    setOpen(false);
+    if (l !== lang) void setLang(l);
+  };
+
   return (
-    <select
-      className={`lang-select ${className}`.trim()}
-      value={lang}
-      aria-label={t('Idioma')}
-      title={t('Idioma')}
-      onChange={(e) => void setLang(e.target.value as Lang)}
-    >
-      {LANGS.map((l) => (
-        <option key={l.id} value={l.id}>
-          {l.label}
-        </option>
-      ))}
-    </select>
+    <div className={`lang-menu ${className}`.trim()} ref={box}>
+      <button
+        type="button"
+        className="lang-btn btn-ghost btn-sm"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={t('Idioma')}
+        title={t('Idioma')}
+        onClick={() => setOpen(!open)}
+      >
+        <Flag lang={lang} />
+        <span className="lang-code">{lang.toUpperCase()}</span>
+        <svg className="lang-caret" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div className="lang-list" role="menu">
+          {LANGS.map((l) => (
+            <button
+              key={l.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={l.id === lang}
+              className={l.id === lang ? 'on' : ''}
+              lang={l.locale}
+              onClick={() => choose(l.id)}
+            >
+              <Flag lang={l.id} />
+              <span>{l.label}</span>
+              {l.id === lang && <span className="lang-check" aria-hidden="true">✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
