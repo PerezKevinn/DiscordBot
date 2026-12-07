@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { api } from '../api';
 import type { GuildData, TicketPanel, TicketQuestion, TicketsData, TicketType } from '../types';
 import type { Save } from './GuildPanel';
-import { t as tl } from '../i18n';
+import { t as tl, tServer } from '../i18n';
 
 type Editable = Omit<TicketsData, 'open' | 'issues'>;
 type Roles = GuildData['discord']['roles'];
@@ -106,7 +106,7 @@ function QuestionsEditor({ questions, max, onChange }: { questions: TicketQuesti
         <div key={q.id} className="list-item" style={{ flexWrap: 'wrap', gap: 8 }}>
           <input style={{ flex: 2, minWidth: 180 }} value={q.label} maxLength={45} placeholder={tl('Pregunta')} onChange={(e) => set(i, { label: e.target.value })} />
           <input style={{ flex: 2, minWidth: 180 }} value={q.placeholder} maxLength={100} placeholder={tl('Ejemplo de respuesta (opcional)')} onChange={(e) => set(i, { placeholder: e.target.value })} />
-          <select style={{ width: 130 }} value={q.style} onChange={(e) => set(i, { style: e.target.value as TicketQuestion['style'] })}>
+          <select style={{ width: 'auto', minWidth: 130 }} value={q.style} onChange={(e) => set(i, { style: e.target.value as TicketQuestion['style'] })}>
             <option value="short">{tl('Respuesta corta')}</option>
             <option value="paragraph">{tl('Párrafo')}</option>
           </select>
@@ -122,7 +122,7 @@ function QuestionsEditor({ questions, max, onChange }: { questions: TicketQuesti
         >
           {tl('+ Pregunta')}
         </button>
-        <span className="muted small">{questions.length} de {max}. Discord admite 5 campos por formulario.</span>
+        <span className="muted small">{tl('{n} de {max}. Discord admite 5 campos por formulario.', { n: questions.length, max })}</span>
       </div>
     </div>
   );
@@ -378,7 +378,7 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
           <b>{tl('⚠️ Revisa los permisos del bot')}</b>
           {data.tickets.issues.map((i) => (
             // Los avisos vienen con **negrita** de Discord: las partes impares van en negrita.
-            <span key={i}>{tl(i).split('**').map((part, n) => (n % 2 ? <b key={n}>{part}</b> : part))}</span>
+            <span key={i}>{tServer(i).split('**').map((part, n) => (n % 2 ? <b key={n}>{part}</b> : part))}</span>
           ))}
           <span className="muted small">{tl('Si el bot entró antes de que existieran los tickets, vuelve a invitarlo desde el panel o da esos permisos a su rol.')}</span>
         </div>

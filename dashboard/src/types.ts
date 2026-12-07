@@ -330,9 +330,10 @@ export function fmtDate(ms: number | null | undefined, withTime = false) {
 }
 
 /** Huecos de la build en el orden en que se muestran, como en el juego. */
-export const BUILD_SLOTS: Array<{ slot: ItemSlot; label: string }> = [
+/** short: nombre para la casilla de la build, que es estrecha (el completo va en el título). */
+export const BUILD_SLOTS: Array<{ slot: ItemSlot; label: string; short?: string }> = [
   { slot: 'weapon', label: 'Arma' },
-  { slot: 'offhand', label: 'Mano secundaria' },
+  { slot: 'offhand', label: 'Mano secundaria', short: 'Secundaria' },
   { slot: 'head', label: 'Cabeza' },
   { slot: 'armor', label: 'Armadura' },
   { slot: 'shoes', label: 'Botas' },

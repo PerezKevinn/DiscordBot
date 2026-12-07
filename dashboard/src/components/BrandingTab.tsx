@@ -117,7 +117,7 @@ export function BrandingTab({ data, save }: { data: GuildData; save: Save }) {
                 {b.guildName || data.guild.name} {b.guildTag} • Ping
               </div>
               <strong>⚔️ {t('ZvZ con la alianza')} · 20:00</strong>
-              <span>🛡️ {t('Tanque')} 2/2 · 💚 Healer 3/3 · 🏹 DPS 4/6</span>
+              <span>🛡️ {t('Tanque')} 2/2 · 💚 {t('Sanador')} 3/3 · 🏹 DPS 4/6</span>
               {!premium && <span className="br-footer">{t('Creado con MassUp')}</span>}
             </div>
           </div>

@@ -8,7 +8,7 @@ import { api } from '../api';
 import { fmtDate } from '../types';
 import type { GuildData, RegearData, RegearSettings, RegearStatus } from '../types';
 import { useToast } from './Toast';
-import { esc, t } from '../i18n';
+import { esc, t, tServer } from '../i18n';
 
 type Run = (fn: () => Promise<RegearData>, okText?: string) => Promise<boolean>;
 
@@ -59,7 +59,7 @@ export function RegearTab({ data }: { data: GuildData }) {
       {rg.issues.length > 0 && (
         <div className="notice">
           {rg.issues.map((i) => (
-            <div key={i}>⚠️ {t(i)}</div>
+            <div key={i}>⚠️ {tServer(i)}</div>
           ))}
         </div>
       )}
@@ -114,7 +114,7 @@ function SettingsCard({ rg, data, run }: { rg: RegearData; data: GuildData; run:
       {!rg.settings.enabled && rg.issues.length > 0 && (
         <div className="notice">
           {rg.issues.map((i) => (
-            <div key={i}>⚠️ {t(i)}</div>
+            <div key={i}>⚠️ {tServer(i)}</div>
           ))}
         </div>
       )}

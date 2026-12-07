@@ -138,6 +138,7 @@ code { background: var(--surface-2); border: 1px solid var(--border); border-rad
 @media (max-width: 860px) { .nav-links .nav-sec { display: none; } .nav-links { gap: 14px; } }
 /* En pantallas estrechas el logo va sin el nombre para que quepan el idioma, el tema y el botón. */
 @media (max-width: 480px) { .nav .brand { font-size: 0; gap: 0; } .nav-links { gap: 10px; } }
+@media (max-width: 360px) { .nav-links { gap: 6px; } .nav-links .btn-sm { padding-left: 9px; padding-right: 9px; font-size: 0.76rem; white-space: nowrap; } }
 
 /* Selector de idioma: <details> con enlaces, funciona sin JavaScript. */
 .lang-menu { position: relative; }

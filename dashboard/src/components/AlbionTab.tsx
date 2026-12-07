@@ -8,7 +8,7 @@ import { api } from '../api';
 import { ALBION_SERVER_LABEL, fmtDate } from '../types';
 import type { AlbionData, AlbionGuildMatch, AlbionRoleRule, AlbionServer, AlbionSettings, GuildData } from '../types';
 import { useToast } from './Toast';
-import { t } from '../i18n';
+import { t, tServer } from '../i18n';
 
 type Run = (fn: () => Promise<AlbionData>, okText?: string) => Promise<boolean>;
 
@@ -33,7 +33,7 @@ export function AlbionTab({ data }: { data: GuildData }) {
       try {
         const next = await fn();
         setAlbion(next);
-        if (next.problems?.length) toast(next.problems.join(' '), true);
+        if (next.problems?.length) toast(next.problems.map(tServer).join(' '), true);
         else toast(okText);
         return true;
       } catch (e) {
@@ -66,7 +66,7 @@ export function AlbionTab({ data }: { data: GuildData }) {
       {albion.issues.length > 0 && (
         <div className="notice">
           {albion.issues.map((i) => (
-            <div key={i}>⚠️ {i}</div>
+            <div key={i}>⚠️ {tServer(i)}</div>
           ))}
         </div>
       )}
@@ -334,7 +334,7 @@ export function AlbionGuildSearch({
             <div key={g.id} className="list-item">
               <div style={{ flex: 1, minWidth: 160 }}>
                 <strong>{g.name}</strong>
-                {g.alliance && <span className="muted small"> · alianza {g.alliance.name}{g.alliance.tag ? ` [${g.alliance.tag}]` : ''}</span>}
+                {g.alliance && <span className="muted small"> · {t('alianza {name}', { name: g.alliance.name + (g.alliance.tag ? ` [${g.alliance.tag}]` : '') })}</span>}
               </div>
               {actions(g, done)}
             </div>
@@ -409,7 +409,7 @@ function SyncCard({ albion, data, guildId, run }: { albion: AlbionData; data: Gu
           {last.problems.length > 0 && (
             <div className="notice">
               {last.problems.map((p) => (
-                <div key={p}>⚠️ {t(p)}</div>
+                <div key={p}>⚠️ {tServer(p)}</div>
               ))}
             </div>
           )}
