@@ -15,6 +15,7 @@ import { TicketsTab } from './TicketsTab';
 import { AlbionTab } from './AlbionTab';
 import { KillfeedTab } from './KillfeedTab';
 import { RegearTab } from './RegearTab';
+import { t } from '../i18n';
 
 /**
  * Ejecuta una llamada que devuelve el servidor actualizado, sustituye los datos y muestra un aviso.
@@ -34,19 +35,19 @@ export function GuildPanel({ guildId, tab }: { guildId: string; tab: string }) {
   }, [guildId]);
 
   const save: Save = useCallback(
-    async (fn, okText = 'Guardado') => {
+    async (fn, okText) => {
       try {
         setData(await fn());
-        toast(okText);
+        toast(okText ?? t('Guardado'));
         return true;
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) {
           // Sesión caducada: los cambios del editor siguen guardados como borrador en el navegador.
           setExpired(true);
-          toast('Tu sesión caducó. Inicia sesión para guardar; tus cambios no se pierden.', true);
+          toast(t('Tu sesión caducó. Inicia sesión para guardar; tus cambios no se pierden.'), true);
           return false;
         }
-        toast((e as Error).message, true);
+        toast(t((e as Error).message), true);
         return false;
       }
     },
@@ -56,12 +57,12 @@ export function GuildPanel({ guildId, tab }: { guildId: string; tab: string }) {
   if (error) {
     return (
       <div className="card empty">
-        <p>{error}</p>
-        <a className="btn" href="#/">Volver a mis servidores</a>
+        <p>{t(error)}</p>
+        <a className="btn" href="#/">{t('Volver a mis servidores')}</a>
       </div>
     );
   }
-  if (!data) return <p className="muted">Cargando servidor…</p>;
+  if (!data) return <p className="muted">{t('Cargando servidor…')}</p>;
 
   const current = NAV_IDS.includes(tab) ? tab : NAV_IDS[0];
 
@@ -69,10 +70,10 @@ export function GuildPanel({ guildId, tab }: { guildId: string; tab: string }) {
     <div className="guild-layout">
       <GuildNav data={data} current={current} />
       <div className="guild-main">
-        <h1 className="section-title">{NAV.flatMap((g) => g.items).find((i) => i.id === current)?.label}</h1>
+        <h1 className="section-title">{t(NAV.flatMap((g) => g.items).find((i) => i.id === current)?.label ?? '')}</h1>
         {expired && (
           <p className="notice row">
-            🔒 Tu sesión caducó. Tus cambios sin guardar están a salvo en este navegador: inicia sesión y podrás recuperarlos.
+            🔒 {t('Tu sesión caducó. Tus cambios sin guardar están a salvo en este navegador: inicia sesión y podrás recuperarlos.')}
             <span className="spacer" />
             <a
               className="btn btn-sm btn-primary"
@@ -86,7 +87,7 @@ export function GuildPanel({ guildId, tab }: { guildId: string; tab: string }) {
                 }
               }}
             >
-              Iniciar sesión
+              {t('Iniciar sesión')}
             </a>
           </p>
         )}

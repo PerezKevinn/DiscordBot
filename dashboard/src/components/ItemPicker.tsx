@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { BUILD_SLOTS, iconUrl, type CatalogItem, type ItemSlot } from '../types';
+import { getLang, itemName, t } from '../i18n';
 
 // El catálogo (unos 450 ítems) se descarga una vez y se busca en el navegador.
 let catalogPromise: Promise<CatalogItem[]> | null = null;
@@ -64,7 +65,7 @@ export function ItemPicker({ slot, selected, onPick, onClose }: {
   const [q, setQ] = useState('');
   const [family, setFamily] = useState<string>('all');
   const input = useRef<HTMLInputElement>(null);
-  const label = BUILD_SLOTS.find((s) => s.slot === slot)?.label ?? slot;
+  const label = t(BUILD_SLOTS.find((s) => s.slot === slot)?.label ?? slot);
   const current = catalog?.find((i) => i.id === selected);
 
   useEffect(() => {
@@ -93,7 +94,7 @@ export function ItemPicker({ slot, selected, onPick, onClose }: {
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal ip-modal" role="dialog" aria-label={`Elegir ${label}`}>
+      <div className="modal ip-modal" role="dialog" aria-label={t('Elegir {slot}', { slot: label })}>
         <div className="modal-head">
           <div className="ip-top">
             <div className="ip-current">
@@ -104,14 +105,14 @@ export function ItemPicker({ slot, selected, onPick, onClose }: {
               )}
               <div style={{ minWidth: 0 }}>
                 <div className="muted small">{label}</div>
-                <strong>{current ? current.name : 'Sin elegir'}</strong>
+                <strong>{current ? itemName(current) : t('Sin elegir')}</strong>
               </div>
             </div>
             <span className="spacer" />
             {selected && (
-              <button className="btn-sm btn-ghost pg-cancel" onClick={() => onPick(null)}>Quitar</button>
+              <button className="btn-sm btn-ghost pg-cancel" onClick={() => onPick(null)}>{t('Quitar')}</button>
             )}
-            <button className="btn-sm btn-ghost" onClick={onClose} aria-label="Cerrar">✕</button>
+            <button className="btn-sm btn-ghost" onClick={onClose} aria-label={t('Cerrar')}>✕</button>
           </div>
           <div className="ip-search">
             <span aria-hidden="true">🔎</span>
@@ -120,20 +121,20 @@ export function ItemPicker({ slot, selected, onPick, onClose }: {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && results.length === 1 && onPick(results[0].id)}
-              placeholder="Busca en español o inglés: maza, incubus, bastón sagrado…"
+              placeholder={t('Busca en español o inglés: maza, incubus, bastón sagrado…')}
             />
             {q && (
-              <button className="btn-sm btn-ghost" onClick={() => setQ('')} aria-label="Borrar búsqueda">✕</button>
+              <button className="btn-sm btn-ghost" onClick={() => setQ('')} aria-label={t('Borrar búsqueda')}>✕</button>
             )}
           </div>
           {families.length > 0 && (
-            <div className="ip-chips" role="tablist" aria-label="Filtrar por tipo">
+            <div className="ip-chips" role="tablist" aria-label={t('Filtrar por tipo')}>
               <button role="tab" aria-selected={family === 'all'} className={`ip-chip${family === 'all' ? ' on' : ''}`} onClick={() => setFamily('all')}>
-                Todas <span>{pool.length}</span>
+                {t('Todas')} <span>{pool.length}</span>
               </button>
               {families.map((f) => (
                 <button key={f.key} role="tab" aria-selected={family === f.key} className={`ip-chip${family === f.key ? ' on' : ''}`} onClick={() => setFamily(f.key)}>
-                  {f.label} <span>{f.count}</span>
+                  {t(f.label)} <span>{f.count}</span>
                 </button>
               ))}
             </div>
@@ -141,24 +142,25 @@ export function ItemPicker({ slot, selected, onPick, onClose }: {
         </div>
         <div className="modal-body">
           {!catalog ? (
-            <p className="muted">Cargando ítems…</p>
+            <p className="muted">{t('Cargando ítems…')}</p>
           ) : results.length === 0 ? (
             <div className="pt-empty">
               <div className="pg-empty-icon">🔍</div>
-              <strong>Nada por aquí</strong>
+              <strong>{t('Nada por aquí')}</strong>
               <span className="muted small">
-                {q ? `No hay resultados para «${q}»` : 'No hay ítems de este tipo'}
-                {family !== 'all' && ' en este filtro'}.
+                {q
+                  ? family !== 'all' ? t('No hay resultados para «{q}» en este filtro.', { q }) : t('No hay resultados para «{q}».', { q })
+                  : family !== 'all' ? t('No hay ítems de este tipo en este filtro.') : t('No hay ítems de este tipo.')}
               </span>
               {family !== 'all' && (
-                <button className="btn-sm" onClick={() => setFamily('all')}>Buscar en todas</button>
+                <button className="btn-sm" onClick={() => setFamily('all')}>{t('Buscar en todas')}</button>
               )}
             </div>
           ) : (
             <>
               <div className="muted small ip-count">
-                {results.length} {results.length === 1 ? 'ítem' : 'ítems'}
-                {results.length === 1 && q && ' · pulsa Enter para elegirlo'}
+                {results.length === 1 ? t('1 ítem') : t('{n} ítems', { n: results.length })}
+                {results.length === 1 && q && t(' · pulsa Enter para elegirlo')}
               </div>
               <div className="item-grid">
                 {results.map((i) => (
@@ -166,14 +168,14 @@ export function ItemPicker({ slot, selected, onPick, onClose }: {
                     key={i.id}
                     className={`item-btn${i.id === selected ? ' selected' : ''}`}
                     onClick={() => onPick(i.id)}
-                    title={i.en}
+                    title={getLang() === 'es' ? i.en : i.name}
                   >
                     <img src={iconUrl(i, 64)} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
                     <span className="item-btn-text">
-                      <span className="item-btn-name">{i.name}</span>
-                      <span className="muted item-btn-en">{i.en}{i.tier ? ` · T${i.tier}` : ''}</span>
+                      <span className="item-btn-name">{itemName(i)}</span>
+                      <span className="muted item-btn-en">{getLang() === 'es' ? i.en : i.name}{i.tier ? ` · T${i.tier}` : ''}</span>
                     </span>
-                    {i.id === selected && <span className="item-btn-check" aria-label="Elegido">✓</span>}
+                    {i.id === selected && <span className="item-btn-check" aria-label={t('Elegido')}>✓</span>}
                   </button>
                 ))}
               </div>

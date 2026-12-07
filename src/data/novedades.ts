@@ -92,4 +92,17 @@ export const NOVEDADES: Novedad[] = [
       '-# El staff con el permiso *Mover miembros* puede entrar aunque la voz esté llena.',
     ].join('\n'),
   },
+  {
+    id: '2026-12-07-panel-idiomas',
+    title: '🌎 El panel, en inglés y portugués',
+    body: [
+      'El panel web ya está en **español**, **inglés** y **portugués**: cámbialo con el selector de idioma de la cabecera.',
+      '',
+      '🇬🇧 Ideal si en tu gremio hay oficiales que no hablan español',
+      '🇧🇷 La web massup.shop también está en los tres idiomas',
+      '',
+      'Panel: https://panel.massup.shop',
+      '-# Los comandos y mensajes del bot en Discord siguen en español.',
+    ].join('\n'),
+  },
 ];

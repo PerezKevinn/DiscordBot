@@ -5,29 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Comandos de MassUp · Bot de Discord para Albion Online</title>
   <link rel="canonical" href="https://www.massup.shop/comandos" />
+  <link rel="alternate" hreflang="es" href="https://www.massup.shop/comandos" />
+  <link rel="alternate" hreflang="en" href="https://www.massup.shop/en/commands" />
+  <link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt/comandos" />
+  <link rel="alternate" hreflang="x-default" href="https://www.massup.shop/comandos" />
   <meta name="description" content="Todos los comandos de MassUp, el bot de Discord para gremios de Albion Online: /ping, /mando, /regear, /ruta, /loot, /ranking, /stats, /vincular y más." />
   <meta property="og:title" content="Comandos de MassUp · Bot de Discord para Albion Online" />
-  <meta property="og:description" content="Pings de contenido, killboard, regear, rutas por Avalon, loot, puntos y tickets: todos los comandos." />
+  <meta property="og:description" content="Todos los comandos de MassUp, el bot de Discord para gremios de Albion Online: /ping, /mando, /regear, /ruta, /loot, /ranking, /stats, /vincular y más." />
   <meta property="og:image" content="https://www.massup.shop/img/og.png" />
   <meta property="og:url" content="https://www.massup.shop/comandos" />
   <meta property="og:type" content="website" />
+  <meta property="og:locale" content="es_ES" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#f5f7fa" />
   <meta name="color-scheme" content="light dark" />
-  <script src="theme.js"></script>
-  <link rel="icon" type="image/png" href="img/favicon.png" />
-  <link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
+  <script src="/theme.js"></script>
+  <link rel="icon" type="image/png" href="/img/favicon.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="/styles.css" />
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
   "itemListElement": [
-    { "@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://www.massup.shop/" },
-    { "@type": "ListItem", "position": 2, "name": "Comandos", "item": "https://www.massup.shop/comandos" }
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Inicio",
+      "item": "https://www.massup.shop/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Comandos",
+      "item": "https://www.massup.shop/comandos"
+    }
   ]
 }
   </script>
@@ -35,11 +50,11 @@
 <body>
   <header class="nav">
     <div class="container">
-      <a class="brand" href="/"><img src="img/avatar-96.webp" alt="" width="34" height="34" />MassUp</a>
+      <a class="brand" href="/"><img src="/img/avatar-96.webp" alt="" width="34" height="34" />MassUp</a>
       <nav class="nav-links">
         <a href="/">Inicio</a>
-        <a href="/comandos">Comandos</a>
         <a href="/privacidad">Privacidad</a>
+        <select class="lang-select" aria-label="Idioma" title="Idioma"><option value="es" selected>ES</option><option value="en">EN</option><option value="pt-BR">PT</option></select>
         <button class="theme-toggle" type="button" aria-label="Cambiar tema"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
       </nav>
     </div>
@@ -48,7 +63,7 @@
   <main class="legal">
     <h1>Comandos de MassUp</h1>
     <p class="updated">Bot de Discord para gremios de Albion Online</p>
-    <p>En Discord se <strong>usa</strong> el bot: tirar pings, anotarse, mandar la party, pedir el regear o buscar una ruta. Toda la <strong>configuración</strong> (contenidos, compos, builds, avisos, canales y marca) se hace en el <a href="https://panel.massup.shop">panel web</a>.</p>
+    <p>En Discord se <strong>usa</strong> el bot: tirar pings, anotarse, mandar la party, pedir el regear o buscar una ruta. Toda la <strong>configuración</strong> (contenidos, compos, builds, avisos, canales y marca) se hace en el <a href="https://panel.massup.shop/?lang=es">panel web</a>.</p>
     <p class="note">Los comandos marcados con un permiso («Gestionar servidor», «Gestionar mensajes») solo los ve quien lo tiene. Los administradores pueden cambiar quién usa cada comando en <em>Ajustes del servidor → Integraciones</em>.</p>
     <h2>Pings de contenido</h2>
     <p>Para tirar pings de Gankeo, Grupales, Azules, Dorados, Facciones, ZvZ/CTA o Hellgate con roster por roles, voz temporal e hilo de builds.</p>
@@ -123,10 +138,13 @@
       <span>© 2026 MassUp</span>
       <nav class="links">
         <a href="/">Inicio</a>
+        <a href="/comandos">Comandos</a>
         <a href="/privacidad">Privacidad</a>
         <a href="/terminos">Términos</a>
         <a href="https://discord.gg/PwePmR8gak">Soporte</a>
       </nav>
+      <p class="lang-switch"><a href="/comandos" hreflang="es" lang="es" aria-current="page">Español</a> · <a href="/en/commands" hreflang="en" lang="en">English</a> · <a href="/pt/comandos" hreflang="pt-BR" lang="pt-BR">Português</a></p>
+      <p class="disclaimer">MassUp es un proyecto independiente y no está afiliado, patrocinado ni respaldado por Sandbox Interactive GmbH ni por Discord Inc. Albion Online es una marca de Sandbox Interactive GmbH.</p>
     </div>
   </footer>
 </body>

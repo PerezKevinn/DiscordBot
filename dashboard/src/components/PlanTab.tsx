@@ -6,6 +6,7 @@ import { api } from '../api';
 import { cop, EVENT_LABELS, fmtDate, type GuildData, type PremiumPackage } from '../types';
 import type { Save } from './GuildPanel';
 import { useToast } from './Toast';
+import { t } from '../i18n';
 
 const SOURCE_LABEL = { manual: 'Premium concedido', code: 'Código canjeado', payment: 'Premium pagado', trial: 'Prueba gratuita' } as const;
 
@@ -40,7 +41,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
       const r = await api.order(data.guild.id, invoice).catch(() => null);
       if (r?.status === 'paid') {
         setReturning('paid');
-        void save(() => api.guild(data.guild.id), '¡Pago aprobado! Premium activado');
+        void save(() => api.guild(data.guild.id), t('¡Pago aprobado! Premium activado'));
         return;
       }
       if (r?.status === 'rejected' || r?.status === 'reversed') return setReturning('rejected');
@@ -62,20 +63,20 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
       // El pago se hace en la web de Mercado Pago; al terminar vuelve a /pago/respuesta/<orden>.
       window.location.assign(url);
     } catch (e) {
-      toast((e as Error).message, true);
+      toast(t((e as Error).message), true);
       setPaying(null);
     }
   };
 
   const trial = async () => {
     setBusy(true);
-    await save(() => api.startTrial(data.guild.id), `Prueba activada: ¡${plan.trial.days} días de Premium!`);
+    await save(() => api.startTrial(data.guild.id), t('Prueba activada: ¡{n} días de Premium!', { n: plan.trial.days }));
     setBusy(false);
   };
 
   const redeem = async () => {
     setBusy(true);
-    const ok = await save(() => api.redeem(data.guild.id, code.trim()), 'Código canjeado: ¡Premium activado!');
+    const ok = await save(() => api.redeem(data.guild.id, code.trim()), t('Código canjeado: ¡Premium activado!'));
     setBusy(false);
     if (ok) setCode('');
   };
@@ -92,39 +93,39 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
       <div className={`card pl-hero${premium ? ' premium' : ''}`}>
         <div className="pl-hero-icon">{premium ? '💎' : '🆓'}</div>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div className="muted small">Tu plan</div>
-          <h2 style={{ margin: '2px 0 4px' }}>{premium ? 'Premium' : 'Gratis'}</h2>
+          <div className="muted small">{t('Tu plan')}</div>
+          <h2 style={{ margin: '2px 0 4px' }}>{premium ? 'Premium' : t('Gratis')}</h2>
           <div className="muted small">
             {premium
               ? plan.subscription && !plan.subscription.endsAt
-                ? '💳 Suscripción de Discord activa: se renueva sola.'
+                ? t('💳 Suscripción de Discord activa: se renueva sola.')
                 : lifetime
-                  ? `🎟️ ${SOURCE_LABEL[plan.timed!.source]} · de por vida`
-                  : `${plan.timed ? `🎟️ ${SOURCE_LABEL[plan.timed.source]}` : '💳 Suscripción cancelada'} · hasta el ${until ? fmtDate(until) : '—'}`
-              : 'Todo lo esencial, para siempre y sin tarjeta.'}
+                  ? `🎟️ ${t(SOURCE_LABEL[plan.timed!.source])} · ${t('de por vida')}`
+                  : `${plan.timed ? `🎟️ ${t(SOURCE_LABEL[plan.timed.source])}` : t('💳 Suscripción cancelada')} · ${t('hasta el {date}', { date: until ? fmtDate(until) : '—' })}`
+              : t('Todo lo esencial, para siempre y sin tarjeta.')}
           </div>
         </div>
         {premium && daysLeft !== null && !lifetime && !(plan.subscription && !plan.subscription.endsAt) && (
           <div className={`pl-days${daysLeft <= 5 ? ' low' : ''}`}>
             <div className="pl-days-value">{daysLeft}</div>
-            <div className="small">{daysLeft === 1 ? 'día' : 'días'}</div>
+            <div className="small">{daysLeft === 1 ? t('día') : t('días')}</div>
           </div>
         )}
       </div>
 
       {plan.subscription && (
         <p className="muted small" style={{ margin: 0 }}>
-          La suscripción de Discord la gestiona quien la paga en Discord → Ajustes de usuario → Suscripciones.
+          {t('La suscripción de Discord la gestiona quien la paga en Discord → Ajustes de usuario → Suscripciones.')}
         </p>
       )}
 
       {returning && (
         <p className="notice">
-          {returning === 'waiting' && '⏳ Esperando la confirmación de Mercado Pago… Puede tardar unos segundos.'}
-          {returning === 'paid' && '✅ Pago aprobado. Tu Premium ya está activo.'}
-          {returning === 'rejected' && '❌ El pago no se aprobó. No se te cobró; puedes intentarlo de nuevo.'}
+          {returning === 'waiting' && t('⏳ Esperando la confirmación de Mercado Pago… Puede tardar unos segundos.')}
+          {returning === 'paid' && t('✅ Pago aprobado. Tu Premium ya está activo.')}
+          {returning === 'rejected' && t('❌ El pago no se aprobó. No se te cobró; puedes intentarlo de nuevo.')}
           {returning === 'pending' &&
-            '⏳ El pago sigue pendiente (por ejemplo, PSE o Efecty). Cuando Mercado Pago lo confirme, el Premium se activa solo.'}
+            t('⏳ El pago sigue pendiente (por ejemplo, PSE o Efecty). Cuando Mercado Pago lo confirme, el Premium se activa solo.')}
         </p>
       )}
 
@@ -132,14 +133,14 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
         <div className="card pl-trial">
           <div style={{ fontSize: '2rem' }}>🎁</div>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <h2 style={{ margin: 0 }}>Prueba Premium {plan.trial.days} días gratis</h2>
+            <h2 style={{ margin: 0 }}>{t('Prueba Premium {n} días gratis', { n: plan.trial.days })}</h2>
             <p className="muted small" style={{ margin: '4px 0 0' }}>
-              Únete al servidor de soporte de MassUp y actívala. Una por servidor; al terminar vuelves a Gratis sin perder nada.
+              {t('Únete al servidor de soporte de MassUp y actívala. Una por servidor; al terminar vuelves a Gratis sin perder nada.')}
             </p>
           </div>
           <div className="row">
-            <a className="btn btn-sm" href={plan.trial.supportUrl} target="_blank" rel="noopener">1. Unirme al soporte</a>
-            <button className="btn-primary btn-sm" disabled={busy} onClick={() => void trial()}>2. Activar la prueba</button>
+            <a className="btn btn-sm" href={plan.trial.supportUrl} target="_blank" rel="noopener">{t('1. Unirme al soporte')}</a>
+            <button className="btn-primary btn-sm" disabled={busy} onClick={() => void trial()}>{t('2. Activar la prueba')}</button>
           </div>
         </div>
       )}
@@ -147,32 +148,31 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
       {plan.payments && (
         <div className="card stack">
           <div className="card-head" style={{ marginBottom: 0 }}>
-            <h2 style={{ margin: 0 }}>{premium ? 'Añadir tiempo de Premium' : 'Pasar a Premium'}</h2>
-            {plan.payments.test && <span className="badge">Modo prueba</span>}
+            <h2 style={{ margin: 0 }}>{premium ? t('Añadir tiempo de Premium') : t('Pasar a Premium')}</h2>
+            {plan.payments.test && <span className="badge">{t('Modo prueba')}</span>}
           </div>
           {lifetime ? (
-            <p className="muted" style={{ margin: 0 }}>Este servidor ya tiene Premium de por vida.</p>
+            <p className="muted" style={{ margin: 0 }}>{t('Este servidor ya tiene Premium de por vida.')}</p>
           ) : (
             <>
               <div className="pl-packages">
                 {plan.payments.packages.map((p) => (
                   <div key={p.id} className={`pl-package${best && saving(best) > 0 && best.id === p.id ? ' best' : ''}`}>
-                    {best && saving(best) > 0 && best.id === p.id && <span className="pl-best">Mejor precio</span>}
-                    <strong>{p.label}</strong>
+                    {best && saving(best) > 0 && best.id === p.id && <span className="pl-best">{t('Mejor precio')}</span>}
+                    <strong>{t(p.label)}</strong>
                     <div className="pl-price">{cop(p.priceCop)}</div>
                     <div className="muted small">
-                      {p.days > 31 ? `${cop(monthly(p))} al mes` : `${p.days} días`}
-                      {saving(p) > 0 && <span className="pl-save"> · ahorras {saving(p)} %</span>}
+                      {p.days > 31 ? t('{price} al mes', { price: cop(monthly(p)) }) : t('{n} días', { n: p.days })}
+                      {saving(p) > 0 && <span className="pl-save">{t(' · ahorras {n} %', { n: saving(p) })}</span>}
                     </div>
                     <button className={p.id === best?.id ? 'btn-primary' : ''} disabled={paying !== null} onClick={() => void buy(p)}>
-                      {paying === p.id ? 'Abriendo…' : 'Pagar'}
+                      {paying === p.id ? t('Abriendo…') : t('Pagar')}
                     </button>
                   </div>
                 ))}
               </div>
               <p className="muted small" style={{ margin: 0 }}>
-                Pago único con tarjeta, PSE, Efecty o saldo de Mercado Pago. Los días se suman al Premium que ya tengas; sin renovación automática, te avisamos
-                antes de que venza.
+                {t('Pago único con tarjeta, PSE, Efecty o saldo de Mercado Pago. Los días se suman al Premium que ya tengas; sin renovación automática, te avisamos antes de que venza.')}
               </p>
             </>
           )}
@@ -181,31 +181,31 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
 
       {plan.storeUrl && !plan.subscription && (
         <div className="row">
-          <a className="btn btn-primary" href={plan.storeUrl} target="_blank" rel="noopener">💎 Suscribirse con Discord</a>
-          <span className="muted small">El pago lo gestiona Discord. También puedes usar <code>/plan</code> en tu servidor.</span>
+          <a className="btn btn-primary" href={plan.storeUrl} target="_blank" rel="noopener">{t('💎 Suscribirse con Discord')}</a>
+          <span className="muted small" dangerouslySetInnerHTML={{ __html: t('El pago lo gestiona Discord. También puedes usar <code>/plan</code> en tu servidor.') }} />
         </div>
       )}
 
       <div className="card stack">
-        <h2 style={{ margin: 0 }}>Gratis y Premium</h2>
+        <h2 style={{ margin: 0 }}>{t('Gratis y Premium')}</h2>
         <div className="pl-compare" role="table">
           <div className="pl-compare-row pl-compare-head" role="row">
             <span />
-            <span className={premium ? '' : 'current'}>🆓 Gratis</span>
-            <span className={premium ? 'current' : ''}>💎 Premium</span>
+            <span className={premium ? '' : 'current'} data-current={` · ${t('tu plan')}`}>{t('🆓 Gratis')}</span>
+            <span className={premium ? 'current' : ''} data-current={` · ${t('tu plan')}`}>💎 Premium</span>
           </div>
           {COMPARE.map(([feature, free, pro]) => (
             <div key={feature} className="pl-compare-row" role="row">
-              <span>{feature}</span>
-              <span className={free === '—' ? 'muted' : ''}>{free}</span>
-              <span className="pl-pro">{pro}</span>
+              <span>{t(feature)}</span>
+              <span className={free === '—' ? 'muted' : ''}>{t(free)}</span>
+              <span className="pl-pro">{t(pro)}</span>
             </div>
           ))}
         </div>
       </div>
 
       <div className="card stack">
-        <h2 style={{ margin: 0 }}>🎟️ Canjear un código</h2>
+        <h2 style={{ margin: 0 }}>{t('🎟️ Canjear un código')}</h2>
         <div className="row">
           <input
             value={code}
@@ -216,22 +216,22 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
             onKeyDown={(e) => e.key === 'Enter' && code.trim().length >= 8 && !busy && void redeem()}
           />
           <button className="btn-primary" disabled={code.trim().length < 8 || busy} onClick={() => void redeem()}>
-            Canjear
+            {t('Canjear')}
           </button>
-          <span className="muted small">Se suma al tiempo que ya tengas.</span>
+          <span className="muted small">{t('Se suma al tiempo que ya tengas.')}</span>
         </div>
       </div>
 
       {plan.history.length > 0 && (
         <div className="card stack">
-          <h2 style={{ margin: 0 }}>Historial</h2>
+          <h2 style={{ margin: 0 }}>{t('Historial')}</h2>
           <div className="pt-timeline">
             {plan.history.map((e, i) => (
               <div key={i} className="pt-event">
                 <span className="pt-event-icon">{EVENT_ICON[e.type] ?? '•'}</span>
                 <div style={{ minWidth: 0 }}>
-                  <strong>{EVENT_LABELS[e.type]}</strong>
-                  {e.days !== undefined && e.type !== 'revoke' && <span className="muted"> · {e.days === null ? 'de por vida' : `${e.days} días`}</span>}
+                  <strong>{t(EVENT_LABELS[e.type])}</strong>
+                  {e.days !== undefined && e.type !== 'revoke' && <span className="muted"> · {e.days === null ? t('de por vida') : t('{n} días', { n: e.days })}</span>}
                   {e.code && <span className="muted small"> · {e.code}</span>}
                   <div className="muted small">{fmtDate(e.at, true)}</div>
                 </div>
