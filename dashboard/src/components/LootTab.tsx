@@ -225,7 +225,7 @@ function HistoryCard({ loot, run, guildId }: { loot: LootData; run: Run; guildId
         </div>
       </div>
       {loot.historyDays && (
-        <p className="muted small" style={{ margin: 0 }}>Se muestran los repartos de los últimos {loot.historyDays} días. Premium guarda todo el historial.</p>
+        <p className="muted small" style={{ margin: 0 }}>{t('Se muestran los repartos de los últimos {n} días. Premium guarda todo el historial.', { n: loot.historyDays })}</p>
       )}
       {list.length === 0 ? (
         <div className="pt-empty">
@@ -299,7 +299,7 @@ function SplitCard({ sp, run, guildId }: { sp: Split; run: Run; guildId: string 
       <div className="lt-pay">
         <div className="pg-fill-row">
           <span className={`lt-status${done ? ' done' : ''}`}>{done ? t('✅ Todo pagado') : `💸 ${t('{paid}/{total} pagados', { paid, total: sp.members.length })}`}</span>
-          {!done && <span className="muted small">Faltan {silver(owed)} de plata</span>}
+          {!done && <span className="muted small">{t('Faltan {n} de plata', { n: silver(owed) })}</span>}
         </div>
         <div className="pg-bar">
           <div className={`pg-bar-fill${done ? ' full' : ''}`} style={{ width: `${Math.round((paid / Math.max(1, sp.members.length)) * 100)}%` }} />
@@ -321,7 +321,7 @@ function SplitCard({ sp, run, guildId }: { sp: Split; run: Run; guildId: string 
             </button>
           ))}
           {sp.looters.length > 0 && (
-            <div className="muted small lt-looters">📦 Loot según el log: {sp.looters.map((l) => `${l.name} (${l.count})`).join(' · ')}</div>
+            <div className="muted small lt-looters">{t('📦 Loot según el log: {list}', { list: sp.looters.map((l) => `${l.name} (${l.count})`).join(' · ') })}</div>
           )}
         </div>
       )}

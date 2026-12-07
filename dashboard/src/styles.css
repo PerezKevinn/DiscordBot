@@ -172,6 +172,8 @@ input[type='checkbox'] { accent-color: var(--accent); }
 }
 .brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; color: var(--text); text-decoration: none; }
 .brand img { width: 32px; height: 32px; border-radius: 50%; }
+/* Los botones de la barra no se parten en dos líneas ("Log out", "Soporte") ni se aplastan. */
+.topbar > :not(.spacer) { flex-shrink: 0; white-space: nowrap; }
 .user { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; font-weight: 500; }
 .user img { width: 28px; height: 28px; border-radius: 50%; }
 .theme-toggle { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 999px; }
@@ -224,7 +226,9 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .slot { width: 100%; aspect-ratio: 1; min-height: 0; border-radius: 10px; border: 1px dashed var(--border-strong); background: var(--field); padding: 0; position: relative; overflow: hidden; display: grid; place-items: center; }
 .slot:hover { border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
 .slot img { width: 100%; height: 100%; object-fit: contain; }
-.slot .slot-label { font-size: 0.65rem; color: var(--muted); text-align: center; padding: 2px; line-height: 1.2; font-weight: 500; }
+.slot { container-type: inline-size; }
+/* El texto se encoge con la casilla para que «Secundária» o «Armadura» quepan en el móvil. */
+.slot .slot-label { font-size: clamp(0.5rem, 16cqi, 0.65rem); color: var(--muted); text-align: center; padding: 2px; line-height: 1.2; font-weight: 500; }
 .slot.disabled { opacity: 0.35; cursor: not-allowed; }
 .slot-caption { font-size: 0.7rem; color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
 /* Swaps: lo heredado de la build principal en tenue, lo que cambia resaltado */
@@ -270,7 +274,8 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .admin-actions { flex-basis: 100%; display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 .code-list { display: flex; flex-wrap: wrap; gap: 6px 12px; }
 .code-list code, .code-big { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.95rem; color: var(--gold-text); letter-spacing: 0.04em; }
-@media (max-width: 560px) { .topbar { padding: 0 12px; gap: 8px; } .topbar .user { display: none; } .page { padding-top: 20px; } }
+@media (max-width: 380px) { .brand { font-size: 0; gap: 0; } }
+@media (max-width: 560px) { .topbar { padding: 0 12px; gap: 8px; } .topbar .user, .topbar-label { display: none; } .page { padding-top: 20px; } }
 
 /* ---------- Paquetes de pago ---------- */
 .packages { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
@@ -282,7 +287,23 @@ input[type='checkbox'] { accent-color: var(--accent); }
 }
 .login { position: relative; }
 .login-tools { position: absolute; top: 16px; right: 16px; display: flex; gap: 8px; align-items: center; }
-.lang-select { width: auto; min-height: 36px; height: 36px; padding: 0 28px 0 10px; font-size: 0.85rem; border-radius: 999px; }
+.lang-menu { position: relative; }
+.lang-btn { display: inline-flex; align-items: center; gap: 7px; height: 36px; min-height: 36px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); font-size: 0.85rem; font-weight: 600; }
+.lang-btn:hover { border-color: var(--accent); }
+.lang-caret { width: 12px; height: 12px; color: var(--muted); }
+.flag { width: 21px; height: 14px; border-radius: 2px; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.lang-list {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; min-width: 170px; padding: 6px;
+  display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-pop);
+}
+.lang-list button {
+  display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 36px; padding: 6px 10px;
+  background: none; border: 0; border-radius: 8px; color: var(--text); font-weight: 500; text-align: left; box-shadow: none;
+}
+.lang-list button:hover { background: var(--surface-2); }
+.lang-list button.on { font-weight: 700; }
+.lang-check { margin-left: auto; color: var(--accent); }
+@media (max-width: 560px) { .lang-code { display: none; } }
 
 /* ---------- Navegación del servidor (barra lateral) ---------- */
 .page:has(.guild-layout) { max-width: 1280px; }
@@ -526,8 +547,9 @@ input[type='checkbox'] { accent-color: var(--accent); }
   .rg-reject input { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) {
-  .segmented.rg-tabs { display: flex; flex-wrap: nowrap; width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .segmented.rg-tabs button { flex: 0 0 auto; }
+  /* Cinco filtros no caben en una fila: pasan a dos en vez de cortarse a mitad de palabra. */
+  .segmented.rg-tabs { display: flex; flex-wrap: wrap; width: 100%; border-radius: 16px; }
+  .segmented.rg-tabs button { flex: 1 1 auto; }
 }
 
 /* ---------- Tickets ---------- */
@@ -602,7 +624,7 @@ input[type='checkbox'] { accent-color: var(--accent); }
 @media (max-width: 640px) {
   .al-row { grid-template-columns: 36px minmax(0, 1fr) auto; }
   .al-row .al-guild { grid-column: 2 / -1; grid-row: 2; justify-self: start; }
-  .al-row-pending .al-actions { grid-column: 1 / -1; justify-content: flex-end; }
+  .al-row-pending .al-actions { grid-column: 1 / -1; justify-content: flex-end; flex-wrap: wrap; }
   .al-filter { max-width: none; width: 100%; margin-left: 0; }
   .al-rule { grid-template-columns: minmax(0, 1fr); }
   .al-arrow { display: none; }
@@ -682,6 +704,10 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .br-embed { display: grid; gap: 4px; padding: 10px 12px; border-radius: 4px; background: #2b2d31; border-left: 4px solid; color: #dbdee1; font-size: 0.88rem; }
 .br-embed strong { color: #f2f3f5; }
 .br-embed-author { font-size: 0.78rem; color: #b5bac1; font-weight: 600; }
+/* La vista previa no ensancha la página en móviles estrechos: el nombre se corta con «…» y el resto pasa de línea. */
+.br-banner > div { min-width: 0; }
+.br-discord, .br-discord > * { min-width: 0; }
+.br-embed { min-width: 0; overflow-wrap: anywhere; }
 .br-footer { font-size: 0.72rem; color: #949ba4; }
 @media (max-width: 900px) {
   .br-layout { grid-template-columns: minmax(0, 1fr); }
@@ -858,3 +884,10 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .gp-card:hover .gp-go { color: var(--accent); transform: translateX(3px); }
 .gp-invite { flex: none; pointer-events: none; }
 .ce-voice-limit { max-width: 360px; margin-left: 26px; }
+
+/* Móviles muy estrechos (320 px): los filtros y las reglas pasan de línea en vez de ensanchar la página. */
+@media (max-width: 380px) {
+  .segmented { flex-wrap: wrap; border-radius: 16px; }
+  .segmented button { flex: 1 1 auto; }
+  .al-rule-from { white-space: normal; }
+}

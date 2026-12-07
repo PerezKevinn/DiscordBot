@@ -92,7 +92,7 @@ export function PointsTab({ data }: { data: GuildData }) {
           <details className="card pt-settings">
             <summary>
               <strong>{t('⚙️ Ajustes de puntos')}</strong>
-              <span className="muted small"> · {points.settings.defaultAward} pts por defecto · máximo {points.settings.maxPerActivity} por salida</span>
+              <span className="muted small">{t(' · {n} pts por defecto · máximo {max} por salida', { n: points.settings.defaultAward, max: points.settings.maxPerActivity })}</span>
             </summary>
             <div style={{ marginTop: 16 }}>{settings}</div>
           </details>
@@ -242,10 +242,10 @@ function RankingCard({ points, setPeriod, onAdjust, run, guildId, channels }: {
             {podium.map((r, i) => (
               <div key={r.userId} className={`pt-podium-item pt-pos-${i + 1}${i === 0 ? ' pt-first' : ''}`}>
                 <div className="pt-medal">{MEDALS[r.rank - 1] ?? `${r.rank}.`}</div>
-                {shared.has(r.rank) && <span className="pt-tie">Empate · {r.rank}.º</span>}
+                {shared.has(r.rank) && <span className="pt-tie">{t('Empate · {n}.º', { n: r.rank })}</span>}
                 <div className="pt-podium-name" title={r.name}>{r.name}</div>
                 <div className="pt-podium-points">{r.points.toLocaleString(locale())} <span>pts</span></div>
-                <div className="muted small">{r.activities} {r.activities === 1 ? 'salida' : 'salidas'}</div>
+                <div className="muted small">{r.activities === 1 ? t('1 salida') : t('{n} salidas', { n: r.activities })}</div>
                 {points.pro && live && (
                   <button className="btn-sm btn-ghost" onClick={() => onAdjust({ userId: r.userId, name: r.name })}>{t('Ajustar')}</button>
                 )}
@@ -264,7 +264,7 @@ function RankingCard({ points, setPeriod, onAdjust, run, guildId, channels }: {
                     <span className="pt-ellipsis">{r.name}</span>
                     <div className="pt-bar"><div style={{ width: `${Math.max(3, Math.round((r.points / top) * 100))}%` }} /></div>
                   </div>
-                  <span className="muted small pt-acts">{r.activities} {r.activities === 1 ? 'salida' : 'salidas'}</span>
+                  <span className="muted small pt-acts">{r.activities === 1 ? t('1 salida') : t('{n} salidas', { n: r.activities })}</span>
                   <strong className="pt-pts">{r.points.toLocaleString(locale())}</strong>
                   {points.pro && live ? (
                     <button className="btn-sm btn-ghost" onClick={() => onAdjust({ userId: r.userId, name: r.name })}>{t('Ajustar')}</button>
@@ -280,7 +280,7 @@ function RankingCard({ points, setPeriod, onAdjust, run, guildId, channels }: {
 
       {!live && (
         <p className="muted small" style={{ margin: 0 }}>
-          Clasificación final guardada al cerrar la temporada.{' '}
+          {t('Clasificación final guardada al cerrar la temporada.')}{' '}
           <button className="pt-link" onClick={() => setPeriod('current')}>{t('Volver a la temporada en curso')}</button>
         </p>
       )}
@@ -372,7 +372,7 @@ function SeasonDialog({ current, next, channels, onClose, onSave }: {
                 setBusy(false);
               }}
             >
-              Cerrar y empezar {name.trim() || next}
+              {t('Cerrar y empezar {name}', { name: name.trim() || next })}
             </button>
           </div>
         </div>

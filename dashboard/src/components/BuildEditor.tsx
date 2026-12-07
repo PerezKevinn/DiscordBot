@@ -31,7 +31,7 @@ export function BuildEditor({ build, onChange, base }: { build: RoleBuild; onCha
   return (
     <>
       <div className="build">
-        {BUILD_SLOTS.map(({ slot, label: rawLabel }) => {
+        {BUILD_SLOTS.map(({ slot, label: rawLabel, short }) => {
           const label = t(rawLabel);
           const own = byId(build[slot]);
           const inherited = !own && isSwap ? byId(base?.[slot]) : undefined;
@@ -55,7 +55,7 @@ export function BuildEditor({ build, onChange, base }: { build: RoleBuild; onCha
                         : t('Elegir {slot}', { slot: label.toLowerCase() })
                 }
               >
-                {item ? <img src={iconUrl(item, 96)} alt={itemName(item)} /> : <span className="slot-label">{label}</span>}
+                {item ? <img src={iconUrl(item, 96)} alt={itemName(item)} /> : <span className="slot-label">{short ? t(short) : label}</span>}
               </button>
               <div className="slot-caption">{caption}</div>
             </div>
