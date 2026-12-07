@@ -105,7 +105,9 @@ export function App() {
           MassUp
         </a>
         <span className="spacer" />
-        <a className="btn btn-sm btn-ghost" href={me.supportUrl} target="_blank" rel="noopener">💬 {t('Soporte')}</a>
+        <a className="btn btn-sm btn-ghost" href={me.supportUrl} target="_blank" rel="noopener" title={t('Soporte')}>
+          💬 <span className="topbar-label">{t('Soporte')}</span>
+        </a>
         {me.user.isOwner && (
           <a className={`btn btn-sm${route.admin ? ' btn-primary' : ''}`} href="#/admin">{t('Administración')}</a>
         )}

@@ -1,5 +1,5 @@
 // Tema claro/oscuro: sigue al sistema hasta que el visitante elige con el botón del menú.
-// También el selector de idioma de la cabecera: lleva a la misma página en el idioma elegido.
+// También cierra el menú de idioma de la cabecera al hacer clic fuera.
 (function () {
   var root = document.documentElement;
   var LABELS = {
@@ -39,14 +39,11 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     apply(root.getAttribute('data-theme'));
-    var select = document.querySelector('.lang-select');
-    if (select) {
-      select.addEventListener('change', function () {
-        // Cada página enlaza sus traducciones con <link rel="alternate" hreflang="...">.
-        var link = document.querySelector('link[rel="alternate"][hreflang="' + select.value + '"]');
-        // Solo la ruta, para que funcione también en vistas previas y en local.
-        if (link) window.location.href = new URL(link.getAttribute('href')).pathname;
-      });
+    // El menú de idioma (<details>) se cierra al hacer clic fuera o con Escape.
+    var menu = document.querySelector('.lang-menu');
+    if (menu) {
+      document.addEventListener('click', function (e) { if (!menu.contains(e.target)) menu.removeAttribute('open'); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menu.removeAttribute('open'); });
     }
     var btn = document.querySelector('.theme-toggle');
     if (!btn) return;

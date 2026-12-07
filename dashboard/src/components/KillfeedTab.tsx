@@ -8,7 +8,7 @@ import { ALBION_SERVER_LABEL } from '../types';
 import type { GuildData, KillfeedData, KillfeedSettings } from '../types';
 import { AlbionGuildSearch } from './AlbionTab';
 import { useToast } from './Toast';
-import { locale, t } from '../i18n';
+import { locale, t, tServer } from '../i18n';
 
 /** Plata en corto para las ayudas de los campos: 12500000 → "12,5 M". */
 function silver(n: number): string {
@@ -127,7 +127,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
       {kf.issues.length > 0 && (
         <div className="notice">
           {kf.issues.map((i) => (
-            <div key={i}>⚠️ {t(i)}</div>
+            <div key={i}>⚠️ {tServer(i)}</div>
           ))}
         </div>
       )}
