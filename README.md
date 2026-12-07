@@ -99,9 +99,15 @@ Los límites están en `src/utils/plans.ts` (`PLAN_LIMITS`). Ahora mismo:
 
 Formas de tener Premium (todas pasan por `getEffectiveTier()`):
 
-- **Mercado Pago** (Checkout Pro, COP): paquetes de pago único desde el panel. Por defecto $15.000 (1 mes),
-  $40.000 (3 meses) y $150.000 (12 meses); se cambian con `PREMIUM_PRICE_1M`, `_3M` y `_12M`. Credenciales en
+- **Mercado Pago** (Checkout Pro, COP), para Colombia: paquetes de pago único desde el panel. Por defecto $15.000
+  (1 mes), $40.000 (3 meses) y $150.000 (12 meses); se cambian con `PREMIUM_PRICE_1M`, `_3M` y `_12M`. Credenciales en
   `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` y `MP_TEST` (ver `.env.example`).
+- **PayPal** (Orders v2, USD), para el resto del mundo: los mismos paquetes, pagados con cuenta PayPal o con tarjeta sin
+  crear cuenta. Por defecto US$4.99, US$12.99 y US$44.99; se cambian con `PREMIUM_PRICE_USD_1M`, `_3M` y `_12M`.
+  Credenciales en `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID` y `PAYPAL_TEST`. El cobro se hace al
+  volver de PayPal; el webhook (`<PANEL_URL>/webhooks/paypal`) y una revisión cada 20 min recogen los pagos pendientes,
+  reembolsos y contracargos. Con las dos pasarelas activas, el panel muestra un selector y destaca Mercado Pago a quien
+  parece estar en Colombia.
 - **Suscripción de Discord** (App Subscriptions), si se configura `PREMIUM_SKU_ID`.
 - **Códigos** que se canjean con `/canjear`, y activación manual con `/plan-admin`.
 - **Prueba de 7 días** por unirse al servidor de soporte (`SUPPORT_GUILD_ID`, por defecto `GUILD_ID`): botón en la

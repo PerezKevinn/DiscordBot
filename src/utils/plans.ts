@@ -124,28 +124,38 @@ export function premiumStoreUrl(): string | null {
   return sku && app ? `https://discord.com/application-directory/${app}/store/${sku}` : null;
 }
 
-/** Paquete de Premium prepagado con Mercado Pago. */
+/** Paquete de Premium prepagado (Mercado Pago en COP o PayPal en USD). */
 export interface PremiumPackage {
   id: '1m' | '3m' | '12m';
   label: string;
   days: number;
-  /** Precio en pesos colombianos, sin decimales. */
+  /** Precio en pesos colombianos, sin decimales (Mercado Pago). */
   priceCop: number;
+  /** Precio en dólares, con hasta dos decimales (PayPal). */
+  priceUsd: number;
 }
 
 /**
- * Paquetes a la venta. Los precios se pueden cambiar con PREMIUM_PRICE_1M, _3M y _12M en el .env;
- * un valor no entero o menor de 1000 se ignora y se usa el precio por defecto.
+ * Paquetes a la venta. Los precios se pueden cambiar en el .env:
+ *  - En pesos, con PREMIUM_PRICE_1M, _3M y _12M: un valor no entero o menor de 1000 se ignora.
+ *  - En dólares, con PREMIUM_PRICE_USD_1M, _3M y _12M: un valor menor de 1 o con más de dos
+ *    decimales se ignora.
+ * Si un valor no es válido se usa el precio por defecto.
  */
 export function premiumPackages(): PremiumPackage[] {
-  const price = (env: string | undefined, fallback: number) => {
+  const cop = (env: string | undefined, fallback: number) => {
     const n = Number(env);
     return Number.isInteger(n) && n >= 1000 ? n : fallback;
   };
+  const usd = (env: string | undefined, fallback: number) => {
+    const n = Number(env);
+    return env && /^\d+(\.\d{1,2})?$/.test(env.trim()) && n >= 1 ? n : fallback;
+  };
+  const e = process.env;
   return [
-    { id: '1m', label: '1 mes', days: 30, priceCop: price(process.env.PREMIUM_PRICE_1M, 15000) },
-    { id: '3m', label: '3 meses', days: 90, priceCop: price(process.env.PREMIUM_PRICE_3M, 40000) },
-    { id: '12m', label: '12 meses', days: 365, priceCop: price(process.env.PREMIUM_PRICE_12M, 150000) },
+    { id: '1m', label: '1 mes', days: 30, priceCop: cop(e.PREMIUM_PRICE_1M, 15000), priceUsd: usd(e.PREMIUM_PRICE_USD_1M, 4.99) },
+    { id: '3m', label: '3 meses', days: 90, priceCop: cop(e.PREMIUM_PRICE_3M, 40000), priceUsd: usd(e.PREMIUM_PRICE_USD_3M, 12.99) },
+    { id: '12m', label: '12 meses', days: 365, priceCop: cop(e.PREMIUM_PRICE_12M, 150000), priceUsd: usd(e.PREMIUM_PRICE_USD_12M, 44.99) },
   ];
 }
 
