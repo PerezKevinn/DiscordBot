@@ -2,6 +2,8 @@
 
 MassUp es el centro de mando de tu gremio en Discord. Organiza, convoca y conquista.
 
+🌐 **Web:** [massup.shop](https://www.massup.shop) · ⚙️ **Panel:** [panel.massup.shop](https://panel.massup.shop) · 📖 [Comandos](https://www.massup.shop/comandos) · 💬 [Soporte](https://discord.gg/PwePmR8gak)
+
 **Módulos:**
 - **Pings de contenido**, con roster por roles para **Gankeo, Grupales, Azules, Dorados, Ava, Facciones, ZvZ/CTA, Hellgate, Rastreo, Escolta** y los que cada servidor cree.
 - **Puntos de actividad** con ranking.
