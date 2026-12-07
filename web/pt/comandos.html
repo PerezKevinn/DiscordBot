@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Comandos do MassUp · Bot de Discord para Albion Online</title>
+  <link rel="canonical" href="https://www.massup.shop/pt/comandos" />
+  <link rel="alternate" hreflang="es" href="https://www.massup.shop/comandos" />
+  <link rel="alternate" hreflang="en" href="https://www.massup.shop/en/commands" />
+  <link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt/comandos" />
+  <link rel="alternate" hreflang="x-default" href="https://www.massup.shop/comandos" />
+  <meta name="description" content="Todos os comandos do MassUp, o bot de Discord para guildas de Albion Online: /ping, /mando, /regear, /ruta, /loot, /ranking, /stats, /vincular e mais." />
+  <meta property="og:title" content="Comandos do MassUp · Bot de Discord para Albion Online" />
+  <meta property="og:description" content="Todos os comandos do MassUp, o bot de Discord para guildas de Albion Online: /ping, /mando, /regear, /ruta, /loot, /ranking, /stats, /vincular e mais." />
+  <meta property="og:image" content="https://www.massup.shop/img/og.png" />
+  <meta property="og:url" content="https://www.massup.shop/pt/comandos" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#f5f7fa" />
+  <meta name="color-scheme" content="light dark" />
+  <script src="/theme.js"></script>
+  <link rel="icon" type="image/png" href="/img/favicon.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Início",
+      "item": "https://www.massup.shop/pt"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Comandos",
+      "item": "https://www.massup.shop/pt/comandos"
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="container">
+      <a class="brand" href="/pt"><img src="/img/avatar-96.webp" alt="" width="34" height="34" />MassUp</a>
+      <nav class="nav-links">
+        <a href="/pt">Início</a>
+        <a href="/pt/privacidade">Privacidade</a>
+        <button class="theme-toggle" type="button" aria-label="Mudar tema"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="legal">
+    <h1>Comandos do MassUp</h1>
+    <p class="updated">Bot de Discord para guildas de Albion Online</p>
+    <p>No Discord você <strong>usa</strong> o bot: criar pings, se inscrever, comandar a party, pedir o regear ou buscar uma rota. Toda a <strong>configuração</strong> (conteúdos, comps, builds, avisos, canais e marca) é feita no <a href="https://panel.massup.shop">painel</a>.</p>
+    <p class="note">Os comandos e as mensagens do bot estão em espanhol, então os nomes abaixo são os que você digita no Discord. Os comandos que exigem uma permissão («Gerenciar servidor», «Gerenciar mensagens») só aparecem para quem a tem. Os administradores podem mudar quem usa cada comando em <em>Configurações do servidor → Integrações</em>.</p>
+    <h2>Pings de conteúdo</h2>
+    <p>Para criar pings de gank, dungeons em grupo, baús azuis e dourados, facções, ZvZ/CTA ou Hellgate com roster por função, voz temporária e tópico de builds.</p>
+    <table>
+      <thead><tr><th>Comando</th><th>Quem</th><th>O que faz</th></tr></thead>
+      <tbody>
+        <tr><td><code>/ping</code></td><td>Callers</td><td>Abre o assistente privado para montar um ping: conteúdo, horário de saída, local da mass, IP ou tier, montaria, comp e quem avisar.</td></tr>
+        <tr><td><code>/mando</code></td><td>Callers</td><td>Abre o controle do Caller dos seus pings: <em>En ruta</em> (a caminho), <em>¡Todos a voz!</em> (todos para a voz), <em>GG</em> e <em>Cancelar</em>, com a divisão de pontos e de loot.</td></tr>
+        <tr><td><code>/panel-ping</code></td><td>Gerenciar mensagens</td><td>Coloca o painel fixo dos Callers num canal para criar pings com um botão.</td></tr>
+        <tr><td><code>/compo compartir · ver · importar</code></td><td>Callers e admins (importar: Gerenciar servidor)</td><td>Compartilhe uma comp com as builds usando um código <code>MU-XXXX-XXXX</code> e importe em outro servidor.</td></tr>
+      </tbody>
+    </table>
+    <h2>Pontos e loot</h2>
+    <p>Ranking de atividade por temporada e divisão da prata de cada saída em partes iguais.</p>
+    <table>
+      <thead><tr><th>Comando</th><th>Quem</th><th>O que faz</th></tr></thead>
+      <tbody>
+        <tr><td><code>/ranking [temporada]</code></td><td>Todos</td><td>Ranking de pontos da temporada atual ou de uma anterior, com a classificação final.</td></tr>
+        <tr><td><code>/puntos [jugador]</code></td><td>Todos</td><td>Pontos e posição de um jogador.</td></tr>
+        <tr><td><code>/loot repartir salida</code></td><td>Caller, tesouraria ou oficial</td><td>Divide o loot de uma saída terminada em partes iguais. Premium: importa o log do AO Loot Logger.</td></tr>
+        <tr><td><code>/loot pendientes [jugador]</code></td><td>Todos</td><td>Prata de loot que devem a você.</td></tr>
+        <tr><td><code>/loot historial</code></td><td>Todos</td><td>Últimas divisões de loot (Premium: histórico completo).</td></tr>
+        <tr><td><code>/loot guia [publicar]</code></td><td>Todos</td><td>Como instalar e usar o AO Loot Logger.</td></tr>
+      </tbody>
+    </table>
+    <h2>Albion Online: ficha, vínculo e regear</h2>
+    <p>Dados da API pública do Albion Online: stats de jogadores, cargos automáticos por guilda ou aliança e regear verificado com o killboard.</p>
+    <table>
+      <thead><tr><th>Comando</th><th>Quem</th><th>O que faz</th></tr></thead>
+      <tbody>
+        <tr><td><code>/stats personaje [servidor]</code></td><td>Todos</td><td>Ficha do Albion de um jogador: PvP, PvE, coleta e guildas anteriores.</td></tr>
+        <tr><td><code>/vincular personaje [servidor]</code></td><td>Todos</td><td>Vincule seu Discord ao seu personagem e receba os cargos da sua guilda ou aliança.</td></tr>
+        <tr><td><code>/desvincular</code></td><td>Todos</td><td>Remove o seu vínculo e os cargos do Albion.</td></tr>
+        <tr><td><code>/regear [salida] [evento]</code></td><td>Vinculados</td><td>Pede o regear de uma morte. O bot a encontra no killboard e compara com a build da sua função (também com o botão 🩹 do ping).</td></tr>
+      </tbody>
+    </table>
+    <h2>Rotas pelas Estradas de Avalon</h2>
+    <p>O mapa do mundo com os portais de Avalon que a sua guilda registra, para encontrar a rota mais curta.</p>
+    <table>
+      <thead><tr><th>Comando</th><th>Quem</th><th>O que faz</th></tr></thead>
+      <tbody>
+        <tr><td><code>/ruta buscar</code></td><td>Todos</td><td>Calcula a rota com menos saltos até uma zona, o HO, o continente real ou a cidade-portal mais próxima, com opção de evitar zonas vermelhas e pretas.</td></tr>
+        <tr><td><code>/ruta portal · quitar · portales</code></td><td>Todos</td><td>Registra ou remove um portal de Avalon e lista os ativos; eles expiram sozinhos ao fechar.</td></tr>
+        <tr><td><code>/ruta configurar</code></td><td>Gerenciar servidor</td><td>Canal do quadro de portais e zona do HO da guilda.</td></tr>
+      </tbody>
+    </table>
+    <h2>Tickets de recrutamento e suporte</h2>
+    <p>Canais ou tópicos privados entre o candidato e a staff, com a ficha do Albion e transcrição ao fechar.</p>
+    <table>
+      <thead><tr><th>Comando</th><th>Quem</th><th>O que faz</th></tr></thead>
+      <tbody>
+        <tr><td><code>/ticket añadir · quitar · renombrar · cerrar</code></td><td>Staff do ticket (fechar: também o autor)</td><td>Gerencia o ticket do canal: adicionar, remover, renomear ou fechar.</td></tr>
+      </tbody>
+    </table>
+    <h2>Servidor e plano</h2>
+    <table>
+      <thead><tr><th>Comando</th><th>Quem</th><th>O que faz</th></tr></thead>
+      <tbody>
+        <tr><td><code>/panel</code></td><td>Gerenciar servidor</td><td>Link para o painel, onde tudo é configurado: conteúdos, comps, builds, avisos, canais e marca.</td></tr>
+        <tr><td><code>/plan</code></td><td>Todos</td><td>Plano do servidor (Grátis ou Premium) e o que inclui.</td></tr>
+        <tr><td><code>/canjear codigo</code></td><td>Gerenciar servidor</td><td>Resgata um código Premium.</td></tr>
+        <tr><td><code>/votar</code></td><td>Todos</td><td>Vote no MassUp nos diretórios de bots e veja quando pode votar de novo.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Pronto para começar?</h2>
+    <p><a class="btn btn-primary" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Adicionar o MassUp ao Discord</a></p>
+  </main>
+
+  <footer>
+    <div class="container">
+      <span>© 2026 MassUp</span>
+      <nav class="links">
+        <a href="/pt">Início</a>
+        <a href="/pt/comandos">Comandos</a>
+        <a href="/pt/privacidade">Privacidade</a>
+        <a href="/pt/termos">Termos</a>
+        <a href="https://discord.gg/PwePmR8gak">Suporte</a>
+      </nav>
+      <p class="lang-switch"><a href="/comandos" hreflang="es" lang="es">Español</a> · <a href="/en/commands" hreflang="en" lang="en">English</a> · <a href="/pt/comandos" hreflang="pt-BR" lang="pt-BR" aria-current="page">Português</a></p>
+      <p class="disclaimer">MassUp é um projeto independente e não é afiliado, patrocinado nem endossado pela Sandbox Interactive GmbH nem pela Discord Inc. Albion Online é uma marca da Sandbox Interactive GmbH.</p>
+    </div>
+  </footer>
+</body>
+</html>

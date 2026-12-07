@@ -24,7 +24,76 @@
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.massup.shop/" />
   </url>
-  <url><loc>https://www.massup.shop/comandos</loc><lastmod>2026-12-04</lastmod></url>
-  <url><loc>https://www.massup.shop/privacidad</loc><lastmod>2026-12-02</lastmod></url>
-  <url><loc>https://www.massup.shop/terminos</loc><lastmod>2026-12-02</lastmod></url>
+  <url>
+    <loc>https://www.massup.shop/comandos</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.massup.shop/comandos" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.massup.shop/en/commands" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt/comandos" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.massup.shop/comandos" />
+  </url>
+  <url>
+    <loc>https://www.massup.shop/en/commands</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.massup.shop/comandos" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.massup.shop/en/commands" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt/comandos" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.massup.shop/comandos" />
+  </url>
+  <url>
+    <loc>https://www.massup.shop/pt/comandos</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.massup.shop/comandos" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.massup.shop/en/commands" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt/comandos" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.massup.shop/comandos" />
+  </url>
+  <url>
+    <loc>https://www.massup.shop/privacidad</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.massup.shop/privacidad" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.massup.shop/en/privacy" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt/privacidade" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.massup.shop/privacidad" />
+  </url>
+  <url>
+    <loc>https://www.massup.shop/en/privacy</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.massup.shop/privacidad" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.massup.shop/en/privacy" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt/privacidade" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.massup.shop/privacidad" />
+  </url>
+  <url>
+    <loc>https://www.massup.shop/pt/privacidade</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.massup.shop/privacidad" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.massup.shop/en/privacy" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt/privacidade" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.massup.shop/privacidad" />
+  </url>
+  <url>
+    <loc>https://www.massup.shop/terminos</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.massup.shop/terminos" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.massup.shop/en/terms" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt/termos" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.massup.shop/terminos" />
+  </url>
+  <url>
+    <loc>https://www.massup.shop/en/terms</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.massup.shop/terminos" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.massup.shop/en/terms" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt/termos" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.massup.shop/terminos" />
+  </url>
+  <url>
+    <loc>https://www.massup.shop/pt/termos</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.massup.shop/terminos" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.massup.shop/en/terms" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt/termos" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.massup.shop/terminos" />
+  </url>
 </urlset>

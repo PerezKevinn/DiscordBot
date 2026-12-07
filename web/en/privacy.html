@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy policy · MassUp</title>
+  <link rel="canonical" href="https://www.massup.shop/en/privacy" />
+  <link rel="alternate" hreflang="es" href="https://www.massup.shop/privacidad" />
+  <link rel="alternate" hreflang="en" href="https://www.massup.shop/en/privacy" />
+  <link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt/privacidade" />
+  <link rel="alternate" hreflang="x-default" href="https://www.massup.shop/privacidad" />
+  <meta name="description" content="What data MassUp stores, what for and for how long." />
+  <meta name="theme-color" content="#f5f7fa" />
+  <meta name="color-scheme" content="light dark" />
+  <script src="/theme.js"></script>
+  <link rel="icon" type="image/png" href="/img/favicon.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="container">
+      <a class="brand" href="/en"><img src="/img/avatar-96.webp" alt="" width="34" height="34" />MassUp</a>
+      <nav class="nav-links">
+        <a href="/en">Home</a>
+        <a href="/en/commands">Commands</a>
+        <button class="theme-toggle" type="button" aria-label="Toggle theme"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="legal">
+    <h1>Privacy policy</h1>
+    <p class="updated">Last updated: December 2, 2026</p>
+
+    <p class="note">This is a translation of the <a href="/privacidad">Spanish privacy policy</a>. If the two versions differ, the Spanish version prevails.</p>
+
+    <p>This policy explains what data <strong>MassUp</strong>, a Discord bot for organizing Albion Online guild activities, processes, what it uses it for and how long it keeps it.</p>
+    <p>The bot is run by Kevin Pérez. You can reach us at <a href="mailto:contacto@massup.shop">contacto@massup.shop</a> or on our <a href="https://discord.gg/PwePmR8gak">support server</a>.</p>
+
+    <h2>1. What data we store</h2>
+    <p><strong>From each server the bot is in</strong> (set up by its administrators):</p>
+    <ul>
+      <li>The server's ID, name and icon.</li>
+      <li>IDs of the roles and channels chosen in the settings (Caller role, notification roles, ping channel, voice category).</li>
+      <li>Content and role templates, the plan and, if uploaded, the guild logo.</li>
+    </ul>
+    <p><strong>From the Premium plan:</strong> a history of each server's activations, renewals and cancellations, with the user ID of whoever redeems a code, starts the free trial or pays for the subscription in Discord, to handle questions and claims.</p>
+    <p><strong>From the free Premium trial:</strong> to activate it we check, with your user ID, whether you are in our support server. We don't store that check; the plan history only records that you started the trial, so it can be used once per server and per person.</p>
+    <p><strong>From activity points:</strong> when the Caller or an officer awards points after a run, we store for each player their user ID, their server nickname and the points they received, together with the run's title and date and the ID of whoever awarded them. The same applies to manual adjustments, with their reason if one is written. This is used to compute the server's leaderboard.</p>
+    <p><strong>From loot splits:</strong> when the Caller, the treasury or an officer splits a run's loot, we store the run's title and date, the total silver and deductions, and for each player their user ID, server nickname and whether they have been paid, together with the ID of whoever made the split. If a loot logger file is imported, we read it on upload and only keep a summary: the name of each character in the party and the items they picked up. The file itself is not stored.</p>
+    <p><strong>From tickets:</strong> when someone opens a ticket we store their user ID and username, the ticket type, the answers they write in the form, the channel or thread the bot creates, who handles it and who closes it, with the reason if one is written, and whether it was accepted or rejected. When it is closed, the bot reads the messages in that channel or thread (only that one) to create the transcript and sends it to the log channel chosen by the server: the transcript stays in Discord, not on our servers.</p>
+    <p><strong>From Albion Online:</strong> in recruitment tickets and with <code>/stats</code>, a character name is entered. We look it up in the public Albion Online API and store the character's ID and name with the ticket. In addition, to show previous guilds, we store for each character looked up the public guilds we have seen them in and the dates. This is public game data, not data about your account.</p>
+    <p><strong>From Albion account links:</strong> if you use <code>/vincular</code>, we store in that server your user ID and nickname, the Albion server, your character's ID and name, whether the link is approved, who approved it and when, and your character's public guild and alliance at the last check. We use it to give and remove guild roles. The server's administrators and officers can see the list of linked members in the dashboard.</p>
+    <p><strong>From regears:</strong> if you request a regear, we store your user ID and nickname, your character, your death event on the killboard (time, who killed you, your IP and the gear you lost), the run and the role you were in, the warnings from the build comparison, and who approved, rejected or delivered the request, with the reason if one is written.</p>
+    <p><strong>From the killboard:</strong> if a server enables it, the bot posts in its channel the public kills and deaths of the guilds it chooses (and, if requested, of its linked members) as provided by the Albion Online API. To avoid duplicates we store the number of the last event posted and those of recent events. To detect deaths, the bot looks at the public member list of those guilds and keeps each member's death fame <strong>in memory only</strong>. In addition:</p>
+    <ul>
+      <li>If the server groups battles, while a battle lasts we store for each kill and death posted: the date, the name of the guild's character, the opponent's name and guild, the fame and the estimated value.</li>
+      <li>If the server enables the weekly recap, we store the same data for all kills and deaths of the guilds it follows, to compute the recap.</li>
+    </ul>
+    <p>This is public game data about characters, not about Discord users.</p>
+    <p><strong>From shared comps:</strong> when someone shares a comp with <code>/compo</code> or from the dashboard, we store with its code that template's roles, slots, builds and swaps and the name of the server that shared it, which is shown to anyone who views or imports it. We don't store who shared it or anything else about the server.</p>
+    <p><strong>From routes:</strong> when someone registers a Roads of Avalon portal with <code>/ruta</code>, we store the two zones, when it closes and the user ID and nickname of whoever registered it, which are shown on the server's portal board. We also store the channel and message of the board and of posted routes, and the guild's HO zone if configured.</p>
+    <p><strong>From each content ping:</strong></p>
+    <ul>
+      <li>The ping data the Caller writes (title, mass-up location, gear, mount, notes and start time).</li>
+      <li>IDs of the message, channel, thread and voice channel the bot creates.</li>
+      <li>From the Caller: their user ID, server nickname and profile picture.</li>
+      <li>From each player who signs up: their user ID, username, server nickname, the role they chose, when they signed up and, if they write it, their weapon or IP.</li>
+    </ul>
+    <p><strong>Temporarily, in memory only:</strong> ping drafts, comp editor drafts and counters to prevent spam. They are lost when the bot restarts or after 30–45 minutes of inactivity.</p>
+    <p><strong>If you log in to the dashboard</strong> (<a href="https://panel.massup.shop">panel.massup.shop</a>) with Discord: your user ID, name, profile picture and the list of servers you are in, with your permissions in each, to show you only the ones you can manage. We only request Discord's <em>identify</em> and <em>guilds</em> scopes: we cannot read your messages or act on your behalf. This data and the access token Discord provides are kept <strong>in memory only</strong>, never on disk.</p>
+    <p><strong>Cookies:</strong> the dashboard uses two strictly necessary technical cookies, with no advertising or tracking: a session cookie to keep you logged in and a single-use cookie to protect the login. The website does not use cookies.</p>
+
+    <h2>2. What data we do NOT store</h2>
+    <ul>
+      <li>The content of server messages. The only exception is ticket channels and threads, which the bot reads when they are closed to create the transcript, without storing it.</li>
+      <li>Direct messages, voice channel audio, email addresses or payment details.</li>
+      <li>Data from your Albion Online account (email, password or purchases). We only use the public character information the game provides.</li>
+    </ul>
+    <p>The bot only detects <em>whether</em> someone is in the voice channel it created for a ping, to know when the activity has ended and delete it. It does not record or store who joins.</p>
+
+    <h2>3. What we use it for</h2>
+    <ul>
+      <li>Posting and updating pings and their player list.</li>
+      <li>Notifying the configured roles and mentioning signed-up players when the Caller asks.</li>
+      <li>Creating and deleting temporary voice channels and threads.</li>
+      <li>Applying each plan's permissions and limits.</li>
+      <li>Computing and showing the server's points leaderboard (with <code>/ranking</code>, <code>/puntos</code> and in the dashboard).</li>
+      <li>Computing and posting a run's loot split and tracking who has been paid (with <code>/loot</code> and in the dashboard).</li>
+      <li>Managing tickets: creating their channel or thread, granting and removing access, sending the transcript to the log and, if staff accept an applicant, giving them the configured roles and nickname.</li>
+      <li>Showing the public card of an Albion Online character.</li>
+      <li>Handling regear requests: checking the death on the killboard, comparing it with the build and notifying officers.</li>
+      <li>Storing comps shared with a code so other servers can view and import them.</li>
+      <li>Computing routes on the game map with the portals the guild registers and keeping its portal board up to date.</li>
+      <li>Posting in the killboard channel the public kills and deaths of the guilds the server follows, with their estimated value, and, if the server enables them, battle summaries and the weekly recap.</li>
+      <li>Linking your Discord user with your character and giving or removing guild or alliance roles based on public game information.</li>
+    </ul>
+    <p>We don't sell, rent or share your data with third parties for commercial purposes, and we don't use it for advertising.</p>
+
+    <h2>4. How long we keep it</h2>
+    <table>
+      <thead><tr><th>Data</th><th>Retention</th></tr></thead>
+      <tbody>
+        <tr><td>Pings and their list of signed-up players</td><td>Up to 3 days after the ping closes (open pings close automatically 6 hours after the start time).</td></tr>
+        <tr><td>A server's settings, templates and logo</td><td>While the bot is in that server.</td></tr>
+        <tr><td>Activity points and their history</td><td>While the bot is in that server. When a server has more than 3,000 records, the oldest are summarized into a total per player and the details are deleted.</td></tr>
+        <tr><td>Loot splits</td><td>While the bot is in that server. The 1,000 most recent are kept; older ones are deleted.</td></tr>
+        <tr><td>Tickets (answers, author, staff and decision)</td><td>While the ticket is open and up to 30 days after it closes. The transcript stays in the server's log channel, managed by its administrators.</td></tr>
+        <tr><td>Regear requests</td><td>While the bot is in that server. Resolved ones are deleted after 180 days and at most the 2,000 most recent are kept.</td></tr>
+        <tr><td>The link between your Discord user and your Albion character</td><td>Until you unlink, an officer removes it or you leave the server (it is deleted at the next role check).</td></tr>
+        <tr><td>Comps shared with a code</td><td>Up to 180 days after the last time someone shares, views or imports them.</td></tr>
+        <tr><td>Portals registered with /ruta (and who registered them)</td><td>Until the portal closes (at most 24 hours) or someone removes it.</td></tr>
+        <tr><td>Kills and deaths of a battle (for its summary)</td><td>Up to 2 hours after that battle's last event.</td></tr>
+        <tr><td>Kills and deaths for the weekly recap</td><td>35 days. Deleted immediately if the server disables the weekly recap or the killboard.</td></tr>
+        <tr><td>Death fame of members of followed guilds</td><td>In memory only; lost when the bot restarts.</td></tr>
+        <tr><td>Guilds we have seen each Albion character in</td><td>While they keep being looked up. We keep at most 20,000 characters and, beyond that, the ones looked up longest ago are deleted.</td></tr>
+        <tr><td>All data of a server that removes the bot</td><td>30 days. If the bot returns before then, it is kept; otherwise it is deleted automatically.</td></tr>
+        <tr><td>Premium plan history, redeemed codes and payment records</td><td>2 years from each event. Payments that are started but not completed are deleted after 7 days.</td></tr>
+        <tr><td>Drafts and counters in memory</td><td>30 to 45 minutes, or until the bot restarts.</td></tr>
+        <tr><td>Dashboard session (your user, your servers and the Discord access token, in memory only)</td><td>Until you log out, after 24 hours of inactivity or at most 7 days. Also deleted when the bot restarts.</td></tr>
+        <tr><td>Server technical logs (errors, bot joins and leaves)</td><td>At most 14 days.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>5. Who we share it with</h2>
+    <ul>
+      <li><strong>Discord</strong>: the bot runs inside Discord and sends it the messages it posts. Discord processes data according to its own <a href="https://discord.com/privacy" rel="noopener">privacy policy</a>.</li>
+      <li><strong>Hosting provider</strong>: data is stored on a Hostinger server located in the United States (Boston).</li>
+      <li><strong>Mercado Pago</strong> (Colombia): processes Premium payments. Payment details (card, account, ID document, email) are received and processed by Mercado Pago under its own <a href="https://www.mercadopago.com.co/privacidad" rel="noopener">privacy policy</a>. MassUp only stores the transaction reference, the amount, the payment status and the Discord ID of whoever started it; it does not store card or payer details.</li>
+      <li>If a server subscribes to Premium through Discord, MassUp only receives from Discord that the subscription is active and who pays for it (their ID).</li>
+      <li><strong>Public Albion Online API</strong> (Sandbox Interactive): we send it the name or ID of the character or guild being looked up, nothing else.</li>
+      <li><strong>Albion Online Data Project</strong>: to estimate the value of each kill we request market prices for the gear's items. We only send the item codes, no player or user data.</li>
+    </ul>
+
+    <h2>6. Legal basis</h2>
+    <p>We process this data because it is necessary to provide the service that server administrators enable when they add the bot (performance of the service) and for our legitimate interest in keeping it secure and free from abuse.</p>
+
+    <h2>7. Your rights</h2>
+    <p>You can ask to access, correct or delete your data by writing to <a href="mailto:contacto@massup.shop">contacto@massup.shop</a> or on the <a href="https://discord.gg/PwePmR8gak">support server</a>. We will reply within 30 days.</p>
+    <ul>
+      <li>As a player, you can also press <strong>Bajarme</strong> (leave) on a ping; the whole ping is deleted 3 days after it closes.</li>
+      <li>Server administrators can undo point awards and adjustments from the dashboard. If you want your points deleted, ask them or write to us.</li>
+      <li>You can remove your Albion link at any time with <code>/desvincular</code>.</li>
+      <li>Staff can delete a closed ticket with the <strong>Borrar</strong> (delete) button. Transcripts in the log channel are deleted by the server's administrators.</li>
+      <li>As an administrator, when you remove the bot all of the server's data is deleted after 30 days. If you want it deleted sooner, write to us.</li>
+    </ul>
+    <p>If you live in the European Union, you can also file a complaint with your country's data protection authority.</p>
+
+    <h2>8. Security</h2>
+    <p>Data is stored on a private server with restricted access. The bot only requests the Discord permissions it needs, sanitizes the text users write before showing it and rate-limits repeated actions to prevent abuse. No system is 100% secure, but if we detect a problem affecting your data, we will announce it on the support server.</p>
+
+    <h2>9. Minors</h2>
+    <p>To use Discord you must meet the minimum age required by its terms (13 or older depending on the country). MassUp is not directed at anyone under that age.</p>
+
+    <h2>10. Changes</h2>
+    <p>If we change this policy, we will update the date above and announce important changes on the support server.</p>
+
+    <div class="note">MassUp is an independent project. It is not affiliated with or endorsed by Sandbox Interactive GmbH (Albion Online) or Discord Inc.</div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <span>© 2026 MassUp</span>
+      <nav class="links">
+        <a href="/en">Home</a>
+        <a href="/en/commands">Commands</a>
+        <a href="/en/privacy">Privacy</a>
+        <a href="/en/terms">Terms</a>
+        <a href="https://discord.gg/PwePmR8gak">Support</a>
+      </nav>
+      <p class="lang-switch"><a href="/privacidad" hreflang="es" lang="es">Español</a> · <a href="/en/privacy" hreflang="en" lang="en" aria-current="page">English</a> · <a href="/pt/privacidade" hreflang="pt-BR" lang="pt-BR">Português</a></p>
+      <p class="disclaimer">MassUp is an independent project and is not affiliated with, sponsored or endorsed by Sandbox Interactive GmbH or Discord Inc. Albion Online is a trademark of Sandbox Interactive GmbH.</p>
+    </div>
+  </footer>
+</body>
+</html>
