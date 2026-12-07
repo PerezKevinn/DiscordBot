@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
-import { cop, EVENT_LABELS, fmtDate, type AdminGuild, type AdminOverview, type PaymentOrder, type RedeemCode } from '../types';
+import { cop, EVENT_LABELS, money, usd, fmtDate, type AdminGuild, type AdminOverview, type PaymentOrder, type RedeemCode } from '../types';
 import { GuildIcon } from './GuildPicker';
 import { useToast } from './Toast';
 
@@ -407,22 +407,34 @@ function PaymentsSection({ payments }: { payments: AdminOverview['payments'] }) 
   if (!payments.enabled) {
     return (
       <p className="notice">
-        Los pagos con Mercado Pago están desactivados. Pon <code>MP_ACCESS_TOKEN</code> (y opcionalmente{' '}
-        <code>MP_WEBHOOK_SECRET</code>) en el <code>.env</code>.
+        Los pagos están desactivados. Para Colombia pon <code>MP_ACCESS_TOKEN</code> (y opcionalmente{' '}
+        <code>MP_WEBHOOK_SECRET</code>); para el resto del mundo, <code>PAYPAL_CLIENT_ID</code> y{' '}
+        <code>PAYPAL_CLIENT_SECRET</code> (y <code>PAYPAL_WEBHOOK_ID</code>) en el <code>.env</code>.
       </p>
     );
   }
   return (
     <div className="stack">
       <div className="stats">
-        <Stat label="Ingresos 30 días (sin pruebas)" value={`$${payments.revenue30d.toLocaleString('es-CO')}`} accent />
+        <Stat label="Ingresos 30 días · COP (sin pruebas)" value={cop(payments.revenue30d.COP)} accent />
+        <Stat label="Ingresos 30 días · USD (sin pruebas)" value={usd(payments.revenue30d.USD)} accent />
         <Stat label="Pagos aprobados" value={payments.orders.filter((o) => o.status === 'paid').length} />
         <Stat label="Pendientes" value={payments.orders.filter((o) => o.status === 'pending').length} />
       </div>
-      {payments.test && (
+      <p className="muted small" style={{ margin: 0 }}>
+        Pasarelas activas:{' '}
+        {payments.methods.map((m) => `${m.id === 'paypal' ? 'PayPal (USD)' : 'Mercado Pago (COP)'}${m.test ? ' · prueba' : ''}`).join(' · ')}
+      </p>
+      {payments.methods.find((m) => m.id === 'mercadopago')?.test && (
         <p className="notice">
-          Modo prueba activo (<code>MP_TEST</code>): las órdenes se marcan como prueba. Usa credenciales de una cuenta de prueba
+          Mercado Pago en modo prueba (<code>MP_TEST</code>): las órdenes se marcan como prueba. Usa credenciales de una cuenta de prueba
           de Mercado Pago, y para cobrar de verdad pon las credenciales reales y <code>MP_TEST=false</code>.
+        </p>
+      )}
+      {payments.methods.find((m) => m.id === 'paypal')?.test && (
+        <p className="notice">
+          PayPal en modo sandbox (<code>PAYPAL_TEST</code>): las órdenes se marcan como prueba y se paga con cuentas sandbox. Para cobrar de
+          verdad pon las credenciales Live y <code>PAYPAL_TEST=false</code>.
         </p>
       )}
       <div className="card">
@@ -434,11 +446,11 @@ function PaymentsSection({ payments }: { payments: AdminOverview['payments'] }) 
             {payments.orders.map((o) => (
               <div key={o.invoice} className="list-item">
                 <div style={{ flex: 1, minWidth: 240 }}>
-                  <strong>{cop(o.amount)}</strong> <span className={ORDER_STATUS[o.status].cls}>{ORDER_STATUS[o.status].label}</span>
+                  <strong>{money(o.amount, o.currency ?? 'COP')}</strong> <span className={ORDER_STATUS[o.status].cls}>{ORDER_STATUS[o.status].label}</span>
                   {o.test && <span className="badge"> Prueba</span>}
                   <div className="muted small">
                     {o.guildName ?? o.guildId} · {o.days} días · {o.invoice}
-                    {o.paymentRef && ` · ${o.provider === 'mercadopago' ? 'pago MP' : 'ref ePayco'} ${o.paymentRef}`} · usuario {o.userId}
+                    {o.paymentRef && ` · ${o.provider === 'mercadopago' ? 'pago MP' : o.provider === 'paypal' ? 'captura PayPal' : 'ref ePayco'} ${o.paymentRef}`} · usuario {o.userId}
                   </div>
                 </div>
                 <span className="muted small">{fmtDate(o.paidAt ?? o.updatedAt, true)}</span>

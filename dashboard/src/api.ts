@@ -18,6 +18,7 @@ import type {
   GuildData,
   Me,
   MembershipEvent,
+  PaymentMethod,
   PaymentOrder,
   LootData,
   LootSettings,
@@ -79,8 +80,8 @@ export const api = {
     request<GuildData>('POST', `/api/guilds/${id}/pings/${encodeURIComponent(pingId)}/close`, { status }),
   redeem: (id: string, code: string) => request<GuildData>('POST', `/api/guilds/${id}/redeem`, { code }),
   startTrial: (id: string) => request<GuildData>('POST', `/api/guilds/${id}/trial`, {}),
-  checkout: (id: string, packageId: string) =>
-    request<{ url: string; test: boolean; invoice: string }>('POST', `/api/guilds/${id}/checkout`, { packageId }),
+  checkout: (id: string, packageId: string, provider: PaymentMethod['id'], lang: string) =>
+    request<{ url: string; test: boolean; invoice: string }>('POST', `/api/guilds/${id}/checkout`, { packageId, provider, lang }),
   order: (id: string, invoice: string) =>
     request<{ status: PaymentOrder['status']; days: number; amount: number }>('GET', `/api/guilds/${id}/orders/${encodeURIComponent(invoice)}`),
 

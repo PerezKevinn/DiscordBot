@@ -72,4 +72,15 @@ test('paquetes: precios por defecto y personalizados', () => {
   process.env.PREMIUM_PRICE_3M = '12.5'; // no entero: se ignora
   process.env.PREMIUM_PRICE_12M = '500'; // menos de 1000: se ignora
   assert.deepEqual(premiumPackages().map((p) => p.priceCop), [20000, 40000, 150000]);
+  for (const k of ['PREMIUM_PRICE_1M', 'PREMIUM_PRICE_3M', 'PREMIUM_PRICE_12M']) delete process.env[k];
+});
+
+test('paquetes: precios en dólares por defecto y personalizados', () => {
+  for (const k of ['PREMIUM_PRICE_USD_1M', 'PREMIUM_PRICE_USD_3M', 'PREMIUM_PRICE_USD_12M']) delete process.env[k];
+  assert.deepEqual(premiumPackages().map((p) => p.priceUsd), [4.99, 12.99, 44.99]);
+  process.env.PREMIUM_PRICE_USD_1M = '5.5';
+  process.env.PREMIUM_PRICE_USD_3M = '12.999'; // más de dos decimales: se ignora
+  process.env.PREMIUM_PRICE_USD_12M = '0.5'; // menos de 1: se ignora
+  assert.deepEqual(premiumPackages().map((p) => p.priceUsd), [5.5, 12.99, 44.99]);
+  for (const k of ['PREMIUM_PRICE_USD_1M', 'PREMIUM_PRICE_USD_3M', 'PREMIUM_PRICE_USD_12M']) delete process.env[k];
 });
