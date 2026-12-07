@@ -78,6 +78,32 @@ export function t(text: string, vars?: Record<string, string | number>): string 
   return out.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 }
 
+// Plantillas del diccionario (claves con {variables}) convertidas en expresiones, por idioma.
+const PATTERNS: Partial<Record<Lang, Array<[RegExp, string]>>> = {};
+
+/**
+ * Traduce un aviso que llega del servidor. Además de los textos exactos, reconoce las claves con
+ * {variables}: «El bot no puede publicar en #{canal}…» traduce cualquier canal.
+ */
+export function tServer(text: string): string {
+  const dict = DICTS[current];
+  if (!dict) return text;
+  if (dict[text]) return dict[text];
+  const patterns = (PATTERNS[current] ??= Object.keys(dict)
+    .filter((k) => k.includes('{'))
+    .map((k): [RegExp, string] => {
+      const rx = k.split(/(\{\w+\})/).map((p) => (/^\{\w+\}$/.test(p) ? `(?<${p.slice(1, -1)}>.+?)` : p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('');
+      return [new RegExp(`^${rx}$`, 's'), dict[k]];
+    })
+    // Primero las plantillas con más texto fijo: son las más concretas.
+    .sort((x, y) => y[0].source.replace(/\(\?<\w+>\.\+\?\)/g, '').length - x[0].source.replace(/\(\?<\w+>\.\+\?\)/g, '').length));
+  for (const [rx, out] of patterns) {
+    const m = rx.exec(text);
+    if (m) return out.replace(/\{(\w+)\}/g, (s, k: string) => m.groups?.[k] ?? s);
+  }
+  return text;
+}
+
 /** Escapa texto para meterlo en una traducción que se muestra como HTML. */
 export const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);

@@ -37,8 +37,11 @@ export function PingsTab({ data, save }: { data: GuildData; save: Save }) {
 
   const channelName = (id: string) => data.discord.channels.find((c) => c.id === id)?.name ?? 'canal';
   const close = (p: Ping, status: 'CLOSED' | 'CANCELLED') => {
-    const verb = status === 'CLOSED' ? 'cerrar con GG' : 'cancelar';
-    if (!window.confirm(`¿Seguro que quieres ${verb} «${p.title}»? Se borrarán su voz y su hilo.`)) return;
+    const ask =
+      status === 'CLOSED'
+        ? t('¿Seguro que quieres cerrar con GG «{title}»? Se borrarán su voz y su hilo.', { title: p.title })
+        : t('¿Seguro que quieres cancelar «{title}»? Se borrarán su voz y su hilo.', { title: p.title });
+    if (!window.confirm(ask)) return;
     void save(() => api.closePing(data.guild.id, p.id, status), status === 'CLOSED' ? t('Ping cerrado') : t('Ping cancelado'));
   };
 
