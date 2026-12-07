@@ -8,6 +8,7 @@ import { api } from '../api';
 import { ALBION_SERVER_LABEL, fmtDate } from '../types';
 import type { AlbionData, AlbionGuildMatch, AlbionRoleRule, AlbionServer, AlbionSettings, GuildData } from '../types';
 import { useToast } from './Toast';
+import { t } from '../i18n';
 
 type Run = (fn: () => Promise<AlbionData>, okText?: string) => Promise<boolean>;
 
@@ -28,7 +29,7 @@ export function AlbionTab({ data }: { data: GuildData }) {
   }, [guildId]);
 
   const run: Run = useCallback(
-    async (fn, okText = 'Guardado') => {
+    async (fn, okText = t('Guardado')) => {
       try {
         const next = await fn();
         setAlbion(next);
@@ -44,7 +45,7 @@ export function AlbionTab({ data }: { data: GuildData }) {
   );
 
   if (error) return <div className="card empty"><p>{error}</p></div>;
-  if (!albion) return <p className="muted">Cargando vínculos…</p>;
+  if (!albion) return <p className="muted">{t('Cargando vínculos…')}</p>;
 
   const settings = <SettingsCard albion={albion} data={data} run={run} />;
   if (!albion.settings.enabled) return <div className="stack"><div className="card">{settings}</div></div>;
@@ -57,10 +58,10 @@ export function AlbionTab({ data }: { data: GuildData }) {
   return (
     <div className="stack">
       <div className="kpis">
-        <Kpi value={verified.length} label="Vinculados" hint="con su personaje" />
-        <Kpi value={pending.length} label="Por aprobar" hint={pending.length ? 'esperan a un oficial' : 'nada pendiente'} tone={pending.length ? 'gold' : undefined} />
-        <Kpi value={outside} label="Fuera del gremio" hint={outside ? 'perderán sus roles' : 'todos en su sitio'} tone={outside ? 'warn' : undefined} />
-        <Kpi value={last ? agoShort(last.at) : '—'} label="Última revisión" hint={`cada ${albion.limits.syncHours === 1 ? 'hora' : `${albion.limits.syncHours} h`}`} />
+        <Kpi value={verified.length} label={t('Vinculados')} hint={t('con su personaje')} />
+        <Kpi value={pending.length} label={t('Por aprobar')} hint={pending.length ? t('esperan a un oficial') : t('nada pendiente')} tone={pending.length ? 'gold' : undefined} />
+        <Kpi value={outside} label={t('Fuera del gremio')} hint={outside ? t('perderán sus roles') : t('todos en su sitio')} tone={outside ? 'warn' : undefined} />
+        <Kpi value={last ? agoShort(last.at) : '—'} label={t('Última revisión')} hint={albion.limits.syncHours === 1 ? t('cada hora') : t('cada {n} h', { n: albion.limits.syncHours })} />
       </div>
       {albion.issues.length > 0 && (
         <div className="notice">
@@ -74,10 +75,10 @@ export function AlbionTab({ data }: { data: GuildData }) {
       <LinksCard albion={albion} guildId={guildId} run={run} />
       <details className="card pt-settings">
         <summary>
-          <strong>⚙️ Ajustes y roles por gremio</strong>
+          <strong>{t('⚙️ Ajustes y roles por gremio')}</strong>
           <span className="muted small">
-            {' '}· {ALBION_SERVER_LABEL[albion.settings.server]} · {albion.settings.requireApproval ? 'con aprobación' : 'sin aprobación'} · {albion.settings.rules.length}{' '}
-            {albion.settings.rules.length === 1 ? 'regla' : 'reglas'}
+            {' '}· {t(ALBION_SERVER_LABEL[albion.settings.server])} · {albion.settings.requireApproval ? t('con aprobación') : t('sin aprobación')} ·{' '}
+            {albion.settings.rules.length === 1 ? t('1 regla') : t('{n} reglas', { n: albion.settings.rules.length })}
           </span>
         </summary>
         <div style={{ marginTop: 16 }}>{settings}</div>
@@ -118,7 +119,7 @@ function SettingsCard({ albion, data, run }: { albion: AlbionData; data: GuildDa
   const atLimit = s.rules.length >= albion.limits.maxRules;
   const premium = data.plan.tier === 'premium';
 
-  const roleSelect = (value: string | null, onChange: (v: string | null) => void, empty = 'Ninguno') => (
+  const roleSelect = (value: string | null, onChange: (v: string | null) => void, empty = t('Ninguno')) => (
     <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
       <option value="">{empty}</option>
       {roles.map((r) => (
@@ -135,65 +136,69 @@ function SettingsCard({ albion, data, run }: { albion: AlbionData; data: GuildDa
   return (
     <div className="stack">
       <div className="card-head" style={{ marginBottom: 0 }}>
-        <h2 style={{ margin: 0 }}>Vincular personaje</h2>
+        <h2 style={{ margin: 0 }}>{t('Vincular personaje')}</h2>
         <label className="row small" style={{ gap: 8 }}>
           <input type="checkbox" style={{ width: 18, height: 18 }} checked={s.enabled} onChange={(e) => setS({ ...s, enabled: e.target.checked })} />
-          Activado
+          {t('Activado')}
         </label>
       </div>
       <p className="muted small" style={{ margin: 0 }}>
-        Cada jugador conecta su Discord con su personaje usando <code>/vincular</code>. El bot le da los roles de su gremio o su alianza del juego y se los quita
-        si se va: lo revisa cada {albion.limits.syncHours === 1 ? 'hora' : `${albion.limits.syncHours} horas`}
-        {premium ? '' : ' (cada hora con 💎 Premium)'}. Un rol solo se quita tras dos revisiones seguidas sin el jugador en el gremio, por si la API de Albion falla.
+        <span
+          dangerouslySetInnerHTML={{
+            __html:
+              albion.limits.syncHours === 1
+                ? t('Cada jugador conecta su Discord con su personaje usando <code>/vincular</code>. El bot le da los roles de su gremio o su alianza del juego y se los quita si se va: lo revisa cada hora. Un rol solo se quita tras dos revisiones seguidas sin el jugador en el gremio, por si la API de Albion falla.')
+                : t('Cada jugador conecta su Discord con su personaje usando <code>/vincular</code>. El bot le da los roles de su gremio o su alianza del juego y se los quita si se va: lo revisa cada {n} horas (cada hora con 💎 Premium). Un rol solo se quita tras dos revisiones seguidas sin el jugador en el gremio, por si la API de Albion falla.', { n: albion.limits.syncHours }),
+          }}
+        />
       </p>
       {s.enabled && (
         <>
           <div className="grid-2">
             <label className="field">
-              Servidor de Albion
+              {t('Servidor de Albion')}
               <select value={s.server} onChange={(e) => setS({ ...s, server: e.target.value as AlbionServer })}>
                 {SERVERS.map((v) => (
-                  <option key={v} value={v}>{ALBION_SERVER_LABEL[v]}</option>
+                  <option key={v} value={v}>{t(ALBION_SERVER_LABEL[v])}</option>
                 ))}
               </select>
-              <span className="muted small">Donde se buscan los gremios y el que se propone en <code>/vincular</code>.</span>
+              <span className="muted small" dangerouslySetInnerHTML={{ __html: t('Donde se buscan los gremios y el que se propone en <code>/vincular</code>.') }} />
             </label>
             <label className="field">
-              Canal de registro
+              {t('Canal de registro')}
               <select value={s.logChannelId ?? ''} onChange={(e) => setS({ ...s, logChannelId: e.target.value || null })}>
-                <option value="">Ninguno</option>
+                <option value="">{t('Ninguno')}</option>
                 {data.discord.channels.map((c) => (
-                  <option key={c.id} value={c.id}>#{c.name}{c.botCanSend ? '' : ' (el bot no puede escribir)'}</option>
+                  <option key={c.id} value={c.id}>#{c.name}{c.botCanSend ? '' : t(' (el bot no puede escribir)')}</option>
                 ))}
               </select>
-              <span className="muted small">Llegan las solicitudes con botones para aprobar, los avisos de personajes reclamados dos veces y los roles quitados.</span>
+              <span className="muted small">{t('Llegan las solicitudes con botones para aprobar, los avisos de personajes reclamados dos veces y los roles quitados.')}</span>
             </label>
             <label className="field">
-              Rol de oficiales
-              {roleSelect(s.officerRoleId, (v) => setS({ ...s, officerRoleId: v }), 'Solo con Gestionar servidor')}
-              <span className="muted small">Aprueba y rechaza solicitudes desde Discord.</span>
+              {t('Rol de oficiales')}
+              {roleSelect(s.officerRoleId, (v) => setS({ ...s, officerRoleId: v }), t('Solo con Gestionar servidor'))}
+              <span className="muted small">{t('Aprueba y rechaza solicitudes desde Discord.')}</span>
             </label>
             <label className="field">
-              Rol de vinculado
+              {t('Rol de vinculado')}
               {roleSelect(s.linkedRoleId, (v) => setS({ ...s, linkedRoleId: v }))}
-              <span className="muted small">Para todos los vinculados, estén o no en tu gremio.</span>
+              <span className="muted small">{t('Para todos los vinculados, estén o no en tu gremio.')}</span>
             </label>
           </div>
           <label className="row small" style={{ gap: 8 }}>
             <input type="checkbox" style={{ width: 18, height: 18 }} checked={s.requireApproval} onChange={(e) => setS({ ...s, requireApproval: e.target.checked })} />
-            Un oficial aprueba cada vínculo
+            {t('Un oficial aprueba cada vínculo')}
           </label>
           <p className="muted small" style={{ margin: '-8px 0 0 26px' }}>
-            La API de Albion no permite comprobar que un personaje es de quien lo reclama. Con la aprobación, nadie recibe roles por vincular el personaje de otro.
-            Los aceptados en un ticket de reclutamiento con ese personaje se aprueban solos.
+            {t('La API de Albion no permite comprobar que un personaje es de quien lo reclama. Con la aprobación, nadie recibe roles por vincular el personaje de otro. Los aceptados en un ticket de reclutamiento con ese personaje se aprueban solos.')}
           </p>
           <label className="row small" style={{ gap: 8 }}>
             <input type="checkbox" style={{ width: 18, height: 18 }} checked={s.setNickname} onChange={(e) => setS({ ...s, setNickname: e.target.checked })} />
-            Poner como apodo el nombre del personaje
+            {t('Poner como apodo el nombre del personaje')}
           </label>
 
-          <h3 style={{ margin: '8px 0 0' }}>Roles por gremio o alianza</h3>
-          {s.rules.length === 0 && <p className="muted small" style={{ margin: 0 }}>Sin reglas: los vinculados solo reciben el rol de vinculado.</p>}
+          <h3 style={{ margin: '8px 0 0' }}>{t('Roles por gremio o alianza')}</h3>
+          {s.rules.length === 0 && <p className="muted small" style={{ margin: 0 }}>{t('Sin reglas: los vinculados solo reciben el rol de vinculado.')}</p>}
           <div className="list">
             {s.rules.map((r, i) => (
               <RuleRow
@@ -208,8 +213,8 @@ function SettingsCard({ albion, data, run }: { albion: AlbionData; data: GuildDa
           </div>
           {atLimit ? (
             <p className="muted small" style={{ margin: 0 }}>
-              Tu plan permite {albion.limits.maxRules} regla{albion.limits.maxRules === 1 ? '' : 's'}
-              {premium ? '.' : '. Con 💎 Premium, hasta 5 gremios o alianzas.'}
+              {albion.limits.maxRules === 1 ? t('Tu plan permite 1 regla') : t('Tu plan permite {n} reglas', { n: albion.limits.maxRules })}
+              {premium ? '.' : t('. Con 💎 Premium, hasta 5 gremios o alianzas.')}
             </p>
           ) : (
             <AlbionGuildSearch
@@ -222,10 +227,10 @@ function SettingsCard({ albion, data, run }: { albion: AlbionData; data: GuildDa
                 };
                 return (
                   <>
-                    <button className="btn-sm" onClick={() => add({ kind: 'guild', albionId: g.id, name: g.name })}>Rol por gremio</button>
+                    <button className="btn-sm" onClick={() => add({ kind: 'guild', albionId: g.id, name: g.name })}>{t('Rol por gremio')}</button>
                     {g.alliance && (
                       <button className="btn-sm" onClick={() => add({ kind: 'alliance', albionId: g.alliance!.id, name: g.alliance!.name, tag: g.alliance!.tag || undefined })}>
-                        Rol por alianza
+                        {t('Rol por alianza')}
                       </button>
                     )}
                   </>
@@ -238,7 +243,7 @@ function SettingsCard({ albion, data, run }: { albion: AlbionData; data: GuildDa
       <div className="row">
         <span className="spacer" />
         <button className="btn-primary" disabled={!dirty || s.rules.some((r) => !r.roleId)} onClick={save}>
-          Guardar
+          {t('Guardar')}
         </button>
       </div>
     </div>
@@ -264,10 +269,10 @@ function RuleRow({
       <div style={{ flex: 1, minWidth: 160 }}>
         <strong>{rule.name}</strong>
         {rule.tag && <span className="muted"> [{rule.tag}]</span>}
-        <div className="muted small">{rule.kind === 'guild' ? 'Gremio' : 'Alianza'}{inactive ? ' · no se aplica con tu plan' : ''}</div>
+        <div className="muted small">{rule.kind === 'guild' ? t('Gremio') : t('Alianza')}{inactive ? t(' · no se aplica con tu plan') : ''}</div>
       </div>
-      <div style={{ minWidth: 180 }}>{roleSelect(rule.roleId || null, (v) => onChange({ ...rule, roleId: v ?? '' }), 'Elige el rol…')}</div>
-      <button className="btn-sm btn-danger" onClick={onRemove}>Quitar</button>
+      <div style={{ minWidth: 180 }}>{roleSelect(rule.roleId || null, (v) => onChange({ ...rule, roleId: v ?? '' }), t('Elige el rol…'))}</div>
+      <button className="btn-sm btn-danger" onClick={onRemove}>{t('Quitar')}</button>
     </div>
   );
 }
@@ -311,7 +316,7 @@ export function AlbionGuildSearch({
     <div className="stack" style={{ gap: 8 }}>
       <div className="row">
         <input
-          placeholder={`Buscar gremio en ${ALBION_SERVER_LABEL[server]}…`}
+          placeholder={t('Buscar gremio en {server}…', { server: t(ALBION_SERVER_LABEL[server]) })}
           value={q}
           maxLength={40}
           style={{ flex: 1, minWidth: 180 }}
@@ -319,10 +324,10 @@ export function AlbionGuildSearch({
           onKeyDown={(e) => e.key === 'Enter' && void search()}
         />
         <button className="btn-sm" disabled={busy || q.trim().length < 2} onClick={() => void search()}>
-          {busy ? 'Buscando…' : 'Buscar'}
+          {busy ? t('Buscando…') : t('Buscar')}
         </button>
       </div>
-      {results && results.length === 0 && <p className="muted small" style={{ margin: 0 }}>No hay gremios con ese nombre.</p>}
+      {results && results.length === 0 && <p className="muted small" style={{ margin: 0 }}>{t('No hay gremios con ese nombre.')}</p>}
       {results && results.length > 0 && (
         <div className="list">
           {results.map((g) => (
@@ -350,7 +355,7 @@ function SyncCard({ albion, data, guildId, run }: { albion: AlbionData; data: Gu
   const [busy, setBusy] = useState(false);
   const sync = async (confirmRemovals: boolean) => {
     setBusy(true);
-    await run(() => api.syncAlbion(guildId, confirmRemovals), 'Revisión terminada');
+    await run(() => api.syncAlbion(guildId, confirmRemovals), t('Revisión terminada'));
     setBusy(false);
   };
   const wait = Math.max(0, Math.ceil((albion.sync.manualAvailableAt - now) / 60_000));
@@ -360,18 +365,18 @@ function SyncCard({ albion, data, guildId, run }: { albion: AlbionData; data: Gu
   return (
     <div className="card stack">
       <div className="card-head" style={{ marginBottom: 0 }}>
-        <h2 style={{ margin: 0 }}>🔄 Roles automáticos</h2>
+        <h2 style={{ margin: 0 }}>{t('🔄 Roles automáticos')}</h2>
         <button className="btn-sm" style={{ marginLeft: 'auto' }} disabled={busy || wait > 0} onClick={() => void sync(false)}>
-          {busy ? 'Revisando…' : wait > 0 ? `Revisar ahora (en ${wait} min)` : 'Revisar ahora'}
+          {busy ? t('Revisando…') : wait > 0 ? t('Revisar ahora (en {n} min)', { n: wait }) : t('Revisar ahora')}
         </button>
       </div>
 
       <div className="al-rules">
         {linkedRoleId && (
           <div className="al-rule">
-            <span className="al-rule-from">🔗 Todo vinculado</span>
+            <span className="al-rule-from">{t('🔗 Todo vinculado')}</span>
             <span className="al-arrow">→</span>
-            <span className="al-role">@{roleName(linkedRoleId) ?? 'rol borrado'}</span>
+            <span className="al-role">@{roleName(linkedRoleId) ?? t('rol borrado')}</span>
           </div>
         )}
         {rules.map((r, i) => (
@@ -379,42 +384,39 @@ function SyncCard({ albion, data, guildId, run }: { albion: AlbionData; data: Gu
             <span className="al-rule-from">
               {r.kind === 'guild' ? '🛡️' : '🤝'} {r.name}
               {r.tag ? ` [${r.tag}]` : ''}
-              <span className="muted small"> · {r.kind === 'guild' ? 'gremio' : 'alianza'}</span>
+              <span className="muted small"> · {r.kind === 'guild' ? t('gremio') : t('alianza')}</span>
             </span>
             <span className="al-arrow">→</span>
-            <span className="al-role">@{roleName(r.roleId) ?? 'rol borrado'}</span>
+            <span className="al-role">@{roleName(r.roleId) ?? t('rol borrado')}</span>
           </div>
         ))}
         {!linkedRoleId && rules.length === 0 && (
-          <p className="muted small" style={{ margin: 0 }}>Todavía no das roles automáticos. Añádelos en «Ajustes y roles por gremio».</p>
+          <p className="muted small" style={{ margin: 0 }}>{t('Todavía no das roles automáticos. Añádelos en «Ajustes y roles por gremio».')}</p>
         )}
       </div>
 
       {!last ? (
-        <p className="muted small" style={{ margin: 0 }}>Todavía no se ha hecho ninguna revisión.</p>
+        <p className="muted small" style={{ margin: 0 }}>{t('Todavía no se ha hecho ninguna revisión.')}</p>
       ) : (
         <>
           <div className="al-sync small">
-            <span>Última revisión <strong>{fmtDate(last.at, true)}</strong></span>
-            <span>👀 {last.checked} revisados</span>
-            <span className="al-plus">＋ {last.added} roles dados</span>
-            <span className="al-minus">− {last.removed} quitados</span>
-            {last.left > 0 && <span>🚪 {last.left} salieron del servidor</span>}
+            <span dangerouslySetInnerHTML={{ __html: t('Última revisión <strong>{date}</strong>', { date: fmtDate(last.at, true) }) }} />
+            <span>{t('👀 {n} revisados', { n: last.checked })}</span>
+            <span className="al-plus">{t('＋ {n} roles dados', { n: last.added })}</span>
+            <span className="al-minus">{t('− {n} quitados', { n: last.removed })}</span>
+            {last.left > 0 && <span>{t('🚪 {n} salieron del servidor', { n: last.left })}</span>}
           </div>
           {last.problems.length > 0 && (
             <div className="notice">
               {last.problems.map((p) => (
-                <div key={p}>⚠️ {p}</div>
+                <div key={p}>⚠️ {t(p)}</div>
               ))}
             </div>
           )}
           {last.held > 0 && (
             <div className="al-held">
-              <span>
-                ⏸️ <strong>{last.held} roles retenidos</strong>: se iban a quitar muchos de golpe y el bot esperó por si era un fallo de la API. Si de verdad se
-                fueron del gremio, confírmalo.
-              </span>
-              <button className="btn-sm btn-danger" disabled={busy} onClick={() => void sync(true)}>Confirmar y quitar</button>
+              <span dangerouslySetInnerHTML={{ __html: t('⏸️ <strong>{n} roles retenidos</strong>: se iban a quitar muchos de golpe y el bot esperó por si era un fallo de la API. Si de verdad se fueron del gremio, confírmalo.', { n: last.held }) }} />
+              <button className="btn-sm btn-danger" disabled={busy} onClick={() => void sync(true)}>{t('Confirmar y quitar')}</button>
             </div>
           )}
         </>
@@ -429,8 +431,8 @@ function PendingCard({ pending, guildId, run }: { pending: Link[]; guildId: stri
   return (
     <div className="card stack pt-pending">
       <div className="card-head" style={{ marginBottom: 0 }}>
-        <h2 style={{ margin: 0 }}>🙋 Por aprobar</h2>
-        <span className="muted small">Comprueba en el killboard que el personaje es suyo</span>
+        <h2 style={{ margin: 0 }}>{t('🙋 Por aprobar')}</h2>
+        <span className="muted small">{t('Comprueba en el killboard que el personaje es suyo')}</span>
       </div>
       <div className="pt-pending-list">
         {pending.map((l) => (
@@ -441,14 +443,14 @@ function PendingCard({ pending, guildId, run }: { pending: Link[]; guildId: stri
                 <strong>{l.userName}</strong> <span className="muted">→</span> 🎮 <strong>{l.name}</strong>
               </div>
               <div className="muted small pt-ellipsis">
-                {l.guildName ?? 'Sin gremio'}
-                {l.allianceTag ? ` [${l.allianceTag}]` : ''} · {ALBION_SERVER_LABEL[l.server]} · pedido {fmtDate(l.createdAt, true)}
+                {l.guildName ?? t('Sin gremio')}
+                {l.allianceTag ? ` [${l.allianceTag}]` : ''} · {t(ALBION_SERVER_LABEL[l.server])} · {t('pedido {date}', { date: fmtDate(l.createdAt, true) })}
               </div>
             </div>
             <div className="al-actions">
-              <a className="btn btn-sm btn-ghost" href={`https://albiononline.com/killboard/player/${l.playerId}`} target="_blank" rel="noopener noreferrer">Killboard</a>
-              <button className="btn-sm btn-ghost pg-cancel" onClick={() => void run(() => api.rejectAlbionLink(guildId, l.userId), 'Solicitud rechazada')}>Rechazar</button>
-              <button className="btn-sm btn-primary" onClick={() => void run(() => api.approveAlbionLink(guildId, l.userId), 'Vínculo aprobado')}>Aprobar</button>
+              <a className="btn btn-sm btn-ghost" href={`https://albiononline.com/killboard/player/${l.playerId}`} target="_blank" rel="noopener noreferrer">{t('Killboard')}</a>
+              <button className="btn-sm btn-ghost pg-cancel" onClick={() => void run(() => api.rejectAlbionLink(guildId, l.userId), t('Solicitud rechazada'))}>{t('Rechazar')}</button>
+              <button className="btn-sm btn-primary" onClick={() => void run(() => api.approveAlbionLink(guildId, l.userId), t('Vínculo aprobado'))}>{t('Aprobar')}</button>
             </div>
           </div>
         ))}
@@ -471,31 +473,31 @@ function LinksCard({ albion, guildId, run }: { albion: AlbionData; guildId: stri
   }, [all, filter, view]);
 
   const unlink = (l: Link) => {
-    if (!confirm(`¿Quitar el vínculo de ${l.userName} con ${l.name}? Se le quitarán los roles de Albion.`)) return;
-    void run(() => api.deleteAlbionLink(guildId, l.userId), 'Vínculo quitado');
+    if (!confirm(t('¿Quitar el vínculo de {user} con {name}? Se le quitarán los roles de Albion.', { user: l.userName, name: l.name }))) return;
+    void run(() => api.deleteAlbionLink(guildId, l.userId), t('Vínculo quitado'));
   };
-  const verifiedLabel = (by: string | null) => (by === 'auto' ? 'sin aprobación' : by === 'ticket' ? 'por ticket' : 'aprobado');
+  const verifiedLabel = (by: string | null) => (by === 'auto' ? t('sin aprobación') : by === 'ticket' ? t('por ticket') : t('aprobado'));
 
   return (
     <div className="card stack">
       <div className="card-head" style={{ marginBottom: 0 }}>
-        <h2 style={{ margin: 0 }}>👥 Miembros vinculados</h2>
-        <input className="al-filter" placeholder="Buscar jugador, personaje o gremio…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <h2 style={{ margin: 0 }}>{t('👥 Miembros vinculados')}</h2>
+        <input className="al-filter" placeholder={t('Buscar jugador, personaje o gremio…')} value={filter} onChange={(e) => setFilter(e.target.value)} />
       </div>
-      <div className="segmented" role="tablist" aria-label="Filtrar vinculados" style={{ justifySelf: 'start' }}>
+      <div className="segmented" role="tablist" aria-label={t('Filtrar vinculados')} style={{ justifySelf: 'start' }}>
         <button role="tab" aria-selected={view === 'all'} className={view === 'all' ? 'active' : ''} onClick={() => setView('all')}>
-          Todos <span className="lt-count muted-count">{all.length}</span>
+          {t('Todos')} <span className="lt-count muted-count">{all.length}</span>
         </button>
-        <button role="tab" aria-selected={view === 'in'} className={view === 'in' ? 'active' : ''} onClick={() => setView('in')}>En el gremio</button>
+        <button role="tab" aria-selected={view === 'in'} className={view === 'in' ? 'active' : ''} onClick={() => setView('in')}>{t('En el gremio')}</button>
         <button role="tab" aria-selected={view === 'out'} className={view === 'out' ? 'active' : ''} onClick={() => setView('out')}>
-          Fuera del gremio {outside > 0 && <span className="lt-count al-count-out">{outside}</span>}
+          {t('Fuera del gremio')} {outside > 0 && <span className="lt-count al-count-out">{outside}</span>}
         </button>
       </div>
       {list.length === 0 ? (
         <div className="pt-empty">
           <div style={{ fontSize: '2rem' }}>{filter || view !== 'all' ? '🔍' : '🔗'}</div>
-          <strong>{filter || view !== 'all' ? 'Nadie coincide' : 'Nadie se ha vinculado todavía'}</strong>
-          {!filter && view === 'all' && <span className="muted small">Diles que usen /vincular en Discord.</span>}
+          <strong>{filter || view !== 'all' ? t('Nadie coincide') : t('Nadie se ha vinculado todavía')}</strong>
+          {!filter && view === 'all' && <span className="muted small">{t('Diles que usen /vincular en Discord.')}</span>}
         </div>
       ) : (
         <div className="al-list">
@@ -507,15 +509,15 @@ function LinksCard({ albion, guildId, run }: { albion: AlbionData; guildId: stri
                   <strong>{l.name}</strong> <span className="muted small">· {l.userName}</span>
                 </div>
                 <div className="muted small pt-ellipsis">
-                  {verifiedLabel(l.verifiedBy)} · revisado {l.checkedAt ? agoShort(l.checkedAt) : '—'}
+                  {verifiedLabel(l.verifiedBy)} · {t('revisado {ago}', { ago: l.checkedAt ? agoShort(l.checkedAt) : '—' })}
                 </div>
               </div>
-              <span className={`al-guild${l.losingRoles ? ' out' : ''}`} title={l.losingRoles ? 'Ya no está en el gremio: perderá los roles en la próxima revisión' : undefined}>
+              <span className={`al-guild${l.losingRoles ? ' out' : ''}`} title={l.losingRoles ? t('Ya no está en el gremio: perderá los roles en la próxima revisión') : undefined}>
                 {l.losingRoles ? '⚠️ ' : ''}
-                {l.guildName ?? 'Sin gremio'}
+                {l.guildName ?? t('Sin gremio')}
                 {l.allianceTag ? ` [${l.allianceTag}]` : ''}
               </span>
-              <button className="btn-sm btn-ghost pg-cancel" onClick={() => unlink(l)}>Desvincular</button>
+              <button className="btn-sm btn-ghost pg-cancel" onClick={() => unlink(l)}>{t('Desvincular')}</button>
             </div>
           ))}
         </div>
