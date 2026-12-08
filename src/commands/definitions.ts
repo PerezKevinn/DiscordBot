@@ -4,6 +4,7 @@
  * los administradores de cada servidor pueden cambiarlo en Ajustes > Integraciones.
  */
 import { ChannelType, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
+import { localizeCommands } from './localizations';
 
 /** Comandos públicos; se registran globalmente, en todos los servidores. */
 export const publicCommands = [
@@ -32,6 +33,11 @@ export const publicCommands = [
   new SlashCommandBuilder()
     .setName('plan')
     .setDescription('Muestra el plan del servidor (Gratis / Premium) y qué incluye')
+    .setDMPermission(false),
+
+  new SlashCommandBuilder()
+    .setName('votar')
+    .setDescription('Vota por el bot en top.gg y otros directorios (cada 12 h) para ayudarle a crecer')
     .setDMPermission(false),
 
   new SlashCommandBuilder()
@@ -208,6 +214,9 @@ export const publicCommands = [
       o.setName('codigo').setDescription('Código, ej: MASS-ABCD-EFGH').setRequired(true).setMinLength(8).setMaxLength(32)
     ),
 ].map((c) => c.toJSON());
+
+// Descripciones en inglés y portugués para quien tiene Discord en esos idiomas (ver localizations.ts).
+localizeCommands(publicCommands);
 
 /** Comandos del dueño del bot; solo se registran en su servidor (GUILD_ID). */
 export const ownerCommands = [

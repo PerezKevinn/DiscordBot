@@ -18,6 +18,7 @@ import type {
   GuildData,
   Me,
   MembershipEvent,
+  PaymentMethod,
   PaymentOrder,
   LootData,
   LootSettings,
@@ -28,8 +29,9 @@ import type {
   SharedCompo,
   TicketsData,
 } from './types';
+import { tServer } from './i18n';
 
-/** Error de la API con su código HTTP; el mensaje es el que devuelve el servidor, apto para mostrar. */
+/** Error de la API con su código HTTP; el mensaje es el que devuelve el servidor (traducido si está en el diccionario), apto para mostrar. */
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -44,7 +46,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error || `Error ${res.status}`);
+  if (!res.ok) throw new ApiError(res.status, tServer((data as { error?: string }).error || `Error ${res.status}`));
   return data as T;
 }
 
@@ -78,8 +80,8 @@ export const api = {
     request<GuildData>('POST', `/api/guilds/${id}/pings/${encodeURIComponent(pingId)}/close`, { status }),
   redeem: (id: string, code: string) => request<GuildData>('POST', `/api/guilds/${id}/redeem`, { code }),
   startTrial: (id: string) => request<GuildData>('POST', `/api/guilds/${id}/trial`, {}),
-  checkout: (id: string, packageId: string) =>
-    request<{ url: string; test: boolean; invoice: string }>('POST', `/api/guilds/${id}/checkout`, { packageId }),
+  checkout: (id: string, packageId: string, provider: PaymentMethod['id'], lang: string) =>
+    request<{ url: string; test: boolean; invoice: string }>('POST', `/api/guilds/${id}/checkout`, { packageId, provider, lang }),
   order: (id: string, invoice: string) =>
     request<{ status: PaymentOrder['status']; days: number; amount: number }>('GET', `/api/guilds/${id}/orders/${encodeURIComponent(invoice)}`),
 

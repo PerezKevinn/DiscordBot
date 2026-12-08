@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '../api';
 import type { GuildData } from '../types';
 import type { Save } from './GuildPanel';
+import { t } from '../i18n';
 
 type Settings = GuildData['settings'];
 
@@ -18,7 +19,7 @@ function RoleSelect({ value, onChange, roles, emptyLabel }: {
       {roles.map((r) => (
         <option key={r.id} value={r.id}>
           @{r.name}
-          {r.mentionable ? '' : ' (no mencionable)'}
+          {r.mentionable ? '' : ` (${t('no mencionable')})`}
         </option>
       ))}
     </select>
@@ -39,56 +40,72 @@ export function SettingsTab({ data, save }: { data: GuildData; save: Save }) {
     await save(() => api.saveSettings(data.guild.id, { ...s, pingRoles: pingRoles as Record<string, string> }));
   };
 
+  const roleName = (id: string | null) => roles.find((r) => r.id === id)?.name;
+  const custom = Object.keys(s.pingRoles).length;
+
   return (
     <div className="stack">
-      <div className="card stack">
-        <h2>Quién y dónde</h2>
-        <div className="grid-2">
+      {!s.callerRoleId && custom > 0 && (
+        <p className="notice" style={{ margin: 0 }}>⚠️ {t('Cualquier miembro puede tirar pings que avisan a tus roles. Elige un rol de Caller para limitarlo.')}</p>
+      )}
+
+      <div className="st-grid">
+        <div className="card stack">
+          <h2 style={{ margin: 0 }}>👑 Callers</h2>
           <label className="field">
-            Rol de Caller (quién puede tirar pings)
-            <RoleSelect value={s.callerRoleId} onChange={(v) => set('callerRoleId', v)} roles={roles} emptyLabel="Cualquier miembro" />
+            {t('Rol de Caller')}
+            <RoleSelect value={s.callerRoleId} onChange={(v) => set('callerRoleId', v)} roles={roles} emptyLabel={t('Cualquier miembro')} />
+            <span className="muted small">{t('Quién puede tirar pings y usar el Mando. Los admins siempre pueden.')}</span>
           </label>
+        </div>
+        <div className="card stack">
+          <h2 style={{ margin: 0 }}>📍 {t('Dónde se publica')}</h2>
           <label className="field">
-            Canal de pings por defecto
+            {t('Canal de pings por defecto')}
             <select value={s.pingTargetChannelId ?? ''} onChange={(e) => set('pingTargetChannelId', e.target.value || null)}>
-              <option value="">Donde se use /ping</option>
+              <option value="">{t('Donde se use /ping')}</option>
               {channels.map((c) => (
                 <option key={c.id} value={c.id}>
                   #{c.name}
-                  {c.botCanSend ? '' : ' (el bot no puede escribir)'}
+                  {c.botCanSend ? '' : ` (${t('el bot no puede escribir')})`}
                 </option>
               ))}
             </select>
           </label>
           <label className="field">
-            Categoría de las voces temporales
+            {t('Categoría de las voces temporales')}
             <select value={s.voiceCategoryId ?? ''} onChange={(e) => set('voiceCategoryId', e.target.value || null)}>
-              <option value="">Sin categoría</option>
+              <option value="">{t('Sin categoría')}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
           </label>
-          <label className="field">
-            Rol de aviso por defecto
-            <RoleSelect value={s.defaultPingRoleId} onChange={(v) => set('defaultPingRoleId', v)} roles={roles} emptyLabel="Ninguno" />
-          </label>
         </div>
-        {!s.callerRoleId && Object.keys(s.pingRoles).length > 0 && (
-          <p className="notice">⚠️ Cualquier miembro puede tirar pings que avisan a tus roles. Elige un rol de Caller para limitarlo.</p>
-        )}
       </div>
 
       <div className="card stack">
-        <h2>A quién avisa cada contenido</h2>
-        <div className="list">
-          {data.contents.map((c) => (
-            <div key={c.id} className="list-item">
-              <span className="emoji">{c.emoji}</span>
-              <span style={{ flex: 1, minWidth: 160 }}>{c.name}</span>
-              <div style={{ minWidth: 220 }}>
+        <div className="card-head" style={{ marginBottom: 0 }}>
+          <h2 style={{ margin: 0 }}>🔔 {t('A quién avisa cada contenido')}</h2>
+          <span className="muted small" style={{ marginLeft: 'auto' }}>{t('{n} de {total} con rol propio', { n: custom, total: data.contents.length })}</span>
+        </div>
+        <label className="field st-default">
+          {t('Aviso por defecto')}
+          <RoleSelect value={s.defaultPingRoleId} onChange={(v) => set('defaultPingRoleId', v)} roles={roles} emptyLabel={t('Ninguno')} />
+          <span className="muted small">{t('Para los contenidos sin un rol propio.')}</span>
+        </label>
+        <div className="st-map">
+          {data.contents.map((c) => {
+            const own = s.pingRoles[c.id] ?? null;
+            const effective = own ?? s.defaultPingRoleId;
+            return (
+              <div key={c.id} className={`st-map-row${own ? ' own' : ''}`}>
+                <span className="st-map-content">
+                  <span className="emoji">{c.emoji}</span>
+                  <span className="pt-ellipsis">{c.name}</span>
+                </span>
                 <RoleSelect
-                  value={s.pingRoles[c.id] ?? null}
+                  value={own}
                   onChange={(v) => {
                     const next = { ...s.pingRoles };
                     if (v) next[c.id] = v;
@@ -96,18 +113,23 @@ export function SettingsTab({ data, save }: { data: GuildData; save: Save }) {
                     set('pingRoles', next);
                   }}
                   roles={roles}
-                  emptyLabel="Usar el aviso por defecto"
+                  emptyLabel={s.defaultPingRoleId ? t('Por defecto (@{role})', { role: roleName(s.defaultPingRoleId) ?? t('rol') }) : t('Sin aviso')}
                 />
+                {!effective && <span className="muted small st-none">{t('no avisa a nadie')}</span>}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
-      <div className="row">
-        <button className="btn-primary" disabled={!dirty} onClick={() => void submit()}>Guardar cambios</button>
-        {dirty && <button className="btn-ghost" onClick={() => setS(data.settings)}>Descartar</button>}
-      </div>
+      {dirty && (
+        <div className="savebar" role="status">
+          <span>✏️ {t('Tienes cambios sin guardar')}</span>
+          <span className="spacer" />
+          <button className="btn-ghost btn-sm" onClick={() => setS(data.settings)}>{t('Descartar')}</button>
+          <button className="btn-primary btn-sm" onClick={() => void submit()}>{t('Guardar cambios')}</button>
+        </div>
+      )}
     </div>
   );
 }

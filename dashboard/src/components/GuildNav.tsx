@@ -6,6 +6,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { GuildData } from '../types';
 import { GuildIcon } from './GuildPicker';
+import { t } from '../i18n';
 
 /** Entrada del menú. badge devuelve un contador opcional a partir de los datos del servidor. */
 export interface NavItem {
@@ -56,7 +57,7 @@ export const NAV: NavGroup[] = [
     label: 'Gremio',
     items: [
       { id: 'tickets', label: 'Tickets', icon: ICONS.tickets, badge: (d) => d.tickets.open.length || null },
-      { id: 'albion', label: 'Vínculos de Albion', icon: ICONS.albion },
+      { id: 'albion', label: 'Vincular personaje', icon: ICONS.albion },
       { id: 'killboard', label: 'Killboard', icon: ICONS.killboard },
     ],
   },
@@ -92,22 +93,22 @@ export function GuildNav({ data, current }: { data: GuildData; current: string }
         <GuildIcon name={data.guild.name} icon={data.guild.icon} size={40} />
         <div className="side-guild-text">
           <strong title={data.guild.name}>{data.guild.name}</strong>
-          <span className={`badge${premium ? ' premium' : ''}`}>{premium ? '💎 Premium' : 'Plan gratis'}</span>
+          <span className={`badge${premium ? ' premium' : ''}`}>{premium ? '💎 Premium' : t('Plan gratis')}</span>
         </div>
       </div>
-      <a className="side-switch" href="#/">Cambiar de servidor</a>
+      <a className="side-switch" href="#/">{t('Cambiar de servidor')}</a>
 
       <button className="side-toggle" aria-expanded={open} aria-controls="side-nav" onClick={() => setOpen((v) => !v)}>
         {active?.icon}
-        <span>{active?.label ?? 'Secciones'}</span>
+        <span>{t(active?.label ?? 'Secciones')}</span>
         <span className="spacer" />
         <span className={`side-chevron${open ? ' open' : ''}`}>{ICONS.chevron}</span>
       </button>
 
-      <nav id="side-nav" className={`side-nav${open ? ' open' : ''}`} aria-label="Secciones del servidor">
+      <nav id="side-nav" className={`side-nav${open ? ' open' : ''}`} aria-label={t('Secciones del servidor')}>
         {NAV.map((g) => (
           <div key={g.label} className="side-group">
-            <span className="side-label">{g.label}</span>
+            <span className="side-label">{t(g.label)}</span>
             {g.items.map((item) => {
               const badge = item.badge?.(data) ?? null;
               return (
@@ -118,7 +119,7 @@ export function GuildNav({ data, current }: { data: GuildData; current: string }
                   aria-current={item.id === current ? 'page' : undefined}
                 >
                   {item.icon}
-                  <span>{item.label}</span>
+                  <span>{t(item.label)}</span>
                   {badge !== null && <span className="side-count">{badge}</span>}
                 </a>
               );

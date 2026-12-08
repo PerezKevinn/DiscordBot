@@ -3,24 +3,147 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MassUp · El centro de mando de tu gremio</title>
+  <title>MassUp · Bot de Discord para gremios de Albion Online</title>
   <meta name="description" content="Bot de Discord para gremios de Albion Online: pings de contenido con roster por roles, aviso al rol de cada actividad, voz temporal, killboard con valor de cada kill, resúmenes de batalla, regear y tickets de reclutamiento con la ficha de Albion." />
-  <meta property="og:title" content="MassUp · El centro de mando de tu gremio" />
+  <meta property="og:title" content="MassUp · Bot de Discord para gremios de Albion Online" />
   <meta property="og:description" content="Pings de Gankeo, Grupales, Azules, Facciones, ZvZ y más, con roster por roles, para tu servidor de Discord." />
   <meta property="og:image" content="https://www.massup.shop/img/og.png" />
   <meta property="og:url" content="https://www.massup.shop/" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="MassUp, bot de Discord para gremios de Albion Online" />
+  <meta property="og:locale" content="es_ES" />
+  <meta property="og:site_name" content="MassUp" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="canonical" href="https://www.massup.shop/" />
+  <link rel="alternate" hreflang="es" href="https://www.massup.shop/" />
+  <link rel="alternate" hreflang="en" href="https://www.massup.shop/en" />
+  <link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt" />
+  <link rel="alternate" hreflang="x-default" href="https://www.massup.shop/" />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#f5f7fa" />
   <meta name="color-scheme" content="light dark" />
-  <script src="theme.js"></script>
-  <link rel="icon" type="image/png" href="img/favicon.png" />
-  <link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
+  <script src="/theme.js"></script>
+  <link rel="icon" type="image/png" href="/img/favicon.png" />
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://www.massup.shop/#org",
+      "name": "MassUp",
+      "url": "https://www.massup.shop/",
+      "logo": "https://www.massup.shop/img/avatar.png",
+      "sameAs": [
+        "https://discord.gg/PwePmR8gak"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://www.massup.shop/#web",
+      "url": "https://www.massup.shop/",
+      "name": "MassUp",
+      "inLanguage": [
+        "es",
+        "en",
+        "pt-BR"
+      ],
+      "publisher": {
+        "@id": "https://www.massup.shop/#org"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "MassUp",
+      "applicationCategory": "GameApplication",
+      "applicationSubCategory": "Bot de Discord",
+      "operatingSystem": "Discord",
+      "inLanguage": "es",
+      "url": "https://www.massup.shop/",
+      "installUrl": "https://discord.com/oauth2/authorize?client_id=1567335010954907720&permissions=395539893264&integration_type=0&scope=bot+applications.commands",
+      "image": "https://www.massup.shop/img/og.png",
+      "description": "Bot de Discord para gremios de Albion Online: pings de contenido con roster por roles, aviso al rol de cada actividad, voz temporal, killboard con valor de cada kill, resúmenes de batalla, regear y tickets de reclutamiento con la ficha de Albion.",
+      "publisher": {
+        "@id": "https://www.massup.shop/#org"
+      },
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": "Gratis",
+          "price": "0",
+          "priceCurrency": "COP"
+        },
+        {
+          "@type": "Offer",
+          "name": "Premium",
+          "price": "15000",
+          "priceCurrency": "COP"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "inLanguage": "es",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "¿Qué permisos necesita el bot?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Ver y enviar mensajes, insertar enlaces y adjuntar archivos (para el ping y su imagen), crear y gestionar hilos (hilo de builds), gestionar canales (voz temporal) y mencionar roles (para avisar al rol de cada contenido). No pide Administrador."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Cualquiera puede tirar pings?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Por defecto sí. En el panel web (Ajustes → Rol de Caller) eliges un rol y solo esas personas (y los admins) pueden tirar pings. Las menciones @here y @everyone solo están disponibles para quien ya tiene ese permiso en Discord."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Puedo cambiar los roles y las compos?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sí. Los admins editan contenidos, compos y builds desde el panel web, y cada Caller puede ajustar la compo de un ping concreto antes de publicarlo."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Qué pasa con los canales de voz que crea?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Se borran solos: al pulsar GG o Cancelar, cuando la party deja la voz vacía 10 minutos o, si nadie entró, 30 minutos después de la hora de salida."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿De dónde sale el valor de cada kill?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "De los precios del mercado que recoge la comunidad en el Albion Online Data Project, para tu región: la mediana del precio de venta en las ciudades en los últimos 7 días. Es una estimación; algunos ítems poco comerciados pueden salir sin precio."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "¿Qué datos guarda?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Solo lo necesario para funcionar: la configuración de tu servidor y los pings (con quién se anotó) hasta 3 días después de cerrarse. Los detalles están en la política de privacidad."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
 </head>
 <body>
   <!--
@@ -29,13 +152,15 @@
   -->
   <header class="nav">
     <div class="container">
-      <a class="brand" href="index.html"><img src="img/avatar.png" alt="" />MassUp</a>
+      <a class="brand" href="/"><img src="/img/avatar-96.webp" alt="" width="34" height="34" />MassUp</a>
       <nav class="nav-links">
         <a class="nav-sec" href="#funciones">Funciones</a>
         <a class="nav-sec" href="#como-empezar">Cómo empezar</a>
         <a class="nav-sec" href="#planes">Planes</a>
         <a class="nav-sec" href="#faq">Preguntas</a>
-        <a class="nav-sec" href="https://panel.massup.shop">Panel</a>
+        <a class="nav-sec" href="/comandos">Comandos</a>
+        <a class="nav-sec" href="https://panel.massup.shop/?lang=es">Panel</a>
+        <details class="lang-menu"><summary aria-label="Idioma" title="Idioma"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg><span class="lang-code">ES</span></summary><div class="lang-list"><a href="/" hreflang="es" lang="es" aria-current="page"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg><span>Español</span></a><a href="/en" hreflang="en" lang="en"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect y="0.00" width="30" height="1.54" fill="#b22234"/><rect y="3.08" width="30" height="1.54" fill="#b22234"/><rect y="6.15" width="30" height="1.54" fill="#b22234"/><rect y="9.23" width="30" height="1.54" fill="#b22234"/><rect y="12.31" width="30" height="1.54" fill="#b22234"/><rect y="15.38" width="30" height="1.54" fill="#b22234"/><rect y="18.46" width="30" height="1.54" fill="#b22234"/><rect width="13" height="10.77" fill="#3c3b6e"/></svg><span>English</span></a><a href="/pt" hreflang="pt-BR" lang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#009c3b"/><path d="M15 2.5 27.5 10 15 17.5 2.5 10z" fill="#ffdf00"/><circle cx="15" cy="10" r="4.6" fill="#002776"/></svg><span>Português</span></a></div></details>
         <button class="theme-toggle" type="button" aria-label="Cambiar tema"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
         <a class="btn btn-primary btn-sm" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Añadir a Discord</a>
       </nav>
@@ -53,7 +178,7 @@
             <a class="btn btn-primary" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">
               Añadir a Discord
             </a>
-            <a class="btn btn-ghost" href="https://panel.massup.shop">Abrir el panel</a>
+            <a class="btn btn-ghost" href="https://panel.massup.shop/?lang=es">Abrir el panel</a>
           </div>
           <ul class="trust">
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>Sin permisos de administrador</li>
@@ -65,7 +190,7 @@
         <!-- Maqueta de un ping publicado -->
         <div class="discord-mock" aria-label="Ejemplo de un ping de MassUp en Discord">
           <div class="dm-head">
-            <img src="img/avatar.png" alt="" />
+            <img src="/img/avatar-96.webp" alt="" width="38" height="38" />
             <span class="dm-name">MassUp</span><span class="dm-app">APP</span><span class="dm-time">hoy a las 21:00</span>
           </div>
           <div class="dm-content"><span class="mention">@Gankeo</span> — <b>¡SALE GANKEO EN CAMINOS DE AVALON! Anótense abajo</b></div>
@@ -82,7 +207,7 @@
               <div class="dm-field"><div class="fname">✨ Healer · 1/1</div><div class="sub">Bastón sagrado</div><span class="mention">@Aurelia</span></div>
               <div class="dm-field"><div class="fname">🗡️ DPS · 2/3</div><div class="sub">Patas de Oso / Dagas Dobles</div><span class="mention">@Nyx</span> <span class="mention">@Draven</span></div>
             </div>
-            <img src="img/ping-header.png" alt="Cabecera gráfica del ping" />
+            <img src="/img/ping-header.webp" alt="Cabecera gráfica del ping" width="960" height="200" />
           </div>
           <div class="dm-select"><span>⚔️ ¿De qué vas? Elige tu rol…</span><span>⌄</span></div>
         </div>
@@ -145,7 +270,7 @@
         </div>
         <div class="steps">
           <div class="step"><h3>Añade MassUp</h3><p>Invítalo a tu servidor. Solo pide los permisos que necesita.</p></div>
-          <div class="step"><h3>Configúralo en el panel</h3><p>Entra en <a href="https://panel.massup.shop">panel.massup.shop</a> con Discord: elige a qué rol avisa cada contenido, quién puede tirar pings y las builds de cada rol.</p></div>
+          <div class="step"><h3>Configúralo en el panel</h3><p>Entra en <a href="https://panel.massup.shop/?lang=es">panel.massup.shop</a> con Discord: elige a qué rol avisa cada contenido, quién puede tirar pings y las builds de cada rol.</p></div>
           <div class="step"><h3>Tira tu primer ping</h3><p>Escribe <code>/ping</code> o deja el panel fijo con <code>/panel-ping</code> en el canal de Callers.</p></div>
         </div>
       </div>
@@ -181,7 +306,7 @@
             <span class="badge">Más elegido</span>
             <h3>💎 Premium</h3>
             <div class="price">$15.000 <small>COP / mes</small></div>
-            <p class="price-note">o $40.000 por 3 meses · $150.000 por 12 meses. Pago único con Mercado Pago (tarjeta, PSE o Efecty), sin renovación automática. <strong>Pruébalo 7 días gratis</strong> uniéndote a nuestro <a href="https://discord.gg/PwePmR8gak">servidor de soporte</a>.</p>
+            <p class="price-note">o $40.000 por 3 meses · $150.000 por 12 meses. Pago único con Mercado Pago (tarjeta, PSE o Efecty), sin renovación automática. ¿Fuera de Colombia? Paga en dólares con PayPal o tarjeta: US$4.99 al mes. <strong>Pruébalo 7 días gratis</strong> uniéndote a nuestro <a href="https://discord.gg/PwePmR8gak">servidor de soporte</a>.</p>
             <ul>
               <li>Hasta 25 pings abiertos a la vez</li>
               <li>Hasta 25 tipos de contenido</li>
@@ -194,7 +319,7 @@
               <li>Regear: historial completo, CSV y avisos por privado</li>
               <li>Sin “Creado con MassUp”</li>
             </ul>
-            <a class="btn btn-primary" href="https://panel.massup.shop">Activar Premium</a>
+            <a class="btn btn-primary" href="https://panel.massup.shop/?lang=es">Activar Premium</a>
           </div>
         </div>
       </div>
@@ -214,7 +339,7 @@
           </details>
           <details>
             <summary>¿Puedo cambiar los roles y las compos?</summary>
-            <p>Sí. Los admins editan contenidos, compos y builds desde el <a href="https://panel.massup.shop">panel web</a>, y cada Caller puede ajustar la compo de un ping concreto antes de publicarlo.</p>
+            <p>Sí. Los admins editan contenidos, compos y builds desde el <a href="https://panel.massup.shop/?lang=es">panel web</a>, y cada Caller puede ajustar la compo de un ping concreto antes de publicarlo.</p>
           </details>
           <details>
             <summary>¿Qué pasa con los canales de voz que crea?</summary>
@@ -226,7 +351,7 @@
           </details>
           <details>
             <summary>¿Qué datos guarda?</summary>
-            <p>Solo lo necesario para funcionar: la configuración de tu servidor y los pings (con quién se anotó) hasta 3 días después de cerrarse. Los detalles están en la <a href="privacidad.html">política de privacidad</a>.</p>
+            <p>Solo lo necesario para funcionar: la configuración de tu servidor y los pings (con quién se anotó) hasta 3 días después de cerrarse. Los detalles están en la <a href="/privacidad">política de privacidad</a>.</p>
           </details>
         </div>
       </div>
@@ -234,7 +359,7 @@
 
     <section class="cta">
       <div class="container">
-        <img class="banner" src="img/banner.png" alt="MassUp · El centro de mando de tu gremio" />
+        <img class="banner" src="/img/banner.webp" alt="MassUp · El centro de mando de tu gremio" width="1360" height="480" loading="lazy" decoding="async" />
         <h2>Organiza. Convoca. Conquista.</h2>
         <p class="muted">Añade MassUp a tu servidor y tira tu primer ping hoy.</p>
         <div class="actions">
@@ -249,10 +374,12 @@
     <div class="container">
       <span>© 2026 MassUp</span>
       <nav class="links">
-        <a href="privacidad.html">Privacidad</a>
-        <a href="terminos.html">Términos</a>
+        <a href="/comandos">Comandos</a>
+        <a href="/privacidad">Privacidad</a>
+        <a href="/terminos">Términos</a>
         <a href="https://discord.gg/PwePmR8gak">Soporte</a>
       </nav>
+      <p class="lang-switch"><a href="/" hreflang="es" lang="es" aria-current="page">Español</a> · <a href="/en" hreflang="en" lang="en">English</a> · <a href="/pt" hreflang="pt-BR" lang="pt-BR">Português</a></p>
       <p class="disclaimer">MassUp es un proyecto independiente y no está afiliado, patrocinado ni respaldado por Sandbox Interactive GmbH ni por Discord Inc. Albion Online es una marca de Sandbox Interactive GmbH.</p>
     </div>
   </footer>

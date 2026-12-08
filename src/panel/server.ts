@@ -1,13 +1,13 @@
 /**
  * Panel web de administración (https://panel.massup.shop): API REST, login con Discord, pagos con
- * Mercado Pago y los archivos compilados de dashboard/.
+ * Mercado Pago (Colombia, COP) y PayPal (internacional, USD) y los archivos compilados de dashboard/.
  *
  * Corre dentro del mismo proceso que el bot y usa la misma configuración en memoria, así que un
  * cambio en el panel se ve al instante en Discord. Escucha solo en 127.0.0.1; en producción va
  * detrás de Caddy, que pone el HTTPS.
  *
  * Variables de entorno: PANEL_URL, PANEL_PORT, DISCORD_CLIENT_SECRET, SESSION_SECRET y las de
- * Mercado Pago (ver src/payments/mercadopago.ts).
+ * Mercado Pago y PayPal (ver src/payments/mercadopago.ts y src/payments/paypal.ts).
  */
 import { seasonEndEmbed } from '../handlers/pointsHandler';
 import crypto from 'crypto';
@@ -21,7 +21,7 @@ import { ChannelType, Client, Guild, PermissionFlagsBits } from 'discord.js';
 import { allItems } from '../data/items';
 import { cloneDefaultContentTypes } from '../data/defaultTemplates';
 import { ConfigManager } from '../utils/configManager';
-import { deleteCustomLogo, saveCustomLogoBuffer } from '../utils/logo';
+import { deleteCustomLogo, readCustomLogo, saveCustomLogoBuffer } from '../utils/logo';
 import { closePingExternally } from '../utils/pingSweeper';
 import {
   botBrandName,
@@ -36,11 +36,29 @@ import {
 } from '../utils/plans';
 import { checkAccount, createPreference, credentialsMismatch, getPayment, isForeignAccountNotice, isValidSignature, mapStatus, mercadoPagoEnv, MpPayment, searchPayments } from '../payments/mercadopago';
 import {
+  capturePayPalOrder,
+  captureOfOrder,
+  checkPayPalCredentials,
+  createPayPalOrder,
+  formatUsd,
+  getPayPalCapture,
+  getPayPalOrder,
+  mapCaptureStatus,
+  PayPalCapture,
+  PayPalError,
+  payPalEnv,
+  PayPalWebhookEvent,
+  verifyWebhook,
+  webhookTarget,
+} from '../payments/paypal';
+import {
   codeStatus,
   createCodes,
   createOrder,
   getOrder,
   listOrders,
+  PaymentOrder,
+  setProviderOrderId,
   settleOrder,
   deleteCode,
   extendPremium,
@@ -60,6 +78,7 @@ import { isSupportMember, supportInviteUrl } from '../utils/community';
 import { getShared, importShared, shareContent, ShareError, toShareable, validateShared } from '../utils/sharedCompos';
 import { splitRoleLabel } from '../utils/ui';
 import { reportError } from '../utils/alerts';
+import { isValidVoteAuth, parseVote, recordVote, webhookSecret } from '../utils/botLists';
 import { partyJoined, partyMax } from '../utils/party';
 import {
   addAdjustment,
@@ -139,6 +158,23 @@ declare module 'fastify' {
 }
 
 // Error con código HTTP; el manejador de errores devuelve su mensaje al panel tal cual.
+/** Pasarela de pago activa, tal como la ve el panel. */
+interface PaymentMethod {
+  id: 'mercadopago' | 'paypal';
+  currency: 'COP' | 'USD';
+  test: boolean;
+}
+
+/** Pasarelas configuradas en el .env: Mercado Pago (Colombia, COP) y PayPal (internacional, USD). */
+function paymentMethods(): PaymentMethod[] {
+  const methods: PaymentMethod[] = [];
+  const mp = mercadoPagoEnv();
+  if (mp) methods.push({ id: 'mercadopago', currency: 'COP', test: mp.test });
+  const pp = payPalEnv();
+  if (pp) methods.push({ id: 'paypal', currency: 'USD', test: pp.test });
+  return methods;
+}
+
 class HttpError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -183,7 +219,7 @@ export async function startPanel(client: Client) {
       'Content-Security-Policy',
       [
         "default-src 'self'",
-        // El pago con Mercado Pago es una redirección a su web, así que no hace falta cargar scripts de terceros.
+        // Los pagos con Mercado Pago y PayPal son una redirección a su web, así que no hace falta cargar scripts de terceros.
         "script-src 'self'",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com",
@@ -420,10 +456,12 @@ export async function startPanel(client: Client) {
         storeUrl: premiumStoreUrl(),
         // La prueba por unirse al soporte; si el usuario ya usó una en otro servidor, lo dice al activarla.
         trial: { available: trialBlocker(config) === null, days: TRIAL_DAYS, supportUrl: supportInviteUrl() },
-        payments: mercadoPagoEnv()
+        // Pasarelas activas: Mercado Pago para Colombia (COP) y PayPal para el resto (USD).
+        payments: paymentMethods().length
           ? {
-              test: mercadoPagoEnv()!.test,
-              packages: premiumPackages().map(({ id, label, days, priceCop }) => ({ id, label, days, priceCop })),
+              test: paymentMethods().some((m) => m.test),
+              methods: paymentMethods(),
+              packages: premiumPackages().map(({ id, label, days, priceCop, priceUsd }) => ({ id, label, days, priceCop, priceUsd })),
             }
           : null,
         history: getHistory({ guildId: guild.id, limit: 15 }).map(({ at, type, days, until, code }) => ({
@@ -692,6 +730,15 @@ export async function startPanel(client: Client) {
     config.customLogo = true;
     ConfigManager.saveConfig(config);
     return serializeGuild(guild, config);
+  });
+
+  // Logo propio, para la vista previa de la pestaña Marca.
+  app.get('/api/guilds/:guildId/logo', async (req, reply) => {
+    const { guild } = await requireGuild(req);
+    const png = readCustomLogo(guild.id);
+    if (!png) throw new HttpError(404, 'Este servidor no tiene logo propio');
+    reply.header('Cache-Control', 'private, max-age=60').type('image/png');
+    return png;
   });
 
   app.delete('/api/guilds/:guildId/logo', async (req) => {
@@ -1366,16 +1413,50 @@ export async function startPanel(client: Client) {
     }
   };
 
-  // ---------- Pagos con Mercado Pago (paquetes prepagados) ----------
+  // ---------- Pagos (paquetes prepagados): Mercado Pago en COP y PayPal en USD ----------
   app.post('/api/guilds/:guildId/checkout', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
-    const pay = mercadoPagoEnv();
-    if (!pay) throw new HttpError(404, 'Los pagos no están activados');
     const { guild, config, session } = await requireGuild(req);
-    const { packageId } = parse(checkoutSchema, req.body);
+    const { packageId, provider, lang } = parse(checkoutSchema, req.body);
     const pkg = premiumPackages().find((p) => p.id === packageId);
     if (!pkg) throw new HttpError(400, 'Paquete no válido');
     if (hasTimedPremium(config) && !config.premiumUntil) throw new HttpError(400, 'Este servidor ya tiene Premium de por vida');
+    const title = `${botBrandName()} Premium · ${pkg.label}`;
+    const description = `Premium ${pkg.label} para ${guild.name}`;
 
+    if (provider === 'paypal') {
+      const pp = payPalEnv();
+      if (!pp) throw new HttpError(404, 'Los pagos con PayPal no están activados');
+      const order = createOrder({
+        guildId: guild.id,
+        guildName: guild.name,
+        userId: session.userId,
+        packageId: pkg.id,
+        days: pkg.days,
+        amount: pkg.priceUsd,
+        currency: 'USD',
+        test: pp.test,
+        provider: 'paypal',
+      });
+      try {
+        const { id, approveUrl } = await createPayPalOrder(pp, {
+          invoice: order.invoice,
+          description: `${title} · ${guild.name}`,
+          amount: pkg.priceUsd,
+          brandName: botBrandName(),
+          returnUrl: `${panelUrl}/pago/paypal/${order.invoice}`,
+          cancelUrl: `${panelUrl}/pago/paypal/${order.invoice}?cancelado=1`,
+          locale: lang === 'pt' ? 'pt-BR' : lang === 'en' ? 'en-US' : lang === 'es' ? 'es-XC' : undefined,
+        });
+        setProviderOrderId(order.invoice, id);
+        return { url: approveUrl, test: pp.test, invoice: order.invoice };
+      } catch (err) {
+        void reportError('PayPal · crear el pago', err);
+        throw new HttpError(502, 'No se pudo iniciar el pago. Inténtalo en unos minutos.');
+      }
+    }
+
+    const pay = mercadoPagoEnv();
+    if (!pay) throw new HttpError(404, 'Los pagos con Mercado Pago no están activados');
     const order = createOrder({
       guildId: guild.id,
       guildName: guild.name,
@@ -1390,8 +1471,8 @@ export async function startPanel(client: Client) {
     try {
       const url = await createPreference(pay, {
         invoice: order.invoice,
-        title: `${botBrandName()} Premium · ${pkg.label}`,
-        description: `Premium ${pkg.label} para ${guild.name}`.slice(0, 250),
+        title,
+        description: description.slice(0, 250),
         amount: pkg.priceCop,
         returnUrl: `${panelUrl}/pago/respuesta/${order.invoice}`,
         // source_news=webhooks: solo avisos en formato Webhooks (firmados), no los IPN antiguos.
@@ -1522,6 +1603,188 @@ export async function startPanel(client: Client) {
   setTimeout(() => void reconcileOrders(), 60_000).unref();
   setInterval(() => void reconcileOrders(), 20 * 60_000).unref();
 
+  // ---------- PayPal (pagos internacionales en USD) ----------
+
+  // Aplica a su orden una captura ya consultada a la API, nunca datos del navegador ni del aviso.
+  // Descarta capturas de órdenes desconocidas o con otro importe o moneda.
+  const applyPayPalCapture = (capture: PayPalCapture, source: string, paypalOrderId?: string) => {
+    const invoice = capture.custom_id ?? capture.invoice_id ?? '';
+    const order = getOrder(invoice);
+    if (!order || order.provider !== 'paypal') {
+      console.warn(`[PayPal] ${source}: captura ${capture.id} de una orden desconocida (${invoice || 'sin referencia'}).`);
+      return;
+    }
+    const ppOrderId = paypalOrderId ?? capture.supplementary_data?.related_ids?.order_id;
+    if (ppOrderId && order.providerOrderId && ppOrderId !== order.providerOrderId) {
+      console.warn(`[PayPal] ${order.invoice}: la captura ${capture.id} es de la orden ${ppOrderId}, no de ${order.providerOrderId}.`);
+      return;
+    }
+    if (capture.amount?.currency_code !== order.currency || capture.amount.value !== formatUsd(order.amount)) {
+      console.warn(`[PayPal] ${order.invoice}: importe ${capture.amount?.value ?? '?'} ${capture.amount?.currency_code ?? '?'} no coincide con ${formatUsd(order.amount)} ${order.currency}.`);
+      return;
+    }
+    if (capture.status === 'PARTIALLY_REFUNDED') {
+      void reportError('PayPal · reembolso parcial', new Error(`La orden ${order.invoice} (captura ${capture.id}) tiene un reembolso parcial: el Premium no se toca, revísalo a mano.`));
+      return;
+    }
+    const state = mapCaptureStatus(capture.status);
+    if (!state) return;
+    const { changed } = membershipCall(() => settleOrder(order.invoice, state, { paymentRef: capture.id, transactionId: ppOrderId }));
+    if (changed) console.log(`💳 PayPal ${order.invoice} (${order.guildName ?? order.guildId}): ${state} · captura ${capture.id}${order.test ? ' [sandbox]' : ''} · vía ${source}.`);
+  };
+
+  /**
+   * Lleva una orden nuestra al estado de su orden de PayPal: si el usuario ya aprobó el pago y aún no
+   * se cobró, la captura (aunque haya cerrado la pestaña antes de volver); si ya se cobró, aplica la
+   * captura. Si PayPal rechaza la tarjeta o el saldo, la orden queda rechazada.
+   */
+  const syncPayPalOrder = async (order: PaymentOrder, source: string) => {
+    const pp = payPalEnv();
+    if (!pp || !order.providerOrderId) return;
+    let ppOrder = await getPayPalOrder(pp, order.providerOrderId);
+    if (!ppOrder) {
+      console.warn(`[PayPal] ${source}: la orden ${order.providerOrderId} (${order.invoice}) no existe o no es de esta cuenta.`);
+      return;
+    }
+    if (ppOrder.status === 'APPROVED') {
+      try {
+        ppOrder = await capturePayPalOrder(pp, ppOrder.id);
+      } catch (err) {
+        if (err instanceof PayPalError && err.status === 422) {
+          // INSTRUMENT_DECLINED y similares: no se cobró nada. El usuario puede intentarlo de nuevo.
+          console.warn(`[PayPal] ${order.invoice}: captura rechazada (${err.issue ?? err.status}) · vía ${source}.`);
+          membershipCall(() => settleOrder(order.invoice, 'rejected', {}));
+          return;
+        }
+        throw err;
+      }
+      if (!ppOrder) return;
+    }
+    if (ppOrder.status === 'VOIDED') {
+      membershipCall(() => settleOrder(order.invoice, 'rejected', {}));
+      return;
+    }
+    const capture = captureOfOrder(ppOrder);
+    if (!capture) return; // CREATED o PAYER_ACTION_REQUIRED: el usuario aún no ha aprobado el pago.
+    // La captura dentro de la orden no repite el custom_id en todas las versiones de la API.
+    applyPayPalCapture({ ...capture, custom_id: capture.custom_id ?? order.invoice }, source, ppOrder.id);
+  };
+
+  // Página a la que vuelve el usuario desde PayPal (return_url y cancel_url). Al aprobar, aquí es
+  // donde se cobra: PayPal solo autoriza, y el pago no existe hasta que se captura.
+  app.get('/pago/paypal/:invoice', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const { invoice } = req.params as { invoice: string };
+    const order = /^MU-[0-9A-F]{12}$/.test(invoice) ? getOrder(invoice) : undefined;
+    if (!order || order.provider !== 'paypal') return reply.redirect('/', 303);
+    const q = req.query as Record<string, unknown>;
+    if (q.cancelado !== undefined) {
+      // Canceló en PayPal: no se cobró nada. 'rejected' no es final, así que si aun así paga, cuenta.
+      membershipCall(() => settleOrder(order.invoice, 'rejected', {}));
+    } else {
+      await syncPayPalOrder(order, 'vuelta del usuario').catch((err) => {
+        void reportError('PayPal · cobrar al volver', err);
+      });
+    }
+    return reply.redirect(`/?pago=${order.invoice}#/g/${order.guildId}/plan`, 303);
+  });
+
+  // Comprobación de la configuración de PayPal al arrancar; los problemas van al canal de alertas.
+  {
+    const pp = payPalEnv();
+    if (pp && !pp.test && !pp.webhookId) {
+      void reportError('PayPal', new Error('Pagos en producción sin PAYPAL_WEBHOOK_ID: no se verifican los avisos y los reembolsos se detectan solo en la revisión periódica.'));
+    }
+    if (pp) {
+      checkPayPalCredentials(pp)
+        .then((warning) => warning && void reportError('PayPal · configuración', new Error(warning)))
+        .catch((err) => console.warn('[PayPal] No se pudo comprobar la cuenta al arrancar:', (err as Error).message));
+    }
+  }
+
+  // Red de seguridad, como con Mercado Pago: cada 20 min se consultan las órdenes de PayPal abiertas
+  // de los últimos 3 días, por si el usuario cerró la pestaña sin volver y el aviso no llegó.
+  const reconcilePayPal = async () => {
+    if (!payPalEnv()) return;
+    const since = Date.now() - 3 * 24 * 60 * 60 * 1000;
+    const open = listOrders({ limit: 500 }).filter(
+      (o) => o.provider === 'paypal' && o.providerOrderId && (o.status === 'created' || o.status === 'pending') && o.createdAt >= since
+    );
+    for (const o of open) {
+      try {
+        await syncPayPalOrder(o, 'revisión periódica');
+      } catch (err) {
+        void reportError('PayPal · revisión de órdenes pendientes', err);
+        return; // Si la API falla, se reintenta en la siguiente vuelta.
+      }
+    }
+  };
+  setTimeout(() => void reconcilePayPal(), 90_000).unref();
+  setInterval(() => void reconcilePayPal(), 20 * 60_000).unref();
+
+  // Avisos de PayPal. Necesitan el cuerpo tal cual llegó para verificar la firma, así que van en un
+  // contexto propio con su propio parser de JSON. Como con Mercado Pago, del aviso solo se toma el id
+  // y el Premium sale de consultar la API; con PAYPAL_WEBHOOK_ID, además, se rechazan los no verificados.
+  await app.register(async (scope) => {
+    scope.addContentTypeParser('application/json', { parseAs: 'string' }, (req, body, done) => {
+      try {
+        (req as FastifyRequest & { rawBody?: string }).rawBody = body as string;
+        done(null, JSON.parse(body as string));
+      } catch (err) {
+        (err as Error & { statusCode?: number }).statusCode = 400;
+        done(err as Error, undefined);
+      }
+    });
+    scope.post('/webhooks/paypal', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
+      const pp = payPalEnv();
+      if (!pp) return reply.status(404).send('pagos desactivados');
+      const event = (req.body && typeof req.body === 'object' ? req.body : {}) as PayPalWebhookEvent;
+      const target = webhookTarget(event);
+      if (!target) return reply.send('ok'); // Eventos que no se usan.
+      if (pp.webhookId) {
+        const raw = (req as FastifyRequest & { rawBody?: string }).rawBody ?? '';
+        const ok = await verifyWebhook(pp, req.headers, raw).catch((err) => {
+          console.warn('[PayPal] No se pudo verificar el aviso:', (err as Error).message);
+          return null;
+        });
+        if (ok === null) return reply.status(500).send('reintentar'); // API caída: PayPal reintenta.
+        if (!ok) {
+          void reportError('PayPal · webhook', new Error(`Aviso ${event.event_type ?? '?'} con firma inválida rechazado (${event.id ?? '?'}). Revisa PAYPAL_WEBHOOK_ID.`));
+          return reply.status(401).send('firma inválida');
+        }
+      }
+      try {
+        if (target.kind === 'order') {
+          const order = listOrders({ limit: 100000 }).find((o) => o.provider === 'paypal' && o.providerOrderId === target.id);
+          if (order) await syncPayPalOrder(order, `webhook ${event.event_type}`);
+          else console.warn(`[PayPal] Aviso ${event.event_type} de una orden desconocida (${target.id}).`);
+        } else {
+          const capture = await getPayPalCapture(pp, target.id);
+          if (capture) applyPayPalCapture(capture, `webhook ${event.event_type}`);
+          else console.warn(`[PayPal] Aviso ${event.event_type}: la captura ${target.id} no existe o no es de esta cuenta.`);
+        }
+      } catch (err) {
+        void reportError('PayPal · procesar el aviso', err);
+        return reply.status(500).send('reintentar');
+      }
+      return reply.send('ok');
+    });
+  });
+
+  // ---------- Votos de los directorios de bots (top.gg, discordbotlist.com) ----------
+  // Cada directorio manda la clave configurada en su web en la cabecera Authorization.
+  for (const site of ['topgg', 'dbl'] as const) {
+    app.post(`/webhooks/${site}`, { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
+      const secret = webhookSecret(site);
+      if (!secret) return reply.status(404).send('votos desactivados');
+      if (!isValidVoteAuth(req.headers.authorization, secret)) return reply.status(401).send('no autorizado');
+      const vote = parseVote(site, req.body);
+      if (!vote) return reply.status(400).send('voto no válido');
+      if (!vote.test) recordVote(site, vote.userId);
+      console.log(`🗳️ Voto ${vote.test ? 'de prueba ' : ''}en ${site} de ${vote.userId}`);
+      return reply.send('ok');
+    });
+  }
+
   app.post('/webhooks/mercadopago', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
     const pay = mercadoPagoEnv();
     if (!pay) return reply.status(404).send('pagos desactivados');
@@ -1642,12 +1905,13 @@ export async function startPanel(client: Client) {
       codes: listCodes().map(serializeCode),
       history: getHistory({ limit: 300 }),
       payments: {
-        enabled: Boolean(mercadoPagoEnv()),
-        test: mercadoPagoEnv()?.test ?? true,
+        enabled: paymentMethods().length > 0,
+        methods: paymentMethods(),
         orders: listOrders({ limit: 200 }).filter((o) => o.status !== 'created'),
+        // Por moneda: pesos de Mercado Pago y dólares de PayPal no se suman.
         revenue30d: listOrders({ limit: 100000 })
           .filter((o) => o.status === 'paid' && !o.test && (o.paidAt ?? 0) > Date.now() - 30 * 24 * 60 * 60 * 1000)
-          .reduce((acc, o) => acc + o.amount, 0),
+          .reduce<Record<'COP' | 'USD', number>>((acc, o) => ({ ...acc, [o.currency]: Math.round((acc[o.currency] + o.amount) * 100) / 100 }), { COP: 0, USD: 0 }),
       },
     };
   });
