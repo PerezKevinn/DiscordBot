@@ -25,6 +25,8 @@ export const PAYOFF_DUR = {
   rutas: 180, // /ruta buscar → ruta por los portales de Avalon
   compos: 165, // compo compartida con un código → 📥 Importar
   temporada: 150, // fin de temporada: podio final y temporada nueva
+  prueba: 165, // bienvenida → 🎁 Probar Premium 7 días → prueba activada
+  panelloot: 165, // panel rediseñado: Reparto de loot con resumen y pagos que se marcan
 } as const;
 
 export type PayoffKey = keyof typeof PAYOFF_DUR;

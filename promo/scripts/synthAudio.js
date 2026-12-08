@@ -365,6 +365,16 @@ const VIDEOS = {
     chime(turn + 0.05, [587.33, 880, 1174.66], 0.1, 0.05);
     musicBed(turn + f(S.turnDur) - 0.05, f(S.outro), f(S.scenes[0] ?? S.outro) + 2);
     S.scenes.forEach((fr) => whoosh(f(fr) - 0.15));
+    // formato «reto»: tic-tac de la cuenta atrás y golpe brillante en cada revelación
+    (S.ticks || []).forEach((fr, i, all) => {
+      const last = i === all.length - 1;
+      add(f(fr), 0.12, sin(last ? 1320 : 990), expEnv(0.001, 0.04), 0.3, 0);
+      add(f(fr) + 0.5, 0.08, sin(last ? 1180 : 740), expEnv(0.001, 0.03), 0.18, 0);
+    });
+    (S.reveals || []).forEach((fr) => {
+      kick(f(fr), 0.6);
+      chime(f(fr) + 0.02, [783.99, 1174.66, 1567.98], 0.12, 0.04);
+    });
     outroHit(f(S.outro));
   },
 };
