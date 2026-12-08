@@ -44,7 +44,7 @@ import { baseEmbed, fitEmbed, hexToInt, UI_COLORS } from '../utils/ui';
 import { cleanPlayerText, cleanUserText, clearCooldown, COOLDOWNS, takeCooldown } from '../utils/security';
 import { canCreatePings, canMentionEveryone, displayNameOf, isGuildManager } from '../utils/permissions';
 import { handleCompoInteraction, parseRolesText } from './compoEditor';
-import { handlePanelCommand, handlePlanAdminCommand, handlePlanCommand, handleRedeemCommand } from './configCommands';
+import { handlePanelCommand, handlePlanAdminCommand, handlePlanCommand, handleRedeemCommand, handleVoteCommand } from './configCommands';
 import { applyEntitlement } from '../utils/memberships';
 import { movedToPanelReply } from '../utils/panelLink';
 import { defaultUtcSlot, draftSlot, formatUtc, nextUtcStartUnix } from '../utils/pingTime';
@@ -57,7 +57,8 @@ import { handleRouteAutocomplete, handleRouteCommand, handleRouteInteraction } f
 import { handleTrialButton, supportHint, TRIAL_BUTTON } from '../utils/community';
 import { COMPO_SHARE_PREFIX, handleCompoAutocomplete, handleCompoCommand, handleCompoShareButton } from './compoShareHandler';
 import { reportError } from '../utils/alerts';
-import { cleanPartySize, joinGoesToBench, partyJoined, partyMax } from '../utils/party';
+import { describeExpired, isExpiredInteractionError, maxEventLoopBlockMs } from '../utils/interactionTiming';
+import { cleanPartySize, joinGoesToBench, partyJoined, partyMax, voiceUserLimit } from '../utils/party';
 
 const NO_CALLER_PERMS = '⛔ Solo los Callers (o admins) pueden tirar pings en este servidor.';
 const NO_ADMIN_PERMS = '⛔ Necesitas el permiso **Gestionar servidor** para hacer esto.';
@@ -182,6 +183,8 @@ function isPingFinished(ping: ActivePing) {
  * puede, se responde al usuario con un mensaje genérico.
  */
 export async function handleInteraction(interaction: Interaction) {
+  // Cuánto tardó la interacción en llegar desde que se pulsó; sirve para diagnosticar las caducadas.
+  const receivedAfterMs = Date.now() - interaction.createdTimestamp;
   try {
     if (interaction.isAutocomplete()) {
       // /loot repartir y /regear usan autocompletado para elegir la salida.
@@ -264,6 +267,7 @@ export async function handleInteraction(interaction: Interaction) {
         return;
       }
       if (commandName === 'plan') return handlePlanCommand(interaction, config);
+      if (commandName === 'votar') return handleVoteCommand(interaction);
       if (commandName === 'plan-admin') return handlePlanAdminCommand(interaction);
       if (commandName === 'canjear') return handleRedeemCommand(interaction, config);
       if (commandName === 'ranking') return handleRankingCommand(interaction, config);
@@ -529,6 +533,12 @@ export async function handleInteraction(interaction: Interaction) {
       : 'customId' in interaction
         ? String(interaction.customId).split(':')[0]
         : String(interaction.type);
+    // Caducada: ya no se puede responder, así que solo se avisa con el diagnóstico.
+    if (isExpiredInteractionError(err)) {
+      const totalMs = Date.now() - interaction.createdTimestamp;
+      void reportError(`Interacción ${where}`, new Error(describeExpired(where, receivedAfterMs, totalMs, maxEventLoopBlockMs(), interaction.client.ws.ping)));
+      return;
+    }
     void reportError(`Interacción ${where}`, err);
     if (interaction.isRepliable() && !interaction.replied && !interaction.deferred) {
       await interaction
@@ -713,6 +723,8 @@ async function launchOfficialPing(interaction: ButtonInteraction, config: GuildC
           name: `${contentConfig.emoji}︱${newPing.title.slice(0, 22)} (${callerDisplayName.slice(0, 12)})`,
           type: ChannelType.GuildVoice,
           parent: parentId ?? undefined,
+          // 0 = sin límite. Quien tiene Mover miembros (staff) puede entrar aunque esté lleno.
+          userLimit: voiceUserLimit(contentConfig.voiceLimit, newPing.roles, newPing.partySize),
           reason: `Voz temporal para el ping ${newPing.title} de ${callerDisplayName}`,
         });
         newPing.voiceChannelId = voiceChannel.id;

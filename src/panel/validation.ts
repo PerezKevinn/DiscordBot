@@ -11,7 +11,7 @@ import { sanitizeEmoji } from '../handlers/compoEditor';
 import { cleanUserText } from '../utils/security';
 import { composeRoleLabel } from '../utils/ui';
 import { ContentTypeConfig, MAX_SWAPS_PER_ROLE, RoleBuild, RoleTemplate } from '../types/ping';
-import { MAX_PARTY_SIZE } from '../utils/party';
+import { MAX_PARTY_SIZE, MAX_VOICE_LIMIT } from '../utils/party';
 
 /** Id de Discord (snowflake). */
 export const snowflake = z.string().regex(/^\d{15,25}$/);
@@ -73,6 +73,8 @@ export const contentSchema = z.object({
   /** Tamaño fijo de la party; null o sin valor significa la suma de los cupos de los roles. */
   partySize: z.number().int().min(1).max(MAX_PARTY_SIZE).nullable().optional(),
   createVoice: z.boolean().optional().default(true),
+  /** Límite de la voz temporal: 'party', un número de 1 a 99, o null / sin valor para sin límite. */
+  voiceLimit: z.union([z.literal('party'), z.number().int().min(1).max(MAX_VOICE_LIMIT)]).nullable().optional(),
   createThread: z.boolean().optional().default(true),
 });
 
@@ -145,6 +147,7 @@ export function toContentType(id: string, input: ContentInput): ContentTypeConfi
     roles,
     ...(input.partySize ? { partySize: input.partySize } : {}),
     createVoice: input.createVoice,
+    ...(input.voiceLimit != null ? { voiceLimit: input.voiceLimit } : {}),
     createThread: input.createThread,
   };
 }
@@ -212,7 +215,12 @@ export const createCodesSchema = z.object({
 export const codeUpdateSchema = z.object({ disabled: z.boolean() });
 
 /** Compra de un paquete de Premium; los ids salen de premiumPackages(). */
-export const checkoutSchema = z.object({ packageId: z.enum(['1m', '3m', '12m']) });
+// provider es opcional para que un panel antiguo en caché siga pagando con Mercado Pago.
+export const checkoutSchema = z.object({
+  packageId: z.enum(['1m', '3m', '12m']),
+  provider: z.enum(['mercadopago', 'paypal']).default('mercadopago'),
+  lang: z.enum(['es', 'en', 'pt']).optional(),
+});
 
 // ---------- Puntos ----------
 

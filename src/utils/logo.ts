@@ -96,6 +96,12 @@ export async function saveCustomLogoBuffer(guildId: string, data: Buffer): Promi
   fs.writeFileSync(logoPath(guildId), canvas.toBuffer('image/png'));
 }
 
+/** PNG del logo propio de un servidor, o null si no tiene. */
+export function readCustomLogo(guildId: string): Buffer | null {
+  const file = logoPath(guildId);
+  return fs.existsSync(file) ? fs.readFileSync(file) : null;
+}
+
 /** Borra el logo propio del servidor, si existe. */
 export function deleteCustomLogo(guildId: string): void {
   const file = logoPath(guildId);

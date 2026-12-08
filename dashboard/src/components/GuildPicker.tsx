@@ -1,5 +1,7 @@
 /** Selector de servidores: los que ya tienen el bot y los que se pueden invitar. */
+import { useState } from 'react';
 import type { Me } from '../types';
+import { t } from '../i18n';
 
 /** Icono del servidor o, si no tiene, sus iniciales. */
 export function GuildIcon({ name, icon, size = 44 }: { name: string; icon: string | null; size?: number }) {
@@ -19,47 +21,74 @@ export function GuildIcon({ name, icon, size = 44 }: { name: string; icon: strin
 
 /** Lista de servidores que el usuario puede gestionar, separados según si el bot está dentro. */
 export function GuildPicker({ guilds }: { guilds: Me['guilds'] }) {
-  const withBot = guilds.filter((g) => g.botPresent);
-  const withoutBot = guilds.filter((g) => !g.botPresent);
+  const [q, setQ] = useState('');
+  const n = q.trim().toLowerCase();
+  const shown = n ? guilds.filter((g) => g.name.toLowerCase().includes(n)) : guilds;
+  const withBot = shown.filter((g) => g.botPresent);
+  const withoutBot = shown.filter((g) => !g.botPresent);
 
   return (
     <div className="stack">
-      <div>
-        <h1>Tus servidores</h1>
-        <p className="muted">Solo aparecen los servidores donde tienes el permiso Gestionar servidor.</p>
+      <div className="gp-head">
+        <div>
+          <h1 style={{ margin: 0 }}>{t('Tus servidores')}</h1>
+          <p className="muted" style={{ margin: '4px 0 0' }}>{t('Elige uno para configurarlo. Solo salen los servidores donde tienes el permiso')} <strong>{t('Gestionar servidor')}</strong>.</p>
+        </div>
+        {guilds.length > 6 && (
+          <div className="ip-search gp-search">
+            <span aria-hidden="true">🔎</span>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Buscar servidor…')} aria-label={t('Buscar servidor')} />
+          </div>
+        )}
       </div>
 
-      {withBot.length === 0 && withoutBot.length === 0 && (
-        <div className="card empty">No administras ningún servidor de Discord.</div>
-      )}
-
-      {withBot.length > 0 && (
-        <div className="guild-grid">
-          {withBot.map((g) => (
-            <a key={g.id} className="guild-card btn" href={`#/g/${g.id}/pings`}>
-              <GuildIcon name={g.name} icon={g.icon} />
-              <span>{g.name}</span>
-            </a>
-          ))}
+      {guilds.length === 0 && (
+        <div className="card pt-empty">
+          <div className="pg-empty-icon">🏰</div>
+          <strong>{t('No administras ningún servidor')}</strong>
+          <span className="muted small">{t('Necesitas el permiso Gestionar servidor en un servidor de Discord para añadir MassUp.')}</span>
         </div>
       )}
+      {guilds.length > 0 && shown.length === 0 && <p className="muted">{t('Ningún servidor coincide con «{q}».', { q })}</p>}
 
-      {withoutBot.length > 0 && (
-        <>
-          <h3 style={{ marginTop: 12 }}>Añadir MassUp</h3>
+      {withBot.length > 0 && (
+        <section className="stack" style={{ gap: 10 }}>
+          <h2 className="pg-group-title">
+            ⚔️ {t('Con MassUp')} <span className="pg-count">{withBot.length}</span>
+          </h2>
           <div className="guild-grid">
-            {withoutBot.map((g) => (
-              <a key={g.id} className="guild-card btn off" href={g.inviteUrl} target="_blank" rel="noopener">
-                <GuildIcon name={g.name} icon={g.icon} />
-                <span>
-                  {g.name}
-                  <br />
-                  <span className="muted small">Invitar el bot →</span>
+            {withBot.map((g) => (
+              <a key={g.id} className="guild-card gp-card" href={`#/g/${g.id}/pings`}>
+                <GuildIcon name={g.name} icon={g.icon} size={48} />
+                <span className="gp-text">
+                  <strong>{g.name}</strong>
+                  <span className="gp-status"><span className="gp-dot" /> {t('Bot activo')}</span>
                 </span>
+                <span className="gp-go" aria-hidden="true">→</span>
               </a>
             ))}
           </div>
-        </>
+        </section>
+      )}
+
+      {withoutBot.length > 0 && (
+        <section className="stack" style={{ gap: 10 }}>
+          <h2 className="pg-group-title">
+            ➕ {t('Añadir MassUp')} <span className="pg-count">{withoutBot.length}</span>
+          </h2>
+          <div className="guild-grid">
+            {withoutBot.map((g) => (
+              <a key={g.id} className="guild-card gp-card off" href={g.inviteUrl} target="_blank" rel="noopener">
+                <GuildIcon name={g.name} icon={g.icon} size={48} />
+                <span className="gp-text">
+                  <strong>{g.name}</strong>
+                  <span className="muted small">{t('Sin el bot todavía')}</span>
+                </span>
+                <span className="btn btn-sm btn-primary gp-invite">{t('Invitar')}</span>
+              </a>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

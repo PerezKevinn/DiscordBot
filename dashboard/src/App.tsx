@@ -10,6 +10,7 @@ import { GuildPanel } from './components/GuildPanel';
 import { ToastProvider } from './components/Toast';
 import { AdminPanel } from './components/AdminPanel';
 import { ThemeToggle } from './components/ThemeToggle';
+import { LangSelect, t } from './i18n';
 
 // Enrutado mínimo por hash: #/ (servidores), #/g/<id>/<pestaña> o #/admin. El hash no llega al
 // servidor, así que Fastify solo tiene que servir index.html.
@@ -50,26 +51,29 @@ export function App() {
     void load();
   }, [load]);
 
-  if (state === 'loading') return <div className="login"><p className="muted">Cargando…</p></div>;
+  if (state === 'loading') return <div className="login"><p className="muted">{t('Cargando…')}</p></div>;
 
   if (state === 'login') {
     return (
       <div className="login">
-        <ThemeToggle className="login-theme" />
+        <div className="login-tools">
+          <LangSelect />
+          <ThemeToggle />
+        </div>
         <div>
           <img src="/avatar.png" alt="" />
-          <h1>Panel de MassUp</h1>
-          <p className="muted">Administra los pings, contenidos, compos y builds de tu gremio.</p>
-          {loginError && <p className="notice">No se pudo iniciar sesión. Inténtalo de nuevo.</p>}
+          <h1>{t('Panel de MassUp')}</h1>
+          <p className="muted">{t('Administra los pings, contenidos, compos y builds de tu gremio.')}</p>
+          {loginError && <p className="notice">{t('No se pudo iniciar sesión. Inténtalo de nuevo.')}</p>}
           <a
             className="btn btn-discord"
             href="/auth/login"
             onClick={() => window.location.hash && sessionStorage.setItem('massup_after_login', window.location.hash)}
           >
-            Entrar con Discord
+            {t('Entrar con Discord')}
           </a>
           <p className="muted small" style={{ marginTop: 16 }}>
-            Solo leemos tu usuario y la lista de tus servidores. Nunca actuamos en tu nombre.
+            {t('Solo leemos tu usuario y la lista de tus servidores. Nunca actuamos en tu nombre.')}
           </p>
         </div>
       </div>
@@ -80,8 +84,8 @@ export function App() {
     return (
       <div className="login">
         <div>
-          <h2>No se pudo conectar con el panel</h2>
-          <button onClick={() => void load()}>Reintentar</button>
+          <h2>{t('No se pudo conectar con el panel')}</h2>
+          <button onClick={() => void load()}>{t('Reintentar')}</button>
         </div>
       </div>
     );
@@ -101,16 +105,19 @@ export function App() {
           MassUp
         </a>
         <span className="spacer" />
-        <a className="btn btn-sm btn-ghost" href={me.supportUrl} target="_blank" rel="noopener">💬 Soporte</a>
+        <a className="btn btn-sm btn-ghost" href={me.supportUrl} target="_blank" rel="noopener" title={t('Soporte')}>
+          💬 <span className="topbar-label">{t('Soporte')}</span>
+        </a>
         {me.user.isOwner && (
-          <a className={`btn btn-sm${route.admin ? ' btn-primary' : ''}`} href="#/admin">Administración</a>
+          <a className={`btn btn-sm${route.admin ? ' btn-primary' : ''}`} href="#/admin">{t('Administración')}</a>
         )}
         <span className="user">
           {me.user.avatar && <img src={me.user.avatar} alt="" />}
           {me.user.name}
         </span>
+        <LangSelect />
         <ThemeToggle />
-        <button className="btn-ghost btn-sm" onClick={() => void logout()}>Salir</button>
+        <button className="btn-ghost btn-sm" onClick={() => void logout()}>{t('Salir')}</button>
       </header>
       <main className="page">
         {route.admin && me.user.isOwner ? (

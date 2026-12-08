@@ -210,7 +210,7 @@ async function onConfirm(interaction: ButtonInteraction, config: GuildConfig, se
 // ---------- Revisión de los oficiales ----------
 
 function linkLogEmbed(config: GuildConfig, link: AlbionLink, title: string) {
-  return baseEmbed(config, 'Vínculos de Albion')
+  return baseEmbed(config, 'Vincular personaje')
     .setColor(UI_COLORS.success)
     .setTitle(`🔗 ${title}`)
     .setDescription(`<@${link.userId}> → **${escapeMarkdown(link.name)}** · ${SERVER_LABEL[link.server]}${link.guildName ? `\n🛡️ ${escapeMarkdown(link.guildName)}${link.allianceTag ? ` [${escapeMarkdown(link.allianceTag)}]` : ''}` : ''}`);
@@ -218,7 +218,7 @@ function linkLogEmbed(config: GuildConfig, link: AlbionLink, title: string) {
 
 /** Mensaje de una solicitud de vínculo pendiente, con los botones Aprobar y Rechazar. */
 export function reviewPayload(config: GuildConfig, link: AlbionLink) {
-  const embed = baseEmbed(config, 'Vínculos de Albion')
+  const embed = baseEmbed(config, 'Vincular personaje')
     .setColor(UI_COLORS.brand)
     .setTitle('🔗 Solicitud de vínculo')
     .setDescription(

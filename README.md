@@ -2,6 +2,8 @@
 
 MassUp es el centro de mando de tu gremio en Discord. Organiza, convoca y conquista.
 
+🌐 **Web:** [massup.shop](https://www.massup.shop) · ⚙️ **Panel:** [panel.massup.shop](https://panel.massup.shop) · 📖 [Comandos](https://www.massup.shop/comandos) · 💬 [Soporte](https://discord.gg/PwePmR8gak)
+
 **Módulos:**
 - **Pings de contenido**, con roster por roles para **Gankeo, Grupales, Azules, Dorados, Ava, Facciones, ZvZ/CTA, Hellgate, Rastreo, Escolta** y los que cada servidor cree.
 - **Puntos de actividad** con ranking.
@@ -13,6 +15,7 @@ Más módulos de gestión de gremio irán sumándose.
 
 - `/ping` (o el botón del panel) abre un asistente privado: contenido, hora de salida, lugar de masa, IP/tier, montura, compo de roles, canal y a quién avisar.
 - El ping sale con banner, roster por rol (los jugadores se anotan desde el menú), banca si el rol está lleno, voz temporal e hilo de builds.
+  Cada contenido elige en el panel si su voz temporal tiene límite de personas: sin límite, el tamaño de la party o un número (1 a 99).
 - El Caller tiene el **Mando Caller** en privado (al publicar y con `/mando`): *En ruta*, *¡Todos a voz!*, *GG* y *Cancelar*. GG y Cancelar borran la voz y el hilo.
 - Limpieza automática: si la party usó la voz y la deja vacía 10 min, el ping se cierra y se borran voz e hilo.
   Si nadie entró nunca a la voz, se borra 30 min después de la salida. Cualquier ping abierto se cierra a las 6 h.
@@ -68,6 +71,7 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 | `/compo compartir\|ver\|importar` | Callers y admins (importar: Gestionar servidor) | Comparte una compo con sus builds con un código (`MU-XXXX-XXXX`) y la importa en otro servidor |
 | `/ruta buscar\|portal\|quitar\|portales\|configurar` | Todos (configurar: Gestionar servidor) | Rutas por el mapa con los portales de Avalon que registra el gremio |
 | `/ticket añadir\|quitar\|renombrar\|cerrar` | Staff del ticket (cerrar: también el autor) | Gestiona el ticket del canal |
+| `/votar` | Todos | Enlaces para votar por el bot en top.gg y otros directorios, y cuándo puedes volver a votar |
 | `/canjear` | Gestionar servidor | Canjea un código de Premium |
 | `/plan-admin` | Solo `BOT_OWNER_ID`, solo en tu servidor | Da o quita Premium a un servidor |
 
@@ -95,9 +99,15 @@ Los límites están en `src/utils/plans.ts` (`PLAN_LIMITS`). Ahora mismo:
 
 Formas de tener Premium (todas pasan por `getEffectiveTier()`):
 
-- **Mercado Pago** (Checkout Pro, COP): paquetes de pago único desde el panel. Por defecto $15.000 (1 mes),
-  $40.000 (3 meses) y $150.000 (12 meses); se cambian con `PREMIUM_PRICE_1M`, `_3M` y `_12M`. Credenciales en
+- **Mercado Pago** (Checkout Pro, COP), para Colombia: paquetes de pago único desde el panel. Por defecto $15.000
+  (1 mes), $40.000 (3 meses) y $150.000 (12 meses); se cambian con `PREMIUM_PRICE_1M`, `_3M` y `_12M`. Credenciales en
   `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` y `MP_TEST` (ver `.env.example`).
+- **PayPal** (Orders v2, USD), para el resto del mundo: los mismos paquetes, pagados con cuenta PayPal o con tarjeta sin
+  crear cuenta. Por defecto US$4.99, US$12.99 y US$44.99; se cambian con `PREMIUM_PRICE_USD_1M`, `_3M` y `_12M`.
+  Credenciales en `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID` y `PAYPAL_TEST`. El cobro se hace al
+  volver de PayPal; el webhook (`<PANEL_URL>/webhooks/paypal`) y una revisión cada 20 min recogen los pagos pendientes,
+  reembolsos y contracargos. Con las dos pasarelas activas, el panel muestra un selector y destaca Mercado Pago a quien
+  parece estar en Colombia.
 - **Suscripción de Discord** (App Subscriptions), si se configura `PREMIUM_SKU_ID`.
 - **Códigos** que se canjean con `/canjear`, y activación manual con `/plan-admin`.
 - **Prueba de 7 días** por unirse al servidor de soporte (`SUPPORT_GUILD_ID`, por defecto `GUILD_ID`): botón en la
@@ -219,3 +229,5 @@ Comprobaciones antes de un PR y guía de estilo de los comentarios: [CONTRIBUTIN
 ## Vista previa del banner
 
 `npm run samples` genera en `samples/` un banner y una tarjeta de builds de ejemplo (sirve para comprobar fuentes e iconos en un servidor nuevo).
+
+`npm run web:images` vuelve a generar las imágenes con texto de la web (banner, imagen para redes y cabecera del ping de ejemplo) en español, inglés y portugués, en `web/img/`, `web/img/en/` y `web/img/pt/`.

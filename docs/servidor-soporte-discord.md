@@ -286,7 +286,7 @@ Escribe `/panel` (necesitas *Gestionar servidor*) y entra en https://panel.massu
 • los avisos por contenido y la marca (Premium),
 • los **tickets**: tipos (reclutamiento, soporte…), staff, preguntas y el panel con los botones,
 • el **killboard**: gremios que sigues, canal y filtros; en Premium, destacados, batallas y resumen semanal,
-• el **regear** y los **vínculos de Albion** con sus roles por gremio o alianza.
+• el **regear** y **Vincular personaje** (roles automáticos por gremio o alianza).
 
 **3. Comandos**
 `/ping`: el Caller arma un ping (contenido, hora, roster con roles y builds).
