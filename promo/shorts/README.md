@@ -51,6 +51,41 @@ Escenas disponibles para `payoff` (duración en fotogramas a 30 fps; conviene qu
 | `killboard` | canal #killboard con kills (verde) y muertes (rojo) del gremio | 150 |
 | `regear` | 🩹 elegir la muerte → solicitud en #regear → Aprobar → Marcar entregado | 200 |
 | `regearpillo` | regear con armadura de menor tier → ⚠️ Revisar → Rechazar | 150 |
+| `killcard` | kill con su tarjeta: equipo de los dos lados, valor, daño e inventario | 165 |
+| `rutas` | /ruta buscar → ruta por los portales de Avalon | 180 |
+| `compos` | compo compartida con un código → 📥 Importar | 165 |
+| `temporada` | fin de temporada: podio final y temporada nueva (historial: Premium) | 150 |
+| `prueba` | bienvenida al añadir el bot → 🎁 Probar Premium 7 días → prueba activada | 165 |
+| `panelloot` | panel rediseñado: Reparto de loot con resumen arriba y pagos que se marcan | 165 |
+
+## Formato «reto» (para que comenten)
+
+Las ideas con `"formato": "reto"` usan la composición `Reto`, que le pide al público una respuesta en los comentarios desde el primer fotograma. Los comentarios y las veces que se vuelve a ver son lo que más empuja un video en TikTok. Hay 5 mecánicas:
+
+| Mecánica | Cómo se arma | Ejemplo |
+|---|---|---|
+| Encuesta | `pregunta` con `options` numeradas, sin cuenta atrás → `giro` con la opción «secreta» → escenas | `reto-tipos-de-caller` |
+| Adivina | `pregunta` con `image` u opciones A/B/C y `countdown` → `respuesta` → `giro` → escena | `reto-adivina-el-kill` |
+| Encuentra el error | `pregunta` con `chat` y `countdown` → `respuesta` | `reto-error-del-tesorero` |
+| Top 5 | `ranking` (`items[0]` es el n.º 1; se revelan del 5 al 1) | `reto-top-excusas` |
+| Tú decides | `pregunta` con `chat`, opciones `✅ Aprobar` / `✖️ Rechazar` y `countdown` → `respuesta` | `reto-apruebas-el-regear` |
+
+Segmentos de `props.segs`:
+
+- `pregunta`: `kicker`, `title`, `sub`, `chat` (entra primero), `options` («1. …», «A) …», «✅ …»; si todas miden 12 caracteres o menos van en fila), `image` (`kill-card`, con el valor tapado), `channel` y `countdown` (segundos).
+- `ranking`: `kicker`, `title`, `items`.
+- `giro`: `text`. El primero marca el golpe del audio.
+- `escena`: `key` de la tabla de escenas; `skip` salta fotogramas del principio y `dur` la recorta.
+- `respuesta`: `kicker`, `title`, `sub`.
+
+En vez de `hook`, `turn` y `payoff`, los retos llevan `ask` (la pregunta del cierre, en lugar de «Busca massup.shop»), además de `tagline` y `chips`. La portada usa `coverChat`, con dos mensajes.
+
+Reglas de los retos:
+
+- La respuesta tiene que ser **discutible o fácil de acertar**: lo que se busca es que la gente comente.
+- La cuenta atrás, de 3 o 4 s. Así da tiempo a pensar sin que se vayan.
+- El `comment` fijado vuelve a hacer la pregunta («¿Acertaste? A, B o C 👇») o pide etiquetar a alguien.
+- Responde con un video a los comentarios más votados: es otro corto gratis y anima a comentar.
 
 ## Reglas para escribir ideas nuevas
 
@@ -60,7 +95,8 @@ Escenas disponibles para `payoff` (duración en fotogramas a 30 fps; conviene qu
 - **Solo funciones reales del bot**, como las de la tabla.
   - El reparto por total es gratis.
   - El log de AO Loot Logger es Premium.
-  - Vínculo de cuenta, killboard (1 gremio, en embed) y regear son gratis. La tarjeta de equipo del killboard, 3 gremios y el historial completo de regear son Premium.
+  - Vínculo de cuenta, killboard (1 gremio, con su tarjeta de equipo, valor, daño e inventario), regear, rutas por Avalon y compartir compos son gratis. 3 gremios en el killboard, el historial completo de regear y las temporadas con historial del ranking son Premium.
+  - Prueba de Premium: 7 días gratis uniéndose al servidor de soporte (`/plan` → 🎁 Probar Premium 7 días).
   - Premium cuesta desde $15.000 COP con Mercado Pago (tarjeta, PSE o Efecty).
   - No inventes funciones ni números.
 - **Descripción (`caption`):**

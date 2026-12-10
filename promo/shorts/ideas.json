@@ -283,6 +283,120 @@
     "comment": "Etiqueta al que siempre paga las repas 🛠️👇"
   },
   {
+    "id": "perdidos-en-avalon",
+    "cover": "Perdidos en Avalon *otra vez*",
+    "props": {
+      "hook": { "kicker": "POV", "title": "El portal se *cerró* a mitad de ruta", "chat": [
+        { "who": "Vortex", "text": "¿por dónde era? 🌀" },
+        { "who": "Nyx", "text": "el portal ya no está 💀" },
+        { "who": "Bruno", "text": "estamos en roja 😭" },
+        { "who": "Draven", "text": "¿alguien tiene el mapa?" }
+      ] },
+      "turn": "Con *MassUp*",
+      "payoff": ["rutas"],
+      "tagline": "*La ruta más corta*, siempre.",
+      "chips": ["Gratis", "Caminos de Avalon"]
+    },
+    "caption": "Perdidos en Avalon otra vez 🌀😩\n\nCon MassUp el gremio apunta los portales que encuentra y el bot calcula la ruta más corta: al HO, a una ciudad o a cualquier zona, y avisa cuando un portal se cierra.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": ["#CaminosDeAvalon", "#Avalon"],
+    "comment": "¿Cuántas veces se perdieron en Avalon esta semana? 👇"
+  },
+  {
+    "id": "prueba-premium",
+    "cover": "Premium de MassUp *7 días gratis* 🎁",
+    "props": {
+      "hook": { "kicker": "POV", "title": "Quieres Premium pero *sin pagar* aún", "chat": [
+        { "who": "Líder", "text": "¿el log del loot es Premium? 🤔" },
+        { "who": "Oficial", "text": "sí, y las temporadas del ranking" },
+        { "who": "Líder", "text": "¿y si no nos sirve? 😬" },
+        { "who": "Oficial", "text": "pruébalo gratis 👀" }
+      ] },
+      "turn": "*7 días* gratis",
+      "payoff": ["prueba", "log"],
+      "tagline": "Pruébalo *antes de pagar*.",
+      "chips": ["7 días gratis", "Sin tarjeta"]
+    },
+    "caption": "Antes de pagar, pruébalo 😏\n\nÚnete al servidor de soporte de MassUp, escribe /plan y pulsa 🎁 Probar Premium 7 días: log de AO Loot Logger, killboard de 3 gremios, temporadas del ranking y más. Al terminar vuelves a Gratis sin perder nada.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": ["#Premium", "#DiscordBot"],
+    "comment": "¿Qué probarías primero con Premium? 👇"
+  },
+  {
+    "id": "cuanto-valia",
+    "cover": "Mataste a alguien… ¿y *cuánto valía*?",
+    "props": {
+      "hook": { "kicker": "POV", "title": "Matas a alguien y nadie sabe *cuánto valía*", "chat": [
+        { "who": "Kaelthorn", "text": "MATÉ A UN T8 FULL 🔥" },
+        { "who": "Bruno", "text": "¿cuánto llevaba?" },
+        { "who": "Kaelthorn", "text": "ni idea, mucho" },
+        { "who": "Nyx", "text": "captura o no pasó 💀" }
+      ] },
+      "turn": "MassUp lo *publica solo*",
+      "payoff": ["killcard"],
+      "tagline": "*Cada kill*, con su tarjeta.",
+      "chips": ["Gratis", "Valor en plata"]
+    },
+    "caption": "Sin captura no pasó 💀\n\nMassUp publica cada kill y muerte de tu gremio con una tarjeta: equipo de los dos lados, valor en plata, lo que llevaba en la bolsa y quién hizo más daño.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": ["#Killboard", "#PvP"],
+    "comment": "¿Cuál fue tu mejor kill? Cuéntala 👇"
+  },
+  {
+    "id": "quien-ya-cobro",
+    "cover": "¿Quién ya cobró el loot del *gank*? 💸",
+    "props": {
+      "hook": { "kicker": "El que reparte", "title": "¿Quién *ya cobró*?", "chat": [
+        { "who": "Draven", "text": "¿quién falta por cobrar? 😵" },
+        { "who": "Nyx", "text": "a mí no me ha llegado nada" },
+        { "who": "Bruno", "text": "yo sí… creo 🤔" },
+        { "who": "Kael", "text": "a mí me pagaste doble 👀" }
+      ] },
+      "turn": "Míralo en *el panel*",
+      "payoff": ["lootcorto", "panelloot"],
+      "tagline": "Cada pago, *a la vista*.",
+      "chips": ["Reparto gratis", "En español"]
+    },
+    "caption": "El que reparte el loot sabe lo que es perder la cuenta 😵‍💫\n\nEn el panel nuevo de MassUp ves cuánta plata falta por pagar y a quién, y marcas cada pago con un clic. El reparto se hace en Discord al dar GG.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": ["#Loot", "#Gremio"],
+    "comment": "Etiqueta al que reparte el loot en tu gremio 💸👇"
+  },
+  {
+    "id": "compo-por-capturas",
+    "cover": "La compo en *17 capturas*",
+    "props": {
+      "hook": { "kicker": "Nadie:", "title": "El Caller pasando la compo *por capturas*", "chat": [
+        { "who": "Kael", "text": "pásame la compo" },
+        { "who": "Draven", "text": "(17 capturas) 📸" },
+        { "who": "Lyra", "text": "¿y los swaps? 🤨" },
+        { "who": "Nyx", "text": "no se ve la capa" }
+      ] },
+      "turn": "Ahora es *un código*",
+      "payoff": ["compos"],
+      "tagline": "*Una compo*, un código.",
+      "chips": ["Gratis", "Builds y swaps"]
+    },
+    "caption": "El Caller y sus 17 capturas de la compo 📸😂\n\nCon MassUp compartes una compo entera (roles, cupos, builds y swaps) con un código, y otro gremio la importa en un clic.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": ["#Builds", "#Compo"],
+    "comment": "¿Qué compo de tu gremio compartirías? 👇"
+  },
+  {
+    "id": "el-mvp-del-gremio",
+    "cover": "El que dice que es *el MVP*",
+    "props": {
+      "hook": { "kicker": "Tipos de jugador", "title": "El que dice que va a *todas las salidas*", "chat": [
+        { "who": "Bruno", "text": "yo voy a todas las salidas" },
+        { "who": "Lyra", "text": "¿seguro? 🤨" },
+        { "who": "Bruno", "text": "obvio, soy el MVP 😎" },
+        { "who": "Aurelia", "text": "demuéstralo" }
+      ] },
+      "turn": "MassUp *lleva la cuenta*",
+      "payoff": ["temporada"],
+      "tagline": "*Ranking* por temporadas.",
+      "chips": ["Gratis", "Premium: historial"]
+    },
+    "caption": "Todos los gremios tienen un Bruno 😎\n\nMassUp reparte puntos en cada salida y saca el ranking del gremio. Con Premium, cada temporada cierra con su podio y queda en el historial.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": ["#Ranking", "#Gremio"],
+    "comment": "Etiqueta al MVP de tu gremio 👇"
+  },
+  {
     "id": "llegan-cinco-mas",
     "cover": "Party llena… y llegan 5 más 😅",
     "props": {
@@ -666,5 +780,143 @@
     "caption": "¿En qué lado está tu gremio? 👀\n\nMassUp organiza pings, roster por roles, voz de cada salida y reparto del loot. Tu gremio solo tiene que jugar.\n\nGratis y en español 👉 busca massup.shop",
     "hashtags": ["#Gremio", "#DiscordBot"],
     "comment": "Del 1 al 10, ¿cuánto drama hay en tu gremio? 👇"
+  },
+  {
+    "id": "reto-tipos-de-caller",
+    "formato": "reto",
+    "cover": "¿Qué tipo de *Caller* eres? 1, 2 o 3",
+    "coverChat": [
+      { "who": "Caller", "text": "@everyone gank YA 🔥" },
+      { "who": "Nyx", "text": "son las 3 am… 💀" }
+    ],
+    "props": {
+      "segs": [
+        { "type": "pregunta", "kicker": "Comenta tu número", "title": "¿Qué tipo de *Caller* eres?", "options": ["1. El del @everyone a las 3 AM", "2. El que arma la party por DM", "3. El que llega tarde a su propio gank"] },
+        { "type": "giro", "text": "El 4: el que usa *MassUp*" },
+        { "type": "escena", "key": "ping" },
+        { "type": "escena", "key": "mando" }
+      ],
+      "tagline": "Callea *sin caos*.",
+      "chips": ["Gratis", "En español"],
+      "ask": "¿1, 2 o 3? Etiqueta a tu Caller 👇"
+    },
+    "caption": "¿Qué tipo de Caller eres? Sé honesto 😅\n\nCon MassUp el Caller hace /ping, el bot avisa al rol que toca, cada uno se anota en su rol y desde el Mando manda a todos a voz con un botón.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": ["#Caller", "#Gremio"],
+    "comment": "Etiqueta al Caller de tu gremio y dinos qué número es 👇"
+  },
+  {
+    "id": "reto-adivina-el-kill",
+    "formato": "reto",
+    "cover": "¿Cuánto valía *este kill*? Adivina 👀",
+    "coverChat": [
+      { "who": "Kaelthorn", "text": "MATÉ A UN T8 FULL 🔥" },
+      { "who": "Bruno", "text": "¿cuánto llevaba?" }
+    ],
+    "props": {
+      "segs": [
+        { "type": "pregunta", "kicker": "Adivina", "title": "¿Cuánto valía *este kill*?", "image": "kill-card", "options": ["A) 800 K", "B) 5 M", "C) 15 M"], "countdown": 3 },
+        { "type": "respuesta", "kicker": "Respuesta", "title": "*≈ 4,87 M* 💰", "sub": "Era la B. ¿Acertaste?" },
+        { "type": "giro", "text": "Y el bot te lo dice *solo*" },
+        { "type": "escena", "key": "killcard" }
+      ],
+      "tagline": "Cada kill, *con su valor*.",
+      "chips": ["Gratis", "En español"],
+      "ask": "¿Cuánto dijiste tú? Comenta 👇"
+    },
+    "caption": "¿Cuánto crees que valía? Sin trampa 👀\n\nMassUp publica cada kill de tu gremio en Discord con su tarjeta: equipo de los dos lados, valor en plata, daño e inventario. Gratis.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": ["#Killboard", "#PvP"],
+    "comment": "¿Acertaste? Sé honesto 😅 ¿A, B o C? 👇"
+  },
+  {
+    "id": "reto-error-del-tesorero",
+    "formato": "reto",
+    "cover": "El tesorero *se equivocó*. ¿Lo ves? 🧮",
+    "coverChat": [
+      { "who": "Tesorero", "text": "💰 Loot: 10 M · 👥 8 personas" },
+      { "who": "Tesorero", "text": "a cada uno le tocan 1,5 M 🤝" }
+    ],
+    "props": {
+      "segs": [
+        {
+          "type": "pregunta",
+          "kicker": "Encuentra el error",
+          "title": "El tesorero *se equivocó*",
+          "channel": "loot",
+          "chat": [
+            { "who": "Tesorero", "text": "💰 Loot: 10 M · 👥 8 personas" },
+            { "who": "Tesorero", "text": "a cada uno le tocan 1,5 M 🤝" },
+            { "who": "Nyx", "text": "gracias tesorero 🙏" }
+          ],
+          "countdown": 4
+        },
+        { "type": "respuesta", "kicker": "Respuesta", "title": "8 × 1,5 = *12 M* 💀", "sub": "¡Repartió 2 M que no existen!" },
+        { "type": "giro", "text": "Con MassUp las *cuentas cuadran*" },
+        { "type": "escena", "key": "lootcorto" }
+      ],
+      "tagline": "Cada uno, *su parte exacta*.",
+      "chips": ["Gratis", "En español"],
+      "ask": "¿Lo viste antes del 0? Comenta 👇"
+    },
+    "caption": "¿Viste el error antes del 0? 🧮\n\nMassUp reparte el loot por ti: total, reparaciones, recargo del gremio y vendedor, y cada uno ve su parte exacta. El reparto por total es gratis.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": ["#Loot", "#Reto"],
+    "comment": "Sé honesto: ¿lo viste antes del 0? 👇 Etiqueta al tesorero de tu gremio"
+  },
+  {
+    "id": "reto-top-excusas",
+    "formato": "reto",
+    "cover": "Top 5 excusas para *no ir* al gank 😅",
+    "coverChat": [
+      { "who": "Caller", "text": "@Tanques gank en 10 ⚔️" },
+      { "who": "Bruno", "text": "se me cayó el internet 📶" }
+    ],
+    "props": {
+      "segs": [
+        { "type": "ranking", "kicker": "Top 5", "title": "Excusas para *no ir* al gank", "items": ["«Se me cayó el internet» 📶", "«¿En qué canal están?» 🔊", "«No tengo repas» 💸", "«No vi el ping» 🙈", "«¿A qué hora era?» 😴"] },
+        { "type": "giro", "text": "MassUp les quita *3 de 5*" },
+        { "type": "escena", "key": "roster", "dur": 150 },
+        { "type": "escena", "key": "mando" }
+      ],
+      "tagline": "Lo del internet *ya es cosa tuya* 😅",
+      "chips": ["Gratis", "En español"],
+      "ask": "¿Cuál falta? Comenta 👇"
+    },
+    "caption": "La #1 la hemos dicho todos 😅\n\nCon MassUp el ping avisa al rol que toca, la hora queda en el anuncio y el Caller manda a todos a voz con un botón. 3 excusas menos.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": ["#Gank", "#Humor"],
+    "comment": "¿Qué excusa falta en el top? 👇 La mejor sale en el próximo video"
+  },
+  {
+    "id": "reto-apruebas-el-regear",
+    "formato": "reto",
+    "cover": "Tú eres el oficial: ¿*apruebas* este regear?",
+    "coverChat": [
+      { "who": "Kaelthorn", "text": "oficial, regear porfa 🙏" },
+      { "who": "Kaelthorn", "text": "morí en el gank, iba full T8 😭" }
+    ],
+    "props": {
+      "segs": [
+        {
+          "type": "pregunta",
+          "kicker": "Tú eres el oficial",
+          "title": "¿*Apruebas* este regear?",
+          "channel": "regear",
+          "chat": [
+            { "who": "Kaelthorn", "text": "oficial, regear porfa 🙏" },
+            { "who": "Kaelthorn", "text": "morí en el gank, iba full T8 😭" },
+            { "who": "Oficial", "text": "a ver… 🤔" }
+          ],
+          "options": ["✅ Aprobar", "✖️ Rechazar"],
+          "countdown": 3
+        },
+        { "type": "respuesta", "kicker": "Respuesta", "title": "*Rechazar* 🚩", "sub": "La armadura era T6, no T8" },
+        { "type": "giro", "text": "El bot lo *detecta solo*" },
+        { "type": "escena", "key": "regearpillo" }
+      ],
+      "tagline": "Regear *sin pillos*.",
+      "chips": ["Gratis", "En español"],
+      "ask": "¿Lo aprobabas? Sé honesto 👇"
+    },
+    "caption": "¿Lo aprobabas o no? 🤔\n\nCon MassUp el regear se pide con un botón: el bot comprueba la muerte en el killboard, compara el equipo con la build del rol y avisa si algo no cuadra. Gratis.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": ["#Regear", "#Gremio"],
+    "comment": "Etiqueta al pillo de tu gremio 👀👇"
   }
 ]

@@ -33,5 +33,75 @@
     "date": "2026-11-30",
     "id": "build-de-clear",
     "dir": "out/diario/2026-11-30-build-de-clear"
+  },
+  {
+    "date": "2026-12-01",
+    "id": "quien-tiene-el-loot",
+    "dir": "out/diario/2026-12-01-quien-tiene-el-loot"
+  },
+  {
+    "date": "2026-12-02",
+    "id": "repas-nunca-devueltas",
+    "dir": "out/diario/2026-12-02-repas-nunca-devueltas"
+  },
+  {
+    "date": "2026-12-03",
+    "id": "perdidos-en-avalon",
+    "dir": "out/diario/2026-12-03-perdidos-en-avalon"
+  },
+  {
+    "date": "2026-12-04",
+    "id": "prueba-premium",
+    "dir": "out/diario/2026-12-04-prueba-premium"
+  },
+  {
+    "date": "2026-12-05",
+    "id": "cuanto-valia",
+    "dir": "out/diario/2026-12-05-cuanto-valia"
+  },
+  {
+    "date": "2026-12-06",
+    "id": "quien-ya-cobro",
+    "dir": "out/diario/2026-12-06-quien-ya-cobro"
+  },
+  {
+    "date": "2026-12-07",
+    "id": "compo-por-capturas",
+    "dir": "out/diario/2026-12-07-compo-por-capturas"
+  },
+  {
+    "date": "2026-12-08",
+    "id": "el-mvp-del-gremio",
+    "dir": "out/diario/2026-12-08-el-mvp-del-gremio"
+  },
+  {
+    "date": "2026-12-07",
+    "id": "reto-tipos-de-caller",
+    "dir": "out/diario/2026-12-07-reto-tipos-de-caller"
+  },
+  {
+    "date": "2026-12-07",
+    "id": "reto-adivina-el-kill",
+    "dir": "out/diario/2026-12-07-reto-adivina-el-kill"
+  },
+  {
+    "date": "2026-12-07",
+    "id": "reto-error-del-tesorero",
+    "dir": "out/diario/2026-12-07-reto-error-del-tesorero"
+  },
+  {
+    "date": "2026-12-07",
+    "id": "reto-top-excusas",
+    "dir": "out/diario/2026-12-07-reto-top-excusas"
+  },
+  {
+    "date": "2026-12-07",
+    "id": "reto-apruebas-el-regear",
+    "dir": "out/diario/2026-12-07-reto-apruebas-el-regear"
+  },
+  {
+    "date": "2026-12-09",
+    "id": "regear-pillo",
+    "dir": "out/diario/2026-12-09-regear-pillo"
   }
 ]
