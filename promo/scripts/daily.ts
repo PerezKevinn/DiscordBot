@@ -10,14 +10,19 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ShortProps, TURN_DUR, shortTimeline } from '../src/shorts/timeline';
+import { ChatLine, ShortProps, TURN_DUR, shortTimeline } from '../src/shorts/timeline';
+import { RetoProps, retoTimeline } from '../src/shorts/retoTimeline';
 import { renderCover } from './portada';
 
 type Idea = {
   id: string;
+  /** «reto»: composición `Reto` (pide una respuesta en los comentarios); sin formato, el corto clásico */
+  formato?: 'reto';
+  /** Mensajes de la portada (los retos no tienen gancho con chat) */
+  coverChat?: ChatLine[];
   /** Texto grande para la portada de TikTok (también se pone como texto en la app) */
   cover: string;
-  props: ShortProps;
+  props: ShortProps | RetoProps;
   /** Descripción sin hashtags; termina con la llamada a la acción */
   caption: string;
   hashtags: string[];
@@ -63,14 +68,18 @@ const dirName = `${today}-${idea.id}`;
 const dir = path.join(root, 'out', 'diario', dirName);
 fs.mkdirSync(dir, { recursive: true });
 
-const tl = shortTimeline(idea.props);
+const reto = idea.formato === 'reto';
+const comp = reto ? 'Reto' : 'Short';
+const timing = reto
+  ? retoTimeline(idea.props as RetoProps).audio
+  : (() => {
+      const tl = shortTimeline(idea.props as ShortProps);
+      return { total: tl.total, chat: tl.chat, turn: tl.turn, turnDur: TURN_DUR, scenes: tl.scenes.map((s) => s.from), outro: tl.outro };
+    })();
 const propsFile = path.join(dir, 'props.json');
 const timingFile = path.join(dir, 'tiempos.json');
 fs.writeFileSync(propsFile, JSON.stringify(idea.props, null, 2));
-fs.writeFileSync(
-  timingFile,
-  JSON.stringify({ total: tl.total, chat: tl.chat, turn: tl.turn, turnDur: TURN_DUR, scenes: tl.scenes.map((s) => s.from), outro: tl.outro })
-);
+fs.writeFileSync(timingFile, JSON.stringify(timing));
 
 const run = (cmd: string, a: string[]) => {
   const r = spawnSync(cmd, a, { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' });
@@ -85,15 +94,15 @@ const silent = path.join(dir, 'video-sin-audio.mp4');
 const withAudio = path.join(dir, 'video-con-audio.mp4');
 const audio = path.join(dir, 'audio.wav');
 
-run('npx', ['remotion', 'render', 'Short', q(silent), `--props=${q(propsFile)}`, '--log=error']);
-renderCover(dir, idea.cover, idea.props.hook);
+run('npx', ['remotion', 'render', comp, q(silent), `--props=${q(propsFile)}`, '--log=error']);
+renderCover(dir, idea.cover, reto ? { chat: idea.coverChat ?? [] } : (idea.props as ShortProps).hook);
 run('node', ['scripts/synthAudio.js', 'short', q(timingFile), q(audio)]);
 run('npx', ['remotion', 'ffmpeg', '-v', 'error', '-i', q(silent), '-i', q(audio), '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', '-y', q(withAudio)]);
 fs.rmSync(audio, { force: true });
 
 const tags = [...new Set([...BASE_TAGS, ...idea.hashtags])].slice(0, 6).join(' ');
 const altTags = ALT_TAGS.filter((t) => !tags.includes(t)).slice(0, 4).join(' ');
-const secs = (tl.total / 30).toFixed(1).replace('.', ',');
+const secs = (timing.total / 30).toFixed(1).replace('.', ',');
 const md = `# Video del ${today} · ${idea.id}
 
 - **Archivos:** \`video-con-audio.mp4\` (pista propia) y \`video-sin-audio.mp4\` (para ponerle un sonido en tendencia desde TikTok, al 20–30 %)

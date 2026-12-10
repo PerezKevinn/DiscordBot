@@ -1,0 +1,7 @@
+# Panel de MassUp. Las páginas del panel llevan <meta name="robots" content="noindex">, así que no se
+# bloquean aquí: Google tiene que poder leerlas para ver el noindex. Sí se bloquean el login (redirige
+# a Discord), la API y los webhooks, que no son páginas.
+User-agent: *
+Disallow: /auth/
+Disallow: /api/
+Disallow: /webhooks/

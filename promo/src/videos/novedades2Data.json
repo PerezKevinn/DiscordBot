@@ -1,0 +1,74 @@
+{
+  "route": {
+    "origin": "🏰 Lymhurst",
+    "target": "Brecilien",
+    "steps": [
+      {
+        "zone": "🔵 Birchcopse",
+        "portalHours": null
+      },
+      {
+        "zone": "🟣 Qiient-Al-Nusom",
+        "portalHours": 3.3
+      },
+      {
+        "zone": "🟣 Qiient-Et-Odetis",
+        "portalHours": 5.1
+      },
+      {
+        "zone": "🔴 Brecilien Weald",
+        "portalHours": 2.2
+      },
+      {
+        "zone": "🏰 Brecilien",
+        "portalHours": null
+      }
+    ],
+    "portals": [
+      {
+        "a": "🔵 Birchcopse",
+        "b": "🟣 Qiient-Al-Nusom",
+        "hours": 3.3,
+        "by": "Vortex"
+      },
+      {
+        "a": "🟣 Qiient-Al-Nusom",
+        "b": "🟣 Qiient-Et-Odetis",
+        "hours": 5.1,
+        "by": "Aurelia"
+      },
+      {
+        "a": "🟣 Qiient-Et-Odetis",
+        "b": "🔴 Brecilien Weald",
+        "hours": 2.2,
+        "by": "Nyx"
+      }
+    ]
+  },
+  "compo": {
+    "name": "Gankeo en Caminos de Avalon",
+    "emoji": "🌀",
+    "roles": [
+      {
+        "emoji": "⛓️",
+        "label": "Tanque de atrape (Maza pesada / Patas de oso)",
+        "slots": 2
+      },
+      {
+        "emoji": "✨",
+        "label": "Sanador (Bastón sagrado / Bastón de infortunio)",
+        "slots": 1
+      },
+      {
+        "emoji": "🔮",
+        "label": "Soporte de purga (Casco de demonio / Invocador oscuro)",
+        "slots": 1
+      },
+      {
+        "emoji": "🗡️",
+        "label": "Daño (Sangradora / Brazales de batalla / Hacha de guerra)",
+        "slots": 3
+      }
+    ]
+  }
+}
