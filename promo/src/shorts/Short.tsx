@@ -9,9 +9,11 @@ import { C, FONT_BODY } from '../theme';
 import { LootGG, LootLog, LootModal, LootReparto, UserMsg } from '../videos/LootVideo';
 import { AlbKillboard, AlbRegear, AlbRegearCheat, AlbVincular } from '../videos/AlbionScenes';
 import { NovHora, NovLoot, NovPanel, NovSwaps, NovTickets } from '../videos/NovedadesVideo';
+import { Nov2Compos, Nov2Killboard, Nov2Rutas, Nov2Temporadas } from '../videos/Novedades2Video';
+import { UpdPanelLoot, UpdPrueba } from './UpdateScenes';
 import { LOOP_DUR, PayoffKey, ShortProps, TURN_DUR, shortTimeline } from './timeline';
 
-const SCENES: Record<PayoffKey, React.FC> = {
+export const SCENES: Record<PayoffKey, React.FC> = {
   ping: Wizard,
   roster: PingRoster,
   mando: Mando,
@@ -28,6 +30,12 @@ const SCENES: Record<PayoffKey, React.FC> = {
   killboard: AlbKillboard,
   regear: AlbRegear,
   regearpillo: AlbRegearCheat,
+  killcard: Nov2Killboard,
+  rutas: Nov2Rutas,
+  compos: Nov2Compos,
+  temporada: Nov2Temporadas,
+  prueba: UpdPrueba,
+  panelloot: UpdPanelLoot,
 };
 
 const EMOJI_RE = /(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)/u;
@@ -196,7 +204,7 @@ const ShortHook: React.FC<{ hook: ShortProps['hook']; chatAt: number[]; dur: num
 };
 
 /** Golpe de giro: destello, palabras que caen una a una y sacudida */
-const Turn: React.FC<{ text: string }> = ({ text }) => {
+export const Turn: React.FC<{ text: string }> = ({ text }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const flash = interpolate(frame, [0, 2, 10], [0.9, 0.5, 0], { extrapolateRight: 'clamp' });
@@ -220,7 +228,7 @@ const Turn: React.FC<{ text: string }> = ({ text }) => {
 };
 
 /** Corte con golpe de zoom al entrar y acercamiento suave durante la escena */
-const Punch: React.FC<{ dur: number; children: React.ReactNode }> = ({ dur, children }) => {
+export const Punch: React.FC<{ dur: number; children: React.ReactNode }> = ({ dur, children }) => {
   const frame = useCurrentFrame();
   const inZoom = interpolate(frame, [0, 8], [1.14, 1], { extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
   const drift = interpolate(frame, [0, dur], [1, 1.05]);
@@ -234,7 +242,7 @@ const Punch: React.FC<{ dur: number; children: React.ReactNode }> = ({ dur, chil
 };
 
 /** Barra de progreso arriba: quien ve que falta poco se queda hasta el final */
-const ProgressBar: React.FC = () => {
+export const ProgressBar: React.FC = () => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   return (
@@ -304,7 +312,7 @@ export const Short: React.FC<ShortProps> = (props) => {
   );
 };
 
-const LoopIn: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const LoopIn: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const frame = useCurrentFrame();
   return <AbsoluteFill style={{ opacity: interpolate(frame, [0, LOOP_DUR - 1], [0, 1], { extrapolateRight: 'clamp' }) }}>{children}</AbsoluteFill>;
 };
