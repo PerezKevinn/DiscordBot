@@ -98,5 +98,10 @@
     "date": "2026-12-07",
     "id": "reto-apruebas-el-regear",
     "dir": "out/diario/2026-12-07-reto-apruebas-el-regear"
+  },
+  {
+    "date": "2026-12-09",
+    "id": "regear-pillo",
+    "dir": "out/diario/2026-12-09-regear-pillo"
   }
 ]
