@@ -33,6 +33,9 @@ import { ConfigManager } from '../utils/configManager';
 import {
   buildFixedCallerPanel,
   buildWizardStepMessage,
+  effectiveMention,
+  mentionChoices,
+  nextMention,
   utcTimeSelects,
   resolvePingRoleId,
 } from '../utils/panelBuilder';
@@ -58,6 +61,7 @@ import { handleRouteAutocomplete, handleRouteCommand, handleRouteInteraction } f
 import { handleTrialButton, supportHint, TRIAL_BUTTON } from '../utils/community';
 import { COMPO_SHARE_PREFIX, handleCompoAutocomplete, handleCompoCommand, handleCompoShareButton } from './compoShareHandler';
 import { reportError } from '../utils/alerts';
+import { handleAlertCommand } from './alertHandler';
 import { describeExpired, isExpiredInteractionError, maxEventLoopBlockMs } from '../utils/interactionTiming';
 import { cleanPartySize, joinGoesToBench, partyJoined, partyMax, voiceUserLimit } from '../utils/party';
 
@@ -281,6 +285,7 @@ export async function handleInteraction(interaction: Interaction) {
       if (commandName === 'puntos') return handlePointsCommand(interaction, config);
       if (commandName === 'loot') return handleLootCommand(interaction, config);
       if (commandName === 'banco') return handleBankCommand(interaction, config);
+      if (commandName === 'alerta') return handleAlertCommand(interaction, config);
       if (commandName === 'mando') return handleMandoCommand(interaction, config);
       if (commandName === 'ticket') return handleTicketCommand(interaction, config);
       if (commandName === 'stats') return handleStatsCommand(interaction, config);
@@ -371,7 +376,13 @@ export async function handleInteraction(interaction: Interaction) {
       const draft = getOrInitDraft(config, interaction.user.id, displayName);
       // Detalles, compo, aviso, voz e hilo ya no se ajustan por ping: salen del panel web. Si alguien
       // pulsa uno de esos botones en un mensaje antiguo, se le muestra el asistente actual.
-      if (['wizard_btn_edit_details', 'wizard_btn_edit_roles', 'wizard_btn_cycle_mention', 'wizard_btn_toggle_extras'].includes(customId)) {
+      if (customId === 'wizard_btn_cycle_mention') {
+        draft.mentionType = nextMention(effectiveMention(draft, config), mentionChoices(config, draft.contentTypeId, canMentionEveryone(interaction)));
+        ConfigManager.setDraft(config.guildId, interaction.user.id, draft);
+        await interaction.update(buildWizardStepMessage(draft, config));
+        return;
+      }
+      if (['wizard_btn_edit_details', 'wizard_btn_edit_roles', 'wizard_btn_toggle_extras'].includes(customId)) {
         await interaction.update(buildWizardStepMessage(draft, config));
         return;
       }
@@ -639,7 +650,8 @@ async function launchOfficialPing(interaction: ButtonInteraction, config: GuildC
   draft.mountRequired = contentConfig.defaultMount;
   draft.notes = '';
   draft.customRoles = undefined;
-  draft.mentionType = defaultMentionFor(config, contentConfig.id);
+  // El aviso sí lo elige el Caller con el botón 🔔; si no vale para este contenido, el de por defecto.
+  if (!mentionChoices(config, contentConfig.id, true).includes(draft.mentionType)) draft.mentionType = defaultMentionFor(config, contentConfig.id);
   draft.createVoice = contentConfig.createVoice !== false;
   draft.createThread = contentConfig.createThread !== false;
 
@@ -746,6 +758,11 @@ async function launchOfficialPing(interaction: ButtonInteraction, config: GuildC
   // 3. Mensaje del ping.
   const messagePayload = await buildPingMessagePayload(newPing, contentConfig, config);
   const mention = buildMention(draft, config, newPing.title, canMentionEveryone(interaction));
+  // Sin "Mencionar @everyone" en el canal, Discord muestra el texto pero no avisa a nadie.
+  const mentionWarning =
+    mention.allowedMentions.parse?.includes('everyone') && !botPerms?.has(PermissionFlagsBits.MentionEveryone)
+      ? `⚠️ El ping salió, pero no tengo el permiso **Mencionar @everyone, @here y todos los roles** en <#${targetChannel.id}>: Discord no avisó a nadie.`
+      : '';
 
   const sentMsg = await targetChannel.send({
     content: mention.content,
@@ -807,7 +824,8 @@ async function launchOfficialPing(interaction: ButtonInteraction, config: GuildC
         .setTitle('✅ Ping publicado')
         .setDescription(
           `${contentConfig.emoji} **${newPing.title}** en <#${newPing.channelId}>\n[Ir al ping](${sentMsg.url})` +
-            (voiceWarning ? `\n\n${voiceWarning}` : '')
+            (voiceWarning ? `\n\n${voiceWarning}` : '') +
+            (mentionWarning ? `\n\n${mentionWarning}` : '')
         ),
       ...panel.embeds,
     ],

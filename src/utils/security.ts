@@ -43,6 +43,11 @@ export function takeCooldown(key: string, ms: number): number {
   return 0;
 }
 
+/** Quita el enfriamiento de una acción que al final no se hizo (p. ej. porque falló una validación). */
+export function releaseCooldown(key: string): void {
+  cooldowns.delete(key);
+}
+
 /** Enfriamiento de cada acción, en ms. */
 export const COOLDOWNS = {
   /** Publicar un ping: cada uno puede mencionar a un rol entero. */
@@ -51,6 +56,8 @@ export const COOLDOWNS = {
   rosterAction: 1_500,
   /** "¡A voz!" menciona a toda la party. */
   notifyVoice: 60_000,
+  /** /alerta menciona a @everyone, @here o un rol entero. */
+  alert: 30_000,
 };
 
 /** Libera un enfriamiento, p. ej. si la acción falló y no llegó a hacerse. */

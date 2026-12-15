@@ -11,7 +11,7 @@ import {
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
 } from 'discord.js';
-import { ContentTypeConfig, DraftPingSession, GuildConfig } from '../types/ping';
+import { ContentTypeConfig, DraftPingSession, GuildConfig, MentionType } from '../types/ping';
 import { panelUrl } from './panelLink';
 import { componentEmoji } from './emoji';
 import { draftSlot, formatUtc, MINUTE_STEP, nextUtcStartUnix } from './pingTime';
@@ -21,6 +21,31 @@ import { partyMax, voiceLimitLabel } from './party';
 /** Rol que se mencionará para un contenido: el suyo propio o, si no tiene, el rol por defecto. */
 export function resolvePingRoleId(config: GuildConfig, contentTypeId: string): string | undefined {
   return config.pingRoles[contentTypeId] || config.defaultPingRoleId;
+}
+
+/**
+ * Avisos que puede elegir el Caller para un ping, en el orden en que los recorre el botón 🔔 del
+ * asistente: el rol del contenido (si tiene), @everyone y @here (solo si el Caller ya tiene ese
+ * permiso en Discord) y sin aviso.
+ */
+export function mentionChoices(config: GuildConfig, contentTypeId: string, callerCanMentionEveryone: boolean): MentionType[] {
+  const out: MentionType[] = [];
+  if (resolvePingRoleId(config, contentTypeId)) out.push('ROLE');
+  if (callerCanMentionEveryone) out.push('EVERYONE', 'HERE');
+  out.push('NONE');
+  return out;
+}
+
+/** Siguiente aviso al pulsar 🔔; si el actual ya no vale (p. ej. se quitó el rol), el primero. */
+export function nextMention(current: MentionType, choices: MentionType[]): MentionType {
+  const i = choices.indexOf(current);
+  return choices[(i + 1) % choices.length] ?? 'NONE';
+}
+
+/** Aviso que saldrá de verdad: ROLE sin rol configurado no menciona a nadie. */
+export function effectiveMention(draft: DraftPingSession, config: GuildConfig): MentionType {
+  if (draft.mentionType === 'ROLE' && !resolvePingRoleId(config, draft.contentTypeId)) return 'NONE';
+  return draft.mentionType;
 }
 
 const HOUR_OPTIONS = Array.from({ length: 24 }, (_, h) => h);
@@ -112,6 +137,11 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
   const slot = draftSlot(draft);
   const startUnix = nextUtcStartUnix(slot);
   const editUrl = panelUrl(config.guildId, 'contenidos');
+  const mention = effectiveMention(draft, config);
+  const mentionText =
+    mention === 'ROLE' && pingRoleId ? `<@&${pingRoleId}>` : mention === 'EVERYONE' ? '📢 @everyone' : mention === 'HERE' ? '📣 @here' : '🔕 Sin aviso';
+  const mentionLabel =
+    mention === 'ROLE' ? 'Aviso: rol' : mention === 'EVERYONE' ? 'Aviso: @everyone' : mention === 'HERE' ? 'Aviso: @here' : 'Sin aviso';
 
   const embed = baseEmbed(config, 'Nuevo ping')
     .setColor(hexToInt(content.accentColor))
@@ -123,7 +153,7 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
       { name: '📍 Masa en', value: content.defaultZone || '—', inline: true },
       { name: '🛡️ IP / Build', value: content.defaultGearTier || '—', inline: true },
       { name: '🐎 Montura', value: content.defaultMount || '—', inline: true },
-      { name: '🔔 Aviso', value: pingRoleId ? `<@&${pingRoleId}>` : '🔕 Sin aviso', inline: true },
+      { name: '🔔 Aviso', value: mentionText, inline: true },
       { name: '📺 Canal', value: draft.targetChannelId ? `<#${draft.targetChannelId}>` : 'Este canal', inline: true },
       {
         name: '🔊 Extras',
@@ -138,12 +168,12 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
     inline: false,
   });
 
-  if (!pingRoleId) {
-    embed.addFields({
-      name: '​',
-      value: '-# Este contenido no tiene rol de aviso. Un admin puede ponerlo en el panel web (`/panel`).',
-    });
-  }
+  embed.addFields({
+    name: '​',
+    value: pingRoleId
+      ? '-# Pulsa **🔔 Aviso** para cambiar a quién se menciona: el rol, @everyone, @here o nadie.'
+      : '-# Pulsa **🔔 Aviso** para mencionar a @everyone o @here. Un admin puede poner un rol de aviso a este contenido en el panel web (`/panel`).',
+  });
 
   const contentSelect = new StringSelectMenuBuilder()
     .setCustomId('wizard_select_content')
@@ -203,6 +233,11 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
           .setLabel('Publicar ping')
           .setEmoji('🚀')
           .setStyle(ButtonStyle.Success),
+        new ButtonBuilder()
+          .setCustomId('wizard_btn_cycle_mention')
+          .setLabel(mentionLabel)
+          .setEmoji(mention === 'NONE' ? '🔕' : '🔔')
+          .setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId('wizard_btn_cancel').setLabel('Cancelar').setStyle(ButtonStyle.Danger),
         ...(editUrl
           ? [new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(editUrl).setLabel('Editar contenido').setEmoji('🖥️')]

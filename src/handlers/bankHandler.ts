@@ -54,7 +54,7 @@ import {
 import { formatSilver, parseSilver } from '../utils/loot';
 import { getLimits } from '../utils/plans';
 import { displayNameOf, isGuildManager } from '../utils/permissions';
-import { cleanUserText, takeCooldown } from '../utils/security';
+import { cleanUserText, releaseCooldown, takeCooldown } from '../utils/security';
 import { baseEmbed, fitEmbed, UI_COLORS } from '../utils/ui';
 import { reportError } from '../utils/alerts';
 
@@ -157,6 +157,8 @@ export function withdrawalMessage(config: GuildConfig, r: WithdrawRequest) {
  * @throws BankError si no se puede.
  */
 export async function settleWithdrawal(client: Client, guild: Guild, config: GuildConfig, id: string, status: Exclude<WithdrawStatus, 'pending'>, by: string, reason?: string) {
+  // Con el banco desactivado no se mueve plata, pero sí se pueden rechazar o cancelar los pendientes.
+  if (status === 'paid' && !bankSettings(config).enabled) throw new BankError('El banco está desactivado en este servidor (se activa en el panel).');
   const r = resolveWithdrawal(guild.id, id, status, by, reason);
   if (r.message) {
     const channel = await client.channels.fetch(r.message.channelId).catch(() => null);
@@ -243,9 +245,18 @@ export async function handleBankCommand(interaction: ChatInputCommandInteraction
     }
 
     if (sub === 'retirar') {
-      const wait = takeCooldown(`bank-wd:${interaction.user.id}`, 10_000);
+      const amount = amountOption(interaction);
+      const key = `bank-wd:${interaction.user.id}`;
+      const wait = takeCooldown(key, 10_000);
       if (wait) throw new BankError(`Espera ${wait} s antes de volver a intentarlo.`);
-      const r = requestWithdrawal(config, me.userId, me.name, amountOption(interaction));
+      let r: WithdrawRequest;
+      try {
+        r = requestWithdrawal(config, me.userId, me.name, amount);
+      } catch (err) {
+        // Una solicitud rechazada (p. ej. por pedir de más) no cuenta para el enfriamiento.
+        releaseCooldown(key);
+        throw err;
+      }
       await interaction.deferReply(ephemeral);
       const msg = await postWithdrawal(interaction, config, r);
       const cancel = new ButtonBuilder().setCustomId(`bk_cancel:${r.id}`).setLabel('Cancelar retiro').setStyle(ButtonStyle.Secondary);
