@@ -21,10 +21,21 @@ export interface CatalogItem {
 /** Build de un rol: id de ítem por hueco. */
 export type RoleBuild = Partial<Record<ItemSlot, string>>;
 
+/** Encantamiento por hueco (.1 a .4); un hueco sin valor es .0. */
+export type BuildEnchant = Partial<Record<ItemSlot, number>>;
+
+/** Encantamiento máximo de un hueco; igual que maxEnchant en src/data/items.ts. */
+export function maxEnchant(slot: ItemSlot): number {
+  if (slot === 'mount') return 0;
+  return slot === 'food' || slot === 'potion' ? 3 : 4;
+}
+
 /** Cambio de equipo para un momento concreto (p. ej. "Boss"): solo los huecos que cambian. */
 export interface BuildSwap {
   label: string;
   build: RoleBuild;
+  /** Encantamiento de los huecos que cambian. */
+  enchant?: BuildEnchant;
 }
 
 /** Máximo de swaps por rol; tiene que coincidir con el del bot (src/types/ping.ts). */
@@ -41,6 +52,8 @@ export interface Role {
   maxSlots: number;
   description: string;
   build: RoleBuild;
+  /** Encantamiento de los huecos de la build. Sin valor en las builds de antes. */
+  enchant?: BuildEnchant;
   swaps: BuildSwap[];
 }
 
@@ -360,8 +373,10 @@ export const BUILD_SLOTS: Array<{ slot: ItemSlot; label: string; short?: string 
 ];
 
 /** URL del icono oficial de un ítem (servicio de render de Albion Online). */
-export function iconUrl(item: CatalogItem, size = 64) {
-  return `https://render.albiononline.com/v1/item/${encodeURIComponent(item.icon)}.png?size=${size}`;
+/** Icono oficial del ítem, con el encantamiento si lo tiene (T8_MAIN_MACE@2). */
+export function iconUrl(item: CatalogItem, size = 64, enchant = 0) {
+  const icon = enchant > 0 ? `${item.icon}@${enchant}` : item.icon;
+  return `https://render.albiononline.com/v1/item/${encodeURIComponent(icon)}.png?size=${size}`;
 }
 
 // ---------- Puntos ----------

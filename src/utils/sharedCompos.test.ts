@@ -72,6 +72,22 @@ test('importar: sustituir conserva el id y se respeta el límite del plan', () =
   assert.throws(() => S.importShared('MU-AAAA-BBBB', guild([]), { maxContents: 5 }), /No existe ese código/);
 });
 
+test('encantamiento: viaja en el código y una compo sin él no cambia de formato', () => {
+  assert.equal('enchant' in (S.toShareable(zvz).roles as Array<Record<string, unknown>>)[0], false, 'sin encantamiento, sin campo');
+  const enchanted: ContentTypeConfig = {
+    ...zvz,
+    name: 'ZvZ encantada',
+    roles: [
+      { ...zvz.roles[0], enchant: { weapon: 3, armor: 1 } },
+      { ...zvz.roles[1], swaps: [{ label: 'Boss', build: { head: 'HEAD_CLOTH_SET1' }, enchant: { head: 2 } }] },
+    ],
+  };
+  const imported = S.importShared(S.shareContent(enchanted, 'MassUp'), guild([]), { maxContents: 12 });
+  assert.deepEqual(imported.roles[0].enchant, { weapon: 3, armor: 1 });
+  assert.deepEqual(imported.roles[1].swaps?.[0].enchant, { head: 2 });
+  assert.equal(imported.roles[1].enchant, undefined);
+});
+
 test('validación: un ítem que no existe no se importa', () => {
   assert.throws(() => S.validateShared({ ...S.toShareable(zvz), roles: [{ name: 'X', emoji: '⚔️', maxSlots: 1, build: { weapon: 'NO_EXISTE' } }] }), /no es válida/);
 });

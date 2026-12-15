@@ -233,6 +233,13 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .slot-caption { font-size: 0.7rem; color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
 /* Swaps: lo heredado de la build principal en tenue, lo que cambia resaltado */
 .slot.inherited img { opacity: 0.28; filter: grayscale(0.6); }
+.slot-enchant { display: block; width: 100%; margin-top: 3px; padding: 1px 2px; font-size: 0.7rem; min-height: 0; height: 22px; text-align: center; text-align-last: center; }
+.slot-enchant-badge { position: absolute; right: 3px; bottom: 3px; font-size: 0.65rem; font-weight: 700; line-height: 1; padding: 2px 4px; border-radius: 4px; background: rgba(8, 8, 11, 0.85); border: 1px solid currentColor; pointer-events: none; }
+.slot.inherited .slot-enchant-badge { opacity: 0.5; }
+.slot-enchant-badge.e1 { color: #4caf50; }
+.slot-enchant-badge.e2 { color: #3d8bfd; }
+.slot-enchant-badge.e3 { color: #a05cf0; }
+.slot-enchant-badge.e4 { color: #e0b43c; }
 .slot.swapped { border-style: solid; border-color: var(--gold); }
 .swaps { display: grid; gap: 10px; }
 .swap { border-left: 3px solid var(--gold); padding: 8px 0 4px 12px; display: grid; gap: 8px; }
