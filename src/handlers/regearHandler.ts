@@ -37,7 +37,7 @@ import { ActivePing, GuildConfig } from '../types/ping';
 import { AlbionError, getKillEvent, getPlayerEvents, killboardEventUrl, shortNumber } from '../utils/albion';
 import { AlbionLink, albionSettings, getLink } from '../utils/albionLinks';
 import { ConfigManager } from '../utils/configManager';
-import { getLimits } from '../utils/plans';
+import { fromTier, getLimits } from '../utils/plans';
 import { isGuildManager, displayNameOf } from '../utils/permissions';
 import { cleanUserText, takeCooldown } from '../utils/security';
 import { baseEmbed, UI_COLORS } from '../utils/ui';
@@ -431,7 +431,7 @@ export async function handleRegearInteraction(interaction: ButtonInteraction | S
     }
     if (interaction.isButton() && action === 'rg_silver') {
       const r = getRegear(interaction.guildId!, arg)!;
-      if (!canPayInSilver(config)) throw new RegearError('Pagar regears en plata es Premium y necesita el banco activado.');
+      if (!canPayInSilver(config)) throw new RegearError(`Pagar regears en plata está disponible ${fromTier('bankPro')} y necesita el banco activado.`);
       // El formulario tiene que abrirse en menos de 3 s: si los precios tardan, se deja en blanco.
       const estimate = await estimateLost(r, 2000);
       const input = new TextInputBuilder()

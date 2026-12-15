@@ -1,15 +1,27 @@
 /**
- * Pestaña "Plan" del panel: estado del Premium, compra (Mercado Pago en Colombia, Polar en el resto
- * del mundo), canje de códigos e historial.
+ * Pestaña "Plan" del panel: plan del servidor (Aprendiz, Adepto, Maestro o Anciano), compra
+ * (Mercado Pago en Colombia, Polar en el resto del mundo), canje de códigos e historial.
  */
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { EVENT_LABELS, fmtDate, money, type GuildData, type PaymentMethod, type PremiumPackage } from '../types';
+import {
+  EVENT_LABELS,
+  fmtDate,
+  money,
+  PAID_TIERS,
+  TIER_INFO,
+  tierLabel,
+  type GuildData,
+  type PaidTier,
+  type PaymentMethod,
+  type PlanTier,
+  type PremiumPackage,
+} from '../types';
 import type { Save } from './GuildPanel';
 import { useToast } from './Toast';
 import { getLang, t } from '../i18n';
 
-const SOURCE_LABEL = { manual: 'Premium concedido', code: 'Código canjeado', payment: 'Premium pagado', trial: 'Prueba gratuita' } as const;
+const SOURCE_LABEL = { manual: 'Plan concedido', code: 'Código canjeado', payment: 'Plan pagado', trial: 'Prueba gratuita' } as const;
 
 const METHOD_KEY = 'massup-pay-method';
 
@@ -17,11 +29,31 @@ const METHOD_KEY = 'massup-pay-method';
 const METHOD_INFO: Record<PaymentMethod['id'], { tab: string; note: string }> = {
   mercadopago: {
     tab: '🇨🇴 Colombia · Mercado Pago',
-    note: 'Pago único en pesos colombianos con tarjeta, PSE, Efecty o saldo de Mercado Pago. Los días se suman al Premium que ya tengas; sin renovación automática, te avisamos antes de que venza.',
+    note: 'Pago único en pesos colombianos con tarjeta, PSE, Efecty o saldo de Mercado Pago. Sin renovación automática: te avisamos antes de que venza.',
   },
   polar: {
     tab: '🌎 Internacional · Tarjeta',
-    note: 'Pago único en dólares con tarjeta de débito o crédito de cualquier país, a través de Polar (incluye los impuestos de tu país). Los días se suman al Premium que ya tengas; sin renovación automática, te avisamos antes de que venza.',
+    note: 'Pago único en dólares con tarjeta de débito o crédito de cualquier país, a través de Polar (incluye los impuestos de tu país). Sin renovación automática: te avisamos antes de que venza.',
+  },
+};
+
+/** Frase y puntos fuertes de cada plan, para las tarjetas del selector. */
+const TIER_PITCH: Record<PlanTier, { tagline: string; points: string[] }> = {
+  free: {
+    tagline: 'Todo lo básico, para siempre y sin tarjeta.',
+    points: ['3 pings a la vez y 12 tipos de contenido', 'Tickets, puntos, loot, regear y banco', 'Killboard de 1 gremio y alertas'],
+  },
+  adept: {
+    tagline: 'Tu marca, sin el pie de MassUp y más espacio.',
+    points: ['Marca y logo del gremio', 'Sin «Creado con MassUp»', '8 pings y 18 tipos de contenido', 'Log del loot logger y transcripción HTML'],
+  },
+  master: {
+    tagline: 'Todas las herramientas para tu gremio.',
+    points: ['25 pings y 25 tipos de contenido', 'Temporadas de ranking y top 25', 'Killboard de 3 gremios con batallas', 'Regear en plata e historial completo'],
+  },
+  elder: {
+    tagline: 'Los límites más altos, para gremios grandes y alianzas.',
+    points: ['Todo lo de Maestro', 'Killboard de 6 gremios', '10 reglas de roles de Albion', '10 paneles y 15 tipos de ticket'],
   },
 };
 
@@ -45,23 +77,27 @@ function preferredMethod(methods: PaymentMethod[]): PaymentMethod['id'] | null {
 }
 
 /**
- * Muestra el plan del servidor y permite comprar o canjear Premium.
+ * Muestra el plan del servidor y permite comprar o canjear un plan.
  * Si la URL trae ?pago=<orden> (vuelta desde Mercado Pago o Polar), consulta la orden hasta que se resuelva.
  */
 export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
   const { plan } = data;
-  const premium = plan.tier === 'premium';
+  const paid = plan.tier !== 'free';
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState<string | null>(null);
   const [returning, setReturning] = useState<'waiting' | 'paid' | 'rejected' | 'pending' | null>(null);
   const methods = plan.payments?.methods ?? [];
   const [method, setMethod] = useState<PaymentMethod['id'] | null>(() => preferredMethod(methods));
+  // Plan que se está mirando para comprar: el que ya se tiene por tiempo o, si no, Maestro.
+  const [selected, setSelected] = useState<PaidTier>(plan.timedTier ?? 'master');
   const current = methods.find((m) => m.id === method) ?? methods[0];
   const currency = current?.currency ?? 'COP';
   const priceOf = (p: PremiumPackage) => (currency === 'USD' ? p.priceUsd : p.priceCop);
   const toast = useToast();
   const lifetime = Boolean(plan.timed && !plan.timed.until);
+  const offer = plan.payments?.tiers.find((o) => o.tier === selected);
+  const packages = offer?.packages ?? [];
 
   // Al volver de la pasarela la orden puede seguir sin confirmar: el webhook llega servidor a
   // servidor y tarda unos segundos. Se consulta cada 3 s durante unos 2 min; si no se resuelve,
@@ -80,7 +116,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
       const r = await api.order(data.guild.id, invoice).catch(() => null);
       if (r?.status === 'paid') {
         setReturning('paid');
-        void save(() => api.guild(data.guild.id), t('¡Pago aprobado! Premium activado'));
+        void save(() => api.guild(data.guild.id), t('¡Pago aprobado! Plan activado'));
         return;
       }
       if (r?.status === 'rejected' || r?.status === 'reversed') return setReturning('rejected');
@@ -108,7 +144,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
     if (!current) return;
     setPaying(pkg.id);
     try {
-      const { url } = await api.checkout(data.guild.id, pkg.id, current.id, getLang());
+      const { url } = await api.checkout(data.guild.id, selected, pkg.id, current.id, getLang());
       // El pago se hace en la web de la pasarela; al terminar vuelve al panel con ?pago=<orden>.
       window.location.assign(url);
     } catch (e) {
@@ -119,13 +155,13 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
 
   const trial = async () => {
     setBusy(true);
-    await save(() => api.startTrial(data.guild.id), t('Prueba activada: ¡{n} días de Premium!', { n: plan.trial.days }));
+    await save(() => api.startTrial(data.guild.id), t('Prueba activada: ¡{n} días de {plan}!', { n: plan.trial.days, plan: tierLabel('master') }));
     setBusy(false);
   };
 
   const redeem = async () => {
     setBusy(true);
-    const ok = await save(() => api.redeem(data.guild.id, code.trim()), t('Código canjeado: ¡Premium activado!'));
+    const ok = await save(() => api.redeem(data.guild.id, code.trim()), t('Código canjeado: ¡plan activado!'));
     setBusy(false);
     if (ok) setCode('');
   };
@@ -137,28 +173,34 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
     const m = priceOf(p) / (p.days / 30);
     return currency === 'USD' ? Math.round(m * 100) / 100 : Math.round(m);
   };
-  const base = plan.payments?.packages.find((p) => p.days <= 31);
+  const base = packages.find((p) => p.days <= 31);
   const saving = (p: PremiumPackage) => (base && p.days > 31 ? Math.round((1 - monthly(p) / priceOf(base)) * 100) : 0);
-  const best = plan.payments?.packages.reduce<PremiumPackage | null>((a, p) => (!a || saving(p) > saving(a) ? p : a), null);
+  const best = packages.reduce<PremiumPackage | null>((a, p) => (!a || saving(p) > saving(a) ? p : a), null);
+  const monthOf = (tier: PaidTier) => {
+    const p = plan.payments?.tiers.find((o) => o.tier === tier)?.packages.find((x) => x.days <= 31);
+    return p ? money(priceOf(p), currency) : null;
+  };
+  // Lo que queda se redondea hacia arriba (como el contador de arriba) y lo convertido hacia abajo.
+  const daysText = (n: number) => (n === 1 ? t('1 día') : t('{n} días', { n }));
 
   return (
     <div className="stack">
-      <div className={`card pl-hero${premium ? ' premium' : ''}`}>
-        <div className="pl-hero-icon">{premium ? '💎' : '🆓'}</div>
+      <div className={`card pl-hero${paid ? ' premium' : ''}`}>
+        <div className="pl-hero-icon">{TIER_INFO[plan.tier].emoji}</div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div className="muted small">{t('Tu plan')}</div>
-          <h2 style={{ margin: '2px 0 4px' }}>{premium ? 'Premium' : t('Gratis')}</h2>
+          <h2 style={{ margin: '2px 0 4px' }}>{t(TIER_INFO[plan.tier].name)}</h2>
           <div className="muted small">
-            {premium
+            {paid
               ? plan.subscription && !plan.subscription.endsAt
                 ? t('💳 Suscripción de Discord activa: se renueva sola.')
                 : lifetime
                   ? `🎟️ ${t(SOURCE_LABEL[plan.timed!.source])} · ${t('de por vida')}`
                   : `${plan.timed ? `🎟️ ${t(SOURCE_LABEL[plan.timed.source])}` : t('💳 Suscripción cancelada')} · ${t('hasta el {date}', { date: until ? fmtDate(until) : '—' })}`
-              : t('Todo lo esencial, para siempre y sin tarjeta.')}
+              : t('Todo lo básico, para siempre y sin tarjeta.')}
           </div>
         </div>
-        {premium && daysLeft !== null && !lifetime && !(plan.subscription && !plan.subscription.endsAt) && (
+        {paid && daysLeft !== null && !lifetime && !(plan.subscription && !plan.subscription.endsAt) && (
           <div className={`pl-days${daysLeft <= 5 ? ' low' : ''}`}>
             <div className="pl-days-value">{daysLeft}</div>
             <div className="small">{daysLeft === 1 ? t('día') : t('días')}</div>
@@ -175,20 +217,20 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
       {returning && (
         <p className="notice">
           {returning === 'waiting' && t('⏳ Esperando la confirmación del pago… Puede tardar unos segundos.')}
-          {returning === 'paid' && t('✅ Pago aprobado. Tu Premium ya está activo.')}
+          {returning === 'paid' && t('✅ Pago aprobado. Tu plan ya está activo.')}
           {returning === 'rejected' && t('❌ El pago no se aprobó. No se te cobró; puedes intentarlo de nuevo.')}
           {returning === 'pending' &&
-            t('⏳ El pago sigue pendiente (por ejemplo, PSE, Efecty o una revisión del banco). Cuando se confirme, el Premium se activa solo.')}
+            t('⏳ El pago sigue pendiente (por ejemplo, PSE, Efecty o una revisión del banco). Cuando se confirme, el plan se activa solo.')}
         </p>
       )}
 
-      {!premium && plan.trial.available && (
+      {!paid && plan.trial.available && (
         <div className="card pl-trial">
           <div style={{ fontSize: '2rem' }}>🎁</div>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <h2 style={{ margin: 0 }}>{t('Prueba Premium {n} días gratis', { n: plan.trial.days })}</h2>
+            <h2 style={{ margin: 0 }}>{t('Prueba {plan} {n} días gratis', { plan: tierLabel('master'), n: plan.trial.days })}</h2>
             <p className="muted small" style={{ margin: '4px 0 0' }}>
-              {t('Únete al servidor de soporte de MassUp y actívala. Una por servidor; al terminar vuelves a Gratis sin perder nada.')}
+              {t('Únete al servidor de soporte de MassUp y actívala. Una por servidor; al terminar vuelves a Aprendiz sin perder nada.')}
             </p>
           </div>
           <div className="row">
@@ -198,27 +240,86 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
         </div>
       )}
 
-      {plan.payments && (
-        <div className="card stack">
-          <div className="card-head" style={{ marginBottom: 0 }}>
-            <h2 style={{ margin: 0 }}>{premium ? t('Añadir tiempo de Premium') : t('Pasar a Premium')}</h2>
-            {current?.test && <span className="badge">{t('Modo prueba')}</span>}
+      <div className="card stack">
+        <div className="card-head" style={{ marginBottom: 0 }}>
+          <h2 style={{ margin: 0 }}>{t('Planes')}</h2>
+          {current?.test && <span className="badge">{t('Modo prueba')}</span>}
+        </div>
+        <p className="muted small" style={{ margin: 0 }}>{t('Lo básico siempre es gratis. Los planes de pago añaden marca propia, más espacio y herramientas avanzadas.')}</p>
+        {methods.length > 1 && !lifetime && (
+          <div className="segmented pl-methods" role="tablist" aria-label={t('Forma de pago')}>
+            {methods.map((m) => (
+              <button key={m.id} role="tab" aria-selected={m.id === current?.id} className={m.id === current?.id ? 'active' : ''} onClick={() => chooseMethod(m.id)}>
+                {t(METHOD_INFO[m.id].tab)}
+              </button>
+            ))}
           </div>
-          {methods.length > 1 && !lifetime && (
-            <div className="segmented" role="tablist" aria-label={t('Forma de pago')}>
-              {methods.map((m) => (
-                <button key={m.id} role="tab" aria-selected={m.id === current?.id} className={m.id === current?.id ? 'active' : ''} onClick={() => chooseMethod(m.id)}>
-                  {t(METHOD_INFO[m.id].tab)}
-                </button>
-              ))}
-            </div>
-          )}
-          {lifetime ? (
-            <p className="muted" style={{ margin: 0 }}>{t('Este servidor ya tiene Premium de por vida.')}</p>
+        )}
+        <div className="pl-tiers">
+          {(['free', ...PAID_TIERS] as PlanTier[]).map((tier) => {
+            const isPaid = tier !== 'free';
+            const isCurrent = plan.tier === tier;
+            const isSelected = isPaid && selected === tier && Boolean(plan.payments) && !lifetime;
+            const price = isPaid ? monthOf(tier as PaidTier) : null;
+            const pickable = isPaid && Boolean(plan.payments) && !lifetime;
+            // Un <div> con rol de botón: un <button> centra su contenido y descuadra la tarjeta.
+            return (
+              <div
+                key={tier}
+                role={pickable ? 'button' : undefined}
+                tabIndex={pickable ? 0 : undefined}
+                className={`pl-tier${pickable ? ' pickable' : ''}${tier === 'master' ? ' popular' : ''}${isSelected ? ' selected' : ''}${isCurrent ? ' current' : ''}`}
+                aria-pressed={pickable ? isSelected : undefined}
+                onClick={pickable ? () => setSelected(tier as PaidTier) : undefined}
+                onKeyDown={
+                  pickable
+                    ? (e) => {
+                        if (e.key !== 'Enter' && e.key !== ' ') return;
+                        e.preventDefault();
+                        setSelected(tier as PaidTier);
+                      }
+                    : undefined
+                }
+              >
+                {tier === 'master' && <span className="pl-best">{t('⭐ Más elegido')}</span>}
+                <span className="pl-tier-name">
+                  {TIER_INFO[tier].emoji} {t(TIER_INFO[tier].name)}
+                  {isCurrent && <span className="badge premium">{t('tu plan')}</span>}
+                </span>
+                <span className="pl-tier-price">
+                  {isPaid ? (price ? <>{price}<small>{t(' /mes')}</small></> : '—') : t('Gratis')}
+                </span>
+                <span className="muted small">{t(TIER_PITCH[tier].tagline)}</span>
+                <ul className="pl-tier-points">
+                  {TIER_PITCH[tier].points.map((p) => (
+                    <li key={p}>{t(p)}</li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+
+        {plan.payments &&
+          (lifetime ? (
+            <p className="muted" style={{ margin: 0 }}>{t('Este servidor ya tiene {plan} de por vida.', { plan: tierLabel(plan.timedTier ?? 'master') })}</p>
           ) : (
             <>
+              <h3 style={{ margin: '6px 0 0' }}>
+                {plan.timedTier === selected ? t('Añadir tiempo de {plan}', { plan: tierLabel(selected) }) : t('Pasar a {plan}', { plan: tierLabel(selected) })}
+              </h3>
+              {offer?.change && (
+                <p className="notice" style={{ margin: 0 }}>
+                  {t('🔄 Al pagar, tus {days} de {from} se convierten en {converted} de {to} (mismo valor), y se suman los días que compres.', {
+                    days: daysText(Math.ceil(offer.change.remainingDays)),
+                    from: tierLabel(offer.change.from),
+                    converted: daysText(Math.floor(offer.change.convertedDays)),
+                    to: tierLabel(selected),
+                  })}
+                </p>
+              )}
               <div className="pl-packages">
-                {plan.payments.packages.map((p) => (
+                {packages.map((p) => (
                   <div key={p.id} className={`pl-package${best && saving(best) > 0 && best.id === p.id ? ' best' : ''}`}>
                     {best && saving(best) > 0 && best.id === p.id && <span className="pl-best">{t('Mejor precio')}</span>}
                     <strong>{t(p.label)}</strong>
@@ -237,30 +338,35 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
                 {current && t(METHOD_INFO[current.id].note)}
               </p>
             </>
-          )}
-        </div>
-      )}
+          ))}
+      </div>
 
       {plan.storeUrl && !plan.subscription && (
         <div className="row">
-          <a className="btn btn-primary" href={plan.storeUrl} target="_blank" rel="noopener">{t('💎 Suscribirse con Discord')}</a>
+          <a className="btn btn-primary" href={plan.storeUrl} target="_blank" rel="noopener">{t('💎 Suscribirse a {plan} con Discord', { plan: tierLabel('master') })}</a>
           <span className="muted small" dangerouslySetInnerHTML={{ __html: t('El pago lo gestiona Discord. También puedes usar <code>/plan</code> en tu servidor.') }} />
         </div>
       )}
 
       <div className="card stack">
-        <h2 style={{ margin: 0 }}>{t('Gratis y Premium')}</h2>
+        <h2 style={{ margin: 0 }}>{t('Comparar planes')}</h2>
         <div className="pl-compare" role="table">
           <div className="pl-compare-row pl-compare-head" role="row">
             <span />
-            <span className={premium ? '' : 'current'} data-current={` · ${t('tu plan')}`}>{t('🆓 Gratis')}</span>
-            <span className={premium ? 'current' : ''} data-current={` · ${t('tu plan')}`}>💎 Premium</span>
+            {(['free', ...PAID_TIERS] as PlanTier[]).map((tier) => (
+              <span key={tier} className={plan.tier === tier ? 'current' : ''} data-current={` · ${t('tu plan')}`}>
+                {TIER_INFO[tier].emoji} {t(TIER_INFO[tier].name)}
+              </span>
+            ))}
           </div>
-          {COMPARE.map(([feature, free, pro]) => (
+          {COMPARE.map(([feature, ...values]) => (
             <div key={feature} className="pl-compare-row" role="row">
               <span>{t(feature)}</span>
-              <span className={free === '—' ? 'muted' : ''}>{t(free)}</span>
-              <span className="pl-pro">{t(pro)}</span>
+              {values.map((v, i) => (
+                <span key={i} className={v === '—' ? 'muted' : i > 0 ? 'pl-pro' : ''} data-tier={`${TIER_INFO[(['free', ...PAID_TIERS] as PlanTier[])[i]].emoji} `}>
+                  {t(v)}
+                </span>
+              ))}
             </div>
           ))}
         </div>
@@ -293,6 +399,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
                 <span className="pt-event-icon">{EVENT_ICON[e.type] ?? '•'}</span>
                 <div style={{ minWidth: 0 }}>
                   <strong>{t(EVENT_LABELS[e.type])}</strong>
+                  {e.tier && <span className="muted"> · {tierLabel(e.tier)}</span>}
                   {e.days !== undefined && e.type !== 'revoke' && <span className="muted"> · {e.days === null ? t('de por vida') : t('{n} días', { n: e.days })}</span>}
                   {e.code && <span className="muted small"> · {e.code}</span>}
                   <div className="muted small">{fmtDate(e.at, true)}</div>
@@ -307,21 +414,21 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
   );
 }
 
-// Comparación de planes. Tiene que coincidir con PLAN_LIMITS de src/utils/plans.ts.
-const COMPARE: Array<[string, string, string]> = [
-  ['Pings abiertos a la vez', '3', '25'],
-  ['Tipos de contenido', '12', '25'],
-  ['Marca propia: nombre, siglas, lema, color y logo', '—', '✓'],
-  ['Pings sin «Creado con MassUp»', '—', '✓'],
-  ['Ranking de puntos', 'Temporada actual, top 10', 'Temporadas con historial, ajustes, top 25'],
-  ['Tickets', '3 tipos, 1 panel, transcripción en texto', '10 tipos, 5 paneles, transcripción HTML'],
-  ['Ficha de Albion con gremios anteriores', '—', '✓'],
-  ['Reparto de loot', 'A partes iguales', '+ log del loot logger, historial y CSV'],
-  ['Roles por gremio o alianza', '1 regla, revisión cada 6 h', '5 reglas, revisión cada hora'],
-  ['Killboard', '1 gremio con tarjeta', '3 gremios, destacados, batallas y resumen semanal'],
-  ['Regear', '30 días de historial', 'Historial completo, CSV y avisos por privado'],
-  ['Banco del gremio', 'Saldos, retiros, transferencias y tesorería; 30 días de historial', '+ regear en plata, recargo del loot a la tesorería, historial y CSV'],
-  ['Panel de Callers y alertas', 'Textos, botones, tiempos de espera y 3 alertas guardadas de un clic', '+ color, imagen, emojis propios y 15 alertas guardadas'],
+// Comparación de planes: Aprendiz, Adepto, Maestro y Anciano. Tiene que coincidir con PLAN_LIMITS de src/utils/plans.ts.
+const COMPARE: Array<[string, string, string, string, string]> = [
+  ['Pings abiertos a la vez', '3', '8', '25', '25'],
+  ['Tipos de contenido', '12', '18', '25', '25'],
+  ['Marca propia: nombre, siglas, lema, color y logo', '—', '✓', '✓', '✓'],
+  ['Pings sin «Creado con MassUp»', '—', '✓', '✓', '✓'],
+  ['Ranking de puntos', 'Top 10', 'Top 15', 'Top 25, temporadas y ajustes', 'Top 25, temporadas y ajustes'],
+  ['Tickets', '1 panel, 3 tipos', '2 paneles, 5 tipos, HTML', '5 paneles, 10 tipos, HTML', '10 paneles, 15 tipos, HTML'],
+  ['Ficha de Albion con gremios anteriores', '—', '✓', '✓', '✓'],
+  ['Reparto de loot', 'A partes iguales', '+ loot logger, historial y CSV', '+ loot logger, historial y CSV', '+ loot logger, historial y CSV'],
+  ['Roles por gremio o alianza', '1 regla, cada 6 h', '2 reglas, cada 3 h', '5 reglas, cada hora', '10 reglas, cada hora'],
+  ['Killboard', '1 gremio', '1 gremio', '3 gremios, batallas y resumen', '6 gremios, batallas y resumen'],
+  ['Regear', '30 días de historial', '30 días de historial', 'Historial completo, CSV y avisos', 'Historial completo, CSV y avisos'],
+  ['Banco del gremio', '30 días de historial', '30 días de historial', '+ regear en plata, historial y CSV', '+ regear en plata, historial y CSV'],
+  ['Panel de Callers y alertas', '3 alertas guardadas', 'Estilo propio, 6 alertas', 'Estilo propio, 15 alertas', 'Estilo propio, 25 alertas'],
 ];
 
 const EVENT_ICON: Partial<Record<keyof typeof EVENT_LABELS, string>> = {

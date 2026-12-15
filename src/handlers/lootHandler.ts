@@ -58,7 +58,7 @@ import {
   FREE_HISTORY_DAYS,
 } from '../utils/loot';
 import { MAX_LOG_BYTES, normName, parseLootLog, partyGuild, summarizeLog } from '../utils/lootLog';
-import { getLimits, PREMIUM_UPSELL } from '../utils/plans';
+import { featureTier, fromTier, getLimits, PREMIUM_UPSELL, tierLabel } from '../utils/plans';
 import { baseEmbed, fitEmbed } from '../utils/ui';
 
 const LOOT_LOGGER_URL = 'https://github.com/matheussampaio/ao-loot-logger/releases/latest';
@@ -562,7 +562,7 @@ export async function handleLootInteraction(interaction: LootInteraction, config
 
   if (action === 'loot_log' && interaction.isButton()) {
     if (!getLimits(config).lootPro) {
-      await interaction.reply({ content: `Importar el log del loot logger es Premium. ${PREMIUM_UPSELL}\nEl reparto por total de plata es gratis.`, ...ephemeral });
+      await interaction.reply({ content: `Importar el log del loot logger está disponible ${fromTier('lootPro')}. ${PREMIUM_UPSELL}\nEl reparto por total de plata es gratis.`, ...ephemeral });
       return;
     }
     const modal = new ModalBuilder()
@@ -775,7 +775,7 @@ export async function handleLootCommand(interaction: ChatInputCommandInteraction
           .join('\n')
       );
     }
-    if (!pro) embed.addFields({ name: '​', value: `-# Últimos ${FREE_HISTORY_DAYS} días. 💎 Premium guarda todo el historial y lo exporta a CSV desde el panel.` });
+    if (!pro) embed.addFields({ name: '​', value: `-# Últimos ${FREE_HISTORY_DAYS} días. 💎 ${tierLabel(featureTier('lootPro'))} guarda todo el historial y lo exporta a CSV desde el panel.` });
     await interaction.reply({ embeds: [fitEmbed(embed)], ...ephemeral });
   }
 }

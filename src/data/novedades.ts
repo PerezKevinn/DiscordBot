@@ -119,4 +119,22 @@ export const NOVEDADES: Novedad[] = [
       'Cómpralo en el panel → pestaña **Plan**: https://panel.massup.shop',
     ].join('\n'),
   },
+  {
+    id: '2026-12-15-planes',
+    title: '🛡️ Nuevos planes: Aprendiz, Adepto, Maestro y Anciano',
+    body: [
+      'Lo básico sigue siendo **gratis para siempre**. Ahora hay más formas de mejorar tu servidor:',
+      '',
+      '🪵 **Aprendiz** · gratis: pings, tickets, puntos, loot, regear, banco, killboard y alertas',
+      '⚔️ **Adepto** · $7.000 COP o US$1.99 al mes: tu marca y logo, sin «Creado con MassUp», más pings y contenidos, loot logger y transcripciones HTML',
+      '🛡️ **Maestro** · $15.000 COP o US$4.99 al mes: todo lo de Adepto, temporadas de ranking, killboard de 3 gremios, banco y regear completos',
+      '👑 **Anciano** · $30.000 COP o US$8.99 al mes: los límites más altos para gremios grandes y alianzas',
+      '',
+      '💸 3 y 12 meses salen con hasta **30 % de descuento**.',
+      '🔄 ¿Cambias de plan? Los días que te queden se convierten según su valor; no pierdes nada.',
+      '✅ Si ya tenías Premium, ahora es **Maestro**, con los mismos días.',
+      '',
+      'Compáralos en el panel → pestaña **Plan**: https://panel.massup.shop',
+    ].join('\n'),
+  },
 ];

@@ -423,7 +423,7 @@ test('la marca personalizada es Premium: en el plan gratis da 403 y no cambia na
   const before = C.ConfigManager.getConfig(GUILD).guildName;
   const r = await call({ method: 'PATCH', url: `/api/guilds/${GUILD}/branding`, as: login(ADMIN).cookie, payload: { guildName: 'Hackers' } });
   assert.equal(r.statusCode, 403);
-  assert.equal(json(r).error, 'Función Premium');
+  assert.equal(json(r).error, 'Disponible desde ⚔️ Adepto');
   assert.equal(C.ConfigManager.getConfig(GUILD).guildName, before);
 });
 

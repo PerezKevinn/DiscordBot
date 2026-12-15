@@ -22,6 +22,7 @@ import type {
   GuildData,
   Me,
   MembershipEvent,
+  PaidTier,
   PaymentMethod,
   PaymentOrder,
   LootData,
@@ -84,8 +85,8 @@ export const api = {
     request<GuildData>('POST', `/api/guilds/${id}/pings/${encodeURIComponent(pingId)}/close`, { status }),
   redeem: (id: string, code: string) => request<GuildData>('POST', `/api/guilds/${id}/redeem`, { code }),
   startTrial: (id: string) => request<GuildData>('POST', `/api/guilds/${id}/trial`, {}),
-  checkout: (id: string, packageId: string, provider: PaymentMethod['id'], lang: string) =>
-    request<{ url: string; test: boolean; invoice: string }>('POST', `/api/guilds/${id}/checkout`, { packageId, provider, lang }),
+  checkout: (id: string, tier: PaidTier, packageId: string, provider: PaymentMethod['id'], lang: string) =>
+    request<{ url: string; test: boolean; invoice: string }>('POST', `/api/guilds/${id}/checkout`, { tier, packageId, provider, lang }),
   order: (id: string, invoice: string) =>
     request<{ status: PaymentOrder['status']; days: number; amount: number }>('GET', `/api/guilds/${id}/orders/${encodeURIComponent(invoice)}`),
 
@@ -159,11 +160,11 @@ export const api = {
   adminPlan: (
     guildId: string,
     body:
-      | { action: 'grant'; days: number | null; note?: string }
+      | { action: 'grant'; days: number | null; tier?: PaidTier; note?: string }
       | { action: 'extend'; days: number; note?: string }
       | { action: 'revoke'; note?: string }
   ) => request<{ guild: AdminGuild; history: MembershipEvent[] }>('POST', `/api/admin/guilds/${guildId}/plan`, body),
-  createCodes: (body: { days: number | null; maxUses: number; count: number; expiresInDays?: number | null; note?: string }) =>
+  createCodes: (body: { days: number | null; tier?: PaidTier; maxUses: number; count: number; expiresInDays?: number | null; note?: string }) =>
     request<{ created: RedeemCode[]; codes: RedeemCode[] }>('POST', '/api/admin/codes', body),
   setCodeDisabled: (code: string, disabled: boolean) =>
     request<{ codes: RedeemCode[] }>('PATCH', `/api/admin/codes/${encodeURIComponent(code)}`, { disabled }),

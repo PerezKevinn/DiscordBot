@@ -15,7 +15,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { ActivePing, GuildConfig, PointsSettings } from '../types/ping';
-import { getLimits } from './plans';
+import { fromTier, getLimits } from './plans';
 
 const POINTS_DIR = path.join(process.cwd(), 'data', 'points');
 // Registros detallados por servidor; los más antiguos se resumen en `base`.
@@ -239,7 +239,7 @@ export function setActivityAward(config: GuildConfig, ping: ActivePing, entries:
 
 /** Ajuste manual (Premium): suma o resta puntos a un jugador. */
 export function addAdjustment(config: GuildConfig, userId: string, name: string, points: number, byUserId: string, note = '', now = Date.now()) {
-  if (!getLimits(config).pointsPro) throw new PointsError('Los ajustes manuales son Premium.');
+  if (!getLimits(config).pointsPro) throw new PointsError(`Los ajustes manuales están disponibles ${fromTier('pointsPro')}.`);
   if (!Number.isInteger(points) || points === 0 || Math.abs(points) > MAX_ADJUST) {
     throw new PointsError(`El ajuste debe ser un número entero entre -${MAX_ADJUST} y ${MAX_ADJUST}, distinto de 0.`);
   }
@@ -281,7 +281,7 @@ export function currentSeasonName(guildId: string): string {
  * @returns la temporada que termina.
  */
 export function startSeason(config: GuildConfig, name?: string, now = Date.now()): SeasonRecord {
-  if (!getLimits(config).pointsPro) throw new PointsError('Las temporadas son Premium.');
+  if (!getLimits(config).pointsPro) throw new PointsError(`Las temporadas están disponibles ${fromTier('pointsPro')}.`);
   const data = load(config.guildId);
   const rows = ranking(config.guildId);
   const seasons = (data.seasons ||= []);

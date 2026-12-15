@@ -21,11 +21,24 @@ import {
   Events,
   PermissionFlagsBits,
 } from 'discord.js';
-import { GuildConfig } from '../types/ping';
+import { GuildConfig, PaidTier } from '../types/ping';
 import { ConfigManager } from './configManager';
 import { panelUrl } from './panelLink';
 import { reportError } from './alerts';
-import { botBrandName, getEffectiveTier, hasActiveSubscription, hasTimedPremium, premiumEndsAt, premiumSkuId, premiumStoreUrl } from './plans';
+import {
+  botBrandName,
+  convertDuration,
+  getEffectiveTier,
+  hasActiveSubscription,
+  hasTimedPremium,
+  isPaidTier,
+  premiumEndsAt,
+  premiumSkuId,
+  premiumStoreUrl,
+  tierLabel,
+  tierRank,
+  timedTier,
+} from './plans';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const STORE_PATH = path.join(process.cwd(), 'data', 'memberships.json');
@@ -63,6 +76,8 @@ export interface MembershipEvent {
   until?: number | null;
   code?: string;
   note?: string;
+  /** Plan de pago del evento. Sin valor: Maestro (eventos de antes de los planes). */
+  tier?: PaidTier;
 }
 
 /** Código canjeable por Premium. */
@@ -70,6 +85,8 @@ export interface RedeemCode {
   code: string;
   /** Días que da; null significa de por vida. */
   days: number | null;
+  /** Plan que da. Sin valor: Maestro (códigos de antes de los planes). */
+  tier?: PaidTier;
   maxUses: number;
   uses: Array<{ guildId: string; guildName?: string; userId: string; at: number }>;
   createdAt: number;
@@ -96,6 +113,8 @@ export interface PaymentOrder {
   /** Usuario que inició el pago en el panel. */
   userId: string;
   packageId: string;
+  /** Plan comprado. Sin valor: Maestro (órdenes de antes de los planes). */
+  tier?: PaidTier;
   days: number;
   /** Importe en la moneda de la orden: pesos sin decimales o dólares con hasta dos. */
   amount: number;
@@ -168,29 +187,32 @@ export function getHistory(opts: { guildId?: string; limit?: number } = {}): Mem
 
 // ---------- Premium por tiempo concedido a mano ----------
 
-/** Fija el Premium por tiempo: N días desde hoy, o de por vida si days es null. */
-export function grantPremium(config: GuildConfig, days: number | null, actorId: string, note?: string): GuildConfig {
+/** Fija el Premium por tiempo de un plan: N días desde hoy, o de por vida si days es null. */
+export function grantPremium(config: GuildConfig, days: number | null, actorId: string, note?: string, tier: PaidTier = 'master'): GuildConfig {
   config.plan = 'premium';
+  config.premiumTier = tier;
   config.premiumUntil = days ? Date.now() + days * DAY_MS : undefined;
   config.premiumSource = 'manual';
   config.notices = {};
   ConfigManager.saveConfig(config);
-  log({ guildId: config.guildId, guildName: config.guildName, type: 'grant', actorId, days, until: config.premiumUntil ?? null, note });
+  log({ guildId: config.guildId, guildName: config.guildName, type: 'grant', actorId, days, until: config.premiumUntil ?? null, note, tier });
   return config;
 }
 
-/** Suma días al Premium por tiempo (desde su fin actual, o desde hoy si no tiene). */
+/** Suma días al Premium por tiempo de su plan actual (Maestro si no tiene), desde su fin o desde hoy. */
 export function extendPremium(config: GuildConfig, days: number, actorId: string, note?: string): GuildConfig {
-  addDays(config, days);
+  const tier = hasTimedPremium(config) ? timedTier(config) : 'master';
+  addDays(config, days, tier);
   config.premiumSource = 'manual';
   ConfigManager.saveConfig(config);
-  log({ guildId: config.guildId, guildName: config.guildName, type: 'extend', actorId, days, until: config.premiumUntil ?? null, note });
+  log({ guildId: config.guildId, guildName: config.guildName, type: 'extend', actorId, days, until: config.premiumUntil ?? null, note, tier });
   return config;
 }
 
 /** Quita el Premium por tiempo. La suscripción de Discord, si la hay, solo la puede cancelar quien paga. */
 export function revokePremium(config: GuildConfig, actorId: string, note?: string): GuildConfig {
   config.plan = 'free';
+  config.premiumTier = undefined;
   config.premiumUntil = undefined;
   config.premiumSource = undefined;
   ConfigManager.saveConfig(config);
@@ -198,21 +220,40 @@ export function revokePremium(config: GuildConfig, actorId: string, note?: strin
   return config;
 }
 
-// Suma días desde el fin actual si sigue vigente, o desde ahora. No guarda la config.
-function addDays(config: GuildConfig, days: number) {
-  if (hasTimedPremium(config) && !config.premiumUntil) {
-    throw new MembershipError('Este servidor ya tiene Premium de por vida.');
+/**
+ * Suma días de un plan desde el fin actual si sigue vigente, o desde ahora. Si el servidor tenía
+ * otro plan vigente, los días que le quedaban se convierten al plan nuevo según lo que valen (10 días
+ * de Maestro son 25 de Adepto), así nunca se pierde lo pagado. No guarda la config.
+ */
+function addDays(config: GuildConfig, days: number, tier: PaidTier) {
+  const now = Date.now();
+  const active = hasTimedPremium(config);
+  if (active && !config.premiumUntil) {
+    throw new MembershipError(`Este servidor ya tiene ${tierLabel(timedTier(config))} de por vida.`);
   }
-  const base = hasTimedPremium(config) && config.premiumUntil ? config.premiumUntil : Date.now();
+  const remaining = active && config.premiumUntil ? config.premiumUntil - now : 0;
+  const base = now + convertDuration(remaining, active ? timedTier(config) : tier, tier);
   config.plan = 'premium';
-  config.premiumUntil = base + days * DAY_MS;
+  config.premiumTier = tier;
+  config.premiumUntil = Math.round(base + days * DAY_MS);
   config.notices = {};
+}
+
+/** Qué pasaría con los días que quedan al comprar o canjear otro plan: para avisar antes de pagar. */
+export function tierChangePreview(config: GuildConfig, tier: PaidTier, now = Date.now()): { from: PaidTier; remainingDays: number; convertedDays: number } | null {
+  if (!hasTimedPremium(config, now) || !config.premiumUntil) return null;
+  const from = timedTier(config);
+  if (from === tier) return null;
+  const remainingDays = (config.premiumUntil - now) / DAY_MS;
+  return { from, remainingDays, convertedDays: convertDuration(remainingDays, from, tier) };
 }
 
 // ---------- Prueba gratuita ----------
 
 /** Días de la prueba de Premium por unirse al servidor de soporte. */
 export const TRIAL_DAYS = 7;
+/** La prueba da el plan Maestro: se prueba lo mejor y luego se decide. */
+export const TRIAL_TIER: PaidTier = 'master';
 
 /**
  * Motivo por el que un servidor o un usuario no puede activar la prueba, o null si puede. Se mira
@@ -221,11 +262,11 @@ export const TRIAL_DAYS = 7;
  */
 export function trialBlocker(config: GuildConfig, userId?: string): string | null {
   const history = load().history;
-  if (history.some((e) => e.type === 'trial' && e.guildId === config.guildId)) return 'Este servidor ya usó su prueba de Premium.';
-  if (userId && history.some((e) => e.type === 'trial' && e.actorId === userId)) return 'Ya activaste una prueba de Premium en otro servidor.';
-  if (getEffectiveTier(config) === 'premium') return 'Este servidor ya tiene Premium.';
+  if (history.some((e) => e.type === 'trial' && e.guildId === config.guildId)) return 'Este servidor ya usó su prueba gratuita.';
+  if (userId && history.some((e) => e.type === 'trial' && e.actorId === userId)) return 'Ya activaste una prueba gratuita en otro servidor.';
+  if (getEffectiveTier(config) !== 'free') return 'Este servidor ya tiene un plan de pago.';
   const hadPremium = history.some((e) => e.guildId === config.guildId && ['grant', 'extend', 'code_redeemed', 'payment', 'subscription_started'].includes(e.type));
-  if (hadPremium) return 'La prueba es para servidores que nunca han tenido Premium.';
+  if (hadPremium) return 'La prueba es para servidores que nunca han tenido un plan de pago.';
   return null;
 }
 
@@ -233,10 +274,10 @@ export function trialBlocker(config: GuildConfig, userId?: string): string | nul
 export function startTrial(config: GuildConfig, userId: string): number {
   const blocker = trialBlocker(config, userId);
   if (blocker) throw new MembershipError(blocker);
-  addDays(config, TRIAL_DAYS);
+  addDays(config, TRIAL_DAYS, TRIAL_TIER);
   config.premiumSource = 'trial';
   ConfigManager.saveConfig(config);
-  log({ guildId: config.guildId, guildName: config.guildName, type: 'trial', actorId: userId, days: TRIAL_DAYS, until: config.premiumUntil ?? null });
+  log({ guildId: config.guildId, guildName: config.guildName, type: 'trial', actorId: userId, days: TRIAL_DAYS, until: config.premiumUntil ?? null, tier: TRIAL_TIER });
   return config.premiumUntil!;
 }
 
@@ -262,6 +303,7 @@ export function normalizeCode(input: string): string {
 /** Crea `count` códigos con las mismas condiciones y los guarda. */
 export function createCodes(opts: {
   days: number | null;
+  tier?: PaidTier;
   maxUses: number;
   count: number;
   expiresInDays?: number | null;
@@ -276,6 +318,7 @@ export function createCodes(opts: {
     const entry: RedeemCode = {
       code,
       days: opts.days,
+      tier: opts.tier ?? 'master',
       maxUses: opts.maxUses,
       uses: [],
       createdAt: Date.now(),
@@ -328,7 +371,7 @@ const failedAttempts = new Map<string, { count: number; resetAt: number }>();
  * Canjea un código para el servidor y guarda la config. Lanza MembershipError con el motivo si no
  * se puede; los fallos cuentan para el límite de intentos del usuario.
  */
-export function redeemCode(input: string, config: GuildConfig, userId: string): { days: number | null; until: number | null } {
+export function redeemCode(input: string, config: GuildConfig, userId: string): { days: number | null; until: number | null; tier: PaidTier } {
   const now = Date.now();
   const fails = failedAttempts.get(userId);
   if (fails && fails.resetAt > now && fails.count >= 5) {
@@ -350,12 +393,17 @@ export function redeemCode(input: string, config: GuildConfig, userId: string): 
   if (status === 'used') return fail('Ese código ya se usó.');
   if (entry.uses.some((u) => u.guildId === config.guildId)) return fail('Este servidor ya canjeó ese código.');
 
+  const tier: PaidTier = isPaidTier(entry.tier) ? entry.tier : 'master';
   if (entry.days === null) {
+    if (hasTimedPremium(config, now) && !config.premiumUntil && tierRank(timedTier(config)) >= tierRank(tier)) {
+      return fail(`Este servidor ya tiene ${tierLabel(timedTier(config))} de por vida.`);
+    }
     config.plan = 'premium';
+    config.premiumTier = tier;
     config.premiumUntil = undefined;
     config.notices = {};
   } else {
-    addDays(config, entry.days); // Lanza si ya es de por vida.
+    addDays(config, entry.days, tier); // Lanza si ya es de por vida.
   }
   config.premiumSource = 'code';
   entry.uses.push({ guildId: config.guildId, guildName: config.guildName, userId, at: now });
@@ -369,8 +417,9 @@ export function redeemCode(input: string, config: GuildConfig, userId: string): 
     days: entry.days,
     until: config.premiumUntil ?? null,
     code,
+    tier,
   });
-  return { days: entry.days, until: config.premiumUntil ?? null };
+  return { days: entry.days, until: config.premiumUntil ?? null, tier };
 }
 
 // ---------- Pagos (paquetes prepagados) ----------
@@ -455,28 +504,31 @@ export function settleOrder(
   order.transactionId = ref.transactionId ?? order.transactionId;
 
   const config = ConfigManager.getConfig(order.guildId, order.guildName);
+  const tier: PaidTier = isPaidTier(order.tier) ? order.tier : 'master';
   if (next === 'paid') {
     order.paidAt = Date.now();
     if (hasTimedPremium(config) && !config.premiumUntil) {
       // Ya era de por vida: el pago se registra pero no hay días que sumar.
-      log({ guildId: order.guildId, guildName: config.guildName, type: 'payment', actorId: order.userId, days: order.days, until: null, note: `${money(order.amount, order.currency)} · ref ${order.paymentRef ?? '?'} · ya tenía Premium de por vida` });
+      log({ guildId: order.guildId, guildName: config.guildName, type: 'payment', actorId: order.userId, days: order.days, until: null, tier, note: `${money(order.amount, order.currency)} · ref ${order.paymentRef ?? '?'} · ya tenía un plan de por vida` });
     } else {
-      addDays(config, order.days);
+      addDays(config, order.days, tier);
       config.premiumSource = 'payment';
       ConfigManager.saveConfig(config);
-      log({ guildId: order.guildId, guildName: config.guildName, type: 'payment', actorId: order.userId, days: order.days, until: config.premiumUntil ?? null, note: `${money(order.amount, order.currency)} · ref ${order.paymentRef ?? '?'}${order.test ? ' · PRUEBA' : ''}` });
+      log({ guildId: order.guildId, guildName: config.guildName, type: 'payment', actorId: order.userId, days: order.days, until: config.premiumUntil ?? null, tier, note: `${money(order.amount, order.currency)} · ref ${order.paymentRef ?? '?'}${order.test ? ' · PRUEBA' : ''}` });
     }
   } else if (next === 'reversed') {
     if (hasTimedPremium(config) && config.premiumUntil) {
-      config.premiumUntil -= order.days * DAY_MS;
+      // Se descuentan los días pagados, convertidos al plan que tiene ahora el servidor.
+      config.premiumUntil -= Math.round(convertDuration(order.days * DAY_MS, tier, timedTier(config)));
       if (config.premiumUntil <= Date.now()) {
         config.plan = 'free';
+        config.premiumTier = undefined;
         config.premiumUntil = undefined;
         config.premiumSource = undefined;
       }
       ConfigManager.saveConfig(config);
     }
-    log({ guildId: order.guildId, guildName: config.guildName, type: 'payment_reversed', actorId: order.userId, days: order.days, until: config.premiumUntil ?? null, note: `${money(order.amount, order.currency)} · ref ${order.paymentRef ?? '?'}` });
+    log({ guildId: order.guildId, guildName: config.guildName, type: 'payment_reversed', actorId: order.userId, days: order.days, until: config.premiumUntil ?? null, tier, note: `${money(order.amount, order.currency)} · ref ${order.paymentRef ?? '?'}` });
   }
   persist();
   return { order, changed: true };
@@ -575,12 +627,12 @@ export async function syncEntitlements(client: Client): Promise<{ active: number
 function noticeComponents(guildId: string) {
   const row = new ActionRowBuilder<ButtonBuilder>();
   const store = premiumStoreUrl();
-  if (store) row.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(store).setLabel('Suscribirse a Premium').setEmoji('💎'));
+  if (store) row.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(store).setLabel('Suscribirse a Maestro').setEmoji('💎'));
   const panel = panelUrl(guildId, 'plan');
   if (panel) {
     const sells = Boolean(process.env.MP_ACCESS_TOKEN);
     row.addComponents(
-      new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(panel).setLabel(sells ? 'Renovar Premium' : 'Ver el plan').setEmoji(sells ? '💎' : '🖥️')
+      new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(panel).setLabel(sells ? 'Renovar el plan' : 'Ver el plan').setEmoji(sells ? '💎' : '🖥️')
     );
   }
   return row.components.length ? [row] : [];
@@ -634,17 +686,23 @@ export async function checkExpirations(client: Client, now = Date.now()) {
     // 1. Se acabó el Premium por tiempo.
     if (config.plan === 'premium' && config.premiumUntil && config.premiumUntil <= now) {
       const endedAt = config.premiumUntil;
+      const endedTier = timedTier(config);
       config.plan = 'free';
+      config.premiumTier = undefined;
       config.premiumUntil = undefined;
       config.premiumSource = undefined;
       changed = true;
-      log({ guildId: guild.id, guildName: config.guildName, type: 'expired', until: endedAt });
+      log({ guildId: guild.id, guildName: config.guildName, type: 'expired', until: endedAt, tier: endedTier });
       if (!hasActiveSubscription(config, now) && config.notices.expiredFor !== endedAt) {
         config.notices.expiredFor = endedAt;
         await notifyGuild(
           client,
           guild.id,
-          noticeEmbed(config, 'Tu Premium terminó', `**${guild.name}** volvió al plan gratis. Tus contenidos y ajustes se conservan; la marca propia deja de mostrarse en los pings.`)
+          noticeEmbed(
+            config,
+            `Tu plan ${tierLabel(endedTier)} terminó`,
+            `**${guild.name}** volvió al plan gratis (${tierLabel('free')}). Tus contenidos y ajustes se conservan; la marca propia deja de mostrarse en los pings.`
+          )
         );
       }
     }
@@ -657,7 +715,7 @@ export async function checkExpirations(client: Client, now = Date.now()) {
       log({ guildId: guild.id, guildName: config.guildName, type: 'subscription_ended', actorId: sub.userId, until: sub.endsAt });
       if (getEffectiveTier(config, now) === 'free' && config.notices.expiredFor !== sub.endsAt) {
         config.notices.expiredFor = sub.endsAt;
-        await notifyGuild(client, guild.id, noticeEmbed(config, 'Tu suscripción Premium terminó', `**${guild.name}** volvió al plan gratis. Puedes suscribirte otra vez cuando quieras.`));
+        await notifyGuild(client, guild.id, noticeEmbed(config, 'Tu suscripción terminó', `**${guild.name}** volvió a ${tierLabel('free')} (gratis). Puedes suscribirte otra vez cuando quieras.`));
       }
     }
 
@@ -671,8 +729,8 @@ export async function checkExpirations(client: Client, now = Date.now()) {
         guild.id,
         noticeEmbed(
           config,
-          'Tu Premium está por vencer',
-          `El Premium de **${guild.name}** termina <t:${Math.floor(endsAt / 1000)}:R> (<t:${Math.floor(endsAt / 1000)}:f>).\nPara no perder la marca propia y los límites ampliados, renueva o canjea un código con \`/canjear\`.`
+          `Tu plan ${tierLabel(getEffectiveTier(config, now))} está por vencer`,
+          `El plan de **${guild.name}** termina <t:${Math.floor(endsAt / 1000)}:R> (<t:${Math.floor(endsAt / 1000)}:f>).\nPara no perder la marca propia y los límites ampliados, renueva o canjea un código con \`/canjear\`.`
         )
       );
     }

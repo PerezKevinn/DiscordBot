@@ -4,7 +4,7 @@
  * mensajes publicados para actualizarlos al guardar los cambios.
  */
 import type { CallerPanelSettings, GuildConfig } from '../types/ping';
-import { getLimits } from './plans';
+import { fromTier, getLimits } from './plans';
 
 export const DEFAULT_PANEL_DESCRIPTION = [
   'Arma un ping con roster por roles, aviso al rol del contenido, voz temporal e hilo de builds.',
@@ -74,7 +74,7 @@ export function updateCallerPanel(config: GuildConfig, patch: CallerPanelPatch):
     if (patch[k] === undefined) continue;
     const value = patch[k]?.trim() || undefined;
     if (value === current[k]) continue;
-    if (!pro) throw new CallerPanelError(403, 'El color, la imagen y los emojis del panel son Premium');
+    if (!pro) throw new CallerPanelError(403, `El color, la imagen y los emojis del panel están disponibles ${fromTier('callerPanelPro')}`);
     next[k] = value;
   }
   config.callerPanel = next;

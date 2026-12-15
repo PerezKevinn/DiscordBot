@@ -75,14 +75,26 @@
       "offers": [
         {
           "@type": "Offer",
-          "name": "Free",
+          "name": "Apprentice",
           "price": "0",
           "priceCurrency": "USD"
         },
         {
           "@type": "Offer",
-          "name": "Premium",
+          "name": "Adept",
+          "price": "1.99",
+          "priceCurrency": "USD"
+        },
+        {
+          "@type": "Offer",
+          "name": "Master",
           "price": "4.99",
+          "priceCurrency": "USD"
+        },
+        {
+          "@type": "Offer",
+          "name": "Elder",
+          "price": "8.99",
           "priceCurrency": "USD"
         }
       ]
@@ -260,7 +272,7 @@
           <div class="card"><div class="icon">💀</div><h3>Live killboard</h3><p>Every kill and death of your guild with a card: both sides' gear, the estimated value in silver, what was in the bag and who did the most damage and healing.</p></div>
           <div class="card"><div class="icon">🏰</div><h3>Battles and weekly recap</h3><p>In ZvZ, a single message that updates with kills, deaths, silver and top players. Every Monday, the weekly recap. Big kills are highlighted.</p></div>
           <div class="card"><div class="icon">🩹</div><h3>Verified regear</h3><p>Players request their regear from the ping. MassUp finds the death on the killboard, compares it with the build and officers approve it with one button.</p></div>
-          <div class="card"><div class="icon">🏦</div><h3>Guild bank</h3><p>Every member sees their silver in cash and in the bank, with a leaderboard. They request withdrawals a banker confirms, send silver to others and the guild keeps its treasury. Premium: regears paid in silver.</p></div>
+          <div class="card"><div class="icon">🏦</div><h3>Guild bank</h3><p>Every member sees their silver in cash and in the bank, with a leaderboard. They request withdrawals a banker confirms, send silver to others and the guild keeps its treasury. From Master: regears paid in silver.</p></div>
           <div class="card"><div class="icon">🔗</div><h3>Linked Albion account</h3><p>Each member links their character and the bot gives them their guild or alliance roles, and removes them if they leave.</p></div>
         </div>
       </div>
@@ -286,11 +298,11 @@
         <div class="section-head">
           <span class="kicker">Plans</span>
           <h2>Start for free</h2>
-          <p>All the essentials are free. Premium is for guilds that want their own branding and the full killboard.</p>
+          <p>The basics are always free. Paid plans are for guilds that want their own branding, more room and the advanced tools.</p>
         </div>
-        <div class="plans">
+        <div class="plans four">
           <div class="plan">
-            <h3>Free</h3>
+            <h3>🪵 Apprentice</h3>
             <div class="price">$0</div>
             <p class="price-note">Forever, no card needed.</p>
             <ul>
@@ -308,27 +320,58 @@
             </ul>
             <a class="btn btn-ghost" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord</a>
           </div>
+          <div class="plan">
+            <h3>⚔️ Adept</h3>
+            <div class="price">US$1.99 <small>/ month</small></div>
+            <p class="price-note">or US$4.99 for 3 months · US$16.99 for 12 months.</p>
+            <p class="plan-lead">Everything in Apprentice, plus:</p>
+            <ul>
+              <li>Up to 8 open pings at once</li>
+              <li>Up to 18 content types</li>
+              <li>Your own logo, plus your guild's name, tag, motto and color</li>
+              <li>No “Made with MassUp” footer</li>
+              <li>Points leaderboard with a top 15</li>
+              <li>5 ticket types in 2 panels, previous guilds on the player card and formatted transcripts</li>
+              <li>Loot: import the loot logger file, full history and CSV</li>
+              <li>Albion roles: 2 rules, checked every 3 h</li>
+              <li>Callers panel with your own color, image and emojis, plus 6 saved alerts</li>
+            </ul>
+            <a class="btn btn-ghost" href="https://panel.massup.shop/?lang=en">Choose Adept</a>
+          </div>
           <div class="plan featured">
             <span class="badge">Most popular</span>
-            <h3>💎 Premium</h3>
+            <h3>🛡️ Master</h3>
             <div class="price">US$4.99 <small>/ month</small></div>
-            <p class="price-note">or US$12.99 for 3 months · US$44.99 for 12 months. One-time payment with any debit or credit card, no auto-renewal. In Colombia you can also pay in pesos with Mercado Pago. <strong>Try it free for 7 days</strong> by joining our <a href="https://discord.gg/PwePmR8gak">support server</a>.</p>
+            <p class="price-note">or US$12.99 for 3 months · US$41.99 for 12 months. <strong>Try it free for 7 days</strong> by joining our <a href="https://discord.gg/PwePmR8gak">support server</a>.</p>
+            <p class="plan-lead">Everything in Adept, plus:</p>
             <ul>
               <li>Up to 25 open pings at once</li>
               <li>Up to 25 content types</li>
-              <li>Your own logo on the banner</li>
-              <li>Your guild's name, tag, motto and color</li>
-              <li>Seasonal points leaderboard, with each season's podium</li>
-              <li>10 ticket types, previous guilds on the player card and formatted transcripts</li>
-              <li>Loot: import the loot logger file, full history and CSV</li>
+              <li>Seasonal points leaderboard, with each season's podium, manual adjustments and a top 25</li>
+              <li>10 ticket types in 5 panels</li>
               <li>Killboard for 3 guilds with highlighted kills and mentions, battle summaries and a weekly recap</li>
               <li>Regear: full history, CSV and DM notifications</li>
-              <li>Callers panel with your own color, image and emojis, plus 15 saved alerts</li>
-              <li>No “Made with MassUp” footer</li>
+              <li>Bank: regears paid in silver, loot fee to the treasury, history and CSV</li>
+              <li>Albion roles: 5 rules, checked hourly</li>
+              <li>15 saved alerts</li>
             </ul>
-            <a class="btn btn-primary" href="https://panel.massup.shop/?lang=en">Get Premium</a>
+            <a class="btn btn-primary" href="https://panel.massup.shop/?lang=en">Get Master</a>
+          </div>
+          <div class="plan">
+            <h3>👑 Elder</h3>
+            <div class="price">US$8.99 <small>/ month</small></div>
+            <p class="price-note">or US$22.99 for 3 months · US$74.99 for 12 months.</p>
+            <p class="plan-lead">Everything in Master, with the highest limits:</p>
+            <ul>
+              <li>Killboard for 6 guilds</li>
+              <li>Albion roles: 10 rules</li>
+              <li>15 ticket types in 10 panels</li>
+              <li>25 saved alerts</li>
+            </ul>
+            <a class="btn btn-ghost" href="https://panel.massup.shop/?lang=en">Choose Elder</a>
           </div>
         </div>
+        <p class="plans-note">One-time payment with any debit or credit card; in Colombia you can also pay in pesos with Mercado Pago. No auto-renewal. If you switch plans, your remaining days are converted by their value.</p>
       </div>
     </section>
 

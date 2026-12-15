@@ -4,7 +4,7 @@
  * componente en GuildPanel.
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import type { GuildData } from '../types';
+import { tierLabel, type GuildData } from '../types';
 import { GuildIcon } from './GuildPicker';
 import { t } from '../i18n';
 
@@ -91,7 +91,7 @@ export function GuildNav({ data, current }: { data: GuildData; current: string }
   useEffect(() => setOpen(false), [current]);
 
   const active = NAV.flatMap((g) => g.items).find((i) => i.id === current);
-  const premium = data.plan.tier === 'premium';
+  const paid = data.plan.tier !== 'free';
 
   return (
     <aside className="side">
@@ -99,7 +99,7 @@ export function GuildNav({ data, current }: { data: GuildData; current: string }
         <GuildIcon name={data.guild.name} icon={data.guild.icon} size={40} />
         <div className="side-guild-text">
           <strong title={data.guild.name}>{data.guild.name}</strong>
-          <span className={`badge${premium ? ' premium' : ''}`}>{premium ? '💎 Premium' : t('Plan gratis')}</span>
+          <span className={`badge${paid ? ' premium' : ''}`}>{tierLabel(data.plan.tier)}</span>
         </div>
       </div>
       <a className="side-switch" href="#/">{t('Cambiar de servidor')}</a>
