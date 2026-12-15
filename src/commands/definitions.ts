@@ -23,10 +23,10 @@ export const publicCommands = [
     .addStringOption((o) =>
       o
         .setName('aviso')
-        .setDescription('A quién mencionar (vacío = @everyone)')
+        .setDescription('A quién mencionar (vacío = lo configurado en el panel)')
         .addChoices({ name: '@everyone', value: 'everyone' }, { name: '@here', value: 'here' })
     )
-    .addRoleOption((o) => o.setName('rol').setDescription('Mencionar a este rol en lugar de @everyone')),
+    .addRoleOption((o) => o.setName('rol').setDescription('Mencionar a este rol en lugar del aviso configurado')),
 
   new SlashCommandBuilder()
     .setName('mando')

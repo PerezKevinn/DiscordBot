@@ -32,3 +32,14 @@ export function isDiscordSupportedEmoji(emoji: string): boolean {
 export function componentEmoji(emoji: string | undefined | null): string | undefined {
   return emoji && isDiscordSupportedEmoji(emoji) ? emoji : undefined;
 }
+
+const CUSTOM_EMOJI = /^<a?:\w{2,32}:\d{15,25}>$/;
+const UNICODE_EMOJI = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[‍️⃣#*0-9]|\p{Emoji_Modifier})+$/u;
+const HAS_EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|⃣/u;
+
+/** Emoji que escribe un admin para un botón: uno Unicode (que Discord admita) o uno propio del servidor. */
+export function isButtonEmoji(raw: string): boolean {
+  const emoji = raw.trim();
+  if (CUSTOM_EMOJI.test(emoji)) return true;
+  return UNICODE_EMOJI.test(emoji) && HAS_EMOJI.test(emoji) && isDiscordSupportedEmoji(emoji);
+}

@@ -1029,3 +1029,16 @@ input[type='checkbox'] { accent-color: var(--accent); }
   .segmented button { flex: 1 1 auto; }
   .al-rule-from { white-space: normal; }
 }
+
+/* ---------- Panel de Callers ---------- */
+.cp-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.cp-preview { position: sticky; top: 76px; }
+.cp-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px; color: #dbdee1; }
+.cp-cols strong { display: block; color: #f2f3f5; margin-bottom: 2px; }
+.cp-mention { color: #c9cdfb; background: rgba(88, 101, 242, 0.3); border-radius: 3px; padding: 0 2px; }
+.cp-image { max-width: 100%; border-radius: 4px; margin-top: 6px; }
+.cp-posted { gap: 8px; padding: 6px 6px 6px 12px; border-radius: 10px; background: var(--surface-2); flex-wrap: nowrap; }
+@media (max-width: 900px) {
+  .cp-grid { grid-template-columns: minmax(0, 1fr); }
+  .cp-preview { position: static; }
+}

@@ -187,6 +187,18 @@ export const settingsSchema = z.object({
   pingTargetChannelId: optionalSnowflake,
   voiceCategoryId: optionalSnowflake,
   pingRoles: z.record(z.string().regex(/^[a-zA-Z0-9_-]{1,60}$/), snowflake.nullable()).optional(),
+  alerts: z
+    .object({
+      enabled: z.boolean().optional(),
+      mention: z.enum(['everyone', 'here', 'role', 'none']).optional(),
+      roleId: snowflake.nullable().optional(),
+      allowOverride: z.boolean().optional(),
+      launcherRoleId: snowflake.nullable().optional(),
+      cooldownSeconds: z.number().int().min(0).max(3600).optional(),
+      maxPerHour: z.number().int().min(0).max(60).optional(),
+    })
+    .strict()
+    .optional(),
 });
 
 /** Marca del servidor (PATCH /branding, Premium). */
@@ -196,6 +208,31 @@ export const brandingSchema = z.object({
   motto: text(80).optional(),
   color: hexColor.optional(),
 });
+
+/** Aspecto del panel de Callers (PATCH /caller-panel). Color, imagen y emojis son Premium. */
+export const callerPanelSchema = z
+  .object({
+    title: text(256).optional(),
+    description: text(2000).optional(),
+    showContents: z.boolean().optional(),
+    createLabel: text(40).optional(),
+    alertLabel: text(40).optional(),
+    showAlertButton: z.boolean().optional(),
+    showPanelLink: z.boolean().optional(),
+    color: hexColor.nullable().optional(),
+    imageUrl: z
+      .string()
+      .max(500)
+      .regex(/^https:\/\/\S+$/, 'La imagen tiene que ser un enlace https')
+      .nullable()
+      .optional(),
+    createEmoji: z.string().max(16).nullable().optional(),
+    alertEmoji: z.string().max(16).nullable().optional(),
+  })
+  .strict();
+
+/** Publicar el panel de Callers en un canal (POST /caller-panel/publish). */
+export const callerPanelPublishSchema = z.object({ channelId: snowflake }).strict();
 
 /** Logo subido como data URL (PUT /logo). */
 export const logoSchema = z.object({
