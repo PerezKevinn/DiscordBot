@@ -56,9 +56,13 @@ export const COOLDOWNS = {
   rosterAction: 1_500,
   /** "¡A voz!" menciona a toda la party. */
   notifyVoice: 60_000,
-  /** /alerta menciona a @everyone, @here o un rol entero. */
-  alert: 30_000,
 };
+
+/** Segundos que faltan de un enfriamiento, sin registrarlo (0 = libre). */
+export function peekCooldown(key: string): number {
+  const until = cooldowns.get(key) ?? 0;
+  return until > Date.now() ? Math.ceil((until - Date.now()) / 1000) : 0;
+}
 
 /** Libera un enfriamiento, p. ej. si la acción falló y no llegó a hacerse. */
 export function clearCooldown(key: string): void {

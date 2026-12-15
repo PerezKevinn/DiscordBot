@@ -264,7 +264,9 @@ test('ajustes: guarda roles y canales válidos y los quita con null', async () =
     payload: { callerRoleId: ROLE, pingTargetChannelId: TEXT, voiceCategoryId: CATEGORY },
   });
   assert.equal(r.statusCode, 200);
-  assert.deepEqual(json(r).settings, { callerRoleId: ROLE, defaultPingRoleId: null, pingTargetChannelId: TEXT, voiceCategoryId: CATEGORY, pingRoles: {} });
+  const { alerts, ...settings } = json(r).settings;
+  assert.deepEqual(settings, { callerRoleId: ROLE, defaultPingRoleId: null, pingTargetChannelId: TEXT, voiceCategoryId: CATEGORY, pingRoles: {} });
+  assert.equal(alerts.mention, 'everyone', 'las alertas salen con los valores por defecto');
   assert.equal(C.ConfigManager.getConfig(GUILD).callerRoleId, ROLE);
 
   r = await call({ method: 'PATCH', url: `/api/guilds/${GUILD}/settings`, as: cookie, payload: { callerRoleId: null } });
@@ -288,6 +290,34 @@ test('ajustes: rechaza @everyone, canales que no son de texto y datos mal formad
   const bad = await call({ method: 'PATCH', url: `/api/guilds/${GUILD}/settings`, as: cookie, payload: { callerRoleId: '<@&123>' } });
   assert.equal(bad.statusCode, 400);
   assert.equal(typeof json(bad).error, 'string');
+});
+
+test('ajustes: alertas rápidas se guardan, recortan y validan el rol', async () => {
+  const cookie = login(ADMIN).cookie;
+  const url = `/api/guilds/${GUILD}/settings`;
+  let r = await call({
+    method: 'PATCH',
+    url,
+    as: cookie,
+    payload: { alerts: { mention: 'role', roleId: ROLE, allowOverride: false, launcherRoleId: ROLE, cooldownSeconds: 90, maxPerHour: 5 } },
+  });
+  assert.equal(r.statusCode, 200);
+  assert.deepEqual(json(r).settings.alerts, { enabled: true, mention: 'role', roleId: ROLE, allowOverride: false, launcherRoleId: ROLE, cooldownSeconds: 90, maxPerHour: 5 });
+  assert.equal(C.ConfigManager.getConfig(GUILD).alerts?.maxPerHour, 5);
+
+  // Quitar el rol con mención "rol" deja la alerta sin mención en vez de fallar en silencio.
+  r = await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { roleId: null } } });
+  assert.equal(json(r).settings.alerts.mention, 'none');
+
+  for (const alerts of [{ roleId: GUILD }, { launcherRoleId: '830000000000000777' }]) {
+    const bad = await call({ method: 'PATCH', url, as: cookie, payload: { alerts } });
+    assert.equal(bad.statusCode, 400, JSON.stringify(alerts));
+    assert.equal(json(bad).error, 'Rol de alertas no válido');
+  }
+  for (const alerts of [{ cooldownSeconds: 99999 }, { maxPerHour: -1 }, { mention: 'todos' }, { otro: true }]) {
+    const bad = await call({ method: 'PATCH', url, as: cookie, payload: { alerts } });
+    assert.equal(bad.statusCode, 400, JSON.stringify(alerts));
+  }
 });
 
 // ---------- Contenidos y plan ----------

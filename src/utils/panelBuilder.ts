@@ -17,6 +17,10 @@ import { componentEmoji } from './emoji';
 import { draftSlot, formatUtc, MINUTE_STEP, nextUtcStartUnix } from './pingTime';
 import { baseEmbed, fitEmbed, formatCompo, formatCompoInline, hexToInt } from './ui';
 import { partyMax, voiceLimitLabel } from './party';
+import { alertSettings } from './guildAlerts';
+
+/** customId del botón 🚨 del panel de Callers (lo atiende handlers/alertHandler.ts). */
+export const ALERT_BUTTON_ID = 'alr_open';
 
 /** Rol que se mencionará para un contenido: el suyo propio o, si no tiene, el rol por defecto. */
 export function resolvePingRoleId(config: GuildConfig, contentTypeId: string): string | undefined {
@@ -93,6 +97,7 @@ export function buildFixedCallerPanel(config: GuildConfig) {
         '**1.** Pulsa **Crear ping**',
         '**2.** Elige contenido, hora de salida (UTC) y canal',
         '**3.** Pulsa **Publicar** y la gente se anota en su rol',
+        ...(alertSettings(config).enabled ? ['', '🚨 **Alerta**: aviso rápido en este canal («gente de TG», «7.3 gankers») sin armar un ping.'] : []),
       ].join('\n')
     );
 
@@ -113,6 +118,9 @@ export function buildFixedCallerPanel(config: GuildConfig) {
       .setLabel('Crear ping')
       .setEmoji('⚔️')
       .setStyle(ButtonStyle.Success),
+    ...(alertSettings(config).enabled
+      ? [new ButtonBuilder().setCustomId(ALERT_BUTTON_ID).setLabel('Alerta').setEmoji('🚨').setStyle(ButtonStyle.Danger)]
+      : []),
     new ButtonBuilder().setCustomId('panel_refresh').setEmoji('🔄').setStyle(ButtonStyle.Secondary)
   );
   // La configuración (contenidos, compos, builds, avisos) se hace en el panel web.

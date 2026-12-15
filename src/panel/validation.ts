@@ -187,6 +187,18 @@ export const settingsSchema = z.object({
   pingTargetChannelId: optionalSnowflake,
   voiceCategoryId: optionalSnowflake,
   pingRoles: z.record(z.string().regex(/^[a-zA-Z0-9_-]{1,60}$/), snowflake.nullable()).optional(),
+  alerts: z
+    .object({
+      enabled: z.boolean().optional(),
+      mention: z.enum(['everyone', 'here', 'role', 'none']).optional(),
+      roleId: snowflake.nullable().optional(),
+      allowOverride: z.boolean().optional(),
+      launcherRoleId: snowflake.nullable().optional(),
+      cooldownSeconds: z.number().int().min(0).max(3600).optional(),
+      maxPerHour: z.number().int().min(0).max(60).optional(),
+    })
+    .strict()
+    .optional(),
 });
 
 /** Marca del servidor (PATCH /branding, Premium). */
