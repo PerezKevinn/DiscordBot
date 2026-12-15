@@ -84,6 +84,22 @@ export interface SharedCompo {
   content: Omit<Content, 'id' | 'roles'> & { roles: Array<Omit<Role, 'id'>> };
 }
 
+/** Aspecto del panel de Callers. color, imageUrl y los emojis solo se aplican con Premium. */
+export interface CallerPanel {
+  title: string;
+  description: string;
+  showContents: boolean;
+  createLabel: string;
+  alertLabel: string;
+  showAlertButton: boolean;
+  showPanelLink: boolean;
+  color: string | null;
+  imageUrl: string | null;
+  createEmoji: string | null;
+  alertEmoji: string | null;
+  posted: Array<{ messageId: string; channelId: string; url: string }>;
+}
+
 /** Ajustes de las alertas rápidas. */
 export interface AlertSettings {
   enabled: boolean;
@@ -124,6 +140,7 @@ export interface GuildData {
       killfeedPro: boolean;
       regearPro: boolean;
       bankPro: boolean;
+      callerPanelPro: boolean;
     };
     premiumUntil: number | null;
     /** Fin del Premium. null si no vence o si es gratis; se distingue con tier. */
@@ -148,6 +165,8 @@ export interface GuildData {
   };
   branding: { guildName: string; guildTag: string; motto: string; color: string; customLogo: boolean };
   contents: Content[];
+  /** Panel fijo de Callers (/panel-ping): aspecto y mensajes publicados. */
+  callerPanel: CallerPanel;
   discord: {
     roles: Array<{ id: string; name: string; color: string; mentionable: boolean }>;
     channels: Array<{ id: string; name: string; botCanSend: boolean }>;

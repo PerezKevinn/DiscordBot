@@ -43,6 +43,8 @@ export interface PlanLimits {
   regearPro: boolean;
   /** Banco: historial completo, CSV, regear pagado en plata y recargo del loot a la tesorería. */
   bankPro: boolean;
+  /** Panel de Callers: color, imagen y emojis propios (los textos y botones se editan en gratis). */
+  callerPanelPro: boolean;
 }
 
 /** Límites de cada plan. */
@@ -65,6 +67,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     killfeedPro: false,
     regearPro: false,
     bankPro: false,
+    callerPanelPro: false,
   },
   premium: {
     maxActivePings: 25,
@@ -84,6 +87,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     killfeedPro: true,
     regearPro: true,
     bankPro: true,
+    callerPanelPro: true,
   },
 };
 

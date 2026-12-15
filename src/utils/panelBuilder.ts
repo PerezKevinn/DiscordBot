@@ -18,6 +18,8 @@ import { draftSlot, formatUtc, MINUTE_STEP, nextUtcStartUnix } from './pingTime'
 import { baseEmbed, fitEmbed, formatCompo, formatCompoInline, hexToInt } from './ui';
 import { partyMax, voiceLimitLabel } from './party';
 import { alertSettings } from './guildAlerts';
+import { effectiveCallerPanel } from './callerPanel';
+import { getLimits } from './plans';
 
 /** customId del botón 🚨 del panel de Callers (lo atiende handlers/alertHandler.ts). */
 export const ALERT_BUTTON_ID = 'alr_open';
@@ -86,45 +88,52 @@ export function utcTimeSelects(hourCustomId: string, minuteCustomId: string, slo
   ];
 }
 
-/** Panel fijo de Callers que se deja en un canal con /panel-ping. */
+/**
+ * Panel fijo de Callers que se deja en un canal con /panel-ping. Textos, botones y qué se muestra
+ * salen de los ajustes del panel web; color, imagen y emojis propios solo con Premium.
+ */
 export function buildFixedCallerPanel(config: GuildConfig) {
+  const p = effectiveCallerPanel(config);
+  const alerts = p.showAlertButton && alertSettings(config).enabled;
   const embed = baseEmbed(config, 'Mesa de Callers')
-    .setTitle('⚔️ ¿Qué sale hoy?')
-    .setDescription(
-      [
-        'Arma un ping con roster por roles, aviso al rol del contenido, voz temporal e hilo de builds.',
-        '',
-        '**1.** Pulsa **Crear ping**',
-        '**2.** Elige contenido, hora de salida (UTC) y canal',
-        '**3.** Pulsa **Publicar** y la gente se anota en su rol',
-        ...(alertSettings(config).enabled ? ['', '🚨 **Alerta**: aviso rápido en este canal («gente de TG», «7.3 gankers») sin armar un ping.'] : []),
-      ].join('\n')
-    );
+    .setTitle(p.title.slice(0, 256))
+    .setDescription(p.description.slice(0, 4000));
+  if (p.color) embed.setColor(hexToInt(p.color));
+  if (p.imageUrl) embed.setImage(p.imageUrl);
+  if (getLimits(config).hideBotFooter) embed.setFooter(null);
 
   // Contenidos en dos columnas para que el panel no sea una lista eterna.
-  const lines = config.contentTypes.map((c) => {
-    const roleId = config.pingRoles[c.id];
-    return `${c.emoji} ${c.name}${roleId ? ` · <@&${roleId}>` : ''}`;
-  });
-  const half = Math.ceil(lines.length / 2);
-  const cols = [lines.slice(0, half), lines.slice(half)].filter((c) => c.length);
-  cols.forEach((col, i) =>
-    embed.addFields({ name: i === 0 ? 'Contenidos' : '​', value: col.join('\n').slice(0, 1024), inline: true })
-  );
+  if (p.showContents) {
+    const lines = config.contentTypes.map((c) => {
+      const roleId = config.pingRoles[c.id];
+      return `${c.emoji} ${c.name}${roleId ? ` · <@&${roleId}>` : ''}`;
+    });
+    const half = Math.ceil(lines.length / 2);
+    const cols = [lines.slice(0, half), lines.slice(half)].filter((c) => c.length);
+    cols.forEach((col, i) =>
+      embed.addFields({ name: i === 0 ? 'Contenidos' : '​', value: col.join('\n').slice(0, 1024), inline: true })
+    );
+  }
 
   const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder()
       .setCustomId('panel_start_ping_wizard')
-      .setLabel('Crear ping')
-      .setEmoji('⚔️')
+      .setLabel(p.createLabel.slice(0, 80))
+      .setEmoji(componentEmoji(p.createEmoji) ?? '⚔️')
       .setStyle(ButtonStyle.Success),
-    ...(alertSettings(config).enabled
-      ? [new ButtonBuilder().setCustomId(ALERT_BUTTON_ID).setLabel('Alerta').setEmoji('🚨').setStyle(ButtonStyle.Danger)]
+    ...(alerts
+      ? [
+          new ButtonBuilder()
+            .setCustomId(ALERT_BUTTON_ID)
+            .setLabel(p.alertLabel.slice(0, 80))
+            .setEmoji(componentEmoji(p.alertEmoji) ?? '🚨')
+            .setStyle(ButtonStyle.Danger),
+        ]
       : []),
     new ButtonBuilder().setCustomId('panel_refresh').setEmoji('🔄').setStyle(ButtonStyle.Secondary)
   );
   // La configuración (contenidos, compos, builds, avisos) se hace en el panel web.
-  const url = panelUrl(config.guildId, 'contenidos');
+  const url = p.showPanelLink ? panelUrl(config.guildId, 'contenidos') : null;
   if (url) {
     row.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(url).setLabel('Configurar').setEmoji('🖥️'));
   }

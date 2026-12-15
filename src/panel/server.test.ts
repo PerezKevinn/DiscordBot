@@ -320,6 +320,40 @@ test('ajustes: alertas rápidas se guardan, recortan y validan el rol', async ()
   }
 });
 
+test('panel de Callers: guarda textos, frena los extras Premium en gratis y valida', async () => {
+  const cookie = login(ADMIN).cookie;
+  const url = `/api/guilds/${GUILD}/caller-panel`;
+  let r = await call({ method: 'PATCH', url, as: cookie, payload: { title: 'Mesa KOS', createLabel: 'Tirar ping', showPanelLink: false } });
+  assert.equal(r.statusCode, 200);
+  assert.equal(json(r).callerPanel.title, 'Mesa KOS');
+  assert.equal(json(r).callerPanel.showPanelLink, false);
+  assert.deepEqual(json(r).callerPanel.posted, []);
+
+  r = await call({ method: 'PATCH', url, as: cookie, payload: { color: '#FF0000' } });
+  assert.equal(r.statusCode, 403);
+  for (const payload of [{ imageUrl: 'http://x.test/a.png' }, { createEmoji: 'hola' }, { title: 'x'.repeat(600) }, { otro: 1 }]) {
+    const bad = await call({ method: 'PATCH', url, as: cookie, payload });
+    assert.equal(bad.statusCode, 400, JSON.stringify(payload));
+  }
+
+  const pub = await call({ method: 'POST', url: `${url}/publish`, as: cookie, payload: { channelId: TEXT } });
+  assert.equal(pub.statusCode, 400, 'el cliente falso no tiene canales que publicar');
+  const del = await call({ method: 'DELETE', url: `${url}/posted/123456789012345678`, as: cookie });
+  assert.equal(del.statusCode, 404);
+});
+
+test('panel de Callers: guardar ajustes vuelve a dibujar los publicados y olvida los que ya no existen', async () => {
+  const cookie = login(ADMIN).cookie;
+  const config = C.ConfigManager.getConfig(GUILD);
+  config.callerPanel = { ...(config.callerPanel ?? ({} as never)), posted: [{ channelId: TEXT, messageId: '123456789012345678' }] };
+  C.ConfigManager.saveConfig(config);
+  const r = await call({ method: 'PATCH', url: `/api/guilds/${GUILD}/settings`, as: cookie, payload: { alerts: { cooldownSeconds: 10 } } });
+  assert.equal(r.statusCode, 200);
+  assert.equal(json(r).callerPanel.posted.length, 1, 'se actualiza después de responder');
+  await new Promise((res) => setTimeout(res, 3300));
+  assert.deepEqual(C.ConfigManager.getConfig(GUILD).callerPanel?.posted, [], 'el canal no existe en el cliente falso: se olvida');
+});
+
 // ---------- Contenidos y plan ----------
 
 test('contenidos: límite del plan gratis, el último no se borra y uno inexistente da 404', async () => {

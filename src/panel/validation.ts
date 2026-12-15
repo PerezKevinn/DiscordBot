@@ -209,6 +209,31 @@ export const brandingSchema = z.object({
   color: hexColor.optional(),
 });
 
+/** Aspecto del panel de Callers (PATCH /caller-panel). Color, imagen y emojis son Premium. */
+export const callerPanelSchema = z
+  .object({
+    title: text(256).optional(),
+    description: text(2000).optional(),
+    showContents: z.boolean().optional(),
+    createLabel: text(40).optional(),
+    alertLabel: text(40).optional(),
+    showAlertButton: z.boolean().optional(),
+    showPanelLink: z.boolean().optional(),
+    color: hexColor.nullable().optional(),
+    imageUrl: z
+      .string()
+      .max(500)
+      .regex(/^https:\/\/\S+$/, 'La imagen tiene que ser un enlace https')
+      .nullable()
+      .optional(),
+    createEmoji: z.string().max(16).nullable().optional(),
+    alertEmoji: z.string().max(16).nullable().optional(),
+  })
+  .strict();
+
+/** Publicar el panel de Callers en un canal (POST /caller-panel/publish). */
+export const callerPanelPublishSchema = z.object({ channelId: snowflake }).strict();
+
 /** Logo subido como data URL (PUT /logo). */
 export const logoSchema = z.object({
   // 6 MB de base64 son unos 4,5 MB de imagen; el límite real (4 MB) lo aplica utils/logo.ts.

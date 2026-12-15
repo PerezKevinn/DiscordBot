@@ -4,6 +4,7 @@
  */
 import type {
   AdminGuild,
+  CallerPanel,
   AlbionData,
   AlbionGuildMatch,
   AlbionServer,
@@ -131,6 +132,10 @@ export const api = {
 
   // Tickets.
   saveTickets: (id: string, body: Omit<TicketsData, 'open' | 'issues'>) => request<GuildData>('PUT', `/api/guilds/${id}/tickets`, body),
+  saveCallerPanel: (id: string, body: Partial<Omit<CallerPanel, 'posted'>>) => request<GuildData>('PATCH', `/api/guilds/${id}/caller-panel`, body),
+  publishCallerPanel: (id: string, channelId: string) => request<GuildData>('POST', `/api/guilds/${id}/caller-panel/publish`, { channelId }),
+  removeCallerPanel: (id: string, messageId: string) =>
+    request<GuildData>('DELETE', `/api/guilds/${id}/caller-panel/posted/${encodeURIComponent(messageId)}`),
   publishTicketPanel: (id: string, panelId: string) =>
     request<GuildData>('POST', `/api/guilds/${id}/tickets/panels/${encodeURIComponent(panelId)}/publish`, {}),
 
