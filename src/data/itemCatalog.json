@@ -1466,13 +1466,6 @@
     "tier": 6
   },
   {
-    "id": "UNIQUE_MOUNT_GIANTSTAG_FOUNDER_EPIC",
-    "slot": "mount",
-    "name": "Ciervo gigante de explorador épico",
-    "en": "Epic Explorer's Giant Stag",
-    "icon": "UNIQUE_MOUNT_GIANTSTAG_FOUNDER_EPIC"
-  },
-  {
     "id": "T4_MOUNT_GIANTSTAG",
     "slot": "mount",
     "name": "Ciervo gigante del iniciado",
