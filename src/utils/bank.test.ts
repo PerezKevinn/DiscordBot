@@ -175,7 +175,7 @@ test('recargo del loot a la tesorería solo con Premium; se corrige por diferenc
   assert.equal(B.treasuryOf(g.guildId), 0);
 });
 
-test('regear en plata: Premium, al efectivo del jugador y sale de la tesorería', () => {
+test('regear en plata: Premium, al efectivo del jugador; la tesorería paga cuando lo retira', () => {
   const regear = { id: 'rg1', userId: A, userName: 'Ana', playerName: 'AnaAO' };
   const free = guild();
   assert.throws(() => B.payRegear(free, regear, 1000, BANKER), /Premium/);
@@ -185,9 +185,42 @@ test('regear en plata: Premium, al efectivo del jugador y sale de la tesorería'
   B.treasuryMove(g, 5_000_000, BANKER);
   B.payRegear(g, regear, 1_800_000, BANKER);
   assert.equal(B.balanceOf(g.guildId, A).cash, 1_800_000);
-  assert.equal(B.treasuryOf(g.guildId), 3_200_000);
+  // Abonar el regear no toca la tesorería…
+  assert.equal(B.treasuryOf(g.guildId), 5_000_000);
   const t = B.bankTotals(g.guildId);
-  assert.deepEqual([t.cash, t.bank, t.treasury], [1_800_000, 0, 3_200_000]);
+  assert.deepEqual([t.cash, t.bank, t.treasury], [1_800_000, 0, 5_000_000]);
+  // …sale de ella cuando el jugador lo retira.
+  const r = B.requestWithdrawal(g, A, 'Ana', 1_800_000);
+  B.resolveWithdrawal(g.guildId, r.id, 'paid', BANKER);
+  assert.equal(B.treasuryOf(g.guildId), 3_200_000);
+  assert.equal(B.balanceOf(g.guildId, A).total, 0);
+});
+
+test('el depósito entra en la tesorería y el retiro pagado sale de ella', () => {
+  const g = guild();
+  B.deposit(g, A, 'Ana', 1000, BANKER);
+  assert.equal(B.treasuryOf(g.guildId), 1000);
+  const r = B.requestWithdrawal(g, A, 'Ana', 600);
+  B.resolveWithdrawal(g.guildId, r.id, 'paid', BANKER);
+  assert.equal(B.treasuryOf(g.guildId), 400);
+  assert.equal(B.bankHistory(g.guildId)[0].treasury, -600);
+  // Rechazar no toca la tesorería.
+  const r2 = B.requestWithdrawal(g, A, 'Ana', 100);
+  B.resolveWithdrawal(g.guildId, r2.id, 'rejected', BANKER);
+  assert.equal(B.treasuryOf(g.guildId), 400);
+});
+
+test('no se paga un retiro si la tesorería no tiene plata suficiente', () => {
+  const g = guild();
+  B.adjust(g, A, 'Ana', 1000, BANKER);
+  const r = B.requestWithdrawal(g, A, 'Ana', 1000);
+  assert.throws(() => B.resolveWithdrawal(g.guildId, r.id, 'paid', BANKER), /tesorería no tiene plata suficiente/);
+  // Nada cambia y la solicitud sigue pendiente.
+  assert.equal(B.balanceOf(g.guildId, A).total, 1000);
+  assert.equal(B.getWithdrawal(g.guildId, r.id)?.status, 'pending');
+  B.treasuryMove(g, 1000, BANKER, 'fondos');
+  B.resolveWithdrawal(g.guildId, r.id, 'paid', BANKER);
+  assert.equal(B.treasuryOf(g.guildId), 0);
 });
 
 test('banco desactivado: no se puede mover nada', () => {

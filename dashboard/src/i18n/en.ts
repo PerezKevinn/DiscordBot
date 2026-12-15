@@ -1078,4 +1078,11 @@ export const en: Record<string, string> = {
   "El miembro entregó plata en el juego: se suma a su banco.": "The member handed over silver in game: it's added to their bank.",
   "Suma al efectivo del miembro o le resta (primero del efectivo, luego del banco).": "Adds to the member's cash or subtracts (from cash first, then the bank).",
   "Ingreso o gasto de la plata propia del gremio.": "Income or expense of the guild's own silver.",
+  "Plata del gremio en el juego. Entran los depósitos y el recargo del loot; salen los retiros pagados.": "The guild's silver in game. Deposits and the loot guild cut come in; paid withdrawals go out.",
+  "Plata del gremio en el juego. Entran los depósitos; salen los retiros pagados.": "The guild's silver in game. Deposits come in; paid withdrawals go out.",
+  "Tesorería menos lo que se debe a los miembros": "Treasury minus what's owed to members",
+  "⚠️ Faltan {n} para cubrir todos los saldos": "⚠️ {n} short of covering every balance",
+  "Libre tras cubrir los saldos: {n}": "Free after covering balances: {n}",
+  "El miembro entregó plata en el juego: se suma a su banco y a la tesorería.": "The member handed over silver in game: it's added to their bank and to the treasury.",
+  "La tesorería no alcanza": "Not enough in the treasury",
 };
