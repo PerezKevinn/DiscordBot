@@ -17,173 +17,301 @@ const EXAMPLES: AlertPreset[] = [
   { id: null, emoji: '🛡️', label: 'Defensa', message: 'nos atacan, ¡a defender!', mention: 'everyone', roleId: null },
 ];
 
-/** Atajos de tiempo para los campos de espera (segundos). */
+const QUICK_EMOJIS = ['🚨', '⚔️', '🛡️', '🗡️', '🏰', '💰', '🔥', '📣', '🐺', '⏰'];
 const WAIT_CHIPS = [0, 10, 30, 60, 300];
-const waitLabel = (s: number) => (s === 0 ? t('Sin espera') : s < 60 ? `${s} s` : `${s / 60} min`);
+const HOUR_CHIPS = [0, 5, 10, 20, 30];
+const PANEL_BUTTONS = 5;
+
+const waitLabel = (s: number) => (s === 0 ? t('Sin espera') : s < 60 ? `${s} s` : s % 60 === 0 ? `${s / 60} min` : `${Math.floor(s / 60)} min ${s % 60} s`);
+const clampNum = (v: string, max: number) => Math.min(max, Math.max(0, Math.round(Number(v) || 0)));
+const blank = (): AlertPreset => ({ id: null, emoji: null, label: '', message: '', mention: 'everyone', roleId: null });
 
 export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
   const [a, setA] = useState<AlertSettings>(data.settings.alerts);
+  const [open, setOpen] = useState<number | null>(null);
   const set = <K extends keyof AlertSettings>(k: K, v: AlertSettings[K]) => setA((prev) => ({ ...prev, [k]: v }));
   const dirty = JSON.stringify(a) !== JSON.stringify(data.settings.alerts);
   const roles = data.discord.roles;
   const max = data.plan.limits.maxAlertPresets;
   const premium = data.plan.tier === 'premium';
   const atLimit = a.presets.length >= max;
+  const roleName = (id: string | null | undefined) => roles.find((r) => r.id === id)?.name;
+  const mentionText = (m: Mention, roleId: string | null | undefined) =>
+    m === 'everyone' ? '@everyone' : m === 'here' ? '@here' : m === 'role' ? `@${roleName(roleId) ?? t('rol')}` : null;
 
-  const setPreset = (i: number, patch: Partial<AlertPreset>) => set('presets', a.presets.map((p, j) => (j === i ? { ...p, ...patch } : p)));
+  const setPresets = (presets: AlertPreset[]) => set('presets', presets);
+  const setPreset = (i: number, patch: Partial<AlertPreset>) => setPresets(a.presets.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   const move = (i: number, d: -1 | 1) => {
     const next = [...a.presets];
     const [x] = next.splice(i, 1);
     next.splice(i + d, 0, x);
-    set('presets', next);
+    setPresets(next);
+    setOpen(i + d);
   };
-  const roleName = (id: string | null) => roles.find((r) => r.id === id)?.name;
-  const mentionText = (m: Mention, roleId: string | null) =>
-    m === 'everyone' ? '@everyone' : m === 'here' ? '@here' : m === 'role' ? `@${roleName(roleId) ?? t('rol')}` : t('sin mención');
+  const add = (p: AlertPreset) => {
+    setPresets([...a.presets, p]);
+    setOpen(a.presets.length);
+  };
+  const remove = (i: number) => {
+    setPresets(a.presets.filter((_, j) => j !== i));
+    setOpen(null);
+  };
+
+  const shown: AlertPreset | undefined = a.presets[open ?? 0];
+  const shownMention = shown ? mentionText(shown.mention, shown.roleId) : mentionText(a.mention, a.roleId);
+  const panelButtons = a.presetButtons ? a.presets.slice(0, Math.min(PANEL_BUTTONS, max)) : [];
 
   return (
     <div className="stack">
-      <div className="card stack">
-        <div className="card-head" style={{ marginBottom: 0 }}>
-          <h2 style={{ margin: 0 }}>🚨 {t('Alertas rápidas')}</h2>
-          <label className="row small" style={{ gap: 8, marginLeft: 'auto' }}>
-            <input type="checkbox" style={{ width: 18, height: 18 }} checked={a.enabled} onChange={(e) => set('enabled', e.target.checked)} />
-            {t('Activado')}
-          </label>
+      <p className="muted" style={{ margin: 0 }}>
+        <span dangerouslySetInnerHTML={{ __html: t('Avisos al momento sin armar un ping. Guarda aquí las que más usáis y salen <strong>con un clic</strong> desde el panel de Callers (<code>/panel-ping</code>), desde su botón 🚨 o con <code>/alerta plantilla</code>.') }} />
+      </p>
+
+      {/* Estado y resumen */}
+      <div className={`card ar-hero${a.enabled ? ' on' : ''}`}>
+        <div className="ar-hero-main">
+          <span className="ar-hero-icon" aria-hidden>🚨</span>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <h2 style={{ margin: 0 }}>{t('Alertas rápidas')}</h2>
+            <span className="muted small">{a.enabled ? t('Los Callers pueden lanzarlas ahora mismo.') : t('Desactivadas: nadie puede lanzar alertas.')}</span>
+          </div>
+          <Switch checked={a.enabled} onChange={(v) => set('enabled', v)} label={t('Activado')} />
         </div>
-        <p className="muted small" style={{ margin: 0 }}>
-          <span dangerouslySetInnerHTML={{ __html: t('Avisos al momento sin armar un ping. Guarda aquí las que más usáis y salen <strong>con un clic</strong> desde el panel de Callers (<code>/panel-ping</code>), desde su botón 🚨 o con <code>/alerta plantilla</code>.') }} />
-        </p>
+        {a.enabled && (
+          <div className="ar-stats">
+            <Stat value={`${Math.min(a.presets.length, max)}/${max}`} label={t('guardadas')} />
+            <Stat value={waitLabel(a.cooldownSeconds)} label={t('por Caller')} />
+            <Stat value={waitLabel(a.serverCooldownSeconds)} label={t('en el servidor')} />
+            <Stat value={a.maxPerHour === 0 ? '∞' : String(a.maxPerHour)} label={t('por hora')} />
+          </div>
+        )}
       </div>
 
       {a.enabled && (
         <>
-          <div className="card stack">
-            <div className="card-head" style={{ marginBottom: 0 }}>
-              <h2 style={{ margin: 0 }}>⚡ {t('Alertas guardadas')}</h2>
-              <span className="muted small" style={{ marginLeft: 'auto' }}>
-                {t('{n} de {max}', { n: a.presets.length, max })}
-                {!premium && ` · ${t('💎 Premium: hasta 15')}`}
-              </span>
-            </div>
-            {a.presets.length === 0 && (
-              <div className="al-empty">
-                <span className="muted small">{t('Todavía no hay alertas guardadas.')}</span>
-                <button className="btn-sm" onClick={() => set('presets', EXAMPLES.slice(0, max))}>{t('Añadir ejemplos')}</button>
+          <div className="cp-grid">
+            {/* Editor de alertas guardadas */}
+            <div className="card stack">
+              <div className="card-head" style={{ marginBottom: 0 }}>
+                <h2 style={{ margin: 0 }}>⚡ {t('Alertas guardadas')}</h2>
+                <span className={`ar-count${atLimit ? ' full' : ''}`}>{t('{n} de {max}', { n: a.presets.length, max })}</span>
               </div>
-            )}
-            {a.presets.map((p, i) => (
-              <div key={i} className={`al-preset${i >= max ? ' over' : ''}`}>
-                <div className="al-preset-top">
-                  <input className="al-emoji" value={p.emoji ?? ''} placeholder="🚨" maxLength={16} aria-label={t('Emoji')} onChange={(e) => setPreset(i, { emoji: e.target.value.trim() || null })} />
-                  <input value={p.label} placeholder={t('Nombre del botón')} maxLength={40} aria-label={t('Nombre del botón')} onChange={(e) => setPreset(i, { label: e.target.value })} />
-                  <div className="al-preset-actions">
-                    <button className="btn-icon btn-ghost" disabled={i === 0} title={t('Subir')} onClick={() => move(i, -1)}>↑</button>
-                    <button className="btn-icon btn-ghost" disabled={i === a.presets.length - 1} title={t('Bajar')} onClick={() => move(i, 1)}>↓</button>
-                    <button className="btn-icon btn-danger" title={t('Quitar')} onClick={() => set('presets', a.presets.filter((_, j) => j !== i))}>✕</button>
+
+              {a.presets.length === 0 ? (
+                <div className="ar-empty">
+                  <span className="ar-empty-icon" aria-hidden>📣</span>
+                  <strong>{t('Todavía no hay alertas guardadas.')}</strong>
+                  <span className="muted small">{t('Crea las que más uséis y los Callers las lanzan con un solo clic.')}</span>
+                  <div className="row" style={{ gap: 8, justifyContent: 'center' }}>
+                    <button className="btn-primary btn-sm" onClick={() => { setPresets(EXAMPLES.slice(0, max)); setOpen(0); }}>✨ {t('Añadir ejemplos')}</button>
+                    <button className="btn-sm" onClick={() => add(blank())}>+ {t('Crear desde cero')}</button>
                   </div>
                 </div>
-                <input value={p.message} placeholder={t('Mensaje: gente de TG, ¡vamos!')} maxLength={1500} aria-label={t('Mensaje')} onChange={(e) => setPreset(i, { message: e.target.value })} />
-                <div className="al-preset-mention">
-                  <select value={p.mention} aria-label={t('A quién mencionar')} onChange={(e) => setPreset(i, { mention: e.target.value as Mention })}>
-                    <option value="everyone">@everyone</option>
-                    <option value="here">{t('@here (solo los conectados)')}</option>
-                    <option value="role">{t('Un rol')}</option>
-                    <option value="none">{t('Nadie (solo el mensaje)')}</option>
-                  </select>
-                  {p.mention === 'role' && <RoleSelect value={p.roleId} onChange={(v) => setPreset(i, { roleId: v })} roles={roles} emptyLabel={t('Elige un rol')} />}
+              ) : (
+                <div className="ar-list">
+                  {a.presets.map((p, i) => {
+                    const isOpen = open === i;
+                    const mention = mentionText(p.mention, p.roleId);
+                    return (
+                      <div key={i} className={`ar-preset${isOpen ? ' open' : ''}${i >= max ? ' over' : ''}`}>
+                        <button type="button" className="ar-preset-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : i)}>
+                          <span className="ar-preset-emoji">{p.emoji || '🚨'}</span>
+                          <span className="ar-preset-title">
+                            <strong>{p.label || p.message || t('Sin nombre')}</strong>
+                            <span className="muted small">{p.message || t('Sin mensaje')}</span>
+                          </span>
+                          <span className="ar-tags">
+                            {i >= max ? (
+                              <span className="ar-tag danger">{t('No se usa con tu plan')}</span>
+                            ) : (
+                              mention && <span className="ar-tag">{mention}</span>
+                            )}
+                            {a.presetButtons && i < Math.min(PANEL_BUTTONS, max) && (
+                              <span className="ar-tag gold" title={t('Sale como botón en el panel de Callers')}>{t('Botón')}</span>
+                            )}
+                          </span>
+                          <span className="ar-chevron" aria-hidden>▾</span>
+                        </button>
+                        {isOpen && (
+                          <div className="ar-preset-body">
+                            <div className="ar-name-row">
+                              <label className="field">
+                                {t('Emoji')}
+                                <input className="ar-emoji" value={p.emoji ?? ''} placeholder="🚨" maxLength={64} onChange={(e) => setPreset(i, { emoji: e.target.value.trim() || null })} />
+                              </label>
+                              <label className="field" style={{ minWidth: 0 }}>
+                                {t('Nombre del botón')}
+                                <input value={p.label} placeholder={t('Gente de TG')} maxLength={40} onChange={(e) => setPreset(i, { label: e.target.value })} />
+                              </label>
+                            </div>
+                            <div className="ar-emojis" role="group" aria-label={t('Emoji')}>
+                              {QUICK_EMOJIS.map((em) => (
+                                <button key={em} type="button" className={`ar-emoji-chip${p.emoji === em ? ' active' : ''}`} onClick={() => setPreset(i, { emoji: em })}>
+                                  {em}
+                                </button>
+                              ))}
+                            </div>
+                            <label className="field">
+                              {t('Mensaje')}
+                              <textarea rows={2} value={p.message} placeholder={t('Mensaje: gente de TG, ¡vamos!')} maxLength={1500} onChange={(e) => setPreset(i, { message: e.target.value })} />
+                            </label>
+                            <div className="field">
+                              {t('A quién mencionar')}
+                              <MentionPicker value={p.mention} onChange={(m) => setPreset(i, { mention: m })} />
+                            </div>
+                            {p.mention === 'role' && <RoleSelect value={p.roleId} onChange={(v) => setPreset(i, { roleId: v })} roles={roles} emptyLabel={t('Elige un rol')} />}
+                            <div className="ar-preset-actions">
+                              <button className="btn-sm btn-ghost" disabled={i === 0} onClick={() => move(i, -1)}>↑ {t('Subir')}</button>
+                              <button className="btn-sm btn-ghost" disabled={i === a.presets.length - 1} onClick={() => move(i, 1)}>↓ {t('Bajar')}</button>
+                              <button className="btn-sm btn-ghost" disabled={atLimit} onClick={() => add({ ...p, id: null })}>⧉ {t('Duplicar')}</button>
+                              <span className="spacer" />
+                              <button className="btn-sm btn-danger" onClick={() => remove(i)}>{t('Quitar')}</button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
-                <span className="muted small al-preview">
-                  {p.emoji || '🚨'} <span className="cp-mention">{mentionText(p.mention, p.roleId)}</span> {p.message || '…'}
-                  {i >= max && <strong> · {t('No se usa con tu plan')}</strong>}
-                </span>
+              )}
+
+              {a.presets.length > 0 &&
+                (atLimit ? (
+                  !premium && (
+                    <div className="ar-upsell">
+                      <span>💎 {t('Con Premium puedes guardar hasta 15 alertas.')}</span>
+                      <a href={`#/g/${data.guild.id}/plan`}>{t('Ver Premium')}</a>
+                    </div>
+                  )
+                ) : (
+                  <button className="ar-add" onClick={() => add(blank())}>
+                    + {t('Añadir alerta')} <span className="muted small">· {t('quedan {n}', { n: max - a.presets.length })}</span>
+                  </button>
+                ))}
+
+              <div className="ar-option">
+                <div>
+                  <strong>{t('Botones en el panel de Callers')}</strong>
+                  <span className="muted small">{t('Las 5 primeras salen como botones: un clic y la alerta sale.')}</span>
+                </div>
+                <Switch checked={a.presetButtons} onChange={(v) => set('presetButtons', v)} label={t('Botones en el panel de Callers')} />
               </div>
-            ))}
-            <div className="row" style={{ gap: 8 }}>
-              <button
-                className="btn-sm"
-                disabled={atLimit}
-                onClick={() => set('presets', [...a.presets, { id: null, emoji: null, label: '', message: '', mention: 'everyone', roleId: null }])}
-              >
-                + {t('Añadir alerta')}
-              </button>
-              {atLimit && !premium && <span className="muted small">{t('Con 💎 Premium puedes guardar hasta 15.')}</span>}
             </div>
-            <label className="row small" style={{ gap: 8, flexWrap: 'nowrap', alignItems: 'flex-start' }}>
-              <input type="checkbox" style={{ width: 18, height: 18, flex: 'none' }} checked={a.presetButtons} onChange={(e) => set('presetButtons', e.target.checked)} />
-              <span>{t('Mostrar las 5 primeras como botones en el panel de Callers (un clic y sale)')}</span>
-            </label>
-            {a.presetButtons && a.presets.length > 0 && (
-              <div className="tk-preview">
-                <div className="muted small" style={{ marginBottom: 6 }}>{t('Así se ven en el panel')}</div>
-                <div className="tk-buttons" style={{ marginTop: 0 }}>
-                  {a.presets.slice(0, Math.min(5, max)).map((p, i) => (
-                    <span key={i} className="tk-btn tk-btn-secondary">{p.emoji} {p.label || p.message || t('Sin nombre')}</span>
+
+            {/* Vista previa estilo Discord */}
+            <div className="tk-preview cp-preview ar-preview" aria-label={t('Vista previa en Discord')}>
+              <div className="muted small">{t('Vista previa')} · {t('Panel de Callers')}</div>
+              <div className="tk-buttons" style={{ marginTop: 6 }}>
+                <span className="tk-btn tk-btn-success">⚔️ {t('Crear ping')}</span>
+                <span className="tk-btn tk-btn-danger">🚨 {t('Alerta')}</span>
+              </div>
+              {panelButtons.length > 0 && (
+                <div className="tk-buttons" style={{ marginTop: 6 }}>
+                  {panelButtons.map((p, i) => (
+                    <button key={i} type="button" className={`tk-btn tk-btn-secondary ar-pbtn${(open ?? 0) === i ? ' sel' : ''}`} onClick={() => setOpen(i)}>
+                      {p.emoji} {p.label || p.message || t('Sin nombre')}
+                    </button>
                   ))}
                 </div>
+              )}
+              <div className="ar-divider" />
+              <div className="muted small">
+                {shown ? t('Al lanzar «{name}» sale en el canal:', { name: shown.label || shown.message || t('Sin nombre') }) : t('Así sale una alerta en el canal:')}
               </div>
-            )}
+              <div className="ar-msg">
+                <span className="ar-avatar" aria-hidden>M</span>
+                <div style={{ minWidth: 0 }}>
+                  <div>
+                    <strong className="ar-bot">MassUp</strong> <span className="ar-badge">BOT</span>
+                  </div>
+                  <div className="ar-msg-text">
+                    {shown?.emoji || '🚨'} {shownMention && <span className="cp-mention">{shownMention}</span>} {shown?.message || t('gente de TG, ¡vamos!')}
+                  </div>
+                </div>
+              </div>
+              <div className="muted small" style={{ marginTop: 10 }}>
+                {t('El botón 🚨 abre un menú con todas las guardadas')}
+                {a.allowCustom ? ` ${t('y la opción de escribir otro mensaje.')}` : '.'}
+              </div>
+            </div>
           </div>
 
+          {/* Tiempos de espera */}
           <div className="card stack">
             <h2 style={{ margin: 0 }}>⏱️ {t('Tiempos de espera')}</h2>
-            <div className="grid-3">
-              <WaitField
-                label={t('Entre alertas de cada Caller')}
-                hint={t('Cuánto espera la misma persona para lanzar otra.')}
-                value={a.cooldownSeconds}
-                onChange={(v) => set('cooldownSeconds', v)}
-              />
-              <WaitField
-                label={t('Entre alertas del servidor')}
-                hint={t('Cuánto pasa entre una alerta y la siguiente, sea de quien sea.')}
-                value={a.serverCooldownSeconds}
-                onChange={(v) => set('serverCooldownSeconds', v)}
-              />
-              <label className="field">
-                {t('Máximo por hora')}
-                <input type="number" min={0} max={60} value={a.maxPerHour} onChange={(e) => set('maxPerHour', clampNum(e.target.value, 60))} />
-                <span className="muted small">{t('En todo el servidor. 0 = sin límite.')}</span>
-              </label>
-            </div>
+            <p className="ar-summary">
+              {a.cooldownSeconds === 0
+                ? t('Cada Caller puede lanzar alertas sin esperar')
+                : t('Cada Caller espera {a} entre alertas', { a: waitLabel(a.cooldownSeconds) })}
+              {' · '}
+              {a.serverCooldownSeconds === 0 ? t('sin espera en el servidor') : t('{b} entre alertas del servidor', { b: waitLabel(a.serverCooldownSeconds) })}
+              {' · '}
+              {a.maxPerHour === 0 ? t('sin máximo por hora') : t('máximo {n} por hora', { n: a.maxPerHour })}
+            </p>
+            <WaitRow
+              title={t('Entre alertas de cada Caller')}
+              hint={t('Cuánto espera la misma persona para lanzar otra.')}
+              chips={WAIT_CHIPS}
+              chipLabel={waitLabel}
+              value={a.cooldownSeconds}
+              max={3600}
+              unit={t('seg')}
+              onChange={(v) => set('cooldownSeconds', v)}
+            />
+            <WaitRow
+              title={t('Entre alertas del servidor')}
+              hint={t('Cuánto pasa entre una alerta y la siguiente, sea de quien sea.')}
+              chips={WAIT_CHIPS}
+              chipLabel={waitLabel}
+              value={a.serverCooldownSeconds}
+              max={3600}
+              unit={t('seg')}
+              onChange={(v) => set('serverCooldownSeconds', v)}
+            />
+            <WaitRow
+              title={t('Máximo por hora')}
+              hint={t('En todo el servidor. 0 = sin límite.')}
+              chips={HOUR_CHIPS}
+              chipLabel={(n) => (n === 0 ? t('Sin límite') : String(n))}
+              value={a.maxPerHour}
+              max={60}
+              unit={t('alertas')}
+              onChange={(v) => set('maxPerHour', v)}
+            />
           </div>
 
           <div className="grid-2">
             <div className="card stack">
               <h2 style={{ margin: 0 }}>✏️ {t('Mensajes propios')}</h2>
-              <label className="row small" style={{ gap: 8, flexWrap: 'nowrap', alignItems: 'flex-start' }}>
-                <input type="checkbox" style={{ width: 18, height: 18, flex: 'none' }} checked={a.allowCustom} onChange={(e) => set('allowCustom', e.target.checked)} />
-                <span>{t('Permitir escribir otro mensaje además de las alertas guardadas')}</span>
-              </label>
+              <div className="ar-option">
+                <div>
+                  <strong>{t('Permitir otro mensaje')}</strong>
+                  <span className="muted small">{t('Permitir escribir otro mensaje además de las alertas guardadas')}</span>
+                </div>
+                <Switch checked={a.allowCustom} onChange={(v) => set('allowCustom', v)} label={t('Permitir otro mensaje')} />
+              </div>
               {a.allowCustom && (
                 <>
-                  <label className="field">
+                  <div className="field">
                     {t('A quién mencionan por defecto')}
-                    <select value={a.mention} onChange={(e) => set('mention', e.target.value as Mention)}>
-                      <option value="everyone">@everyone</option>
-                      <option value="here">{t('@here (solo los conectados)')}</option>
-                      <option value="role">{t('Un rol')}</option>
-                      <option value="none">{t('Nadie (solo el mensaje)')}</option>
-                    </select>
-                  </label>
-                  {a.mention === 'role' && (
-                    <label className="field">
-                      {t('Rol a mencionar')}
-                      <RoleSelect value={a.roleId} onChange={(v) => set('roleId', v)} roles={roles} emptyLabel={t('Elige un rol')} />
-                    </label>
-                  )}
-                  <label className="row small" style={{ gap: 8, flexWrap: 'nowrap', alignItems: 'flex-start' }}>
-                    <input type="checkbox" style={{ width: 18, height: 18, flex: 'none' }} checked={a.allowOverride} onChange={(e) => set('allowOverride', e.target.checked)} />
-                    <span>{t('Dejar que el Caller elija a quién mencionar al lanzarla')}</span>
-                  </label>
+                    <MentionPicker value={a.mention} onChange={(m) => set('mention', m)} />
+                  </div>
+                  {a.mention === 'role' && <RoleSelect value={a.roleId ?? null} onChange={(v) => set('roleId', v)} roles={roles} emptyLabel={t('Elige un rol')} />}
+                  <div className="ar-option">
+                    <div>
+                      <strong>{t('El Caller elige a quién')}</strong>
+                      <span className="muted small">{t('Dejar que el Caller elija a quién mencionar al lanzarla')}</span>
+                    </div>
+                    <Switch checked={a.allowOverride} onChange={(v) => set('allowOverride', v)} label={t('El Caller elige a quién')} />
+                  </div>
                 </>
               )}
             </div>
             <div className="card stack">
               <h2 style={{ margin: 0 }}>👥 {t('Quién puede lanzarlas')}</h2>
-              <RoleSelect value={a.launcherRoleId} onChange={(v) => set('launcherRoleId', v)} roles={roles} emptyLabel={t('Los mismos que tiran pings')} />
+              <RoleSelect value={a.launcherRoleId ?? null} onChange={(v) => set('launcherRoleId', v)} roles={roles} emptyLabel={t('Los mismos que tiran pings')} />
               <span className="muted small">{t('Los admins siempre pueden.')}</span>
-              <span className="muted small">{t('@everyone y @here solo los puede usar quien tenga el permiso «Mencionar @everyone» en Discord, y el bot también lo necesita en el canal.')}</span>
+              <div className="ar-note">ℹ️ {t('@everyone y @here solo los puede usar quien tenga el permiso «Mencionar @everyone» en Discord, y el bot también lo necesita en el canal.')}</div>
             </div>
           </div>
         </>
@@ -201,25 +329,71 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
   );
 }
 
-const clampNum = (v: string, max: number) => Math.min(max, Math.max(0, Math.round(Number(v) || 0)));
-
-/** Campo de espera en segundos con atajos (sin espera, 10 s, 30 s, 1 min, 5 min). */
-function WaitField({ label, hint, value, onChange }: { label: string; hint: string; value: number; onChange: (v: number) => void }) {
+function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <label className="field">
-      {label}
-      <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
-        <input type="number" min={0} max={3600} value={value} onChange={(e) => onChange(clampNum(e.target.value, 3600))} style={{ minWidth: 0 }} />
-        <span className="muted small" style={{ flex: 'none' }}>{t('seg')}</span>
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} className={`ar-switch${checked ? ' on' : ''}`} onClick={() => onChange(!checked)}>
+      <span />
+    </button>
+  );
+}
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="ar-stat">
+      <strong>{value}</strong>
+      <span className="muted small">{label}</span>
+    </div>
+  );
+}
+
+function MentionPicker({ value, onChange }: { value: Mention; onChange: (m: Mention) => void }) {
+  const opts: Array<[Mention, string]> = [
+    ['everyone', '@everyone'],
+    ['here', '@here'],
+    ['role', t('Un rol')],
+    ['none', t('Nadie')],
+  ];
+  return (
+    <div className="segmented ar-seg" role="radiogroup">
+      {opts.map(([m, l]) => (
+        <button key={m} type="button" role="radio" aria-checked={value === m} className={value === m ? 'active' : ''} onClick={() => onChange(m)}>
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function WaitRow(props: {
+  title: string;
+  hint: string;
+  chips: number[];
+  chipLabel: (n: number) => string;
+  value: number;
+  max: number;
+  unit: string;
+  onChange: (v: number) => void;
+}) {
+  const { title, hint, chips, chipLabel, value, max, unit, onChange } = props;
+  return (
+    <div className="ar-wait">
+      <div className="ar-wait-text">
+        <strong>{title}</strong>
+        <span className="muted small">{hint}</span>
       </div>
-      <div className="al-chips">
-        {WAIT_CHIPS.map((s) => (
-          <button key={s} type="button" className={`al-chip${value === s ? ' active' : ''}`} onClick={() => onChange(s)}>
-            {waitLabel(s)}
-          </button>
-        ))}
+      <div className="ar-wait-ctrl">
+        <div className="ar-chips">
+          {chips.map((s) => (
+            <button key={s} type="button" className={`ar-chip${value === s ? ' active' : ''}`} onClick={() => onChange(s)}>
+              {chipLabel(s)}
+            </button>
+          ))}
+        </div>
+        <label className="ar-num">
+          <input type="number" min={0} max={max} value={value} aria-label={title} onChange={(e) => onChange(clampNum(e.target.value, max))} />
+          <span className="muted small">{unit}</span>
+        </label>
       </div>
-      <span className="muted small">{hint}</span>
-    </label>
+    </div>
   );
 }
