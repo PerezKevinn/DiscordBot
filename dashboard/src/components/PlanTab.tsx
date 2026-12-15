@@ -2,7 +2,7 @@
  * Pestaña "Plan" del panel: plan del servidor (Aprendiz, Adepto, Maestro o Anciano), compra
  * (Mercado Pago en Colombia, Polar en el resto del mundo), canje de códigos e historial.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import {
   EVENT_LABELS,
@@ -24,6 +24,8 @@ import { getLang, t } from '../i18n';
 const SOURCE_LABEL = { manual: 'Plan concedido', code: 'Código canjeado', payment: 'Plan pagado', trial: 'Prueba gratuita' } as const;
 
 const METHOD_KEY = 'massup-pay-method';
+
+const ALL_TIERS: PlanTier[] = ['free', ...PAID_TIERS];
 
 /** Textos de cada pasarela: botón del selector y nota bajo los paquetes. */
 const METHOD_INFO: Record<PaymentMethod['id'], { tab: string; note: string }> = {
@@ -91,6 +93,12 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
   const [method, setMethod] = useState<PaymentMethod['id'] | null>(() => preferredMethod(methods));
   // Plan que se está mirando para comprar: el que ya se tiene por tiempo o, si no, Maestro.
   const [selected, setSelected] = useState<PaidTier>(plan.timedTier ?? 'master');
+  const buyRef = useRef<HTMLHeadingElement>(null);
+  // Elige un plan; desde la tabla, además, baja hasta sus paquetes.
+  const pick = (tier: PaidTier, scroll = false) => {
+    setSelected(tier);
+    if (scroll) requestAnimationFrame(() => buyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
   const current = methods.find((m) => m.id === method) ?? methods[0];
   const currency = current?.currency ?? 'COP';
   const priceOf = (p: PremiumPackage) => (currency === 'USD' ? p.priceUsd : p.priceCop);
@@ -256,45 +264,80 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
           </div>
         )}
         <div className="pl-tiers">
-          {(['free', ...PAID_TIERS] as PlanTier[]).map((tier) => {
+          {ALL_TIERS.map((tier, rank) => {
             const isPaid = tier !== 'free';
             const isCurrent = plan.tier === tier;
-            const isSelected = isPaid && selected === tier && Boolean(plan.payments) && !lifetime;
-            const price = isPaid ? monthOf(tier as PaidTier) : null;
             const pickable = isPaid && Boolean(plan.payments) && !lifetime;
+            const isSelected = pickable && selected === tier;
+            const price = isPaid ? monthOf(tier as PaidTier) : null;
             // Un <div> con rol de botón: un <button> centra su contenido y descuadra la tarjeta.
             return (
               <div
                 key={tier}
                 role={pickable ? 'button' : undefined}
                 tabIndex={pickable ? 0 : undefined}
-                className={`pl-tier${pickable ? ' pickable' : ''}${tier === 'master' ? ' popular' : ''}${isSelected ? ' selected' : ''}${isCurrent ? ' current' : ''}`}
+                className={`pl-tier tier-${tier}${pickable ? ' pickable' : ''}${tier === 'master' ? ' popular' : ''}${isSelected ? ' selected' : ''}${isCurrent ? ' current' : ''}`}
                 aria-pressed={pickable ? isSelected : undefined}
-                onClick={pickable ? () => setSelected(tier as PaidTier) : undefined}
+                onClick={pickable ? () => pick(tier as PaidTier) : undefined}
                 onKeyDown={
                   pickable
                     ? (e) => {
                         if (e.key !== 'Enter' && e.key !== ' ') return;
                         e.preventDefault();
-                        setSelected(tier as PaidTier);
+                        pick(tier as PaidTier);
                       }
                     : undefined
                 }
               >
-                {tier === 'master' && <span className="pl-best">{t('⭐ Más elegido')}</span>}
-                <span className="pl-tier-name">
-                  {TIER_INFO[tier].emoji} {t(TIER_INFO[tier].name)}
-                  {isCurrent && <span className="badge premium">{t('tu plan')}</span>}
-                </span>
-                <span className="pl-tier-price">
-                  {isPaid ? (price ? <>{price}<small>{t(' /mes')}</small></> : '—') : t('Gratis')}
-                </span>
-                <span className="muted small">{t(TIER_PITCH[tier].tagline)}</span>
+                {tier === 'master' && <span className="pl-ribbon">{t('⭐ Más elegido')}</span>}
+                <div className="pl-tier-head">
+                  <span className="pl-emblem" aria-hidden>{TIER_INFO[tier].emoji}</span>
+                  <div className="pl-tier-title">
+                    <span className="pl-tier-name">{t(TIER_INFO[tier].name)}</span>
+                    <span className="pl-tier-sub">
+                      <span className="pl-pips" title={t('Nivel {n} de 4', { n: rank + 1 })}>
+                        {ALL_TIERS.map((_, i) => (
+                          <i key={i} className={i <= rank ? 'on' : ''} />
+                        ))}
+                      </span>
+                      {isCurrent && <span className="pl-current">{t('tu plan')}</span>}
+                    </span>
+                  </div>
+                </div>
+                <div className="pl-tier-price">
+                  {isPaid ? (
+                    price ? (
+                      <>
+                        {price}
+                        <small>{t(' /mes')}</small>
+                      </>
+                    ) : (
+                      '—'
+                    )
+                  ) : (
+                    <>
+                      {t('Gratis')}
+                      <small>{t(' para siempre')}</small>
+                    </>
+                  )}
+                </div>
+                <p className="pl-tier-tagline">{t(TIER_PITCH[tier].tagline)}</p>
                 <ul className="pl-tier-points">
-                  {TIER_PITCH[tier].points.map((p) => (
-                    <li key={p}>{t(p)}</li>
+                  {TIER_PITCH[tier].points.map((pt) => (
+                    <li key={pt}>{t(pt)}</li>
                   ))}
                 </ul>
+                <span className="pl-tier-cta">
+                  {pickable
+                    ? isSelected
+                      ? t('✓ Elegido')
+                      : isCurrent
+                        ? t('Añadir tiempo')
+                        : t('Elegir {plan}', { plan: t(TIER_INFO[tier].name) })
+                    : isCurrent
+                      ? t('Tu plan actual')
+                      : t('Incluido siempre')}
+                </span>
               </div>
             );
           })}
@@ -305,7 +348,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
             <p className="muted" style={{ margin: 0 }}>{t('Este servidor ya tiene {plan} de por vida.', { plan: tierLabel(plan.timedTier ?? 'master') })}</p>
           ) : (
             <>
-              <h3 style={{ margin: '6px 0 0' }}>
+              <h3 ref={buyRef} style={{ margin: '6px 0 0', scrollMarginTop: 80 }}>
                 {plan.timedTier === selected ? t('Añadir tiempo de {plan}', { plan: tierLabel(selected) }) : t('Pasar a {plan}', { plan: tierLabel(selected) })}
               </h3>
               {offer?.change && (
@@ -352,23 +395,61 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
         <h2 style={{ margin: 0 }}>{t('Comparar planes')}</h2>
         <div className="pl-compare" role="table">
           <div className="pl-compare-row pl-compare-head" role="row">
-            <span />
-            {(['free', ...PAID_TIERS] as PlanTier[]).map((tier) => (
-              <span key={tier} className={plan.tier === tier ? 'current' : ''} data-current={` · ${t('tu plan')}`}>
-                {TIER_INFO[tier].emoji} {t(TIER_INFO[tier].name)}
-              </span>
-            ))}
-          </div>
-          {COMPARE.map(([feature, ...values]) => (
-            <div key={feature} className="pl-compare-row" role="row">
-              <span>{t(feature)}</span>
-              {values.map((v, i) => (
-                <span key={i} className={v === '—' ? 'muted' : i > 0 ? 'pl-pro' : ''} data-tier={`${TIER_INFO[(['free', ...PAID_TIERS] as PlanTier[])[i]].emoji} `}>
-                  {t(v)}
+            <span role="columnheader" />
+            {ALL_TIERS.map((tier) => {
+              const price = tier === 'free' ? t('Gratis') : monthOf(tier as PaidTier);
+              return (
+                <span key={tier} role="columnheader" className={`pl-col tier-${tier}${plan.tier === tier ? ' is-current' : ''}`}>
+                  <span className="pl-emblem sm" aria-hidden>{TIER_INFO[tier].emoji}</span>
+                  <strong>{t(TIER_INFO[tier].name)}</strong>
+                  {price && <small>{tier === 'free' ? price : `${price}${t(' /mes')}`}</small>}
+                  {plan.tier === tier && <em>{t('tu plan')}</em>}
                 </span>
+              );
+            })}
+          </div>
+          {COMPARE.map((group) => (
+            <div key={group.title} className="pl-compare-group" role="rowgroup">
+              <div className="pl-compare-group-title" role="row">
+                <span role="rowheader">{group.icon} {t(group.title)}</span>
+              </div>
+              {group.rows.map(([feature, ...values]) => (
+                <div key={feature} className="pl-compare-row" role="row">
+                  <span role="rowheader">{t(feature)}</span>
+                  {values.map((v, i) => {
+                    const tier = ALL_TIERS[i];
+                    return (
+                      <span key={tier} role="cell" className={`pl-col tier-${tier}${plan.tier === tier ? ' is-current' : ''}`} data-tier={`${TIER_INFO[tier].emoji} ${t(TIER_INFO[tier].name)}`}>
+                        {v === '✓' ? (
+                          <span className="pl-yes" aria-label={t('Incluido')}>✓</span>
+                        ) : v === '—' ? (
+                          <span className="pl-no" aria-label={t('No incluido')}>—</span>
+                        ) : (
+                          <span className={i > 0 && values[i - 1] !== v ? 'pl-up' : ''}>{t(v)}</span>
+                        )}
+                      </span>
+                    );
+                  })}
+                </div>
               ))}
             </div>
           ))}
+          {plan.payments && !lifetime && (
+            <div className="pl-compare-row pl-compare-foot" role="row">
+              <span role="rowheader" />
+              {ALL_TIERS.map((tier) => (
+                <span key={tier} role="cell" className={`pl-col tier-${tier}${plan.tier === tier ? ' is-current' : ''}`}>
+                  {tier === 'free' ? (
+                    <span className="muted small">{t('Incluido siempre')}</span>
+                  ) : (
+                    <button className={`btn-sm${tier === 'master' ? ' btn-primary' : ''}`} onClick={() => pick(tier as PaidTier, true)}>
+                      {plan.timedTier === tier ? t('Añadir tiempo') : t('Elegir {plan}', { plan: t(TIER_INFO[tier].name) })}
+                    </button>
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -414,21 +495,50 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
   );
 }
 
-// Comparación de planes: Aprendiz, Adepto, Maestro y Anciano. Tiene que coincidir con PLAN_LIMITS de src/utils/plans.ts.
-const COMPARE: Array<[string, string, string, string, string]> = [
-  ['Pings abiertos a la vez', '3', '8', '25', '25'],
-  ['Tipos de contenido', '12', '18', '25', '25'],
-  ['Marca propia: nombre, siglas, lema, color y logo', '—', '✓', '✓', '✓'],
-  ['Pings sin «Creado con MassUp»', '—', '✓', '✓', '✓'],
-  ['Ranking de puntos', 'Top 10', 'Top 15', 'Top 25, temporadas y ajustes', 'Top 25, temporadas y ajustes'],
-  ['Tickets', '1 panel, 3 tipos', '2 paneles, 5 tipos, HTML', '5 paneles, 10 tipos, HTML', '10 paneles, 15 tipos, HTML'],
-  ['Ficha de Albion con gremios anteriores', '—', '✓', '✓', '✓'],
-  ['Reparto de loot', 'A partes iguales', '+ loot logger, historial y CSV', '+ loot logger, historial y CSV', '+ loot logger, historial y CSV'],
-  ['Roles por gremio o alianza', '1 regla, cada 6 h', '2 reglas, cada 3 h', '5 reglas, cada hora', '10 reglas, cada hora'],
-  ['Killboard', '1 gremio', '1 gremio', '3 gremios, batallas y resumen', '6 gremios, batallas y resumen'],
-  ['Regear', '30 días de historial', '30 días de historial', 'Historial completo, CSV y avisos', 'Historial completo, CSV y avisos'],
-  ['Banco del gremio', '30 días de historial', '30 días de historial', '+ regear en plata, historial y CSV', '+ regear en plata, historial y CSV'],
-  ['Panel de Callers y alertas', '3 alertas guardadas', 'Estilo propio, 6 alertas', 'Estilo propio, 15 alertas', 'Estilo propio, 25 alertas'],
+// Comparación de planes por grupos: Aprendiz, Adepto, Maestro y Anciano. Tiene que coincidir con PLAN_LIMITS de src/utils/plans.ts.
+type CompareRow = [string, string, string, string, string];
+const COMPARE: Array<{ icon: string; title: string; rows: CompareRow[] }> = [
+  {
+    icon: '📣',
+    title: 'Pings y contenidos',
+    rows: [
+      ['Pings abiertos a la vez', '3', '8', '25', '25'],
+      ['Tipos de contenido', '12', '18', '25', '25'],
+      ['Panel de Callers y alertas', '3 alertas guardadas', 'Estilo propio, 6 alertas', 'Estilo propio, 15 alertas', 'Estilo propio, 25 alertas'],
+    ],
+  },
+  {
+    icon: '🎨',
+    title: 'Marca',
+    rows: [
+      ['Marca propia: nombre, siglas, lema, color y logo', '—', '✓', '✓', '✓'],
+      ['Pings sin «Creado con MassUp»', '—', '✓', '✓', '✓'],
+    ],
+  },
+  {
+    icon: '🏰',
+    title: 'Gremio',
+    rows: [
+      ['Ranking de puntos', 'Top 10', 'Top 15', 'Top 25, temporadas y ajustes', 'Top 25, temporadas y ajustes'],
+      ['Tickets', '1 panel, 3 tipos', '2 paneles, 5 tipos, HTML', '5 paneles, 10 tipos, HTML', '10 paneles, 15 tipos, HTML'],
+      ['Roles por gremio o alianza', '1 regla, cada 6 h', '2 reglas, cada 3 h', '5 reglas, cada hora', '10 reglas, cada hora'],
+      ['Ficha de Albion con gremios anteriores', '—', '✓', '✓', '✓'],
+    ],
+  },
+  {
+    icon: '💰',
+    title: 'Economía',
+    rows: [
+      ['Reparto de loot', 'A partes iguales', '+ loot logger, historial y CSV', '+ loot logger, historial y CSV', '+ loot logger, historial y CSV'],
+      ['Regear', '30 días de historial', '30 días de historial', 'Historial completo, CSV y avisos', 'Historial completo, CSV y avisos'],
+      ['Banco del gremio', '30 días de historial', '30 días de historial', '+ regear en plata, historial y CSV', '+ regear en plata, historial y CSV'],
+    ],
+  },
+  {
+    icon: '💀',
+    title: 'Killboard',
+    rows: [['Gremios en el killboard', '1 gremio', '1 gremio', '3 gremios, batallas y resumen', '6 gremios, batallas y resumen']],
+  },
 ];
 
 const EVENT_ICON: Partial<Record<keyof typeof EVENT_LABELS, string>> = {
