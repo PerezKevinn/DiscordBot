@@ -80,7 +80,13 @@ function SwapsEditor({ role, onChange }: { role: Role; onChange: (swaps: BuildSw
             <span className="spacer" />
             <button className="btn-icon btn-danger" title={t('Quitar swap')} onClick={() => onChange(swaps.filter((_, j) => j !== i))}>✕</button>
           </div>
-          <BuildEditor build={s.build} base={role.build} onChange={(build) => setSwap(i, { build })} />
+          <BuildEditor
+            build={s.build}
+            enchant={s.enchant}
+            base={role.build}
+            baseEnchant={role.enchant}
+            onChange={(build, enchant) => setSwap(i, { build, enchant })}
+          />
         </div>
       ))}
       {swaps.length < MAX_SWAPS_PER_ROLE && (
@@ -587,7 +593,7 @@ function ContentEditor({
                         {r.swaps.length > 0 && ` · 🔄 ${r.swaps.length} swap${r.swaps.length > 1 ? 's' : ''}`}
                       </span>
                     </span>
-                    <BuildStrip build={r.build} />
+                    <BuildStrip build={r.build} enchant={r.enchant} />
                     <span className="ce-chevron" aria-hidden="true">{open ? '▴' : '▾'}</span>
                   </button>
                   {open && (
@@ -624,7 +630,7 @@ function ContentEditor({
                         <input value={r.description} maxLength={100} onChange={(e) => setRole(i, { description: e.target.value })} placeholder={t('Se ve al elegir el rol en Discord')} />
                       </label>
                       <div className="ce-section-label">🧩 Build</div>
-                      <BuildEditor build={r.build} onChange={(build) => setRole(i, { build })} />
+                      <BuildEditor build={r.build} enchant={r.enchant} onChange={(build, enchant) => setRole(i, { build, enchant })} />
                       <SwapsEditor role={r} onChange={(swaps) => setRole(i, { swaps })} />
                       <div className="ce-role-tools">
                         <button className="btn-sm btn-ghost" disabled={i === 0} onClick={() => moveRole(i, -1)}>{t('↑ Subir')}</button>
@@ -711,16 +717,23 @@ function ContentEditor({
 }
 
 /** Tira con los iconos de la build de un rol, para verla sin desplegar el rol. */
-function BuildStrip({ build }: { build: Role['build'] }) {
+function BuildStrip({ build, enchant = {} }: { build: Role['build']; enchant?: Role['enchant'] }) {
   const catalog = useCatalog();
-  const ids = BUILD_SLOTS.map(({ slot }) => build[slot]).filter((id): id is string => Boolean(id));
+  const ids = BUILD_SLOTS.flatMap(({ slot }) => (build[slot] ? [{ id: build[slot]!, level: enchant[slot] ?? 0 }] : []));
   if (ids.length === 0) return <span className="tk-state">{t('Sin build')}</span>;
   return (
     <span className="ce-strip">
-      {ids.slice(0, 6).map((id) => {
+      {ids.slice(0, 6).map(({ id, level }) => {
         const item = catalog?.find((x) => x.id === id);
         return item ? (
-          <img key={id} src={iconUrl(item, 64)} alt="" title={itemName(item)} loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+          <img
+            key={id}
+            src={iconUrl(item, 64, level)}
+            alt=""
+            title={`${itemName(item)}${level > 0 ? ` .${level}` : ''}`}
+            loading="lazy"
+            onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
+          />
         ) : (
           <span key={id} className="ce-strip-empty" />
         );

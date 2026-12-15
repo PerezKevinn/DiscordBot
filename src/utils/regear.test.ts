@@ -1,7 +1,7 @@
 /** Tests del regear: tier pedido, comparación con la build y sus swaps, ventana de la salida. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compareWithBuild, diedDuringPing, itemEquivalent, parseEventRef, PING_MARGIN_MS, requiredEquivalent, roleOfUser } from './regear';
+import { compareWithBuild, diedDuringPing, itemEnchant, itemEquivalent, parseEventRef, PING_MARGIN_MS, requiredEquivalent, roleOfUser } from './regear';
 import type { ActivePing, RoleTemplate } from '../types/ping';
 
 test('tier equivalente pedido por el ping', () => {
@@ -37,6 +37,24 @@ test('avisa del arma distinta, del arma que falta y del tier bajo', () => {
   assert.equal(compareWithBuild({}, role, '').warnings.length, 1, 'sin arma');
   const low = compareWithBuild({ MainHand: { type: 'T6_MAIN_SWORD', quality: 1, count: 1 } }, role, 'Equivalente T8');
   assert.match(low.warnings.join(' '), /por debajo/);
+});
+
+test('encantamiento de la build: uno menor avisa, igual o mayor no', () => {
+  assert.equal(itemEnchant('T8_MAIN_SWORD@3'), 3);
+  assert.equal(itemEnchant('T8_MAIN_SWORD'), 0);
+  const enchanted: RoleTemplate = { ...role, enchant: { weapon: 2 }, swaps: [{ label: 'Boss', build: { weapon: '2H_CLAYMORE' }, enchant: { weapon: 1 } }] };
+  const sword = (type: string) => compareWithBuild({ MainHand: { type, quality: 1, count: 1 } }, enchanted, '');
+  assert.deepEqual(sword('T8_MAIN_SWORD@2').warnings, []);
+  assert.deepEqual(sword('T8_MAIN_SWORD@4').warnings, [], 'más encantamiento del pedido vale');
+  const low = sword('T8_MAIN_SWORD@1');
+  assert.deepEqual(low.slots, ['MainHand']);
+  assert.match(low.warnings[0], /\.1, la build pide \.2/);
+  assert.match(sword('T8_MAIN_SWORD').warnings[0], /\.0, la build pide \.2/);
+  // El swap pide su propio encantamiento para su ítem.
+  assert.deepEqual(sword('T8_2H_CLAYMORE@1').warnings, []);
+  assert.equal(sword('T8_2H_CLAYMORE').warnings.length, 1);
+  // Las builds de antes, sin encantamiento, no piden ninguno.
+  assert.deepEqual(compareWithBuild({ MainHand: { type: 'T8_MAIN_SWORD', quality: 1, count: 1 } }, role, '').warnings, []);
 });
 
 test('sin build solo se comprueba el tier', () => {

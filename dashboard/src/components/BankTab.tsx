@@ -63,7 +63,7 @@ const KIND: Record<BankTxKind, { icon: string; label: string; tone: string }> = 
 };
 
 const MOVES: Array<{ id: MoveKind; icon: string; label: string; hint: string }> = [
-  { id: 'deposit', icon: '📥', label: 'Depósito', hint: 'El miembro entregó plata en el juego: se suma a su banco.' },
+  { id: 'deposit', icon: '📥', label: 'Depósito', hint: 'El miembro entregó plata en el juego: se suma a su banco y a la tesorería.' },
   { id: 'adjust', icon: '✏️', label: 'Ajuste', hint: 'Suma al efectivo del miembro o le resta (primero del efectivo, luego del banco).' },
   { id: 'treasury', icon: '🏛️', label: 'Tesorería', hint: 'Ingreso o gasto de la plata propia del gremio.' },
 ];
@@ -173,6 +173,7 @@ export function BankTab({ data }: { data: GuildData }) {
 function Hero({ bank }: { bank: BankData }) {
   const { totals } = bank;
   const members = totals.cash + totals.bank;
+  const free = totals.treasury - members;
   const cashPct = members > 0 ? Math.round((Math.max(totals.cash, 0) / members) * 100) : 0;
   return (
     <div className="card bk-hero">
@@ -183,7 +184,12 @@ function Hero({ bank }: { bank: BankData }) {
           {silver(totals.treasury)}
         </div>
         <span className="muted small">
-          {bank.pro ? t('Entra el recargo de cada reparto de loot; salen los regears pagados en plata.') : t('Plata propia del gremio: ingresos y gastos que registran los banqueros.')}
+          {bank.pro
+            ? t('Plata del gremio en el juego. Entran los depósitos y el recargo del loot; salen los retiros pagados.')
+            : t('Plata del gremio en el juego. Entran los depósitos; salen los retiros pagados.')}
+        </span>
+        <span className={`bk-free small${free < 0 ? ' neg' : ''}`} title={t('Tesorería menos lo que se debe a los miembros')}>
+          {free < 0 ? t('⚠️ Faltan {n} para cubrir todos los saldos', { n: silver(-free) }) : t('Libre tras cubrir los saldos: {n}', { n: silver(free) })}
         </span>
       </div>
       <div className="bk-hero-stats">
@@ -356,7 +362,10 @@ function WithdrawalsCard({ bank, guildId, run }: { bank: BankData; guildId: stri
                 )}
               </div>
             </div>
-            <div className="bk-wd-amount">🪙 {silver(w.amount)}</div>
+            <div className="bk-wd-amount">
+              🪙 {silver(w.amount)}
+              {w.amount > bank.totals.treasury && <div className="bk-error small">{t('La tesorería no alcanza')}</div>}
+            </div>
             {rejecting === w.id ? (
               <div className="rg-reject bk-wd-reject">
                 <input value={reason} maxLength={200} autoFocus onChange={(e) => setReason(e.target.value)} placeholder={t('Motivo (opcional, lo verá el miembro)')} />
@@ -551,6 +560,7 @@ function MoveCard({
     if (kind === 'treasury') preview = { rows: [{ label: t('Tesorería'), from: bank.totals.treasury, to: bank.totals.treasury + amount }] };
     else if (target) {
       const next = { ...cur };
+      const treasuryRow = kind === 'deposit' ? [{ label: t('Tesorería'), from: bank.totals.treasury, to: bank.totals.treasury + amount }] : [];
       if (kind === 'deposit') next.bank += amount;
       else if (amount > 0) next.cash += amount;
       else {
@@ -562,6 +572,7 @@ function MoveCard({
         rows: [
           { label: t('Efectivo'), from: cur.cash, to: next.cash },
           { label: t('Banco'), from: cur.bank, to: next.bank },
+          ...treasuryRow,
         ],
         warn: -(amount) > cur.cash + cur.bank ? t('No tiene tanta plata: el banco rechazará el ajuste.') : undefined,
       };

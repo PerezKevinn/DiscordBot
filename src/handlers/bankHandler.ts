@@ -2,7 +2,7 @@
  * Banco del gremio en Discord: el comando /banco y los botones de las solicitudes de retiro.
  *
  * Miembros: saldo, ranking, historial (el propio), guardar (efectivo → banco), retirar (crea una
- * solicitud) y transferir. Banqueros (rol de banquero o Gestionar servidor): depositar, ajustar,
+ * solicitud que, al pagarse, sale de la tesorería) y transferir. Banqueros (rol de banquero o Gestionar servidor): depositar, ajustar,
  * tesorería, historial de cualquiera y pagar o rechazar retiros.
  *
  * Prefijo de customId: bk_*.
@@ -129,10 +129,11 @@ const WD_COLOR: Record<WithdrawStatus, number> = { pending: UI_COLORS.brand, pai
 export function withdrawalMessage(config: GuildConfig, r: WithdrawRequest) {
   const b = balanceOf(config.guildId, r.userId);
   const lines = [`<@${r.userId}> pide retirar **${silver(r.amount)}** de plata.`, `Saldo: efectivo ${formatSilver(b.cash)} · banco ${formatSilver(b.bank)}`];
+  if (r.status === 'pending') lines.push(`Tesorería del gremio: ${formatSilver(treasuryOf(config.guildId))}`);
   if (r.status === 'paid') lines.push(`✅ Pagado por <@${r.decidedBy}> <t:${Math.floor(r.decidedAt! / 1000)}:R>`);
   if (r.status === 'rejected') lines.push(`✖️ Rechazado por <@${r.decidedBy}> <t:${Math.floor(r.decidedAt! / 1000)}:R>${r.reason ? `: ${escapeMarkdown(r.reason)}` : ''}`);
   if (r.status === 'cancelled') lines.push('Cancelado por el miembro.');
-  if (r.status === 'pending') lines.push('-# Entrégale la plata en el juego y pulsa **Pagado**. Hasta entonces la cantidad queda retenida.');
+  if (r.status === 'pending') lines.push('-# Entrégale la plata en el juego y pulsa **Pagado**: se descuenta de su saldo y de la tesorería. Hasta entonces la cantidad queda retenida.');
   const embed = baseEmbed(config, 'Banco')
     .setColor(WD_COLOR[r.status])
     .setTitle(`🏦 Retiro de ${r.name} · ${WD_LABEL[r.status]}`)
@@ -297,12 +298,15 @@ export async function handleBankCommand(interaction: ChatInputCommandInteraction
       }
       const totals = bankTotals(config.guildId);
       const recent = banker ? bankHistory(config.guildId, { limit: 50 }).filter((t) => t.treasury !== 0).slice(0, 5) : [];
+      const owed = totals.cash + totals.bank;
       const embed = baseEmbed(config, 'Banco')
         .setTitle('🏛️ Tesorería del gremio')
-        .setDescription(`${raw ? '💾 Movimiento registrado.\n' : ''}**${silver(treasuryOf(config.guildId))}**`)
+        .setDescription(
+          `${raw ? '💾 Movimiento registrado.\n' : ''}**${silver(totals.treasury)}**\n-# Plata del gremio en el juego. Con ella se pagan los retiros de los miembros.`
+        )
         .addFields(
-          { name: 'Efectivo de los miembros', value: silver(totals.cash), inline: true },
-          { name: 'Banco de los miembros', value: silver(totals.bank), inline: true },
+          { name: 'Saldos de los miembros', value: `${silver(owed)}\n-# efectivo ${formatSilver(totals.cash)} · banco ${formatSilver(totals.bank)}`, inline: true },
+          { name: 'Libre', value: `${silver(totals.treasury - owed)}\n-# tesorería menos saldos`, inline: true },
           { name: 'Retiros pendientes', value: totals.pendingCount ? `${totals.pendingCount} · ${silver(totals.pendingAmount)}` : 'Ninguno', inline: true }
         );
       if (recent.length) embed.addFields({ name: 'Últimos movimientos', value: recent.map((t) => txLine(t)).join('\n').slice(0, 1024) });

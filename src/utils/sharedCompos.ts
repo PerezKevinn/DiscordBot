@@ -56,7 +56,17 @@ export function toShareable(c: ContentTypeConfig): Record<string, unknown> {
     defaultZone: c.defaultZone,
     roles: c.roles.map((r) => {
       const { name, weapons } = splitRoleLabel(r.label);
-      return { name, weapons: weapons ?? '', emoji: r.emoji, maxSlots: r.maxSlots, description: r.description ?? '', build: r.build ?? {}, swaps: r.swaps ?? [] };
+      // El encantamiento solo si lo hay, para que una compo ya compartida siga dando el mismo código.
+      return {
+        name,
+        weapons: weapons ?? '',
+        emoji: r.emoji,
+        maxSlots: r.maxSlots,
+        description: r.description ?? '',
+        build: r.build ?? {},
+        ...(r.enchant && Object.keys(r.enchant).length ? { enchant: r.enchant } : {}),
+        swaps: r.swaps ?? [],
+      };
     }),
     partySize: c.partySize ?? null,
     createVoice: c.createVoice ?? true,

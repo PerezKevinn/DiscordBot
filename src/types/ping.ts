@@ -7,6 +7,13 @@
 /** Build de un rol: id de ítem del catálogo por hueco (ver src/data/items.ts). */
 export type RoleBuild = Partial<Record<'weapon' | 'offhand' | 'head' | 'armor' | 'shoes' | 'cape' | 'mount' | 'food' | 'potion', string>>;
 
+/**
+ * Encantamiento de cada hueco de una build (el .1 a .4 de T8.1…T8.4). Va aparte de RoleBuild para
+ * que las builds guardadas antes sigan valiendo tal cual: un hueco sin valor es .0. Solo se guardan
+ * los huecos que tienen ítem y encantamiento mayor que 0 (ver maxEnchant en src/data/items.ts).
+ */
+export type BuildEnchant = Partial<Record<keyof RoleBuild, number>>;
+
 /** Rol dentro de una compo (Tanque, Healer…), con su cupo y su build opcional. */
 export interface RoleTemplate {
   id: string;
@@ -16,6 +23,8 @@ export interface RoleTemplate {
   maxSlots: number;
   description?: string;
   build?: RoleBuild;
+  /** Encantamiento de los huecos de la build. */
+  enchant?: BuildEnchant;
   /** Cambios de equipo para un momento concreto (p. ej. "Boss"): solo los huecos que cambian. */
   swaps?: BuildSwap[];
 }
@@ -29,6 +38,8 @@ export interface BuildSwap {
   label: string;
   /** Solo los huecos que cambian respecto a la build principal. */
   build: RoleBuild;
+  /** Encantamiento de los huecos que cambian; los heredados llevan el de la build principal. */
+  enchant?: BuildEnchant;
 }
 
 /** Límite de la voz temporal de un contenido (ver ContentTypeConfig.voiceLimit). */
