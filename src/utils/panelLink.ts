@@ -5,7 +5,7 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 
 /** Pestañas del panel; coinciden con las rutas #/g/<guildId>/<pestaña> de dashboard/. */
-export type PanelTab = 'pings' | 'contenidos' | 'ajustes' | 'puntos' | 'marca' | 'plan';
+export type PanelTab = 'inicio' | 'pings' | 'contenidos' | 'ajustes' | 'puntos' | 'marca' | 'plan';
 
 /** URL del panel, de un servidor y pestaña si se indica. null si PANEL_URL no está configurada. */
 export function panelUrl(guildId?: string, tab: PanelTab = 'contenidos'): string | null {

@@ -22,7 +22,7 @@ function useHashRoute() {
     return () => window.removeEventListener('hashchange', on);
   }, []);
   const m = hash.match(/^#\/g\/(\d{15,25})(?:\/([a-z]+))?/);
-  return { guildId: m?.[1] ?? null, tab: m?.[2] ?? 'pings', admin: hash.startsWith('#/admin') };
+  return { guildId: m?.[1] ?? null, tab: m?.[2] ?? '', admin: hash.startsWith('#/admin') };
 }
 
 /** Componente raíz de la aplicación. */

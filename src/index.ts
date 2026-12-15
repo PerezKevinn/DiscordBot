@@ -121,7 +121,7 @@ async function main() {
     // getConfig crea la config por defecto si el servidor es nuevo.
     ConfigManager.syncGuildIcon(ConfigManager.getConfig(guild.id, guild.name), guild);
     console.log(`🎉 Añadido a ${guild.name} (${guild.id}). Total: ${client.guilds.cache.size}`);
-    if (isNew) void sendWelcome(guild, panelUrl(guild.id)).catch((err) => console.warn('No se pudo enviar la bienvenida:', (err as Error).message));
+    if (isNew) void sendWelcome(guild, panelUrl(guild.id, 'inicio')).catch((err) => console.warn('No se pudo enviar la bienvenida:', (err as Error).message));
   });
 
   client.on(Events.GuildUpdate, (_old, guild) => {

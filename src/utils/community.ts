@@ -79,7 +79,7 @@ export function welcomeEmbed(panelUrl: string | null): EmbedBuilder {
       [
         'Así lo dejas listo en un par de minutos:',
         '',
-        `**1.** Escribe \`/panel\` (necesitas *Gestionar servidor*) y entra${panelUrl ? ` en ${panelUrl}` : ' en el panel web'}: canal de pings, rol de Caller y contenidos.`,
+        `**1.** ${panelUrl ? 'Pulsa **Abrir el panel** o escribe \`/panel\`' : 'Escribe \`/panel\`'} (necesitas *Gestionar servidor*): la guía de **Primeros pasos** te deja Callers, canal y avisos listos en 5 misiones rápidas.`,
         '**2.** Prueba un ping con `/ping`: tu gente se anota en su rol desde el mensaje.',
         '**3.** Activa lo que te sirva: killboard, regear, tickets, vínculos de Albion o rutas con `/ruta`.',
         '',
