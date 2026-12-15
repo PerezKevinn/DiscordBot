@@ -13,6 +13,7 @@ export const COMMAND_TEXTS: Record<string, Pair> = {
   'Abre el Mando del Caller de tus pings (En ruta, ¡A voz!, GG, Cancelar, puntos y loot)': ['Open the Caller controls for your pings (on the way, to voice, GG, cancel, points, loot)', 'Abre o controle do Caller dos seus pings (a caminho, para a voz, GG, cancelar, pontos, loot)'],
   'Alerta rápida en este canal mencionando a @everyone, @here o un rol': ['Quick alert in this channel mentioning @everyone, @here or a role', 'Alerta rápido neste canal mencionando @everyone, @here ou um cargo'],
   'Qué pasa: «gente de TG», «7.3 gankers», «pelea para el WB»...': ["What's up: “people for TG”, “7.3 gankers”, “fight for the WB”...", 'O que rola: “galera pra TG”, “7.3 gankers”, “luta pro WB”...'],
+  'Una de las alertas guardadas en el panel web': ['One of the alerts saved in the web dashboard', 'Um dos alertas salvos no painel web'],
   'A quién mencionar (vacío = lo configurado en el panel)': ['Who to mention (empty = what the dashboard sets)', 'Quem mencionar (vazio = o definido no painel)'],
   'Mencionar a este rol en lugar del aviso configurado': ['Mention this role instead of the configured one', 'Mencionar este cargo em vez do configurado'],
   'Pone el panel fijo de Callers en este canal': ['Post the pinned Callers panel in this channel', 'Coloca o painel fixo de Callers neste canal'],

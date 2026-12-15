@@ -17,6 +17,7 @@ import { KillfeedTab } from './KillfeedTab';
 import { RegearTab } from './RegearTab';
 import { BankTab } from './BankTab';
 import { CallerPanelTab } from './CallerPanelTab';
+import { AlertsTab } from './AlertsTab';
 import { t } from '../i18n';
 
 /**
@@ -98,6 +99,7 @@ export function GuildPanel({ guildId, tab }: { guildId: string; tab: string }) {
         {current === 'contenidos' && <ContentsTab data={data} save={save} />}
         {current === 'ajustes' && <SettingsTab data={data} save={save} />}
         {current === 'mesa' && <CallerPanelTab data={data} save={save} />}
+        {current === 'alertas' && <AlertsTab data={data} save={save} />}
         {current === 'puntos' && <PointsTab data={data} />}
         {current === 'loot' && <LootTab data={data} />}
         {current === 'tickets' && <TicketsTab data={data} save={save} />}

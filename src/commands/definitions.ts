@@ -17,8 +17,9 @@ export const publicCommands = [
     .setName('alerta')
     .setDescription('Alerta rápida en este canal mencionando a @everyone, @here o un rol')
     .setDMPermission(false)
+    .addStringOption((o) => o.setName('plantilla').setDescription('Una de las alertas guardadas en el panel web').setAutocomplete(true))
     .addStringOption((o) =>
-      o.setName('mensaje').setDescription('Qué pasa: «gente de TG», «7.3 gankers», «pelea para el WB»...').setRequired(true).setMaxLength(1500)
+      o.setName('mensaje').setDescription('Qué pasa: «gente de TG», «7.3 gankers», «pelea para el WB»...').setMaxLength(1500)
     )
     .addStringOption((o) =>
       o

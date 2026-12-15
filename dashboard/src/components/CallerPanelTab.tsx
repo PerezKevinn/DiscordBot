@@ -42,6 +42,7 @@ export function CallerPanelTab({ data, save }: { data: GuildData; save: Save }) 
   const pro = data.plan.limits.callerPanelPro;
   const dirty = JSON.stringify(f) !== JSON.stringify(formOf(data.callerPanel));
   const alertsOn = data.settings.alerts.enabled;
+  const presetButtons = alertsOn && data.settings.alerts.presetButtons ? data.settings.alerts.presets.slice(0, Math.min(5, data.plan.limits.maxAlertPresets)) : [];
   const posted = data.callerPanel.posted;
   const channelName = (id: string) => data.discord.channels.find((c) => c.id === id)?.name;
 
@@ -94,8 +95,8 @@ export function CallerPanelTab({ data, save }: { data: GuildData; save: Save }) 
             <Check checked={f.showAlertButton} onChange={(v) => set('showAlertButton', v)} label={t('Mostrar el botón de alerta 🚨')} />
             {f.showAlertButton && !alertsOn && (
               <p className="notice small" style={{ margin: 0 }}>
-                ⚠️ {t('Las alertas están desactivadas en Ajustes: el botón no saldrá hasta que las actives.')}{' '}
-                <a href={`#/g/${data.guild.id}/ajustes`}>{t('Ir a Ajustes')}</a>
+                ⚠️ {t('Las alertas están desactivadas: el botón no saldrá hasta que las actives.')}{' '}
+                <a href={`#/g/${data.guild.id}/alertas`}>{t('Ir a Alertas')}</a>
               </p>
             )}
             <Check checked={f.showPanelLink} onChange={(v) => set('showPanelLink', v)} label={t('Mostrar el botón «Configurar» que lleva a este panel web')} />
@@ -170,6 +171,16 @@ export function CallerPanelTab({ data, save }: { data: GuildData; save: Save }) 
             <span className="tk-btn tk-btn-secondary">🔄</span>
             {f.showPanelLink && <span className="tk-btn tk-btn-secondary">🖥️ {t('Configurar')}</span>}
           </div>
+          {presetButtons.length > 0 && (
+            <div className="tk-buttons" style={{ marginTop: 6 }}>
+              {presetButtons.map((p, i) => (
+                <span key={i} className="tk-btn tk-btn-secondary">{p.emoji} {p.label}</span>
+              ))}
+            </div>
+          )}
+          <span className="muted small" style={{ display: 'block', marginTop: 8 }}>
+            <a href={`#/g/${data.guild.id}/alertas`}>{t('Configurar las alertas y sus botones')}</a>
+          </span>
         </div>
       </div>
 

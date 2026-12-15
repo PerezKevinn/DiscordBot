@@ -109,6 +109,20 @@ export interface AlertSettings {
   launcherRoleId: string | null;
   cooldownSeconds: number;
   maxPerHour: number;
+  serverCooldownSeconds: number;
+  presets: AlertPreset[];
+  presetButtons: boolean;
+  allowCustom: boolean;
+}
+
+/** Alerta guardada: un clic y sale. */
+export interface AlertPreset {
+  id: string | null;
+  label: string;
+  emoji: string | null;
+  message: string;
+  mention: AlertSettings['mention'];
+  roleId: string | null;
 }
 
 /** Usuario con sesión y los servidores que puede gestionar (GET /api/me). */
@@ -141,6 +155,7 @@ export interface GuildData {
       regearPro: boolean;
       bankPro: boolean;
       callerPanelPro: boolean;
+      maxAlertPresets: number;
     };
     premiumUntil: number | null;
     /** Fin del Premium. null si no vence o si es gratis; se distingue con tier. */

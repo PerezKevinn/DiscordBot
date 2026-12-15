@@ -302,7 +302,19 @@ test('ajustes: alertas rápidas se guardan, recortan y validan el rol', async ()
     payload: { alerts: { mention: 'role', roleId: ROLE, allowOverride: false, launcherRoleId: ROLE, cooldownSeconds: 90, maxPerHour: 5 } },
   });
   assert.equal(r.statusCode, 200);
-  assert.deepEqual(json(r).settings.alerts, { enabled: true, mention: 'role', roleId: ROLE, allowOverride: false, launcherRoleId: ROLE, cooldownSeconds: 90, maxPerHour: 5 });
+  assert.deepEqual(json(r).settings.alerts, {
+    enabled: true,
+    mention: 'role',
+    roleId: ROLE,
+    allowOverride: false,
+    launcherRoleId: ROLE,
+    cooldownSeconds: 90,
+    maxPerHour: 5,
+    serverCooldownSeconds: 0,
+    presets: [],
+    presetButtons: true,
+    allowCustom: true,
+  });
   assert.equal(C.ConfigManager.getConfig(GUILD).alerts?.maxPerHour, 5);
 
   // Quitar el rol con mención "rol" deja la alerta sin mención en vez de fallar en silencio.
@@ -318,6 +330,30 @@ test('ajustes: alertas rápidas se guardan, recortan y validan el rol', async ()
     const bad = await call({ method: 'PATCH', url, as: cookie, payload: { alerts } });
     assert.equal(bad.statusCode, 400, JSON.stringify(alerts));
   }
+});
+
+test('ajustes: alertas guardadas se validan y respetan el límite del plan', async () => {
+  const cookie = login(ADMIN).cookie;
+  const url = `/api/guilds/${GUILD}/settings`;
+  const p = (label: string, extra: Record<string, unknown> = {}) => ({ label, message: `${label} ya`, mention: 'here', ...extra });
+  let r = await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { serverCooldownSeconds: 45, presets: [p('Gank', { emoji: '⚔️' }), p('Rol', { mention: 'role', roleId: ROLE })] } } });
+  assert.equal(r.statusCode, 200);
+  const a = json(r).settings.alerts;
+  assert.equal(a.serverCooldownSeconds, 45);
+  assert.equal(a.presets.length, 2);
+  assert.equal(a.presets[0].emoji, '⚔️');
+  assert.equal(a.presets[0].roleId, null);
+  assert.equal(a.presets[1].roleId, ROLE);
+  assert.match(a.presets[0].id, /^[a-z0-9]+$/);
+
+  r = await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { presets: [1, 2, 3, 4].map((i) => p(`a${i}`)) } } });
+  assert.equal(r.statusCode, 403);
+  assert.match(json(r).error, /Tu plan permite 3 alertas/);
+  for (const presets of [[p('x', { emoji: 'hola' })], [p('x', { mention: 'role', roleId: GUILD })], [p('x', { message: '  ' })], [{ label: 'x' }]]) {
+    const bad = await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { presets } } });
+    assert.equal(bad.statusCode, 400, JSON.stringify(presets));
+  }
+  await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { presets: [], serverCooldownSeconds: 0 } } });
 });
 
 test('panel de Callers: guarda textos, frena los extras Premium en gratis y valida', async () => {

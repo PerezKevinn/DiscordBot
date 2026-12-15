@@ -281,6 +281,25 @@ export interface AlertSettings {
   cooldownSeconds: number;
   /** Alertas por hora en todo el servidor (0 = sin límite). */
   maxPerHour: number;
+  /** Segundos entre una alerta y la siguiente en todo el servidor, sea de quien sea (0 = sin espera). */
+  serverCooldownSeconds: number;
+  /** Alertas listas para lanzar con un clic. */
+  presets: AlertPreset[];
+  /** Mostrar las plantillas como botones en el panel de Callers (las 5 primeras). */
+  presetButtons: boolean;
+  /** Permitir escribir un mensaje propio además de las plantillas. */
+  allowCustom: boolean;
+}
+
+/** Plantilla de alerta: mensaje y mención fijados por un admin en el panel web. */
+export interface AlertPreset {
+  id: string;
+  /** Texto del botón y de la opción del menú. */
+  label: string;
+  emoji?: string;
+  message: string;
+  mention: AlertMention;
+  roleId?: string;
 }
 
 /** Borrador del asistente de /ping. Vive solo en memoria (ver ConfigManager.getDraft). */
