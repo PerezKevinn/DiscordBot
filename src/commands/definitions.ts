@@ -14,6 +14,21 @@ export const publicCommands = [
     .setDMPermission(false),
 
   new SlashCommandBuilder()
+    .setName('alerta')
+    .setDescription('Alerta rápida en este canal mencionando a @everyone, @here o un rol')
+    .setDMPermission(false)
+    .addStringOption((o) =>
+      o.setName('mensaje').setDescription('Qué pasa: «gente de TG», «7.3 gankers», «pelea para el WB»...').setRequired(true).setMaxLength(1500)
+    )
+    .addStringOption((o) =>
+      o
+        .setName('aviso')
+        .setDescription('A quién mencionar (vacío = @everyone)')
+        .addChoices({ name: '@everyone', value: 'everyone' }, { name: '@here', value: 'here' })
+    )
+    .addRoleOption((o) => o.setName('rol').setDescription('Mencionar a este rol en lugar de @everyone')),
+
+  new SlashCommandBuilder()
     .setName('mando')
     .setDescription('Abre el Mando del Caller de tus pings (En ruta, ¡A voz!, GG, Cancelar, puntos y loot)')
     .setDMPermission(false),

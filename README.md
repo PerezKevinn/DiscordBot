@@ -13,7 +13,7 @@ Más módulos de gestión de gremio irán sumándose.
 
 ## Cómo funciona
 
-- `/ping` (o el botón del panel) abre un asistente privado: contenido, hora de salida, lugar de masa, IP/tier, montura, compo de roles, canal y a quién avisar.
+- `/ping` (o el botón del panel) abre un asistente privado: contenido, hora de salida, lugar de masa, IP/tier, montura, compo de roles, canal y a quién avisar (botón 🔔: el rol, @everyone, @here o nadie).
 - El ping sale con banner, roster por rol (los jugadores se anotan desde el menú), banca si el rol está lleno, voz temporal e hilo de builds.
   Cada contenido elige en el panel si su voz temporal tiene límite de personas: sin límite, el tamaño de la party o un número (1 a 99).
 - El Caller tiene el **Mando Caller** en privado (al publicar y con `/mando`): *En ruta*, *¡Todos a voz!*, *GG* y *Cancelar*. GG y Cancelar borran la voz y el hilo.
@@ -55,6 +55,7 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 | Comando | Quién | Qué hace |
 |---|---|---|
 | `/ping` | Callers | Arma un ping |
+| `/alerta` | Callers | Alerta rápida con @everyone, @here o un rol |
 | `/panel-ping` | Gestionar mensajes | Pone el panel fijo de Callers en un canal |
 | `/panel` | Gestionar servidor | Enlace al panel web, donde se configura **todo** |
 | `/plan` | Todos | Plan del servidor y qué incluye |

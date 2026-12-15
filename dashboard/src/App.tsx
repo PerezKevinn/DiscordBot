@@ -109,7 +109,9 @@ export function App() {
           💬 <span className="topbar-label">{t('Soporte')}</span>
         </a>
         {me.user.isOwner && (
-          <a className={`btn btn-sm${route.admin ? ' btn-primary' : ''}`} href="#/admin">{t('Administración')}</a>
+          <a className={`btn btn-sm${route.admin ? ' btn-primary' : ''}`} href="#/admin" title={t('Administración')}>
+            🛠️ <span className="topbar-label">{t('Administración')}</span>
+          </a>
         )}
         <span className="user">
           {me.user.avatar && <img src={me.user.avatar} alt="" />}

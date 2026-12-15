@@ -271,3 +271,60 @@ test('los datos se guardan en disco y se vuelven a leer', () => {
   B.purgeBank(g.guildId);
   assert.equal(B.balanceOf(g.guildId, A).total, 0);
 });
+
+test('recargo del loot: sin Premium o con el banco apagado no cambia lo ya abonado al editar el reparto', () => {
+  const g = guild(true);
+  B.syncLootTax(g, { id: 'p1', title: 'ZvZ' }, 500_000, BANKER);
+  g.plan = 'free';
+  assert.equal(B.syncLootTax(g, { id: 'p1', title: 'ZvZ' }, 900_000, BANKER), null);
+  g.plan = 'premium';
+  g.bank = { enabled: false };
+  assert.equal(B.syncLootTax(g, { id: 'p1', title: 'ZvZ' }, 900_000, BANKER), null);
+  assert.equal(B.treasuryOf(g.guildId), 500_000);
+  // Una corrección a la baja resta solo la diferencia.
+  g.bank = { enabled: true };
+  const fix = B.syncLootTax(g, { id: 'p1', title: 'ZvZ' }, 200_000, BANKER);
+  assert.deepEqual([fix?.treasury, fix?.note], [-300_000, 'ZvZ (corrección)']);
+  assert.equal(B.treasuryOf(g.guildId), 200_000);
+});
+
+test('regear en plata: cantidades no válidas no abonan nada', () => {
+  const g = guild(true);
+  const regear = { id: 'rg1', userId: A, userName: 'Ana', playerName: 'AnaAO' };
+  for (const amount of [0, -1000, 1.5, B.MAX_AMOUNT + 1]) {
+    assert.throws(() => B.payRegear(g, regear, amount, BANKER), B.BankError);
+    assert.throws(() => B.assertCanPayRegear(g, amount), B.BankError);
+  }
+  assert.equal(B.balanceOf(g.guildId, A).total, 0);
+  assert.equal(B.bankHistory(g.guildId).length, 0);
+});
+
+test('pagar un retiro que se canceló o rechazó no hace nada', () => {
+  const g = guild();
+  B.deposit(g, A, 'Ana', 1000, BANKER);
+  B.treasuryMove(g, 1000, BANKER);
+  const r1 = B.requestWithdrawal(g, A, 'Ana', 400);
+  const r2 = B.requestWithdrawal(g, A, 'Ana', 400);
+  B.resolveWithdrawal(g.guildId, r1.id, 'cancelled', A);
+  B.resolveWithdrawal(g.guildId, r2.id, 'rejected', BANKER);
+  assert.throws(() => B.resolveWithdrawal(g.guildId, r1.id, 'paid', BANKER), /ya se resolvió/);
+  assert.throws(() => B.resolveWithdrawal(g.guildId, r2.id, 'paid', BANKER), /ya se resolvió/);
+  assert.throws(() => B.resolveWithdrawal(g.guildId, 'wd-nope', 'paid', BANKER), /ya no existe/);
+  assert.deepEqual([B.balanceOf(g.guildId, A).total, B.treasuryOf(g.guildId)], [1000, 1000]);
+});
+
+test('con 500 retiros pendientes se descartan los resueltos y no se pierde ningún pendiente', () => {
+  const g = guild();
+  const users = Array.from({ length: 167 }, (_, i) => String(300000000000000000n + BigInt(i)));
+  for (const u of users) B.deposit(g, u, 'x', 100, BANKER);
+  const done = B.requestWithdrawal(g, users[0], 'x', 1);
+  B.resolveWithdrawal(g.guildId, done.id, 'cancelled', users[0]);
+  let created = 0;
+  for (const u of users) {
+    for (let i = 0; i < 3 && created < 500; i++, created++) B.requestWithdrawal(g, u, 'x', 1);
+  }
+  const all = B.listWithdrawals(g.guildId);
+  assert.equal(all.length, 500);
+  assert.equal(all.filter((r) => r.status === 'pending').length, 500);
+  assert.equal(B.getWithdrawal(g.guildId, done.id), undefined);
+});
