@@ -632,8 +632,8 @@ export interface BankData {
   historyDays: number | null;
   issues: string[];
   totals: { treasury: number; cash: number; bank: number; pendingCount: number; pendingAmount: number };
-  accounts: Array<{ userId: string; name: string; cash: number; bank: number; total: number; rank: number }>;
-  withdrawals: Array<{ id: string; userId: string; name: string; amount: number; createdAt: number; messageUrl: string | null }>;
+  accounts: Array<{ userId: string; name: string; avatar: string | null; cash: number; bank: number; total: number; rank: number }>;
+  withdrawals: Array<{ id: string; userId: string; name: string; avatar: string | null; amount: number; createdAt: number; messageUrl: string | null }>;
   history: Array<{
     id: string;
     kind: BankTxKind;
@@ -643,4 +643,12 @@ export interface BankData {
     treasury: number;
     note: string | null;
   }>;
+}
+
+/** Miembro del servidor encontrado con el buscador del panel. */
+export interface MemberHit {
+  id: string;
+  name: string;
+  username: string;
+  avatar: string | null;
 }

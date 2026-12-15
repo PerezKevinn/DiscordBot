@@ -14,6 +14,7 @@ import type {
   RegearSettings,
   BankData,
   BankSettings,
+  MemberHit,
   AdminOverview,
   CatalogItem,
   Content,
@@ -126,6 +127,7 @@ export const api = {
   settleWithdrawal: (id: string, withdrawalId: string, action: 'paid' | 'rejected', reason?: string) =>
     request<BankData>('POST', `/api/guilds/${id}/bank/withdrawals/${encodeURIComponent(withdrawalId)}`, { action, ...(reason ? { reason } : {}) }),
   bankCsvUrl: (id: string) => `/api/guilds/${id}/bank/export.csv`,
+  searchMembers: (id: string, q: string) => request<{ members: MemberHit[] }>('GET', `/api/guilds/${id}/members/search?q=${encodeURIComponent(q)}`),
 
   // Tickets.
   saveTickets: (id: string, body: Omit<TicketsData, 'open' | 'issues'>) => request<GuildData>('PUT', `/api/guilds/${id}/tickets`, body),
