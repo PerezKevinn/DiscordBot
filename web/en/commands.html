@@ -9,9 +9,9 @@
   <link rel="alternate" hreflang="en" href="https://www.massup.shop/en/commands" />
   <link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt/comandos" />
   <link rel="alternate" hreflang="x-default" href="https://www.massup.shop/comandos" />
-  <meta name="description" content="Every MassUp command, the Discord bot for Albion Online guilds: /ping, /mando, /regear, /ruta, /loot, /ranking, /stats, /vincular and more." />
+  <meta name="description" content="Every MassUp command, the Discord bot for Albion Online guilds: /ping, /mando, /regear, /ruta, /loot, /banco, /ranking, /stats, /vincular and more." />
   <meta property="og:title" content="MassUp commands · Discord bot for Albion Online" />
-  <meta property="og:description" content="Every MassUp command, the Discord bot for Albion Online guilds: /ping, /mando, /regear, /ruta, /loot, /ranking, /stats, /vincular and more." />
+  <meta property="og:description" content="Every MassUp command, the Discord bot for Albion Online guilds: /ping, /mando, /regear, /ruta, /loot, /banco, /ranking, /stats, /vincular and more." />
   <meta property="og:image" content="https://www.massup.shop/img/en/og.png" />
   <meta property="og:url" content="https://www.massup.shop/en/commands" />
   <meta property="og:type" content="website" />
@@ -87,6 +87,21 @@
         <tr><td><code>/loot pendientes [jugador]</code></td><td>Everyone</td><td>Loot silver you are owed.</td></tr>
         <tr><td><code>/loot historial</code></td><td>Everyone</td><td>Latest loot splits (Premium: full history).</td></tr>
         <tr><td><code>/loot guia [publicar]</code></td><td>Everyone</td><td>How to install and use AO Loot Logger.</td></tr>
+      </tbody>
+    </table>
+    <h2>Guild bank</h2>
+    <p>Every member has a silver balance: cash (what the guild owes them) and bank (what they have saved). Bankers hand out withdrawals in game and keep the treasury. Turn it on in the dashboard.</p>
+    <table>
+      <thead><tr><th>Command</th><th>Who</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>/banco saldo [jugador]</code></td><td>Everyone</td><td>Your balance or another player's: cash, bank, total and rank.</td></tr>
+        <tr><td><code>/banco ranking</code></td><td>Everyone</td><td>Members with the most silver in the guild bank.</td></tr>
+        <tr><td><code>/banco historial [jugador]</code></td><td>Everyone (another player's: bankers)</td><td>Your latest transactions.</td></tr>
+        <tr><td><code>/banco guardar cantidad</code></td><td>Everyone</td><td>Moves silver from your cash to your bank (or <code>todo</code> for all of it).</td></tr>
+        <tr><td><code>/banco retirar cantidad</code></td><td>Everyone</td><td>Requests a withdrawal: a banker confirms it and hands you the silver in game.</td></tr>
+        <tr><td><code>/banco transferir jugador cantidad [nota]</code></td><td>Everyone</td><td>Sends silver from your balance to another member.</td></tr>
+        <tr><td><code>/banco depositar · ajustar</code></td><td>Bankers</td><td>Records silver a member handed over in game, or adds or removes silver from their balance.</td></tr>
+        <tr><td><code>/banco tesoreria [cantidad] [nota]</code></td><td>Everyone (recording: bankers)</td><td>The guild's silver; bankers record income (<code>+5m</code>) and expenses (<code>-800k</code>). Premium: the fee on every loot split goes to the treasury and regears can be paid in silver.</td></tr>
       </tbody>
     </table>
     <h2>Albion Online: player card, account link and regear</h2>
