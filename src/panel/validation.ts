@@ -196,6 +196,24 @@ export const settingsSchema = z.object({
       launcherRoleId: snowflake.nullable().optional(),
       cooldownSeconds: z.number().int().min(0).max(3600).optional(),
       maxPerHour: z.number().int().min(0).max(60).optional(),
+      serverCooldownSeconds: z.number().int().min(0).max(3600).optional(),
+      presetButtons: z.boolean().optional(),
+      allowCustom: z.boolean().optional(),
+      presets: z
+        .array(
+          z
+            .object({
+              id: z.string().max(16).nullable().optional(),
+              label: text(40),
+              emoji: z.string().max(64).nullable().optional(),
+              message: text(1500).refine((m) => m.length > 0, 'Cada alerta necesita un mensaje'),
+              mention: z.enum(['everyone', 'here', 'role', 'none']),
+              roleId: snowflake.nullable().optional(),
+            })
+            .strict()
+        )
+        .max(25)
+        .optional(),
     })
     .strict()
     .optional(),

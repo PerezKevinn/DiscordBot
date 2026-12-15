@@ -144,7 +144,7 @@ import { eventItemName } from '../utils/killfeedCard';
 import { FREE_REGEAR_HISTORY_DAYS, listRegears, RegearError, regearSettings, regearsCsv } from '../utils/regear';
 import { canPayInSilver, changeRegearStatus, deliverRegearInSilver } from '../handlers/regearHandler';
 import { settleWithdrawal } from '../handlers/bankHandler';
-import { alertSettings, updateAlertSettings } from '../utils/guildAlerts';
+import { AlertSettingsError, alertSettings, updateAlertSettings } from '../utils/guildAlerts';
 import { isButtonEmoji } from '../utils/emoji';
 import { CallerPanelError, callerPanelSettings, updateCallerPanel } from '../utils/callerPanel';
 import { PanelPublishError, publishCallerPanel, refreshCallerPanels, removeCallerPanel } from '../handlers/callerPanelPublisher';
@@ -516,7 +516,12 @@ export async function buildPanel(client: Client) {
         pingRoles: config.pingRoles,
         alerts: (() => {
           const a = alertSettings(config);
-          return { ...a, roleId: a.roleId ?? null, launcherRoleId: a.launcherRoleId ?? null };
+          return {
+            ...a,
+            roleId: a.roleId ?? null,
+            launcherRoleId: a.launcherRoleId ?? null,
+            presets: a.presets.map((p) => ({ ...p, emoji: p.emoji ?? null, roleId: p.roleId ?? null })),
+          };
         })(),
       },
       branding: {
@@ -608,6 +613,10 @@ export async function buildPanel(client: Client) {
 
     if (!roleOk(body.callerRoleId) || !roleOk(body.defaultPingRoleId)) throw new HttpError(400, 'Rol no válido');
     if (body.alerts && (!roleOk(body.alerts.roleId) || !roleOk(body.alerts.launcherRoleId))) throw new HttpError(400, 'Rol de alertas no válido');
+    for (const p of body.alerts?.presets ?? []) {
+      if (!roleOk(p.roleId)) throw new HttpError(400, `Rol no válido en la alerta «${p.label}»`);
+      if (p.emoji?.trim() && !isButtonEmoji(p.emoji)) throw new HttpError(400, `Emoji no válido en la alerta «${p.label}»`);
+    }
     if (!textOk(body.pingTargetChannelId)) throw new HttpError(400, 'Canal no válido');
     if (!catOk(body.voiceCategoryId)) throw new HttpError(400, 'Categoría no válida');
 
@@ -624,7 +633,14 @@ export async function buildPanel(client: Client) {
         else delete config.pingRoles[contentId];
       }
     }
-    if (body.alerts) updateAlertSettings(config, body.alerts);
+    if (body.alerts) {
+      try {
+        updateAlertSettings(config, body.alerts);
+      } catch (err) {
+        if (err instanceof AlertSettingsError) throw new HttpError(err.status, err.message);
+        throw err;
+      }
+    }
     ConfigManager.saveConfig(config);
     return serializeGuild(guild, config);
   });
