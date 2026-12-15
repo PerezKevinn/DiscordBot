@@ -45,6 +45,8 @@ export interface PlanLimits {
   bankPro: boolean;
   /** Panel de Callers: color, imagen y emojis propios (los textos y botones se editan en gratis). */
   callerPanelPro: boolean;
+  /** Plantillas de alerta rápida por servidor. */
+  maxAlertPresets: number;
 }
 
 /** Límites de cada plan. */
@@ -68,6 +70,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     regearPro: false,
     bankPro: false,
     callerPanelPro: false,
+    maxAlertPresets: 3,
   },
   premium: {
     maxActivePings: 25,
@@ -88,6 +91,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     regearPro: true,
     bankPro: true,
     callerPanelPro: true,
+    maxAlertPresets: 15,
   },
 };
 
