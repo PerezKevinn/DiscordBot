@@ -34,7 +34,9 @@ const GEAR: Array<[ItemSlot, RegExp]> = [
 ];
 // Monturas y consumibles: el tier sí importa (Guiso T8 ≠ Guiso T6), se guarda el id completo.
 const TIERED: Array<[ItemSlot, RegExp]> = [
-  ['mount', /^T([3-8])_(MOUNT_[A-Z0-9_]+)(@\d)?$/], // la Garrapresta es T5_MOUNT_COUGAR_KEEPER@1
+  // La Garrapresta es T5_MOUNT_COUGAR_KEEPER@1, la mula de novato T2_MOUNT_MULE y las monturas de
+  // batalla de temporada y las de paquetes van sin tier (UNIQUE_MOUNT_BEHEMOTH_GOLD).
+  ['mount', /^(?:T([2-8])|UNIQUE)_(MOUNT_[A-Z0-9_]+)(@\d)?$/],
   ['food', /^T([1-8])_(MEAL_[A-Z0-9_]+)$/],
   ['potion', /^T([1-8])_(POTION_[A-Z0-9_]+)$/],
 ];
@@ -69,13 +71,13 @@ async function main() {
       const m = u.match(re);
       if (m && !seen.has(u)) {
         seen.add(u);
-        out.push({ id: u, slot, name: es.replace(ELDER, ''), en: en.replace(/^Elder's\s+/, ''), icon: u, tier: Number(m[1]) });
+        out.push({ id: u, slot, name: es.replace(ELDER, ''), en: en.replace(/^Elder's\s+/, ''), icon: u, ...(m[1] ? { tier: Number(m[1]) } : {}) });
       }
     }
   }
 
   out.sort((a, b) => a.slot.localeCompare(b.slot) || a.name.localeCompare(b.name, 'es') || (b.tier ?? 0) - (a.tier ?? 0));
-  fs.writeFileSync(OUT, JSON.stringify(out));
+  fs.writeFileSync(OUT, JSON.stringify(out, null, 2) + '\n');
   const bySlot = out.reduce<Record<string, number>>((acc, i) => ((acc[i.slot] = (acc[i.slot] ?? 0) + 1), acc), {});
   console.log(`✅ ${out.length} ítems -> ${OUT}`, bySlot);
 }
