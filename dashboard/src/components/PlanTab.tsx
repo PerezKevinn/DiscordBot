@@ -1,5 +1,5 @@
 /**
- * Pestaña "Plan" del panel: estado del Premium, compra (Mercado Pago en Colombia, Polar o PayPal en el resto
+ * Pestaña "Plan" del panel: estado del Premium, compra (Mercado Pago en Colombia, Polar en el resto
  * del mundo), canje de códigos e historial.
  */
 import { useEffect, useState } from 'react';
@@ -23,15 +23,11 @@ const METHOD_INFO: Record<PaymentMethod['id'], { tab: string; note: string }> = 
     tab: '🌎 Internacional · Tarjeta',
     note: 'Pago único en dólares con tarjeta de débito o crédito de cualquier país, a través de Polar (incluye los impuestos de tu país). Los días se suman al Premium que ya tengas; sin renovación automática, te avisamos antes de que venza.',
   },
-  paypal: {
-    tab: '🌎 Internacional · PayPal',
-    note: 'Pago único en dólares con tu cuenta de PayPal o con tarjeta de débito o crédito, sin crear cuenta. Los días se suman al Premium que ya tengas; sin renovación automática, te avisamos antes de que venza.',
-  },
 };
 
 /**
  * Pasarela que se muestra primero: la última que eligió el usuario o, si no, Mercado Pago para quien
- * parece estar en Colombia (zona horaria de Bogotá o navegador es-CO) y la internacional (Polar o PayPal) para los demás.
+ * parece estar en Colombia (zona horaria de Bogotá o navegador es-CO) y Polar (internacional) para los demás.
  */
 function preferredMethod(methods: PaymentMethod[]): PaymentMethod['id'] | null {
   if (!methods.length) return null;
@@ -44,13 +40,13 @@ function preferredMethod(methods: PaymentMethod[]): PaymentMethod['id'] | null {
   }
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const colombia = tz === 'America/Bogota' || (navigator.languages ?? [navigator.language]).some((l) => /-co$/i.test(l));
-  const wanted: PaymentMethod['id'][] = colombia ? ['mercadopago'] : ['polar', 'paypal'];
+  const wanted: PaymentMethod['id'][] = colombia ? ['mercadopago'] : ['polar'];
   return wanted.find((id) => ids.includes(id)) ?? ids[0];
 }
 
 /**
  * Muestra el plan del servidor y permite comprar o canjear Premium.
- * Si la URL trae ?pago=<orden> (vuelta desde Mercado Pago o PayPal), consulta la orden hasta que se resuelva.
+ * Si la URL trae ?pago=<orden> (vuelta desde Mercado Pago o Polar), consulta la orden hasta que se resuelva.
  */
 export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
   const { plan } = data;
@@ -182,7 +178,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
           {returning === 'paid' && t('✅ Pago aprobado. Tu Premium ya está activo.')}
           {returning === 'rejected' && t('❌ El pago no se aprobó. No se te cobró; puedes intentarlo de nuevo.')}
           {returning === 'pending' &&
-            t('⏳ El pago sigue pendiente (por ejemplo, PSE, Efecty o una revisión de PayPal). Cuando se confirme, el Premium se activa solo.')}
+            t('⏳ El pago sigue pendiente (por ejemplo, PSE, Efecty o una revisión del banco). Cuando se confirme, el Premium se activa solo.')}
         </p>
       )}
 

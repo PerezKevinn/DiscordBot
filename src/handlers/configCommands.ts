@@ -16,7 +16,6 @@ import { GuildConfig } from '../types/ping';
 import { ConfigManager } from '../utils/configManager';
 import { grantPremium, MembershipError, redeemCode, revokePremium, TRIAL_DAYS, trialBlocker } from '../utils/memberships';
 import { mercadoPagoEnv } from '../payments/mercadopago';
-import { payPalEnv } from '../payments/paypal';
 import { polarEnv } from '../payments/polar';
 import { getEffectiveTier, hasActiveSubscription, hasTimedPremium, PLAN_LIMITS, botBrandName, premiumSkuId } from '../utils/plans';
 import { panelButtonRow, panelUrl } from '../utils/panelLink';
@@ -86,7 +85,7 @@ function planComponents(guildId: string, showBuy: boolean, showTrial: boolean) {
   if (showBuy && sku) row.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Premium).setSKUId(sku));
   const url = panelUrl(guildId, 'plan');
   if (url) {
-    const sells = Boolean(mercadoPagoEnv() || payPalEnv() || polarEnv());
+    const sells = Boolean(mercadoPagoEnv() || polarEnv());
     row.addComponents(
       new ButtonBuilder()
         .setStyle(ButtonStyle.Link)

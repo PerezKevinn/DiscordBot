@@ -108,12 +108,8 @@ Formas de tener Premium (todas pasan por `getEffectiveTier()`):
   y el precio de cada paquete sale de `PREMIUM_PRICE_USD_*`. Token en `POLAR_ACCESS_TOKEN`, avisos firmados en
   `<PANEL_URL>/webhooks/polar` con `POLAR_WEBHOOK_SECRET`, y `POLAR_TEST` (sandbox salvo `false`). El cobro se
   comprueba al volver de Polar, por webhook y en una revisión cada 20 min, siempre consultando la orden a la API.
-- **PayPal** (Orders v2, USD), alternativa para el resto del mundo: los mismos paquetes, pagados con cuenta PayPal o con tarjeta sin
-  crear cuenta. Por defecto US$4.99, US$12.99 y US$44.99; se cambian con `PREMIUM_PRICE_USD_1M`, `_3M` y `_12M`.
-  Credenciales en `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID` y `PAYPAL_TEST`. El cobro se hace al
-  volver de PayPal; el webhook (`<PANEL_URL>/webhooks/paypal`) y una revisión cada 20 min recogen los pagos pendientes,
-  reembolsos y contracargos. Con las dos pasarelas activas, el panel muestra un selector y destaca Mercado Pago a quien
-  parece estar en Colombia.
+  Precios por defecto US$4.99, US$12.99 y US$44.99; se cambian con `PREMIUM_PRICE_USD_1M`, `_3M` y `_12M`. Con las dos
+  pasarelas activas, el panel muestra un selector y destaca Mercado Pago a quien parece estar en Colombia.
 - **Suscripción de Discord** (App Subscriptions), si se configura `PREMIUM_SKU_ID`.
 - **Códigos** que se canjean con `/canjear`, y activación manual con `/plan-admin`.
 - **Prueba de 7 días** por unirse al servidor de soporte (`SUPPORT_GUILD_ID`, por defecto `GUILD_ID`): botón en la

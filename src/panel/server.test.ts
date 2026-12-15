@@ -83,7 +83,7 @@ before(async () => {
     savedEnv[k] = process.env[k];
     process.env[k] = v;
   }
-  for (const k of ['TOPGG_WEBHOOK_SECRET', 'DBL_WEBHOOK_SECRET', 'MP_ACCESS_TOKEN', 'PAYPAL_CLIENT_ID', 'POLAR_ACCESS_TOKEN', 'ALERT_WEBHOOK_URL']) {
+  for (const k of ['TOPGG_WEBHOOK_SECRET', 'DBL_WEBHOOK_SECRET', 'MP_ACCESS_TOKEN', 'POLAR_ACCESS_TOKEN', 'ALERT_WEBHOOK_URL']) {
     savedEnv[k] = process.env[k];
     delete process.env[k];
   }
