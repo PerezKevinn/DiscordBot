@@ -9,9 +9,9 @@
   <link rel="alternate" hreflang="en" href="https://www.massup.shop/en/commands" />
   <link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt/comandos" />
   <link rel="alternate" hreflang="x-default" href="https://www.massup.shop/comandos" />
-  <meta name="description" content="Todos os comandos do MassUp, o bot de Discord para guildas de Albion Online: /ping, /mando, /regear, /ruta, /loot, /ranking, /stats, /vincular e mais." />
+  <meta name="description" content="Todos os comandos do MassUp, o bot de Discord para guildas de Albion Online: /ping, /mando, /regear, /ruta, /loot, /banco, /ranking, /stats, /vincular e mais." />
   <meta property="og:title" content="Comandos do MassUp · Bot de Discord para Albion Online" />
-  <meta property="og:description" content="Todos os comandos do MassUp, o bot de Discord para guildas de Albion Online: /ping, /mando, /regear, /ruta, /loot, /ranking, /stats, /vincular e mais." />
+  <meta property="og:description" content="Todos os comandos do MassUp, o bot de Discord para guildas de Albion Online: /ping, /mando, /regear, /ruta, /loot, /banco, /ranking, /stats, /vincular e mais." />
   <meta property="og:image" content="https://www.massup.shop/img/pt/og.png" />
   <meta property="og:url" content="https://www.massup.shop/pt/comandos" />
   <meta property="og:type" content="website" />
@@ -87,6 +87,21 @@
         <tr><td><code>/loot pendientes [jugador]</code></td><td>Todos</td><td>Prata de loot que devem a você.</td></tr>
         <tr><td><code>/loot historial</code></td><td>Todos</td><td>Últimas divisões de loot (Premium: histórico completo).</td></tr>
         <tr><td><code>/loot guia [publicar]</code></td><td>Todos</td><td>Como instalar e usar o AO Loot Logger.</td></tr>
+      </tbody>
+    </table>
+    <h2>Banco da guilda</h2>
+    <p>Cada membro tem um saldo em prata: o dinheiro (o que a guilda deve a ele) e o banco (o que ele tem guardado). Os banqueiros entregam os saques no jogo e cuidam da tesouraria. Ative no painel.</p>
+    <table>
+      <thead><tr><th>Comando</th><th>Quem</th><th>O que faz</th></tr></thead>
+      <tbody>
+        <tr><td><code>/banco saldo [jugador]</code></td><td>Todos</td><td>O seu saldo ou o de outro jogador: dinheiro, banco, total e posição.</td></tr>
+        <tr><td><code>/banco ranking</code></td><td>Todos</td><td>Membros com mais prata no banco da guilda.</td></tr>
+        <tr><td><code>/banco historial [jugador]</code></td><td>Todos (de outro jogador: banqueiros)</td><td>Suas últimas movimentações.</td></tr>
+        <tr><td><code>/banco guardar cantidad</code></td><td>Todos</td><td>Passa prata do seu dinheiro para o seu banco (ou <code>todo</code> para tudo).</td></tr>
+        <tr><td><code>/banco retirar cantidad</code></td><td>Todos</td><td>Pede um saque: um banqueiro confirma o pedido e te entrega a prata no jogo.</td></tr>
+        <tr><td><code>/banco transferir jugador cantidad [nota]</code></td><td>Todos</td><td>Passa prata do seu saldo para outro membro.</td></tr>
+        <tr><td><code>/banco depositar · ajustar</code></td><td>Banqueiros</td><td>Registra a prata que um membro entregou no jogo, ou soma e subtrai prata do saldo dele.</td></tr>
+        <tr><td><code>/banco tesoreria [cantidad] [nota]</code></td><td>Todos (registrar: banqueiros)</td><td>Prata da guilda; os banqueiros anotam entradas (<code>+5m</code>) e gastos (<code>-800k</code>). Premium: a taxa de cada divisão de loot vai para a tesouraria e os regears podem ser pagos em prata.</td></tr>
       </tbody>
     </table>
     <h2>Albion Online: ficha, vínculo e regear</h2>

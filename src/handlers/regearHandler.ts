@@ -44,6 +44,9 @@ import { baseEmbed, UI_COLORS } from '../utils/ui';
 import { reportError } from '../utils/alerts';
 import { drawEquipment, eventItemName } from '../utils/killfeedCard';
 import { FONT_STACK } from '../utils/fonts';
+import { assertCanPayRegear, BankError, bankSettings, payRegear } from '../utils/bank';
+import { formatSilver, parseSilver } from '../utils/loot';
+import { estimateItems } from '../utils/marketPrices';
 import {
   compareWithBuild,
   createRegear,
@@ -268,7 +271,10 @@ export async function regearMessage(config: GuildConfig, r: RegearRequest) {
   else if (r.ping?.roleName && r.ping.roleName !== 'Banca') embed.addFields({ name: '✅ Build', value: 'El equipo coincide con la build del rol.' });
   const history: string[] = [];
   if (r.decidedBy) history.push(`${r.status === 'rejected' ? '✖️ Rechazado' : '✅ Aprobado'} por <@${r.decidedBy}> <t:${Math.floor(r.decidedAt! / 1000)}:R>${r.reason ? `: ${escapeMarkdown(r.reason)}` : ''}`);
-  if (r.deliveredBy) history.push(`📦 Entregado por <@${r.deliveredBy}> <t:${Math.floor(r.deliveredAt! / 1000)}:R>`);
+  if (r.deliveredBy) {
+    const how = r.paidSilver ? ` en plata (**${formatSilver(r.paidSilver)}** abonados al banco)` : '';
+    history.push(`📦 Entregado${how} por <@${r.deliveredBy}> <t:${Math.floor(r.deliveredAt! / 1000)}:R>`);
+  }
   if (history.length) embed.addFields({ name: 'Historial', value: history.join('\n').slice(0, 1024) });
 
   const row = new ActionRowBuilder<ButtonBuilder>();
@@ -278,10 +284,9 @@ export async function regearMessage(config: GuildConfig, r: RegearRequest) {
       new ButtonBuilder().setCustomId(`rg_rej:${r.id}`).setLabel('Rechazar').setEmoji('✖️').setStyle(ButtonStyle.Danger)
     );
   } else if (r.status === 'approved') {
-    row.addComponents(
-      new ButtonBuilder().setCustomId(`rg_del:${r.id}`).setLabel('Marcar entregado').setEmoji('📦').setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId(`rg_rej:${r.id}`).setLabel('Rechazar').setStyle(ButtonStyle.Secondary)
-    );
+    row.addComponents(new ButtonBuilder().setCustomId(`rg_del:${r.id}`).setLabel('Marcar entregado').setEmoji('📦').setStyle(ButtonStyle.Primary));
+    if (canPayInSilver(config)) row.addComponents(new ButtonBuilder().setCustomId(`rg_silver:${r.id}`).setLabel('Pagar en plata').setEmoji('🪙').setStyle(ButtonStyle.Success));
+    row.addComponents(new ButtonBuilder().setCustomId(`rg_rej:${r.id}`).setLabel('Rechazar').setStyle(ButtonStyle.Secondary));
   } else if (r.status === 'rejected') {
     row.addComponents(new ButtonBuilder().setCustomId(`rg_ok:${r.id}`).setLabel('Aprobar al final').setStyle(ButtonStyle.Secondary));
   }
@@ -314,11 +319,42 @@ export async function changeRegearStatus(client: Client, guild: Guild, config: G
     const text: Record<typeof status, string> = {
       approved: `✅ En **${guild.name}** aprobaron tu regear de la muerte ante ${r.killerName}.`,
       rejected: `✖️ En **${guild.name}** rechazaron tu regear de la muerte ante ${r.killerName}.${reason ? `\nMotivo: ${reason}` : ''}`,
-      delivered: `📦 En **${guild.name}** ya te entregaron el regear de la muerte ante ${r.killerName}.`,
+      delivered: r.paidSilver
+        ? `🪙 En **${guild.name}** te pagaron en plata el regear de la muerte ante ${r.killerName}: ${formatSilver(r.paidSilver)} abonados a tu efectivo del banco (\`/banco saldo\`).`
+        : `📦 En **${guild.name}** ya te entregaron el regear de la muerte ante ${r.killerName}.`,
     };
     await client.users.send(r.userId, { content: text[status] }).catch(() => null);
   }
   return r;
+}
+
+/** El regear se puede pagar en plata al banco: banco activado y Premium. */
+export function canPayInSilver(config: GuildConfig): boolean {
+  return bankSettings(config).enabled && getLimits(config).bankPro;
+}
+
+/** Valor de mercado del equipo perdido; 0 si los precios no llegan a tiempo. */
+async function estimateLost(r: RegearRequest, timeoutMs: number): Promise<number> {
+  const items = Object.values(r.equipment).filter((x): x is NonNullable<typeof x> => Boolean(x));
+  const timeout = new Promise<{ total: number }>((resolve) => setTimeout(() => resolve({ total: 0 }), timeoutMs));
+  const { total } = await Promise.race([estimateItems(r.server, items).catch(() => ({ total: 0 })), timeout]);
+  return total;
+}
+
+/**
+ * Entrega un regear aprobado pagándolo en plata: se abona al efectivo del jugador, sale de la
+ * tesorería y el regear queda entregado. La usan el botón y el panel.
+ * @throws RegearError o BankError si no se puede.
+ */
+export async function deliverRegearInSilver(client: Client, guild: Guild, config: GuildConfig, id: string, amount: number, by: string) {
+  assertCanPayRegear(config, amount);
+  const r = getRegear(guild.id, id);
+  if (!r) throw new RegearError('Esa solicitud ya no existe.');
+  if (r.status !== 'approved') throw new RegearError('Solo se puede pagar en plata un regear aprobado.');
+  payRegear(config, r, amount, by);
+  r.paidSilver = amount;
+  saveRegear(guild.id, r);
+  return changeRegearStatus(client, guild, config, id, 'delivered', by);
 }
 
 // ---------- Autocompletado ----------
@@ -340,7 +376,7 @@ export async function handleRegearAutocomplete(interaction: AutocompleteInteract
 // ---------- Enrutado ----------
 
 async function handleError(interaction: Replyable, err: unknown) {
-  if (err instanceof RegearError || err instanceof AlbionError) return replyError(interaction, err.message);
+  if (err instanceof RegearError || err instanceof AlbionError || err instanceof BankError) return replyError(interaction, err.message);
   void reportError('Regear', err);
   return replyError(interaction, 'Algo salió mal. Inténtalo de nuevo en un momento.');
 }
@@ -379,7 +415,7 @@ export async function handleRegearInteraction(interaction: ButtonInteraction | S
     }
 
     // Oficiales.
-    if (!['rg_ok', 'rg_rej', 'rg_del', 'rg_rejm'].includes(action)) return;
+    if (!['rg_ok', 'rg_rej', 'rg_del', 'rg_rejm', 'rg_silver', 'rg_silverm'].includes(action)) return;
     if (!isRegearManager(interaction, config)) throw new RegearError('Solo los oficiales pueden gestionar los regears.');
     if (!getRegear(interaction.guildId!, arg)) throw new RegearError('Esa solicitud ya no existe.');
     if (interaction.isButton() && action === 'rg_rej') {
@@ -392,6 +428,32 @@ export async function handleRegearInteraction(interaction: ButtonInteraction | S
           )
         );
       return await interaction.showModal(modal);
+    }
+    if (interaction.isButton() && action === 'rg_silver') {
+      const r = getRegear(interaction.guildId!, arg)!;
+      if (!canPayInSilver(config)) throw new RegearError('Pagar regears en plata es Premium y necesita el banco activado.');
+      // El formulario tiene que abrirse en menos de 3 s: si los precios tardan, se deja en blanco.
+      const estimate = await estimateLost(r, 2000);
+      const input = new TextInputBuilder()
+        .setCustomId('amount')
+        .setLabel('Plata que se abona al jugador')
+        .setPlaceholder('2500000, 2,5m, 800k…')
+        .setStyle(TextInputStyle.Short)
+        .setMaxLength(30)
+        .setRequired(true);
+      if (estimate > 0) input.setValue(String(Math.round(estimate)));
+      const modal = new ModalBuilder()
+        .setCustomId(`rg_silverm:${arg}`)
+        .setTitle(estimate > 0 ? 'Pagar en plata (valor de mercado)' : 'Pagar en plata')
+        .addComponents(new ActionRowBuilder<TextInputBuilder>().addComponents(input));
+      return await interaction.showModal(modal);
+    }
+    if (interaction.isModalSubmit() && action === 'rg_silverm') {
+      const amount = parseSilver(interaction.fields.getTextInputValue('amount'));
+      if (!amount) throw new RegearError('No entiendo esa cantidad. Escríbela como 2500000, 2,5m o 800k.');
+      await interaction.deferUpdate();
+      await deliverRegearInSilver(interaction.client, interaction.guild!, config, arg, amount, interaction.user.id);
+      return;
     }
     if (interaction.isModalSubmit() && action === 'rg_rejm') {
       await interaction.deferUpdate();

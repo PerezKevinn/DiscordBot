@@ -59,6 +59,8 @@ async function main() {
     if (!u || !es || !en) continue;
     if (u.includes('@') && !/_MOUNT_/.test(u)) continue; // encantamientos: solo monturas especiales
     if (/SKIN|_UNIQUE|VANITY|TOKEN|_TRASH|_NONTRADABLE|_TELLAFRIEND/.test(u)) continue;
+    // Paquetes de fundador (ya no se pueden conseguir): el servicio de render no tiene su icono.
+    if (/_FOUNDER/.test(u)) continue;
 
     for (const [slot, re] of GEAR) {
       const m = u.match(re);

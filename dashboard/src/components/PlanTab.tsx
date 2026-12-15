@@ -320,6 +320,7 @@ const COMPARE: Array<[string, string, string]> = [
   ['Roles por gremio o alianza', '1 regla, revisión cada 6 h', '5 reglas, revisión cada hora'],
   ['Killboard', '1 gremio con tarjeta', '3 gremios, destacados, batallas y resumen semanal'],
   ['Regear', '30 días de historial', 'Historial completo, CSV y avisos por privado'],
+  ['Banco del gremio', 'Saldos, retiros, transferencias y tesorería; 30 días de historial', '+ regear en plata, recargo del loot a la tesorería, historial y CSV'],
 ];
 
 const EVENT_ICON: Partial<Record<keyof typeof EVENT_LABELS, string>> = {

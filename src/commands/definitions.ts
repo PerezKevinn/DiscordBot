@@ -75,6 +75,66 @@ export const publicCommands = [
         .addBooleanOption((o) => o.setName('publicar').setDescription('Publicarla en el canal para que la vean todos'))
     ),
   new SlashCommandBuilder()
+    .setName('banco')
+    .setDescription('Banco del gremio: tu plata en efectivo y en el banco, retiros y tesorería')
+    .setDMPermission(false)
+    .addSubcommand((s) =>
+      s
+        .setName('saldo')
+        .setDescription('Tu saldo (o el de otro jugador): efectivo, banco, total y puesto')
+        .addUserOption((o) => o.setName('jugador').setDescription('Jugador a consultar (vacío = tú)'))
+    )
+    .addSubcommand((s) => s.setName('ranking').setDescription('Miembros con más plata en el banco del gremio'))
+    .addSubcommand((s) =>
+      s
+        .setName('historial')
+        .setDescription('Tus últimos movimientos (los de otro jugador: solo banqueros)')
+        .addUserOption((o) => o.setName('jugador').setDescription('Jugador a consultar (vacío = tú)'))
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('guardar')
+        .setDescription('Pasa plata de tu efectivo a tu banco')
+        .addStringOption((o) => o.setName('cantidad').setDescription('Cantidad (2,5m, 800k…) o «todo»').setRequired(true).setMaxLength(30))
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('retirar')
+        .setDescription('Pide sacar plata: un banquero te la entrega en el juego')
+        .addStringOption((o) => o.setName('cantidad').setDescription('Cantidad de plata (2500000, 2,5m, 800k…)').setRequired(true).setMaxLength(30))
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('transferir')
+        .setDescription('Pasa plata de tu saldo a otro miembro')
+        .addUserOption((o) => o.setName('jugador').setDescription('Miembro que la recibe').setRequired(true))
+        .addStringOption((o) => o.setName('cantidad').setDescription('Cantidad de plata (2500000, 2,5m, 800k…)').setRequired(true).setMaxLength(30))
+        .addStringOption((o) => o.setName('nota').setDescription('Nota que se guarda en el historial').setMaxLength(120))
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('depositar')
+        .setDescription('[Banquero] Registra plata que un miembro entregó en el juego')
+        .addUserOption((o) => o.setName('jugador').setDescription('Miembro que deposita').setRequired(true))
+        .addStringOption((o) => o.setName('cantidad').setDescription('Cantidad de plata (2500000, 2,5m, 800k…)').setRequired(true).setMaxLength(30))
+        .addStringOption((o) => o.setName('nota').setDescription('Nota que se guarda en el historial').setMaxLength(120))
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('ajustar')
+        .setDescription('[Banquero] Suma o resta plata al saldo de un miembro')
+        .addUserOption((o) => o.setName('jugador').setDescription('Miembro a ajustar').setRequired(true))
+        .addStringOption((o) => o.setName('cantidad').setDescription('Con signo: +500k suma, -1,5m resta').setRequired(true).setMaxLength(30))
+        .addStringOption((o) => o.setName('nota').setDescription('Nota que se guarda en el historial').setMaxLength(120))
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('tesoreria')
+        .setDescription('Plata del gremio; los banqueros registran ingresos y gastos')
+        .addStringOption((o) => o.setName('cantidad').setDescription('[Banquero] +5m para un ingreso, -800k para un gasto').setMaxLength(30))
+        .addStringOption((o) => o.setName('nota').setDescription('Nota que se guarda en el historial').setMaxLength(120))
+    ),
+  new SlashCommandBuilder()
     .setName('stats')
     .setDescription('Ficha de un jugador de Albion: PvP, PvE, recolección y gremios')
     .setDMPermission(false)

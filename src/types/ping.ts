@@ -156,6 +156,8 @@ export interface GuildConfig {
   killfeed?: KillfeedSettings;
   /** Solicitudes de regear (ver utils/regear.ts). Sin valor, desactivado. */
   regear?: RegearSettings;
+  /** Banco del gremio (ver utils/bank.ts). Sin valor se usan los valores por defecto. */
+  bank?: BankSettings;
   /** Rutas: canal fijo, rol que registra portales y HO del gremio (ver utils/routes.ts). */
   routes?: RouteSettings;
   contentTypes: ContentTypeConfig[];
@@ -384,6 +386,15 @@ export interface RouteSettings {
 }
 
 /** Ajustes del regear de un servidor. */
+/** Ajustes del banco del gremio. */
+export interface BankSettings {
+  enabled: boolean;
+  /** Rol de banquero: registra depósitos, ajustes y movimientos de tesorería y paga los retiros. */
+  bankerRoleId?: string;
+  /** Canal donde llegan las solicitudes de retiro. Sin valor, el canal donde se pide. */
+  channelId?: string;
+}
+
 export interface RegearSettings {
   enabled: boolean;
   /** Canal donde llegan las solicitudes con los botones de los oficiales. */
