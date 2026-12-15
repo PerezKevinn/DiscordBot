@@ -1405,6 +1405,7 @@ export async function startPanel(client: Client) {
     const s = bankSettings(config);
     const pro = getLimits(config).bankPro;
     const nameOf = (id: string | undefined, fallback?: string) => (id ? guild.members.cache.get(id)?.displayName ?? fallback ?? null : null);
+    const avatarOf = (id: string) => guild.members.cache.get(id)?.displayAvatarURL({ size: 64 }) ?? null;
     const issues: string[] = [];
     const me = guild.members.me;
     if (s.enabled && s.channelId && me) {
@@ -1420,11 +1421,12 @@ export async function startPanel(client: Client) {
       historyDays: pro ? null : FREE_BANK_HISTORY_DAYS,
       issues,
       totals: bankTotals(guild.id),
-      accounts: bankRanking(guild.id).map((r) => ({ ...r, name: nameOf(r.userId, r.name) })),
+      accounts: bankRanking(guild.id).map((r) => ({ ...r, name: nameOf(r.userId, r.name), avatar: avatarOf(r.userId) })),
       withdrawals: listWithdrawals(guild.id, 'pending').map((w) => ({
         id: w.id,
         userId: w.userId,
         name: nameOf(w.userId, w.name),
+        avatar: avatarOf(w.userId),
         amount: w.amount,
         createdAt: w.createdAt,
         messageUrl: w.message ? `https://discord.com/channels/${guild.id}/${w.message.channelId}/${w.message.messageId}` : null,
@@ -1453,6 +1455,22 @@ export async function startPanel(client: Client) {
   app.get('/api/guilds/:guildId/bank', async (req) => {
     const { guild, config } = await requireGuild(req);
     return serializeBank(guild, config);
+  });
+
+  // Buscador de miembros del servidor (para elegir a quién se le registra un movimiento). Sin bots.
+  app.get('/api/guilds/:guildId/members/search', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (req) => {
+    const { guild } = await requireGuild(req);
+    const q = String((req.query as { q?: unknown }).q ?? '').trim().slice(0, 32);
+    if (q.length < 2) return { members: [] };
+    const found = /^\d{15,25}$/.test(q)
+      ? [await guild.members.fetch(q).catch(() => null)].filter((m): m is NonNullable<typeof m> => Boolean(m))
+      : [...(await guild.members.search({ query: q, limit: 15 }).catch(() => new Map())).values()];
+    return {
+      members: found
+        .filter((m) => !m.user.bot)
+        .slice(0, 10)
+        .map((m) => ({ id: m.id, name: m.displayName, username: m.user.username, avatar: m.displayAvatarURL({ size: 64 }) })),
+    };
   });
 
   app.patch('/api/guilds/:guildId/bank/settings', async (req) => {
