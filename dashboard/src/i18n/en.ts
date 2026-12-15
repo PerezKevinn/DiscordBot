@@ -1206,4 +1206,6 @@ export const en: Record<string, string> = {
   "sin máximo por hora": "no hourly max",
   "y la opción de escribir otro mensaje.": "and the option to write another message.",
   "{b} entre alertas del servidor": "{b} between server alerts",
+  "🌎 Internacional · Tarjeta": "🌎 International · Card",
+  "Pago único en dólares con tarjeta de débito o crédito de cualquier país, a través de Polar (incluye los impuestos de tu país). Los días se suman al Premium que ya tengas; sin renovación automática, te avisamos antes de que venza.": "One-time payment in US dollars with a debit or credit card from any country, through Polar (your country’s taxes included). The days are added to any Premium you already have; no auto-renewal, we’ll remind you before it expires.",
 };

@@ -1,13 +1,13 @@
 /**
  * Panel web de administración (https://panel.massup.shop): API REST, login con Discord, pagos con
- * Mercado Pago (Colombia, COP) y PayPal (internacional, USD) y los archivos compilados de dashboard/.
+ * Mercado Pago (Colombia, COP), Polar y PayPal (internacional, USD) y los archivos compilados de dashboard/.
  *
  * Corre dentro del mismo proceso que el bot y usa la misma configuración en memoria, así que un
  * cambio en el panel se ve al instante en Discord. Escucha solo en 127.0.0.1; en producción va
  * detrás de Caddy, que pone el HTTPS.
  *
  * Variables de entorno: PANEL_URL, PANEL_PORT, DISCORD_CLIENT_SECRET, SESSION_SECRET y las de
- * Mercado Pago y PayPal (ver src/payments/mercadopago.ts y src/payments/paypal.ts).
+ * Mercado Pago, Polar y PayPal (ver src/payments/mercadopago.ts, polar.ts y paypal.ts).
  */
 import { seasonEndEmbed } from '../handlers/pointsHandler';
 import crypto from 'crypto';
@@ -51,6 +51,20 @@ import {
   verifyWebhook,
   webhookTarget,
 } from '../payments/paypal';
+import {
+  checkPolarSetup,
+  createPolarCheckout,
+  getPolarCheckout,
+  getPolarOrder,
+  listPolarOrdersByCheckout,
+  mapPolarOrderStatus,
+  PolarOrder,
+  polarEnv,
+  polarOrderMismatch,
+  PolarWebhookEvent,
+  polarWebhookTarget,
+  verifyPolarWebhook,
+} from '../payments/polar';
 import {
   codeStatus,
   createCodes,
@@ -185,18 +199,20 @@ declare module 'fastify' {
 // Error con código HTTP; el manejador de errores devuelve su mensaje al panel tal cual.
 /** Pasarela de pago activa, tal como la ve el panel. */
 interface PaymentMethod {
-  id: 'mercadopago' | 'paypal';
+  id: 'mercadopago' | 'paypal' | 'polar';
   currency: 'COP' | 'USD';
   test: boolean;
 }
 
-/** Pasarelas configuradas en el .env: Mercado Pago (Colombia, COP) y PayPal (internacional, USD). */
+/** Pasarelas configuradas en el .env: Mercado Pago (Colombia, COP), Polar y PayPal (internacional, USD). */
 function paymentMethods(): PaymentMethod[] {
   const methods: PaymentMethod[] = [];
   const mp = mercadoPagoEnv();
   if (mp) methods.push({ id: 'mercadopago', currency: 'COP', test: mp.test });
   const pp = payPalEnv();
   if (pp) methods.push({ id: 'paypal', currency: 'USD', test: pp.test });
+  const polar = polarEnv();
+  if (polar) methods.push({ id: 'polar', currency: 'USD', test: polar.test });
   return methods;
 }
 
@@ -1691,6 +1707,37 @@ export async function buildPanel(client: Client) {
     const title = `${botBrandName()} Premium · ${pkg.label}`;
     const description = `Premium ${pkg.label} para ${guild.name}`;
 
+    if (provider === 'polar') {
+      const polar = polarEnv();
+      if (!polar) throw new HttpError(404, 'Los pagos internacionales con tarjeta no están activados');
+      const order = createOrder({
+        guildId: guild.id,
+        guildName: guild.name,
+        userId: session.userId,
+        packageId: pkg.id,
+        days: pkg.days,
+        amount: pkg.priceUsd,
+        currency: 'USD',
+        test: polar.test,
+        provider: 'polar',
+      });
+      try {
+        const { id, url } = await createPolarCheckout(polar, {
+          invoice: order.invoice,
+          guildId: guild.id,
+          amount: pkg.priceUsd,
+          successUrl: `${panelUrl}/pago/polar/${order.invoice}`,
+          returnUrl: `${panelUrl}/#/g/${guild.id}/plan`,
+          locale: lang === 'pt' ? 'pt' : lang === 'en' ? 'en' : lang === 'es' ? 'es' : undefined,
+        });
+        setProviderOrderId(order.invoice, id);
+        return { url, test: polar.test, invoice: order.invoice };
+      } catch (err) {
+        void reportError('Polar · crear el pago', err);
+        throw new HttpError(502, 'No se pudo iniciar el pago. Inténtalo en unos minutos.');
+      }
+    }
+
     if (provider === 'paypal') {
       const pp = payPalEnv();
       if (!pp) throw new HttpError(404, 'Los pagos con PayPal no están activados');
@@ -1871,6 +1918,98 @@ export async function buildPanel(client: Client) {
   setTimeout(() => void reconcileOrders(), 60_000).unref();
   setInterval(() => void reconcileOrders(), 20 * 60_000).unref();
 
+  // ---------- Polar (pagos internacionales con tarjeta en USD) ----------
+
+  // Avisos de órdenes de Polar ya avisados por no cuadrar, para no repetir la alerta en cada revisión.
+  const reportedPolarMismatch = new Set<string>();
+
+  // Aplica a su orden una orden de Polar ya consultada a la API, nunca datos del navegador ni del aviso.
+  // Descarta órdenes de otro checkout, de otra orden nuestra o con otro importe o moneda.
+  const applyPolarOrder = (o: PolarOrder, source: string) => {
+    const invoice = typeof o.metadata?.invoice === 'string' ? o.metadata.invoice : '';
+    const order = getOrder(invoice);
+    if (!order || order.provider !== 'polar') {
+      console.warn(`[Polar] ${source}: orden ${o.id} de una orden desconocida (${invoice || 'sin referencia'}).`);
+      return;
+    }
+    const mismatch =
+      (o.checkout_id && order.providerOrderId && o.checkout_id !== order.providerOrderId ? `es del checkout ${o.checkout_id}, no de ${order.providerOrderId}` : null) ??
+      polarOrderMismatch(o, order);
+    if (mismatch) {
+      if (!reportedPolarMismatch.has(o.id)) {
+        reportedPolarMismatch.add(o.id);
+        void reportError('Polar · orden que no cuadra', new Error(`${order.invoice}: la orden de Polar ${o.id} ${mismatch}. No se toca el Premium.`));
+      }
+      return;
+    }
+    if (o.status === 'partially_refunded' && !reportedPolarMismatch.has(`${o.id}:partial`)) {
+      reportedPolarMismatch.add(`${o.id}:partial`);
+      void reportError('Polar · reembolso parcial', new Error(`La orden ${order.invoice} (Polar ${o.id}) tiene un reembolso parcial: el Premium no se toca, revísalo a mano.`));
+    }
+    const state = mapPolarOrderStatus(o.status);
+    if (!state) return;
+    const { changed } = membershipCall(() => settleOrder(order.invoice, state, { paymentRef: o.id }));
+    if (changed) console.log(`💳 Polar ${order.invoice} (${order.guildName ?? order.guildId}): ${state} · orden ${o.id}${order.test ? ' [sandbox]' : ''} · vía ${source}.`);
+  };
+
+  /** Lleva una orden nuestra al estado de su checkout de Polar: aplica sus órdenes o la marca rechazada si el pago falló. */
+  const syncPolarCheckout = async (order: PaymentOrder, source: string) => {
+    const polar = polarEnv();
+    if (!polar || !order.providerOrderId) return;
+    const orders = await listPolarOrdersByCheckout(polar, order.providerOrderId);
+    if (orders.length) {
+      for (const o of orders) applyPolarOrder(o, source);
+      return;
+    }
+    const checkout = await getPolarCheckout(polar, order.providerOrderId);
+    if (checkout?.status === 'failed' && (order.status === 'created' || order.status === 'pending')) {
+      membershipCall(() => settleOrder(order.invoice, 'rejected', {}));
+      console.warn(`[Polar] ${order.invoice}: el pago del checkout ${checkout.id} falló · vía ${source}.`);
+    }
+  };
+
+  // Página a la que vuelve el usuario desde Polar tras pagar. El resultado sale de la API, no de la URL.
+  app.get('/pago/polar/:invoice', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const { invoice } = req.params as { invoice: string };
+    const order = /^MU-[0-9A-F]{12}$/.test(invoice) ? getOrder(invoice) : undefined;
+    if (!order || order.provider !== 'polar') return reply.redirect('/', 303);
+    await syncPolarCheckout(order, 'vuelta del usuario').catch((err) => console.warn('[Polar] No se pudo consultar el pago al volver:', (err as Error).message));
+    return reply.redirect(`/?pago=${order.invoice}#/g/${order.guildId}/plan`, 303);
+  });
+
+  // Comprobación de la configuración de Polar al arrancar; los problemas van al canal de alertas.
+  {
+    const polar = polarEnv();
+    if (polar && !polar.test && !polar.webhookSecret) {
+      void reportError('Polar', new Error('Pagos en producción sin POLAR_WEBHOOK_SECRET: no se reciben los avisos y los pagos se detectan solo al volver o en la revisión periódica.'));
+    }
+    if (polar) {
+      checkPolarSetup(polar)
+        .then((warning) => warning && void reportError('Polar · configuración', new Error(warning)))
+        .catch((err) => console.warn('[Polar] No se pudo comprobar la cuenta al arrancar:', (err as Error).message));
+    }
+  }
+
+  // Red de seguridad: cada 20 min se consultan los checkouts de Polar abiertos de los últimos 3 días,
+  // por si el usuario cerró la pestaña sin volver y el aviso no llegó.
+  const reconcilePolar = async () => {
+    if (!polarEnv()) return;
+    const since = Date.now() - 3 * 24 * 60 * 60 * 1000;
+    const open = listOrders({ limit: 500 }).filter(
+      (o) => o.provider === 'polar' && o.providerOrderId && (o.status === 'created' || o.status === 'pending') && o.createdAt >= since
+    );
+    for (const o of open) {
+      try {
+        await syncPolarCheckout(o, 'revisión periódica');
+      } catch (err) {
+        void reportError('Polar · revisión de órdenes pendientes', err);
+        return; // Si la API falla, se reintenta en la siguiente vuelta.
+      }
+    }
+  };
+  setTimeout(() => void reconcilePolar(), 120_000).unref();
+  setInterval(() => void reconcilePolar(), 20 * 60_000).unref();
+
   // ---------- PayPal (pagos internacionales en USD) ----------
 
   // Aplica a su orden una captura ya consultada a la API, nunca datos del navegador ni del aviso.
@@ -2002,6 +2141,36 @@ export async function buildPanel(client: Client) {
         done(err as Error, undefined);
       }
     });
+    // Avisos de Polar (Standard Webhooks). Sin POLAR_WEBHOOK_SECRET no se aceptan: la firma es la única
+    // forma de saber que vienen de Polar. Aun así, del aviso solo se toma el id y se consulta la API.
+    scope.post('/webhooks/polar', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
+      const polar = polarEnv();
+      if (!polar) return reply.status(404).send('pagos desactivados');
+      if (!polar.webhookSecret) return reply.status(503).send('webhook sin configurar');
+      const raw = (req as FastifyRequest & { rawBody?: string }).rawBody ?? '';
+      if (!verifyPolarWebhook(polar.webhookSecret, req.headers, raw)) {
+        console.warn(`[Polar] Aviso con firma inválida o caducada rechazado (${String(req.headers['webhook-id'] ?? '?')}).`);
+        return reply.status(401).send('firma inválida');
+      }
+      const event = (req.body && typeof req.body === 'object' ? req.body : {}) as PolarWebhookEvent;
+      const target = polarWebhookTarget(event);
+      if (!target) return reply.status(202).send('ok'); // Eventos que no se usan.
+      try {
+        if (target.kind === 'order') {
+          const o = await getPolarOrder(polar, target.id);
+          if (o) applyPolarOrder(o, `webhook ${event.type}`);
+          else console.warn(`[Polar] Aviso ${event.type}: la orden ${target.id} no existe o no es de esta organización.`);
+        } else {
+          const order = listOrders({ limit: 100000 }).find((o) => o.provider === 'polar' && o.providerOrderId === target.id);
+          if (order) await syncPolarCheckout(order, `webhook ${event.type}`);
+        }
+      } catch (err) {
+        void reportError('Polar · procesar el aviso', err);
+        return reply.status(500).send('reintentar');
+      }
+      return reply.status(202).send('ok');
+    });
+
     scope.post('/webhooks/paypal', { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
       const pp = payPalEnv();
       if (!pp) return reply.status(404).send('pagos desactivados');
