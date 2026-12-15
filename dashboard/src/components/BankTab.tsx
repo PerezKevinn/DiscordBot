@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
-import { fmtDate } from '../types';
+import { featureTier, fmtDate } from '../types';
 import type { BankData, BankSettings, BankTxKind, GuildData, MemberHit } from '../types';
 import { useToast } from './Toast';
 import { getLang, locale, t } from '../i18n';
@@ -319,8 +319,8 @@ function SettingsCard({ bank, data, run }: { bank: BankData; data: GuildData; ru
       {s.enabled && (
         <p className="muted small" style={{ margin: 0 }}>
           {bank.pro
-            ? t('💎 Premium: el recargo de cada reparto de loot entra solo en la tesorería, los regears se pueden pagar en plata, historial completo y CSV.')
-            : t('💎 Con Premium: el recargo de cada reparto de loot entra solo en la tesorería, los regears se pueden pagar en plata, historial completo y CSV.')}
+            ? t('💎 {plan}: el recargo de cada reparto de loot entra solo en la tesorería, los regears se pueden pagar en plata, historial completo y CSV.', { plan: featureTier('bankPro') })
+            : t('💎 Con {plan}: el recargo de cada reparto de loot entra solo en la tesorería, los regears se pueden pagar en plata, historial completo y CSV.', { plan: featureTier('bankPro') })}
         </p>
       )}
       <div className="row">
@@ -799,7 +799,7 @@ function HistoryCard({ bank, guildId, who, setWho }: { bank: BankData; guildId: 
           {bank.pro ? (
             <a className="btn btn-sm" href={api.bankCsvUrl(guildId)} download>{t('Exportar CSV')}</a>
           ) : (
-            <span className="badge" title={t('El historial completo y el CSV son Premium')}>💎 CSV</span>
+            <span className="badge" title={t('El historial completo y el CSV están disponibles desde {plan}', { plan: featureTier('bankPro') })}>🔒 CSV</span>
           )}
         </div>
       </div>

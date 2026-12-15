@@ -51,7 +51,7 @@ import {
   shortNumber,
 } from '../utils/albion';
 import { ConfigManager } from '../utils/configManager';
-import { botBrandName, getLimits } from '../utils/plans';
+import { botBrandName, fromTier, getLimits } from '../utils/plans';
 import { isGuildManager } from '../utils/permissions';
 import { cleanUserText, takeCooldown } from '../utils/security';
 import {
@@ -854,7 +854,7 @@ export function buildProfileEmbed(config: GuildConfig, p: PlayerProfile): EmbedB
       value: lines.length ? `${lines.join('\n')}\n-# Según sus últimos kills y muertes y las consultas de ${botBrandName()}.` : '-# No aparece en otros gremios en sus kills y muertes recientes.',
     });
   } else {
-    embed.addFields({ name: '📜 Gremios anteriores', value: '-# 💎 Con Premium la ficha muestra en qué gremios estuvo antes.' });
+    embed.addFields({ name: '📜 Gremios anteriores', value: `-# 💎 ${fromTier('albionGuildHistory').replace(/^d/, 'D')}, la ficha muestra en qué gremios estuvo antes.` });
   }
 
   embed.addFields({ name: '🔗 Perfiles', value: p.links.map((l) => `[${l.label}](${l.url})`).join(' · ') });

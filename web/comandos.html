@@ -71,9 +71,9 @@
       <thead><tr><th>Comando</th><th>Quién</th><th>Qué hace</th></tr></thead>
       <tbody>
         <tr><td><code>/ping</code></td><td>Callers</td><td>Abre el asistente privado para armar un ping: contenido, hora de salida, lugar de masa, IP o tier, montura, compo y a quién avisar (el rol, @everyone, @here o nadie).</td></tr>
-        <tr><td><code>/alerta [plantilla] [mensaje] [aviso] [rol]</code></td><td>Callers</td><td>Alerta rápida en el canal sin armar un ping («gente de TG», «7.3 gankers»). Con <code>plantilla</code> eliges una de las alertas guardadas en el panel web; en el panel de <code>/panel-ping</code> salen como botones de un clic y el botón 🚨 abre un menú con todas. Las alertas guardadas (3 gratis, 15 con Premium), a quién mencionan, quién puede lanzarlas, la espera entre alertas de cada Caller y del servidor, y el máximo por hora se configuran en la pestaña Alertas del panel web. @everyone y @here exigen el permiso <em>Mencionar @everyone</em> de Discord.</td></tr>
+        <tr><td><code>/alerta [plantilla] [mensaje] [aviso] [rol]</code></td><td>Callers</td><td>Alerta rápida en el canal sin armar un ping («gente de TG», «7.3 gankers»). Con <code>plantilla</code> eliges una de las alertas guardadas en el panel web; en el panel de <code>/panel-ping</code> salen como botones de un clic y el botón 🚨 abre un menú con todas. Las alertas guardadas (3 gratis; 6, 15 o 25 según el plan), a quién mencionan, quién puede lanzarlas, la espera entre alertas de cada Caller y del servidor, y el máximo por hora se configuran en la pestaña Alertas del panel web. @everyone y @here exigen el permiso <em>Mencionar @everyone</em> de Discord.</td></tr>
         <tr><td><code>/mando</code></td><td>Callers</td><td>Abre el Mando del Caller de tus pings: <em>En ruta</em>, <em>¡Todos a voz!</em>, <em>GG</em> y <em>Cancelar</em>, con el reparto de puntos y de loot.</td></tr>
-        <tr><td><code>/panel-ping</code></td><td>Gestionar mensajes</td><td>Pone el panel fijo de Callers en un canal para tirar pings y lanzar alertas con un botón. Sus textos y botones se personalizan en el panel web (Panel de Callers); color, imagen y emojis propios con Premium.</td></tr>
+        <tr><td><code>/panel-ping</code></td><td>Gestionar mensajes</td><td>Pone el panel fijo de Callers en un canal para tirar pings y lanzar alertas con un botón. Sus textos y botones se personalizan en el panel web (Panel de Callers); color, imagen y emojis propios desde Adepto.</td></tr>
         <tr><td><code>/compo compartir · ver · importar</code></td><td>Callers y admins (importar: Gestionar servidor)</td><td>Comparte una compo con sus builds con un código <code>MU-XXXX-XXXX</code> e impórtala en otro servidor.</td></tr>
       </tbody>
     </table>
@@ -84,9 +84,9 @@
       <tbody>
         <tr><td><code>/ranking [temporada]</code></td><td>Todos</td><td>Ranking de puntos de la temporada actual o de una anterior, con su clasificación final.</td></tr>
         <tr><td><code>/puntos [jugador]</code></td><td>Todos</td><td>Puntos y puesto de un jugador.</td></tr>
-        <tr><td><code>/loot repartir salida</code></td><td>Caller, tesorería u oficial</td><td>Reparte el loot de una salida terminada a partes iguales. Premium: importa el log de AO Loot Logger.</td></tr>
+        <tr><td><code>/loot repartir salida</code></td><td>Caller, tesorería u oficial</td><td>Reparte el loot de una salida terminada a partes iguales. Desde Adepto: importa el log de AO Loot Logger.</td></tr>
         <tr><td><code>/loot pendientes [jugador]</code></td><td>Todos</td><td>Plata de loot que te deben.</td></tr>
-        <tr><td><code>/loot historial</code></td><td>Todos</td><td>Últimos repartos de loot (Premium: todo el historial).</td></tr>
+        <tr><td><code>/loot historial</code></td><td>Todos</td><td>Últimos repartos de loot (desde Adepto: todo el historial).</td></tr>
         <tr><td><code>/loot guia [publicar]</code></td><td>Todos</td><td>Cómo instalar y usar AO Loot Logger.</td></tr>
       </tbody>
     </table>
@@ -102,7 +102,7 @@
         <tr><td><code>/banco retirar cantidad</code></td><td>Todos</td><td>Pide sacar plata: un banquero confirma la solicitud y te la entrega en el juego.</td></tr>
         <tr><td><code>/banco transferir jugador cantidad [nota]</code></td><td>Todos</td><td>Pasa plata de tu saldo a otro miembro.</td></tr>
         <tr><td><code>/banco depositar · ajustar</code></td><td>Banqueros</td><td>Registra la plata que un miembro entregó en el juego, o suma y resta plata a su saldo.</td></tr>
-        <tr><td><code>/banco tesoreria [cantidad] [nota]</code></td><td>Todos (registrar: banqueros)</td><td>Plata del gremio; los banqueros anotan ingresos (<code>+5m</code>) y gastos (<code>-800k</code>). Premium: el recargo de cada reparto de loot va a la tesorería y los regears se pueden pagar en plata.</td></tr>
+        <tr><td><code>/banco tesoreria [cantidad] [nota]</code></td><td>Todos (registrar: banqueros)</td><td>Plata del gremio; los banqueros anotan ingresos (<code>+5m</code>) y gastos (<code>-800k</code>). Desde Maestro: el recargo de cada reparto de loot va a la tesorería y los regears se pueden pagar en plata.</td></tr>
       </tbody>
     </table>
     <h2>Albion Online: ficha, vínculo y regear</h2>
@@ -139,8 +139,8 @@
       <thead><tr><th>Comando</th><th>Quién</th><th>Qué hace</th></tr></thead>
       <tbody>
         <tr><td><code>/panel</code></td><td>Gestionar servidor</td><td>Enlace al panel web, donde se configura todo: contenidos, compos, builds, avisos, canales y marca.</td></tr>
-        <tr><td><code>/plan</code></td><td>Todos</td><td>Plan del servidor (Gratis o Premium) y qué incluye.</td></tr>
-        <tr><td><code>/canjear codigo</code></td><td>Gestionar servidor</td><td>Canjea un código de Premium.</td></tr>
+        <tr><td><code>/plan</code></td><td>Todos</td><td>Plan del servidor (Aprendiz, Adepto, Maestro o Anciano) y qué incluye.</td></tr>
+        <tr><td><code>/canjear codigo</code></td><td>Gestionar servidor</td><td>Canjea un código de plan.</td></tr>
         <tr><td><code>/votar</code></td><td>Todos</td><td>Vota por MassUp en los directorios de bots y mira cuándo puedes volver a votar.</td></tr>
       </tbody>
     </table>

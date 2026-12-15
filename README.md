@@ -82,39 +82,45 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 
 Los límites están en `src/utils/plans.ts` (`PLAN_LIMITS`). Ahora mismo:
 
-| | Gratis | Premium |
-|---|---|---|
-| Pings abiertos a la vez | 3 | 25 |
-| Tipos de contenido | 12 | 25 |
-| Logo en el banner | Icono del servidor | Logo propio |
-| Marca propia (nombre/siglas/lema/color) | — | ✅ |
-| Pie "Creado con MassUp" | Sí | No |
-| Ranking de puntos | Temporada actual, top 10 | Temporadas con nombre e historial (podio final de cada una), ajustes; top 25 |
-| Paneles / tipos de ticket | 1 / 3 | 5 / 10 |
-| Gremios anteriores en la ficha de Albion | — | ✅ |
-| Transcripción de tickets | Texto (.txt) | HTML con formato |
-| Reglas de rol por gremio o alianza de Albion | 1 | 5 |
-| Revisión de roles de Albion | Cada 6 h | Cada hora |
-| Killboard | 1 gremio; tarjeta con equipo, valor, inventario y daño; filtros de fama y valor | 3 gremios, canal de muertes, IP mínima, vinculados, destacados con mención, resúmenes de batalla y resumen semanal |
-| Regear | Solicitudes, comparación con la build, 30 días de historial | Historial completo, CSV y avisos por privado |
+Cuatro planes, de menos a más (`PLAN_LIMITS` en `src/utils/plans.ts`). Lo básico es siempre gratis.
 
-Formas de tener Premium (todas pasan por `getEffectiveTier()`):
+| | 🪵 Aprendiz (gratis) | ⚔️ Adepto | 🛡️ Maestro | 👑 Anciano |
+|---|---|---|---|---|
+| Pings abiertos a la vez | 3 | 8 | 25 | 25 |
+| Tipos de contenido | 12 | 18 | 25 | 25 |
+| Marca propia (logo, nombre, siglas, lema, color) | — | ✅ | ✅ | ✅ |
+| Pie "Creado con MassUp" | Sí | No | No | No |
+| Ranking de puntos | Top 10 | Top 15 | Temporadas, ajustes, top 25 | Temporadas, ajustes, top 25 |
+| Paneles / tipos de ticket | 1 / 3 | 2 / 5 | 5 / 10 | 10 / 15 |
+| Gremios anteriores en la ficha y transcripción HTML | — | ✅ | ✅ | ✅ |
+| Loot logger, historial y CSV del loot | — | ✅ | ✅ | ✅ |
+| Reglas de rol de Albion / revisión | 1 / 6 h | 2 / 3 h | 5 / 1 h | 10 / 1 h |
+| Killboard | 1 gremio | 1 gremio | 3 gremios y extras | 6 gremios y extras |
+| Regear y banco pro (historial, CSV, plata) | — | — | ✅ | ✅ |
+| Panel de Callers con estilo / alertas guardadas | — / 3 | ✅ / 6 | ✅ / 15 | ✅ / 25 |
 
-- **Mercado Pago** (Checkout Pro, COP), para Colombia: paquetes de pago único desde el panel. Por defecto $15.000
-  (1 mes), $40.000 (3 meses) y $150.000 (12 meses); se cambian con `PREMIUM_PRICE_1M`, `_3M` y `_12M`. Credenciales en
+Precios por defecto (1 mes): Adepto $7.000 COP o US$1.99, Maestro $15.000 o US$4.99, Anciano $30.000 o US$8.99; 3 y
+12 meses salen con ~15 % y ~30 % de descuento. Al cambiar de plan, los días que quedan se convierten por su valor
+(precio mensual en USD de cada plan) y luego se suman los comprados; un reembolso descuenta los días de la orden
+convertidos al plan actual. Los servidores con Premium de antes quedan en Maestro (`premiumTier` vacío = Maestro).
+
+Formas de tener un plan de pago (todas pasan por `getEffectiveTier()`, que da el plan más alto vigente):
+
+- **Mercado Pago** (Checkout Pro, COP), para Colombia: paquetes de pago único por plan desde el panel. Los precios se
+  cambian con `ADEPT_PRICE_*`, `PREMIUM_PRICE_*` (Maestro) y `ELDER_PRICE_*` (`_1M`, `_3M`, `_12M`). Credenciales en
   `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` y `MP_TEST` (ver `.env.example`).
 - **Polar** (polar.sh, USD), para el resto del mundo: Polar cobra con tarjeta como vendedor registrado (incluye los
   impuestos de cada país) y paga a una cuenta bancaria de Colombia. Un solo producto de pago único (`POLAR_PRODUCT_ID`)
-  y el precio de cada paquete sale de `PREMIUM_PRICE_USD_*`. Token en `POLAR_ACCESS_TOKEN`, avisos firmados en
+  y el precio de cada plan y paquete sale de `*_PRICE_USD_*`. Token en `POLAR_ACCESS_TOKEN`, avisos firmados en
   `<PANEL_URL>/webhooks/polar` con `POLAR_WEBHOOK_SECRET`, y `POLAR_TEST` (sandbox salvo `false`). El cobro se
   comprueba al volver de Polar, por webhook y en una revisión cada 20 min, siempre consultando la orden a la API.
-  Precios por defecto US$4.99, US$12.99 y US$44.99; se cambian con `PREMIUM_PRICE_USD_1M`, `_3M` y `_12M`. Con las dos
+  Los precios en dólares se cambian con `ADEPT_PRICE_USD_*`, `PREMIUM_PRICE_USD_*` y `ELDER_PRICE_USD_*`. Con las dos
   pasarelas activas, el panel muestra un selector y destaca Mercado Pago a quien parece estar en Colombia.
-- **Suscripción de Discord** (App Subscriptions), si se configura `PREMIUM_SKU_ID`.
-- **Códigos** que se canjean con `/canjear`, y activación manual con `/plan-admin`.
-- **Prueba de 7 días** por unirse al servidor de soporte (`SUPPORT_GUILD_ID`, por defecto `GUILD_ID`): botón en la
+- **Suscripción de Discord** (App Subscriptions), si se configura `PREMIUM_SKU_ID`: da Maestro.
+- **Códigos** que se canjean con `/canjear` (cada código lleva su plan), y activación manual con `/plan-admin`.
+- **Prueba de 7 días de Maestro** por unirse al servidor de soporte (`SUPPORT_GUILD_ID`, por defecto `GUILD_ID`): botón en la
   bienvenida, en `/plan` y en la pestaña Plan del panel. Una por servidor y por usuario, y solo en servidores que nunca
-  han tenido Premium (se comprueba en el historial).
+  han tenido un plan de pago (se comprueba en el historial).
 
 Al añadir el bot a un servidor nuevo, envía una bienvenida (al canal de sistema o, si no puede, por privado al dueño)
 con los primeros pasos, el enlace al soporte (`SUPPORT_INVITE_URL`), cómo seguir `#novedades` y la prueba de Premium.

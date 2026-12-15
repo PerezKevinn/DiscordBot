@@ -25,7 +25,7 @@ import {
 import { ActivePing, GuildConfig } from '../types/ping';
 import { ConfigManager } from '../utils/configManager';
 import { DELETE_AFTER_POINTS_MS, schedulePingMessageDelete } from '../utils/pingSweeper';
-import { getLimits, PREMIUM_UPSELL } from '../utils/plans';
+import { getLimits, PLAN_LIMITS, PREMIUM_UPSELL, tierLabel } from '../utils/plans';
 import {
   assertCanAward,
   currentSeasonName,
@@ -361,7 +361,7 @@ export async function handleRankingCommand(interaction: ChatInputCommandInteract
           : 'Todavía nadie tiene puntos. Se reparten al terminar cada salida (botón **GG** del Caller).'
     );
   if (total > top.length) {
-    embed.addFields({ name: '\u200b', value: `-# ${total - top.length} jugadores más con puntos.${limits.pointsPro ? '' : ' Premium muestra el top 25.'}` });
+    embed.addFields({ name: '\u200b', value: `-# ${total - top.length} jugadores más con puntos.${limits.pointsPro ? '' : ` ${tierLabel('master')} muestra el top ${PLAN_LIMITS.master.pointsRankingSize}.`}` });
   }
   await interaction.reply({ embeds: [fitEmbed(embed)], allowedMentions: { parse: [] } });
 }

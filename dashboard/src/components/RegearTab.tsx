@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
-import { fmtDate } from '../types';
+import { featureTier, fmtDate } from '../types';
 import type { GuildData, RegearData, RegearSettings, RegearStatus } from '../types';
 import { useToast } from './Toast';
 import { parseSilverInput, silver as silverFmt } from './BankTab';
@@ -190,7 +190,7 @@ function RequestsCard({ rg, guildId, run }: { rg: RegearData; guildId: string; r
         {rg.pro ? (
           <a className="btn btn-sm" style={{ marginLeft: 'auto' }} href={api.regearCsvUrl(guildId)} download>{t('Exportar CSV')}</a>
         ) : (
-          <button className="btn-sm" style={{ marginLeft: 'auto' }} disabled title="Premium">{t('Exportar CSV 💎')}</button>
+          <button className="btn-sm" style={{ marginLeft: 'auto' }} disabled title={featureTier('regearPro')}>{t('Exportar CSV 🔒')}</button>
         )}
       </div>
       <div className="segmented rg-tabs" role="tablist" aria-label={t('Estado de las solicitudes')}>
@@ -201,7 +201,7 @@ function RequestsCard({ rg, guildId, run }: { rg: RegearData; guildId: string; r
           </button>
         ))}
       </div>
-      {rg.historyDays && <p className="muted small" style={{ margin: 0 }}>{t('Las cerradas se muestran de los últimos {n} días. Con 💎 Premium, todas.', { n: rg.historyDays })}</p>}
+      {rg.historyDays && <p className="muted small" style={{ margin: 0 }}>{t('Las cerradas se muestran de los últimos {n} días. Con {plan}, todas.', { n: rg.historyDays, plan: featureTier('regearPro') })}</p>}
       {list.length === 0 ? (
         <div className="pt-empty">
           <div style={{ fontSize: '2rem' }}>{filter === 'pending' || filter === 'approved' ? '✅' : '🩹'}</div>

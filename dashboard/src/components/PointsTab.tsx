@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
-import { fmtDate } from '../types';
+import { featureTier, fmtDate } from '../types';
 import type { GuildData, PointsData, PointsEditor, SeasonId } from '../types';
 import { useToast } from './Toast';
 import { esc, locale, t } from '../i18n';
@@ -226,7 +226,7 @@ function RankingCard({ points, setPeriod, onAdjust, run, guildId, channels }: {
       </div>
       {!points.pro && (
         <p className="muted small" style={{ margin: 0 }}>
-          <span dangerouslySetInnerHTML={{ __html: t('En Discord, <code>/ranking</code> muestra el top {n}. Premium añade temporadas con su historial, ajustes manuales y top 25.', { n: points.rankingSize }) }} />
+          <span dangerouslySetInnerHTML={{ __html: t('En Discord, <code>/ranking</code> muestra el top {n}. {plan} añade temporadas con su historial, ajustes manuales y top 25.', { plan: featureTier('pointsPro'), n: points.rankingSize }) }} />
         </p>
       )}
 
@@ -398,7 +398,7 @@ function HistoryCard({ points, run, guildId, period, scored, onEdit }: {
     <div className="card stack">
       <div className="card-head" style={{ marginBottom: 0 }}>
         <h2 style={{ margin: 0 }}>{t('Historial')}</h2>
-        <span className="muted small">{points.pro ? t('Últimos 100 movimientos') : t('Últimos 10 movimientos (Premium: 100)')}</span>
+        <span className="muted small">{points.pro ? t('Últimos 100 movimientos') : t('Últimos 10 movimientos ({plan}: 100)', { plan: featureTier('pointsPro') })}</span>
       </div>
       {scored.length > 0 && (
         <p className="muted small" style={{ margin: 0 }}>

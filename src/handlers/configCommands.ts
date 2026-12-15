@@ -12,12 +12,23 @@ import {
   MessageFlags,
   PermissionFlagsBits,
 } from 'discord.js';
-import { GuildConfig } from '../types/ping';
+import { GuildConfig, PaidTier, PlanTier } from '../types/ping';
 import { ConfigManager } from '../utils/configManager';
-import { grantPremium, MembershipError, redeemCode, revokePremium, TRIAL_DAYS, trialBlocker } from '../utils/memberships';
+import { grantPremium, MembershipError, redeemCode, revokePremium, TRIAL_DAYS, TRIAL_TIER, trialBlocker } from '../utils/memberships';
 import { mercadoPagoEnv } from '../payments/mercadopago';
 import { polarEnv } from '../payments/polar';
-import { getEffectiveTier, hasActiveSubscription, hasTimedPremium, PLAN_LIMITS, botBrandName, premiumSkuId } from '../utils/plans';
+import {
+  botBrandName,
+  fromTier,
+  getEffectiveTier,
+  hasActiveSubscription,
+  hasTimedPremium,
+  isPaidTier,
+  PLAN_LIMITS,
+  premiumPackages,
+  premiumSkuId,
+  tierLabel,
+} from '../utils/plans';
 import { panelButtonRow, panelUrl } from '../utils/panelLink';
 import { baseEmbed, fitEmbed } from '../utils/ui';
 import { lastVote, VOTE_COOLDOWN_MS, voteLinks } from '../utils/botLists';
@@ -42,7 +53,7 @@ export async function handlePanelCommand(interaction: ChatInputCommandInteractio
         '🏆 **Puntos**: ranking, historial y temporadas',
         '📺 **Canal** de pings y **categoría** de las voces',
         '👑 **Pings activos**: verlos y cerrarlos',
-        '💎 **Marca y logo** del gremio (Premium)',
+        `💎 **Marca y logo** del gremio (${fromTier('customBranding')})`,
         '',
         '-# Entras con tu cuenta de Discord. Necesitas el permiso Gestionar servidor.',
       ].join('\n')
@@ -57,7 +68,7 @@ export async function handlePanelCommand(interaction: ChatInputCommandInteractio
 // Texto con el estado de la membresía: qué fuentes de Premium tiene y cuándo terminan.
 function membershipSummary(config: GuildConfig): string {
   const tier = getEffectiveTier(config);
-  if (tier === 'free') return 'Este servidor está en **🆓 Gratis**.';
+  if (tier === 'free') return `Este servidor está en **${tierLabel('free')}** (gratis).`;
   const lines: string[] = [];
   if (hasActiveSubscription(config)) {
     const s = config.subscription!;
@@ -68,14 +79,14 @@ function membershipSummary(config: GuildConfig): string {
     );
   }
   if (hasTimedPremium(config)) {
-    const origin = { code: 'Código canjeado', payment: 'Premium pagado', manual: 'Premium concedido', trial: 'Prueba gratuita' }[config.premiumSource ?? 'manual'];
+    const origin = { code: 'Código canjeado', payment: 'Plan pagado', manual: 'Plan concedido', trial: 'Prueba gratuita' }[config.premiumSource ?? 'manual'];
     lines.push(
       config.premiumUntil
         ? `🎟️ ${origin}: hasta <t:${Math.floor(config.premiumUntil / 1000)}:D>`
         : `🎟️ ${origin}: de por vida`
     );
   }
-  return `Este servidor está en **💎 Premium**.\n${lines.join('\n')}`;
+  return `Este servidor está en **${tierLabel(tier)}**.\n${lines.join('\n')}`;
 }
 
 // Botón nativo de compra del SKU (si está configurado) y enlace al panel.
@@ -90,7 +101,7 @@ function planComponents(guildId: string, showBuy: boolean, showTrial: boolean) {
       new ButtonBuilder()
         .setStyle(ButtonStyle.Link)
         .setURL(url)
-        .setLabel(sells ? 'Comprar Premium' : 'Ver en el panel')
+        .setLabel(sells ? 'Ver planes y precios' : 'Ver en el panel')
         .setEmoji(sells ? '💎' : '🖥️')
     );
   }
@@ -99,52 +110,83 @@ function planComponents(guildId: string, showBuy: boolean, showTrial: boolean) {
   return [row];
 }
 
-/** /plan: muestra el plan del servidor, qué incluye cada uno y cómo conseguir Premium. */
+/** Precio del mes de un plan para /plan: en pesos si se vende con Mercado Pago y en dólares si con Polar. */
+function monthPrice(tier: PaidTier): string {
+  const p = premiumPackages(tier)[0];
+  const parts: string[] = [];
+  if (polarEnv()) parts.push(`US$${p.priceUsd.toFixed(2)}`);
+  if (mercadoPagoEnv()) parts.push(`$${p.priceCop.toLocaleString('es-CO')} COP`);
+  return parts.length ? ` · ${parts.join(' / ')} al mes` : '';
+}
+
+/** /plan: muestra el plan del servidor, qué incluye cada uno y cómo conseguir un plan de pago. */
 export async function handlePlanCommand(interaction: ChatInputCommandInteraction, config: GuildConfig) {
   const tier = getEffectiveTier(config);
   const free = PLAN_LIMITS.free;
-  const premium = PLAN_LIMITS.premium;
+  const adept = PLAN_LIMITS.adept;
+  const master = PLAN_LIMITS.master;
+  const elder = PLAN_LIMITS.elder;
+  const head = (t: PlanTier) => `${tierLabel(t)}${t === tier ? ' · tu plan' : ''}`;
 
   const embed = baseEmbed(config, 'Planes')
     .setTitle(`💎 Planes de ${botBrandName()}`)
     .setDescription(
-      `${membershipSummary(config)}\n\n-# ¿Tienes un código? Canjéalo con \`/canjear\`.` +
-        (trialBlocker(config, interaction.user.id) === null ? `\n-# 🎁 Únete al servidor de soporte y prueba Premium ${TRIAL_DAYS} días gratis.` : '')
+      `${membershipSummary(config)}\n\nLo básico siempre es gratis; los planes de pago dan imagen, comodidad y más espacio.\n-# ¿Tienes un código? Canjéalo con \`/canjear\`.` +
+        (trialBlocker(config, interaction.user.id) === null ? `\n-# 🎁 Únete al servidor de soporte y prueba ${tierLabel(TRIAL_TIER)} ${TRIAL_DAYS} días gratis.` : '')
     )
     .addFields(
       {
-        name: tier === 'free' ? '🆓 Gratis · tu plan' : '🆓 Gratis',
+        name: head('free'),
         value: [
-          `✓ **${free.maxActivePings}** pings abiertos a la vez`,
-          `✓ **${free.maxContentTypes}** contenidos`,
-          '✓ Roster, banca, voz e hilo',
-          '✓ Aviso por rol en cada contenido',
-          `✓ Puntos y ranking (top ${free.pointsRankingSize})`,
-          '✓ Reparto de loot a partes iguales',
-          `✓ Tickets: ${free.maxTicketTypes} tipos y ficha de Albion`,
-          `✓ Vincular cuenta de Albion: ${free.albionRoleRules} rol por gremio, revisión cada ${free.albionSyncHours} h`,
-          `✓ Killboard de ${free.killfeedGuilds} gremio con tarjeta de la kill (equipo, valor, inventario y daño)`,
-          '✓ Regear comprobado en el killboard y con la build',
-          '✓ Banco del gremio: saldos, retiros, transferencias y tesorería',
-          `✓ Panel de Callers y alertas a tu gusto: textos, botones, tiempos de espera y ${free.maxAlertPresets} alertas guardadas de un clic`,
+          '**Gratis, para siempre**',
+          `✓ **${free.maxActivePings}** pings abiertos y **${free.maxContentTypes}** contenidos`,
+          '✓ Roster, banca, voz, hilo y aviso por rol',
+          `✓ Puntos y ranking (top ${free.pointsRankingSize}) y reparto de loot`,
+          `✓ Tickets (${free.maxTicketTypes} tipos) y ficha de Albion`,
+          `✓ Vincular Albion: ${free.albionRoleRules} regla de rol, revisión cada ${free.albionSyncHours} h`,
+          `✓ Killboard de ${free.killfeedGuilds} gremio con tarjeta de la kill`,
+          '✓ Regear comprobado y banco del gremio',
+          `✓ Panel de Callers y ${free.maxAlertPresets} alertas guardadas`,
         ].join('\n'),
         inline: true,
       },
       {
-        name: tier === 'premium' ? '💎 Premium · tu plan' : '💎 Premium',
+        name: head('adept'),
         value: [
-          `✓ **${premium.maxActivePings}** pings abiertos a la vez`,
-          `✓ **${premium.maxContentTypes}** contenidos`,
-          '✓ Marca propia: nombre, siglas, lema y color',
-          `✓ Sin "Creado con ${botBrandName()}"`,
-          '✓ Temporadas de ranking con su historial y ajustes',
-          '✓ Loot: importar el log del loot logger, historial completo y CSV',
-          `✓ ${premium.maxTicketTypes} tipos de ticket, gremios anteriores y transcripción HTML`,
-          `✓ Roles de Albion: ${premium.albionRoleRules} gremios o alianzas, revisión cada hora`,
-          `✓ Killboard de ${premium.killfeedGuilds} gremios: destacados, batallas, resumen semanal y más filtros`,
-          '✓ Regear: historial completo, CSV y avisos por privado',
-          '✓ Banco: regear pagado en plata, recargo del loot a la tesorería, historial completo y CSV',
-          `✓ Panel de Callers con color, imagen y emojis propios; ${premium.maxAlertPresets} alertas guardadas`,
+          `**Todo lo gratis, más:**${monthPrice('adept')}`,
+          `✓ Marca propia y sin "Creado con ${botBrandName()}"`,
+          `✓ **${adept.maxActivePings}** pings y **${adept.maxContentTypes}** contenidos`,
+          `✓ Ranking top ${adept.pointsRankingSize}`,
+          '✓ Loot: loot logger, historial y CSV',
+          `✓ Tickets: ${adept.maxTicketPanels} paneles, ${adept.maxTicketTypes} tipos, HTML y gremios anteriores`,
+          `✓ Albion: ${adept.albionRoleRules} reglas, revisión cada ${adept.albionSyncHours} h`,
+          `✓ Panel de Callers con estilo propio y ${adept.maxAlertPresets} alertas`,
+        ].join('\n'),
+        inline: true,
+      },
+      {
+        name: `${head('master')} ⭐`,
+        value: [
+          `**Todo lo de Adepto, más:**${monthPrice('master')}`,
+          `✓ **${master.maxActivePings}** pings y **${master.maxContentTypes}** contenidos`,
+          `✓ Temporadas de ranking (top ${master.pointsRankingSize}) con historial y ajustes`,
+          `✓ Killboard de ${master.killfeedGuilds} gremios: destacados, batallas y resumen semanal`,
+          '✓ Regear: historial, CSV y avisos por privado',
+          '✓ Banco: regear en plata, recargo del loot, historial y CSV',
+          `✓ Tickets: ${master.maxTicketPanels} paneles y ${master.maxTicketTypes} tipos`,
+          `✓ Albion: ${master.albionRoleRules} reglas, revisión cada hora · ${master.maxAlertPresets} alertas`,
+        ].join('\n'),
+        inline: true,
+      },
+      {
+        name: head('elder'),
+        value: [
+          `**Todo lo de Maestro, con los límites más altos:**${monthPrice('elder')}`,
+          `✓ Killboard de **${elder.killfeedGuilds}** gremios`,
+          `✓ Albion: **${elder.albionRoleRules}** reglas de rol`,
+          `✓ Tickets: **${elder.maxTicketPanels}** paneles y **${elder.maxTicketTypes}** tipos`,
+          `✓ **${elder.maxAlertPresets}** alertas guardadas`,
+          '-# Para gremios grandes y alianzas.',
         ].join('\n'),
         inline: true,
       }
@@ -164,9 +206,9 @@ export async function handleRedeemCommand(interaction: ChatInputCommandInteracti
   }
   const code = interaction.options.getString('codigo', true);
   try {
-    const { days, until } = redeemCode(code, config, interaction.user.id);
+    const { days, until, tier } = redeemCode(code, config, interaction.user.id);
     await interaction.reply({
-      content: `✅ **Código canjeado.** ${days === null ? 'Este servidor tiene Premium **de por vida**.' : `Se sumaron **${days} días** de Premium: hasta <t:${Math.floor((until ?? 0) / 1000)}:D>.`}`,
+      content: `✅ **Código canjeado.** ${days === null ? `Este servidor tiene **${tierLabel(tier)}** de por vida.` : `Se sumaron **${days} días** de **${tierLabel(tier)}**: hasta <t:${Math.floor((until ?? 0) / 1000)}:D>.`}`,
       flags: MessageFlags.Ephemeral,
     });
   } catch (err) {
@@ -190,17 +232,19 @@ export async function handlePlanAdminCommand(interaction: ChatInputCommandIntera
     await interaction.reply({ content: '❌ ID de servidor inválido.', flags: MessageFlags.Ephemeral });
     return;
   }
-  const plan = interaction.options.getString('plan', true) as 'free' | 'premium';
+  const raw = interaction.options.getString('plan', true);
+  // 'premium' es el valor de antes de los planes: equivale a Maestro.
+  const plan: PlanTier = raw === 'premium' ? 'master' : isPaidTier(raw) ? raw : 'free';
   const days = interaction.options.getInteger('dias');
 
   const guildName = interaction.client.guilds.cache.get(guildId)?.name;
   const target = ConfigManager.getConfig(guildId, guildName);
-  if (plan === 'premium') grantPremium(target, days ?? null, interaction.user.id, '/plan-admin');
+  if (plan !== 'free') grantPremium(target, days ?? null, interaction.user.id, '/plan-admin', plan);
   else revokePremium(target, interaction.user.id, '/plan-admin');
 
   await interaction.reply({
-    content: `✅ ${guildName ?? guildId}: plan **${plan}**${
-      target.premiumUntil ? ` hasta <t:${Math.floor(target.premiumUntil / 1000)}:D>` : plan === 'premium' ? ' de por vida' : ''
+    content: `✅ ${guildName ?? guildId}: plan **${tierLabel(plan)}**${
+      target.premiumUntil ? ` hasta <t:${Math.floor(target.premiumUntil / 1000)}:D>` : plan !== 'free' ? ' de por vida' : ''
     }.`,
     flags: MessageFlags.Ephemeral,
   });

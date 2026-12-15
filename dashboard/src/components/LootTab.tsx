@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
-import { fmtDate } from '../types';
+import { featureTier, fmtDate } from '../types';
 import type { GuildData, LootData, LootSettings } from '../types';
 import { useToast } from './Toast';
 import { getLang, locale, t } from '../i18n';
@@ -155,7 +155,7 @@ function SettingsCard({ loot, data, run }: { loot: LootData; data: GuildData; ru
               dangerouslySetInnerHTML={{
                 __html: loot.pro
                   ? t('📄 <strong>Loot logger</strong>: en el editor de Discord, <strong>Importar log</strong> lee el archivo de AO Loot Logger y muestra quién tiene cada ítem y quién looteó sin estar en el reparto. Explica cómo instalarlo a tus Callers con <code>/loot guia publicar:true</code>.')
-                  : t('📄 <strong>Loot logger</strong> (💎 Premium): en el editor de Discord, <strong>Importar log</strong> lee el archivo de AO Loot Logger y muestra quién tiene cada ítem y quién looteó sin estar en el reparto. Explica cómo instalarlo a tus Callers con <code>/loot guia publicar:true</code>.'),
+                  : t('📄 <strong>Loot logger</strong> ({plan}): en el editor de Discord, <strong>Importar log</strong> lee el archivo de AO Loot Logger y muestra quién tiene cada ítem y quién looteó sin estar en el reparto. Explica cómo instalarlo a tus Callers con <code>/loot guia publicar:true</code>.', { plan: featureTier('lootPro') }),
               }}
             />
           </p>
@@ -220,12 +220,12 @@ function HistoryCard({ loot, run, guildId }: { loot: LootData; run: Run; guildId
           {loot.pro ? (
             <a className="btn btn-sm" href={api.lootCsvUrl(guildId)} download>{t('Exportar CSV')}</a>
           ) : (
-            <button className="btn-sm" disabled title="Premium">{t('Exportar CSV 💎')}</button>
+            <button className="btn-sm" disabled title={featureTier('lootPro')}>{t('Exportar CSV 🔒')}</button>
           )}
         </div>
       </div>
       {loot.historyDays && (
-        <p className="muted small" style={{ margin: 0 }}>{t('Se muestran los repartos de los últimos {n} días. Premium guarda todo el historial.', { n: loot.historyDays })}</p>
+        <p className="muted small" style={{ margin: 0 }}>{t('Se muestran los repartos de los últimos {n} días. {plan} guarda todo el historial.', { n: loot.historyDays, plan: featureTier('lootPro') })}</p>
       )}
       {list.length === 0 ? (
         <div className="pt-empty">

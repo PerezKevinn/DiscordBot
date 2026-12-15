@@ -27,7 +27,7 @@ import fs from 'fs';
 import path from 'path';
 import { BankSettings, GuildConfig } from '../types/ping';
 import { formatSilver, parseSilver } from './loot';
-import { getLimits } from './plans';
+import { fromTier, getLimits } from './plans';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BANK_DIR = path.join(process.cwd(), 'data', 'bank');
@@ -465,7 +465,7 @@ export function syncLootTax(config: GuildConfig, split: { id: string; title: str
  */
 export function payRegear(config: GuildConfig, regear: { id: string; userId: string; userName: string; playerName: string }, amount: number, by: string, now = Date.now()): BankTx {
   assertEnabled(config);
-  if (!getLimits(config).bankPro) throw new BankError('Pagar regears en plata es Premium.');
+  if (!getLimits(config).bankPro) throw new BankError(`Pagar regears en plata está disponible ${fromTier('bankPro')}.`);
   validUser(regear.userId);
   assertAmount(amount);
   const data = load(config.guildId);
@@ -487,7 +487,7 @@ export function payRegear(config: GuildConfig, regear: { id: string; userId: str
 /** Se comprueba antes de cambiar el estado del regear, para no entregarlo si el pago no se puede hacer. */
 export function assertCanPayRegear(config: GuildConfig, amount: number) {
   assertEnabled(config);
-  if (!getLimits(config).bankPro) throw new BankError('Pagar regears en plata es Premium.');
+  if (!getLimits(config).bankPro) throw new BankError(`Pagar regears en plata está disponible ${fromTier('bankPro')}.`);
   assertAmount(amount);
 }
 
