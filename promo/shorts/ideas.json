@@ -218,7 +218,7 @@
         { "who": "Vortex", "text": "…se me olvidó 😭" }
       ] },
       "turn": "Ahora *queda registrada*",
-      "payoff": ["killboard"],
+      "payoff": ["killboard", "killcard"],
       "tagline": "Tus kills, *publicadas solas*.",
       "chips": ["Gratis", "Con asistencias"]
     },
