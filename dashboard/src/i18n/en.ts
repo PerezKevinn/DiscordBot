@@ -51,6 +51,8 @@ export const en: Record<string, string> = {
   "5 reglas, revisión cada hora": "5 rules, checked every hour",
   "<b>Ticket de reclutamiento</b>: pide el personaje de Albion y publica su ficha (PvP, PvE, recolección, gremios)": "<b>Recruitment ticket</b>: asks for the Albion character and posts its card (PvP, PvE, gathering, guilds)",
   "@{rol} no es mencionable: actívalo en el rol o da al bot el permiso Mencionar a todos, o no recibirán aviso.": "@{rol} isn't mentionable: turn it on in the role or give the bot the Mention Everyone permission, or they won't be notified.",
+  "Encantamiento de {slot}": "{slot} enchantment",
+  "Encantamiento: .0 sin encantar, .{max} el máximo": "Enchantment: .0 unenchanted, .{max} the highest",
   "a jugadores que aún no cobran": "to players not yet paid",
   "A partes iguales": "Equal shares",
   "A quién avisa cada contenido": "Who each content notifies",

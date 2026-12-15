@@ -73,9 +73,9 @@ export function searchItems(query: string, slot?: ItemSlot, limit = 30): Catalog
   return [...starts, ...contains].slice(0, limit);
 }
 
-/** URL del icono oficial (servicio de render de Albion Online). */
-export function itemIconUrl(item: CatalogItem, size = 128): string {
-  return `https://render.albiononline.com/v1/item/${encodeURIComponent(item.icon)}.png?size=${size}`;
+/** URL del icono oficial (servicio de render de Albion Online), con el encantamiento si lo tiene. */
+export function itemIconUrl(item: CatalogItem, size = 128, enchant = 0): string {
+  return `https://render.albiononline.com/v1/item/${encodeURIComponent(enchantedIcon(item, enchant))}.png?size=${size}`;
 }
 
 /**
@@ -91,6 +91,32 @@ export function itemFromApiType(type: string): CatalogItem | undefined {
 /** URL del icono oficial de un id de la API tal cual, con su tier, encantamiento y calidad. */
 export function apiItemIconUrl(type: string, quality = 1, size = 128): string {
   return `https://render.albiononline.com/v1/item/${encodeURIComponent(type)}.png?size=${size}&quality=${quality}`;
+}
+
+/**
+ * Encantamiento máximo de un hueco: .4 en el equipo y la capa, .3 en comida y pociones, ninguno en
+ * las monturas.
+ */
+export function maxEnchant(slot: ItemSlot): number {
+  if (slot === 'mount') return 0;
+  return slot === 'food' || slot === 'potion' ? 3 : 4;
+}
+
+/** Encantamiento de un hueco dentro de lo que admite: un número entero de 0 a maxEnchant(slot). */
+export function clampEnchant(slot: ItemSlot, n: unknown): number {
+  const v = typeof n === 'number' && Number.isFinite(n) ? Math.trunc(n) : 0;
+  return Math.min(Math.max(v, 0), maxEnchant(slot));
+}
+
+/** Id del icono con encantamiento (T8_MAIN_MACE_HELL@2); sin encantamiento, el del catálogo. */
+export function enchantedIcon(item: CatalogItem, enchant = 0): string {
+  const n = clampEnchant(item.slot, enchant);
+  return n > 0 ? `${item.icon}@${n}` : item.icon;
+}
+
+/** Texto del encantamiento para mostrarlo junto al ítem: ".2", o "" si es .0. */
+export function enchantLabel(enchant = 0): string {
+  return enchant > 0 ? `.${enchant}` : '';
 }
 
 /** Catálogo completo (lo descarga el panel una vez para su buscador). */

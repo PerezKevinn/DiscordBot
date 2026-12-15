@@ -6,11 +6,11 @@
  */
 import crypto from 'crypto';
 import { z } from 'zod';
-import { getItem, ItemSlot } from '../data/items';
+import { clampEnchant, getItem, ItemSlot } from '../data/items';
 import { sanitizeEmoji } from '../handlers/compoEditor';
 import { cleanUserText } from '../utils/security';
 import { composeRoleLabel } from '../utils/ui';
-import { ContentTypeConfig, MAX_SWAPS_PER_ROLE, RoleBuild, RoleTemplate } from '../types/ping';
+import { BuildEnchant, ContentTypeConfig, MAX_SWAPS_PER_ROLE, RoleBuild, RoleTemplate } from '../types/ping';
 import { MAX_PARTY_SIZE, MAX_VOICE_LIMIT } from '../utils/party';
 
 /** Id de Discord (snowflake). */
@@ -45,6 +45,28 @@ const buildSchema = z
     return out;
   });
 
+// Encantamiento por hueco (0 a 4). Lo que no corresponde al hueco se ajusta al guardar (cleanEnchant).
+const enchantSchema = z
+  .object(Object.fromEntries(SLOTS.map((s) => [s, z.number().int().min(0).max(4).nullable().optional()])) as Record<
+    (typeof SLOTS)[number],
+    z.ZodOptional<z.ZodNullable<z.ZodNumber>>
+  >)
+  .partial();
+
+/**
+ * Deja solo el encantamiento de los huecos que tienen ítem, dentro de lo que admite cada hueco y sin
+ * los .0. undefined si no queda ninguno, para no guardar un objeto vacío.
+ */
+export function cleanEnchant(build: RoleBuild | undefined, enchant: Partial<Record<string, number | null>> | undefined): BuildEnchant | undefined {
+  if (!build || !enchant) return undefined;
+  const out: BuildEnchant = {};
+  for (const slot of SLOTS) {
+    const n = clampEnchant(slot, enchant[slot] ?? 0);
+    if (build[slot] && n > 0) out[slot] = n;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 const roleSchema = z.object({
   id: z.string().regex(/^[a-zA-Z0-9_-]{1,60}$/).optional(),
   name: text(60).refine((s) => s.length > 0, 'El rol necesita nombre'),
@@ -53,8 +75,9 @@ const roleSchema = z.object({
   maxSlots: z.number().int().min(0).max(100),
   description: text(100).optional().default(''),
   build: buildSchema.optional(),
+  enchant: enchantSchema.optional(),
   swaps: z
-    .array(z.object({ label: text(20), build: buildSchema }))
+    .array(z.object({ label: text(20), build: buildSchema, enchant: enchantSchema.optional() }))
     .max(MAX_SWAPS_PER_ROLE)
     .optional()
     .default([]),
@@ -121,10 +144,14 @@ export function toContentType(id: string, input: ContentInput): ContentTypeConfi
   const roles: RoleTemplate[] = input.roles.map((r) => {
     const roleId = r.id && !used.has(r.id) ? (used.add(r.id), r.id) : newRoleId(r.name, used);
     const build = r.build && Object.keys(r.build).length > 0 ? r.build : undefined;
+    const enchant = cleanEnchant(build, r.enchant);
     // Un swap sin ningún ítem no sirve; si no tiene nombre se llama "Swap N".
     const swaps = (r.swaps ?? [])
       .filter((s) => Object.keys(s.build).length > 0)
-      .map((s, i) => ({ label: s.label.trim() || `Swap ${i + 1}`, build: s.build }));
+      .map((s, i) => {
+        const swapEnchant = cleanEnchant(s.build, s.enchant);
+        return { label: s.label.trim() || `Swap ${i + 1}`, build: s.build, ...(swapEnchant ? { enchant: swapEnchant } : {}) };
+      });
     return {
       id: roleId,
       label: composeRoleLabel(r.name, r.weapons),
@@ -132,6 +159,7 @@ export function toContentType(id: string, input: ContentInput): ContentTypeConfi
       maxSlots: r.maxSlots,
       description: r.description,
       ...(build ? { build } : {}),
+      ...(enchant ? { enchant } : {}),
       ...(swaps.length ? { swaps } : {}),
     };
   });

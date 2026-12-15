@@ -13,7 +13,7 @@ import { ButtonBuilder, ButtonStyle } from 'discord.js';
 import fs from 'fs';
 import path from 'path';
 import { ItemSlot, itemFromApiType, getItem } from '../data/items';
-import { ActivePing, GuildConfig, RegearSettings, RoleBuild, RoleTemplate } from '../types/ping';
+import { ActivePing, BuildEnchant, GuildConfig, RegearSettings, RoleBuild, RoleTemplate } from '../types/ping';
 import { AlbionServer, EventItem, EventSlot, KillEvent } from './albion';
 import { splitRoleLabel } from './ui';
 
@@ -114,6 +114,12 @@ export function requiredEquivalent(gearTier: string): number | undefined {
   return min;
 }
 
+/** Encantamiento de un ítem de la API: T8_MAIN_SWORD@2 → 2, sin @ → 0. */
+export function itemEnchant(type: string): number {
+  const m = /@(\d+)$/.exec(type);
+  return m ? Number(m[1]) : 0;
+}
+
 /** Tier equivalente de un ítem de la API: T7_MAIN_SWORD@1 → 8. undefined si no tiene tier. */
 export function itemEquivalent(type: string): number | undefined {
   const m = /^T(\d+)_.*?(?:@(\d+))?$/.exec(type);
@@ -122,7 +128,8 @@ export function itemEquivalent(type: string): number | undefined {
 
 /**
  * Compara el equipo perdido con la build del rol y sus swaps, y con el tier que pedía el ping.
- * Un hueco sin build no se comprueba. Un swap del rol cuenta como válido.
+ * Un hueco sin build no se comprueba. Un swap del rol cuenta como válido. Si la build pide un
+ * encantamiento para ese ítem, uno menor también es aviso (uno mayor no).
  * @returns avisos en texto y huecos afectados; vacío si todo coincide o no hay build.
  */
 export function compareWithBuild(
@@ -132,12 +139,14 @@ export function compareWithBuild(
 ): { warnings: string[]; slots: EventSlot[] } {
   const warnings: string[] = [];
   const slots = new Set<EventSlot>();
-  const builds: RoleBuild[] = role ? [role.build ?? {}, ...(role.swaps ?? []).map((s) => s.build)] : [];
+  const builds: Array<{ build: RoleBuild; enchant: BuildEnchant }> = role
+    ? [{ build: role.build ?? {}, enchant: role.enchant ?? {} }, ...(role.swaps ?? []).map((s) => ({ build: s.build, enchant: s.enchant ?? {} }))]
+    : [];
   const required = requiredEquivalent(gearTier);
 
   for (const m of SLOT_MAP) {
     const lost = equipment[m.event];
-    const allowed = [...new Set(builds.map((b) => b[m.slot]).filter((x): x is string => Boolean(x)))];
+    const allowed = [...new Set(builds.map((b) => b.build[m.slot]).filter((x): x is string => Boolean(x)))];
     if (allowed.length) {
       const lostId = lost ? itemFromApiType(lost.type)?.id : undefined;
       if (!lost) {
@@ -148,6 +157,14 @@ export function compareWithBuild(
       } else if (!lostId || !allowed.includes(lostId)) {
         warnings.push(`${m.label}: ${lostId ? nameOf(lostId) : lost.type} en vez de ${allowed.map(nameOf).join(' o ')}.`);
         slots.add(m.event);
+      } else {
+        // El encantamiento más bajo que admite alguna build (o swap) con ese mismo ítem.
+        const wanted = Math.min(...builds.filter((b) => b.build[m.slot] === lostId).map((b) => b.enchant[m.slot] ?? 0));
+        const got = itemEnchant(lost.type);
+        if (got < wanted) {
+          warnings.push(`${m.label}: ${nameOf(lostId)} .${got}, la build pide .${wanted}.`);
+          slots.add(m.event);
+        }
       }
     }
     if (required !== undefined && m.tierCheck && lost) {

@@ -7,20 +7,23 @@ import fs from 'fs';
 import { FONT_STACK } from './fonts';
 import path from 'path';
 import { createCanvas, Image, loadImage, SKRSContext2D } from '@napi-rs/canvas';
-import { apiItemIconUrl, BUILD_SLOTS, getItem, isTwoHanded, itemIconUrl } from '../data/items';
-import { RoleBuild, RoleTemplate } from '../types/ping';
+import { apiItemIconUrl, BUILD_SLOTS, enchantedIcon, enchantLabel, getItem, isTwoHanded, itemIconUrl } from '../data/items';
+import { BuildEnchant, RoleBuild, RoleTemplate } from '../types/ping';
 import { splitRoleLabel } from './ui';
 
 const ICON_DIR = path.join(process.cwd(), 'data', 'cache', 'icons');
 const ICON_HOST = 'render.albiononline.com';
 const memory = new Map<string, Image>();
 
-// Icono de un ítem del catálogo.
-async function getIcon(itemId: string): Promise<Image | null> {
+// Icono de un ítem del catálogo, con su encantamiento (el icono oficial ya lo muestra).
+async function getIcon(itemId: string, enchant = 0): Promise<Image | null> {
   const item = getItem(itemId);
   if (!item) return null;
-  return loadIcon(item.icon, itemIconUrl(item, 128));
+  return loadIcon(enchantedIcon(item, enchant), itemIconUrl(item, 128, enchant));
 }
+
+// Clave de un icono en la precarga: id del ítem y encantamiento.
+const iconKey = (id: string, enchant = 0) => (enchant > 0 ? `${id}@${enchant}` : id);
 
 /**
  * Icono de un id de la API tal cual (T8_MAIN_SWORD@2), con su calidad, para las tarjetas del
@@ -72,8 +75,8 @@ export function hasAnyBuild(roles: RoleTemplate[]): boolean {
 
 // Filas de la tarjeta: la build de cada rol y, debajo, sus swaps.
 type CardRow =
-  | { kind: 'main'; role: RoleTemplate; build: RoleBuild }
-  | { kind: 'swap'; label: string; build: RoleBuild; base: RoleBuild };
+  | { kind: 'main'; role: RoleTemplate; build: RoleBuild; enchant: BuildEnchant }
+  | { kind: 'swap'; label: string; build: RoleBuild; enchant: BuildEnchant; base: RoleBuild; baseEnchant: BuildEnchant };
 
 const MAX_ROWS = 24;
 
@@ -90,8 +93,11 @@ export async function generateBuildCard(title: string, roles: RoleTemplate[]): P
   for (const role of roles) {
     const swaps = (role.swaps ?? []).filter((s) => hasItems(s.build));
     if (!hasItems(role.build) && swaps.length === 0) continue;
-    rows.push({ kind: 'main', role, build: role.build ?? {} });
-    for (const s of swaps) rows.push({ kind: 'swap', label: s.label, build: s.build, base: role.build ?? {} });
+    const enchant = role.enchant ?? {};
+    rows.push({ kind: 'main', role, build: role.build ?? {}, enchant });
+    for (const s of swaps) {
+      rows.push({ kind: 'swap', label: s.label, build: s.build, enchant: s.enchant ?? {}, base: role.build ?? {}, baseEnchant: enchant });
+    }
   }
   if (rows.length === 0) return null;
   // Al recortar se quita el último rol entero, para no separar un rol de sus swaps.
@@ -142,13 +148,14 @@ export async function generateBuildCard(title: string, roles: RoleTemplate[]): P
   ctx.textAlign = 'left';
 
   // Precarga de iconos en paralelo; el arma base se incluye porque los swaps la dibujan en gris.
-  const ids = new Set<string>();
+  const wanted = new Map<string, { id: string; enchant: number }>();
+  const want = (id: string | undefined, enchant = 0) => id && wanted.set(iconKey(id, enchant), { id, enchant });
   for (const r of rows) {
-    for (const id of Object.values(r.build)) if (id) ids.add(id);
-    if (r.kind === 'swap' && r.base.weapon) ids.add(r.base.weapon);
+    for (const s of BUILD_SLOTS) want(r.build[s.slot], r.enchant[s.slot]);
+    if (r.kind === 'swap') want(r.base.weapon, r.baseEnchant.weapon);
   }
   const icons = new Map<string, Image | null>();
-  await Promise.all([...ids].map(async (id) => icons.set(id, await getIcon(id))));
+  await Promise.all([...wanted].map(async ([key, w]) => icons.set(key, await getIcon(w.id, w.enchant))));
 
   let y = HEADER + 8;
   let band = 0;
@@ -180,6 +187,7 @@ export async function generateBuildCard(title: string, roles: RoleTemplate[]): P
 
     // En un swap, el arma que cuenta es la del swap si la cambia; si no, la de la build.
     const weapon = row.build.weapon ?? (row.kind === 'swap' ? row.base.weapon : undefined);
+    const weaponEnchant = row.build.weapon ? row.enchant.weapon : row.kind === 'swap' ? row.baseEnchant.weapon : undefined;
     BUILD_SLOTS.forEach((s, i) => {
       const x = PAD + NAME_W + i * (ICON + GAP);
       const id = row.build[s.slot];
@@ -192,7 +200,7 @@ export async function generateBuildCard(title: string, roles: RoleTemplate[]): P
 
       if (s.slot === 'offhand' && isTwoHanded(weapon) && (row.kind === 'main' || row.build.weapon)) {
         // Arma a dos manos: ocupa la mano secundaria en gris, como en el juego.
-        const img = icons.get(weapon ?? '');
+        const img = icons.get(iconKey(weapon ?? '', weaponEnchant));
         if (img) {
           ctx.globalAlpha = 0.25;
           ctx.drawImage(img, x, y, ICON, ICON);
@@ -201,8 +209,10 @@ export async function generateBuildCard(title: string, roles: RoleTemplate[]): P
         return;
       }
       // En un swap solo se dibuja lo que cambia; lo demás es como en la build de arriba.
-      const img = id ? icons.get(id) : null;
+      const enchant = id ? (row.enchant[s.slot] ?? 0) : 0;
+      const img = id ? icons.get(iconKey(id, enchant)) : null;
       if (img) ctx.drawImage(img, x, y, ICON, ICON);
+      if (id && enchant > 0) drawEnchantBadge(ctx, x, y, ICON, enchant);
     });
 
     y += rowH;
@@ -211,15 +221,43 @@ export async function generateBuildCard(title: string, roles: RoleTemplate[]): P
   return canvas.toBuffer('image/png');
 }
 
+// Colores del encantamiento como en el juego: .1 verde, .2 azul, .3 morado, .4 dorado.
+const ENCHANT_COLORS = ['', '#4caf50', '#3d8bfd', '#a05cf0', '#e0b43c'];
+
+// Pastilla con el encantamiento (".2") en la esquina inferior derecha de la casilla.
+function drawEnchantBadge(ctx: SKRSContext2D, x: number, y: number, size: number, enchant: number) {
+  const text = enchantLabel(enchant);
+  ctx.font = `bold 12px ${FONT_STACK}`;
+  const w = Math.ceil(ctx.measureText(text).width) + 8;
+  const h = 16;
+  const bx = x + size - w - 2;
+  const by = y + size - h - 2;
+  ctx.fillStyle = 'rgba(8,8,11,0.85)';
+  ctx.fillRect(bx, by, w, h);
+  ctx.strokeStyle = ENCHANT_COLORS[enchant] ?? '#D4AF37';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(bx + 0.5, by + 0.5, w - 1, h - 1);
+  ctx.fillStyle = ENCHANT_COLORS[enchant] ?? '#D4AF37';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, bx + w / 2, by + h / 2 + 1);
+  ctx.textAlign = 'left';
+}
+
 /** Resumen en texto de una build para embeds, p. ej. "Maza íncubo + Escudo · Casco de guardián · …". */
 export function buildSummary(role: RoleTemplate, max = 200): string {
   const b = role.build ?? {};
   const parts: string[] = [];
-  const weapon = getItem(b.weapon)?.name;
-  const off = isTwoHanded(b.weapon) ? undefined : getItem(b.offhand)?.name;
+  const e = role.enchant ?? {};
+  // Nombre con el encantamiento detrás: "Maza íncubo .2".
+  const named = (slot: keyof RoleBuild) => {
+    const n = getItem(b[slot])?.name;
+    return n ? `${n}${e[slot] ? ` ${enchantLabel(e[slot])}` : ''}` : undefined;
+  };
+  const weapon = named('weapon');
+  const off = isTwoHanded(b.weapon) ? undefined : named('offhand');
   if (weapon) parts.push(off ? `${weapon} + ${off}` : weapon);
   for (const s of ['head', 'armor', 'shoes', 'cape'] as const) {
-    const n = getItem(b[s])?.name;
+    const n = named(s);
     if (n) parts.push(n);
   }
   return parts.join(' · ').slice(0, max);
