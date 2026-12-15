@@ -56,7 +56,7 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 |---|---|---|
 | `/ping` | Callers | Arma un ping |
 | `/alerta` | Callers | Alerta rápida con @everyone, @here o un rol (también con el botón 🚨 de `/panel-ping`; se configura en Ajustes del panel) |
-| `/panel-ping` | Gestionar mensajes | Pone el panel fijo de Callers en un canal |
+| `/panel-ping` | Gestionar mensajes | Pone el panel fijo de Callers en un canal (se personaliza en el panel web; color, imagen y emojis con Premium) |
 | `/panel` | Gestionar servidor | Enlace al panel web, donde se configura **todo** |
 | `/plan` | Todos | Plan del servidor y qué incluye |
 | `/ranking [temporada]` | Todos | Ranking de la temporada actual o de una anterior (su clasificación final) |

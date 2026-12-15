@@ -61,6 +61,7 @@ import { handleRouteAutocomplete, handleRouteCommand, handleRouteInteraction } f
 import { handleTrialButton, supportHint, TRIAL_BUTTON } from '../utils/community';
 import { COMPO_SHARE_PREFIX, handleCompoAutocomplete, handleCompoCommand, handleCompoShareButton } from './compoShareHandler';
 import { reportError } from '../utils/alerts';
+import { trackCallerPanel } from '../utils/callerPanel';
 import { handleAlertButton, handleAlertCommand, handleAlertModal, isAlertInteraction } from './alertHandler';
 import { describeExpired, isExpiredInteractionError, maxEventLoopBlockMs } from '../utils/interactionTiming';
 import { cleanPartySize, joinGoesToBench, partyJoined, partyMax, voiceUserLimit } from '../utils/party';
@@ -309,7 +310,10 @@ export async function handleInteraction(interaction: Interaction) {
         }
         await interaction.reply({ content: '✅ **Panel de Callers desplegado en este canal.**', flags: MessageFlags.Ephemeral });
         if (interaction.channel && 'send' in interaction.channel) {
-          await interaction.channel.send(buildFixedCallerPanel(config));
+          const sent = await interaction.channel.send(buildFixedCallerPanel(config));
+          // Se recuerda para actualizarlo cuando se cambie su aspecto en el panel web.
+          trackCallerPanel(config, sent.channelId, sent.id);
+          ConfigManager.saveConfig(config);
         }
         return;
       }
