@@ -302,7 +302,7 @@ export async function handleBankCommand(interaction: ChatInputCommandInteraction
       const embed = baseEmbed(config, 'Banco')
         .setTitle('🏛️ Tesorería del gremio')
         .setDescription(
-          `${raw ? '💾 Movimiento registrado.\n' : ''}**${silver(totals.treasury)}**\n-# Plata del gremio en el juego. Con ella se pagan los retiros de los miembros.`
+          `${raw ? '💾 Movimiento registrado.\n' : ''}**${silver(totals.treasury)}**\n-# Plata que ingresa al gremio. Con ella se pagan los retiros de los miembros.`
         )
         .addFields(
           { name: 'Saldos de los miembros', value: `${silver(owed)}\n-# efectivo ${formatSilver(totals.cash)} · banco ${formatSilver(totals.bank)}`, inline: true },

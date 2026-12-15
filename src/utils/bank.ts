@@ -8,12 +8,12 @@
  *  - Banco: plata que tiene guardada en el gremio (depósitos y lo que pasa de su efectivo).
  * Total = efectivo + banco, y es lo que ordena el ranking.
  *
- * La tesorería es la plata que tiene el gremio en el juego, y con ella se pagan los saldos:
- *  - Entra: los depósitos de los miembros, el recargo de cada reparto de loot (Premium) y los
- *    ingresos manuales.
+ * La tesorería es la plata que ingresa al gremio, y con ella se pagan los saldos:
+ *  - Entra: el recargo de cada reparto de loot (Premium) y los ingresos manuales.
  *  - Sale: los retiros pagados a los miembros y los gastos manuales.
- * Un regear pagado en plata (Premium) se abona al saldo del jugador sin tocar la tesorería: sale de
- * ella cuando el jugador lo retira.
+ * Un depósito es plata que se le debe al miembro: se suma a su banco, no a la tesorería. Un regear
+ * pagado en plata (Premium) también se abona solo al saldo del jugador. Los dos salen de la
+ * tesorería cuando el jugador los retira.
  *
  * Retiros: el miembro pide sacar plata y la cantidad queda retenida (no la puede guardar, transferir
  * ni pedir dos veces) hasta que un banquero la paga en el juego y lo confirma, o la rechaza.
@@ -329,7 +329,7 @@ export function getWithdrawal(guildId: string, id: string): WithdrawRequest | un
 
 // ---------- Movimientos ----------
 
-/** Depósito (banquero): el miembro entregó plata en el juego; se suma a su banco y a la tesorería. */
+/** Depósito (banquero): el miembro entregó plata en el juego; se suma a su banco (no a la tesorería). */
 export function deposit(config: GuildConfig, userId: string, name: string, amount: number, by: string, note = '', now = Date.now()): BankTx {
   assertEnabled(config);
   validUser(userId);
@@ -337,8 +337,7 @@ export function deposit(config: GuildConfig, userId: string, name: string, amoun
   const data = load(config.guildId);
   const a = account(data, userId, name);
   a.bank += amount;
-  data.treasury += amount;
-  const tx = record(data, { kind: 'deposit', at: now, by, deltas: [{ userId, name: a.name, cash: 0, bank: amount }], treasury: amount, note });
+  const tx = record(data, { kind: 'deposit', at: now, by, deltas: [{ userId, name: a.name, cash: 0, bank: amount }], treasury: 0, note });
   save(config.guildId, data);
   return tx;
 }
