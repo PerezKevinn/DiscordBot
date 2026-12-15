@@ -5,7 +5,7 @@ import { Interaction, PermissionFlagsBits } from 'discord.js';
 import { GuildConfig } from '../types/ping';
 
 // En interacciones de servidores donde el bot no está en caché, member.roles llega como array de ids.
-function memberRoleIds(interaction: Interaction): string[] {
+export function memberRoleIds(interaction: Interaction): string[] {
   const member = interaction.member;
   if (!member) return [];
   const roles = member.roles;

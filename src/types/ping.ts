@@ -169,6 +169,10 @@ export interface GuildConfig {
   regear?: RegearSettings;
   /** Banco del gremio (ver utils/bank.ts). Sin valor se usan los valores por defecto. */
   bank?: BankSettings;
+  /** Aspecto del panel fijo de Callers (/panel-ping) y paneles ya puestos (ver utils/callerPanel.ts). */
+  callerPanel?: CallerPanelSettings;
+  /** Alertas rápidas (/alerta y botón 🚨 de /panel-ping; ver utils/guildAlerts.ts). Sin valor, los valores por defecto. */
+  alerts?: AlertSettings;
   /** Rutas: canal fijo, rol que registra portales y HO del gremio (ver utils/routes.ts). */
   routes?: RouteSettings;
   contentTypes: ContentTypeConfig[];
@@ -235,6 +239,49 @@ export interface ActivePing {
 
 /** A quién menciona el ping al publicarse; ROLE usa el rol de aviso del contenido. */
 export type MentionType = 'NONE' | 'HERE' | 'EVERYONE' | 'ROLE';
+
+/** Panel fijo de Callers que se pone con /panel-ping, personalizable desde el panel web. */
+export interface CallerPanelSettings {
+  title: string;
+  description: string;
+  /** Lista de contenidos (con su rol de aviso) en dos columnas. */
+  showContents: boolean;
+  createLabel: string;
+  alertLabel: string;
+  /** Botón 🚨 (además, las alertas tienen que estar activadas). */
+  showAlertButton: boolean;
+  /** Botón que lleva al panel web. */
+  showPanelLink: boolean;
+  /** Premium: color del embed (#RRGGBB); sin valor, el de la marca. */
+  color?: string;
+  /** Premium: imagen grande del embed (https). */
+  imageUrl?: string;
+  /** Premium: emojis de los botones. */
+  createEmoji?: string;
+  alertEmoji?: string;
+  /** Mensajes del panel ya publicados: se actualizan al guardar los cambios en la web. */
+  posted?: Array<{ channelId: string; messageId: string }>;
+}
+
+/** A quién menciona una alerta rápida. */
+export type AlertMention = 'everyone' | 'here' | 'role' | 'none';
+
+/** Ajustes de las alertas rápidas (/alerta y botón 🚨 del panel de Callers). */
+export interface AlertSettings {
+  enabled: boolean;
+  /** A quién se menciona si el Caller no elige otra cosa. */
+  mention: AlertMention;
+  /** Rol de `mention: 'role'`. */
+  roleId?: string;
+  /** El Caller puede elegir otra mención al lanzarla (siempre dentro de sus permisos de Discord). */
+  allowOverride: boolean;
+  /** Quién puede lanzar alertas; sin valor, los mismos que pueden tirar pings. */
+  launcherRoleId?: string;
+  /** Segundos que espera cada Caller entre una alerta y la siguiente (0 = sin espera). */
+  cooldownSeconds: number;
+  /** Alertas por hora en todo el servidor (0 = sin límite). */
+  maxPerHour: number;
+}
 
 /** Borrador del asistente de /ping. Vive solo en memoria (ver ConfigManager.getDraft). */
 export interface DraftPingSession {

@@ -126,6 +126,7 @@ export async function handlePlanCommand(interaction: ChatInputCommandInteraction
           `✓ Killboard de ${free.killfeedGuilds} gremio con tarjeta de la kill (equipo, valor, inventario y daño)`,
           '✓ Regear comprobado en el killboard y con la build',
           '✓ Banco del gremio: saldos, retiros, transferencias y tesorería',
+          '✓ Panel de Callers y alertas a tu gusto: textos, botones y quién recibe el aviso',
         ].join('\n'),
         inline: true,
       },
@@ -143,6 +144,7 @@ export async function handlePlanCommand(interaction: ChatInputCommandInteraction
           `✓ Killboard de ${premium.killfeedGuilds} gremios: destacados, batallas, resumen semanal y más filtros`,
           '✓ Regear: historial completo, CSV y avisos por privado',
           '✓ Banco: regear pagado en plata, recargo del loot a la tesorería, historial completo y CSV',
+          '✓ Panel de Callers con color, imagen y emojis propios',
         ].join('\n'),
         inline: true,
       }
