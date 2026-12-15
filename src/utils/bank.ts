@@ -147,7 +147,9 @@ function save(guildId: string, data: GuildBank) {
   if (data.tx.length > MAX_TX) data.tx.splice(0, data.tx.length - MAX_TX);
   if (data.requests.length > MAX_REQUESTS) {
     const pending = data.requests.filter((r) => r.status === 'pending');
-    const done = data.requests.filter((r) => r.status !== 'pending').slice(-(MAX_REQUESTS - pending.length));
+    // Con slice(-n) y n = 0 se quedarían todas: se calcula desde dónde cortar.
+    const resolved = data.requests.filter((r) => r.status !== 'pending');
+    const done = resolved.slice(Math.max(0, resolved.length - Math.max(0, MAX_REQUESTS - pending.length)));
     data.requests = [...done, ...pending].sort((a, b) => a.createdAt - b.createdAt);
   }
   if (!fs.existsSync(BANK_DIR)) fs.mkdirSync(BANK_DIR, { recursive: true });
