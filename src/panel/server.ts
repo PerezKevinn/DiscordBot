@@ -208,17 +208,28 @@ const permCache = new Map<string, { ok: boolean; at: number }>();
  * arranca, sin afectar al bot.
  */
 export async function startPanel(client: Client) {
+  const built = await buildPanel(client);
+  if (!built) return;
+  await built.app.listen({ port: built.port, host: '127.0.0.1' });
+  console.log(`🖥️ Panel web escuchando en http://127.0.0.1:${built.port} (público: ${built.panelUrl})`);
+}
+
+/**
+ * Monta el servidor del panel con todas sus rutas, sin ponerlo a escuchar (los tests lo usan con
+ * app.inject). Devuelve null si falta alguna variable obligatoria.
+ */
+export async function buildPanel(client: Client) {
   const panelUrl = process.env.PANEL_URL?.replace(/\/$/, '');
   const clientSecret = process.env.DISCORD_CLIENT_SECRET;
   const sessionSecret = process.env.SESSION_SECRET;
   const clientId = process.env.CLIENT_ID;
   if (!panelUrl || !clientSecret || !sessionSecret || !clientId) {
     console.log('ℹ️ Panel web desactivado (faltan PANEL_URL, DISCORD_CLIENT_SECRET o SESSION_SECRET en .env).');
-    return;
+    return null;
   }
   if (sessionSecret.length < 32) {
     console.error('❌ SESSION_SECRET debe tener al menos 32 caracteres. Panel desactivado.');
-    return;
+    return null;
   }
 
   const env: PanelEnv = { clientId, clientSecret, panelUrl };
@@ -2126,6 +2137,5 @@ export async function startPanel(client: Client) {
     console.warn('⚠️ No existe dashboard/dist: compila el panel con "npm run panel:build".');
   }
 
-  await app.listen({ port, host: '127.0.0.1' });
-  console.log(`🖥️ Panel web escuchando en http://127.0.0.1:${port} (público: ${panelUrl})`);
+  return { app, port, panelUrl };
 }
