@@ -103,7 +103,12 @@ Formas de tener Premium (todas pasan por `getEffectiveTier()`):
 - **Mercado Pago** (Checkout Pro, COP), para Colombia: paquetes de pago único desde el panel. Por defecto $15.000
   (1 mes), $40.000 (3 meses) y $150.000 (12 meses); se cambian con `PREMIUM_PRICE_1M`, `_3M` y `_12M`. Credenciales en
   `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` y `MP_TEST` (ver `.env.example`).
-- **PayPal** (Orders v2, USD), para el resto del mundo: los mismos paquetes, pagados con cuenta PayPal o con tarjeta sin
+- **Polar** (polar.sh, USD), para el resto del mundo: Polar cobra con tarjeta como vendedor registrado (incluye los
+  impuestos de cada país) y paga a una cuenta bancaria de Colombia. Un solo producto de pago único (`POLAR_PRODUCT_ID`)
+  y el precio de cada paquete sale de `PREMIUM_PRICE_USD_*`. Token en `POLAR_ACCESS_TOKEN`, avisos firmados en
+  `<PANEL_URL>/webhooks/polar` con `POLAR_WEBHOOK_SECRET`, y `POLAR_TEST` (sandbox salvo `false`). El cobro se
+  comprueba al volver de Polar, por webhook y en una revisión cada 20 min, siempre consultando la orden a la API.
+- **PayPal** (Orders v2, USD), alternativa para el resto del mundo: los mismos paquetes, pagados con cuenta PayPal o con tarjeta sin
   crear cuenta. Por defecto US$4.99, US$12.99 y US$44.99; se cambian con `PREMIUM_PRICE_USD_1M`, `_3M` y `_12M`.
   Credenciales en `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID` y `PAYPAL_TEST`. El cobro se hace al
   volver de PayPal; el webhook (`<PANEL_URL>/webhooks/paypal`) y una revisión cada 20 min recogen los pagos pendientes,

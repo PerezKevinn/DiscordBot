@@ -1,5 +1,5 @@
 /**
- * Pestaña "Plan" del panel: estado del Premium, compra (Mercado Pago en Colombia, PayPal en el resto
+ * Pestaña "Plan" del panel: estado del Premium, compra (Mercado Pago en Colombia, Polar o PayPal en el resto
  * del mundo), canje de códigos e historial.
  */
 import { useEffect, useState } from 'react';
@@ -19,6 +19,10 @@ const METHOD_INFO: Record<PaymentMethod['id'], { tab: string; note: string }> = 
     tab: '🇨🇴 Colombia · Mercado Pago',
     note: 'Pago único en pesos colombianos con tarjeta, PSE, Efecty o saldo de Mercado Pago. Los días se suman al Premium que ya tengas; sin renovación automática, te avisamos antes de que venza.',
   },
+  polar: {
+    tab: '🌎 Internacional · Tarjeta',
+    note: 'Pago único en dólares con tarjeta de débito o crédito de cualquier país, a través de Polar (incluye los impuestos de tu país). Los días se suman al Premium que ya tengas; sin renovación automática, te avisamos antes de que venza.',
+  },
   paypal: {
     tab: '🌎 Internacional · PayPal',
     note: 'Pago único en dólares con tu cuenta de PayPal o con tarjeta de débito o crédito, sin crear cuenta. Los días se suman al Premium que ya tengas; sin renovación automática, te avisamos antes de que venza.',
@@ -27,7 +31,7 @@ const METHOD_INFO: Record<PaymentMethod['id'], { tab: string; note: string }> = 
 
 /**
  * Pasarela que se muestra primero: la última que eligió el usuario o, si no, Mercado Pago para quien
- * parece estar en Colombia (zona horaria de Bogotá o navegador es-CO) y PayPal para los demás.
+ * parece estar en Colombia (zona horaria de Bogotá o navegador es-CO) y la internacional (Polar o PayPal) para los demás.
  */
 function preferredMethod(methods: PaymentMethod[]): PaymentMethod['id'] | null {
   if (!methods.length) return null;
@@ -40,8 +44,8 @@ function preferredMethod(methods: PaymentMethod[]): PaymentMethod['id'] | null {
   }
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const colombia = tz === 'America/Bogota' || (navigator.languages ?? [navigator.language]).some((l) => /-co$/i.test(l));
-  const wanted = colombia ? 'mercadopago' : 'paypal';
-  return ids.includes(wanted) ? wanted : ids[0];
+  const wanted: PaymentMethod['id'][] = colombia ? ['mercadopago'] : ['polar', 'paypal'];
+  return wanted.find((id) => ids.includes(id)) ?? ids[0];
 }
 
 /**

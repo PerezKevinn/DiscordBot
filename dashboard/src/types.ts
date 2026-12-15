@@ -284,7 +284,7 @@ export interface PremiumPackage {
 
 /** Pasarela de pago activa. */
 export interface PaymentMethod {
-  id: 'mercadopago' | 'paypal';
+  id: 'mercadopago' | 'paypal' | 'polar';
   currency: 'COP' | 'USD';
   test: boolean;
 }
@@ -304,7 +304,7 @@ export interface PaymentOrder {
   createdAt: number;
   updatedAt: number;
   paymentRef?: string;
-  provider?: 'mercadopago' | 'paypal' | 'epayco';
+  provider?: 'mercadopago' | 'paypal' | 'polar' | 'epayco';
   paidAt?: number;
 }
 
