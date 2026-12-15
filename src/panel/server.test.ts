@@ -1,0 +1,409 @@
+/**
+ * Tests de las rutas del panel web dentro del proceso (app.inject, sin abrir puertos): sesión,
+ * protección CSRF, permisos por servidor, validación, límites del plan, rutas del dueño, login con
+ * Discord y webhooks. Discord se sustituye por un cliente falso y los datos van a una carpeta temporal.
+ */
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { ChannelType, PermissionFlagsBits } from 'discord.js';
+import type { FastifyInstance, InjectOptions } from 'fastify';
+
+const originalCwd = process.cwd();
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'massup-panel-'));
+const ORIGIN = 'https://panel.test';
+const OWNER = '520000000000000001';
+const ADMIN = '520000000000000002';
+const MEMBER = '520000000000000003';
+const GUILD = '820000000000000001';
+const OTHER_GUILD = '820000000000000002';
+const ROLE = '830000000000000001';
+const MANAGED_ROLE = '830000000000000002';
+const TEXT = '840000000000000001';
+const CATEGORY = '840000000000000002';
+
+const ENV = {
+  PANEL_URL: `${ORIGIN}/`,
+  CLIENT_ID: '900000000000000001',
+  DISCORD_CLIENT_SECRET: 'secreto-de-prueba',
+  SESSION_SECRET: 'x'.repeat(40),
+  BOT_OWNER_ID: OWNER,
+};
+const savedEnv: Record<string, string | undefined> = {};
+
+let app: FastifyInstance;
+let sessions: typeof import('./sessions');
+let C: typeof import('../utils/configManager');
+let ready = true;
+
+/** Servidor de Discord falso: @everyone, un rol normal, uno de integración, un canal y una categoría. */
+function fakeGuild(id: string) {
+  const everyone = { id, name: '@everyone', position: 0, managed: false, hexColor: '#000000', mentionable: false };
+  const role = { id: ROLE, name: 'Caller', position: 2, managed: false, hexColor: '#D4AF37', mentionable: true };
+  const managed = { id: MANAGED_ROLE, name: 'OtroBot', position: 1, managed: true, hexColor: '#000000', mentionable: false };
+  const allow = { has: () => true };
+  const channel = { id: TEXT, name: 'pings', type: ChannelType.GuildText, position: 0, permissionsFor: () => allow };
+  const category = { id: CATEGORY, name: 'Voz', type: ChannelType.GuildCategory, position: 1, permissionsFor: () => allow };
+  // ADMIN y OWNER gestionan el servidor; MEMBER no; cualquier otro id no es miembro.
+  const managers = new Set([ADMIN, OWNER]);
+  return {
+    id,
+    name: 'Gremio de prueba',
+    iconURL: () => null,
+    roles: { cache: new Map([everyone, role, managed].map((r) => [r.id, r])) },
+    channels: { cache: new Map([channel, category].map((c) => [c.id, c])) },
+    members: {
+      me: { permissions: allow, roles: { highest: { position: 10 } } },
+      fetch: async (userId: string) => {
+        if (userId !== MEMBER && !managers.has(userId)) throw new Error('Unknown Member');
+        return { permissions: { has: (p: bigint) => p === PermissionFlagsBits.ManageGuild && managers.has(userId) } };
+      },
+    },
+  };
+}
+
+const client = {
+  isReady: () => ready,
+  ws: { ping: 42 },
+  guilds: { cache: new Map([[GUILD, fakeGuild(GUILD)]]) },
+  channels: { fetch: async () => null },
+  users: { send: async () => null },
+};
+
+// Los console.log de las rutas van a stdout, el mismo canal que usa node:test para hablar con el
+// proceso del test, y a veces lo corrompen ("Unable to deserialize cloned data"). Se silencian.
+const originalLog = console.log;
+
+before(async () => {
+  console.log = () => {};
+  for (const [k, v] of Object.entries(ENV)) {
+    savedEnv[k] = process.env[k];
+    process.env[k] = v;
+  }
+  for (const k of ['TOPGG_WEBHOOK_SECRET', 'DBL_WEBHOOK_SECRET', 'MP_ACCESS_TOKEN', 'PAYPAL_CLIENT_ID', 'ALERT_WEBHOOK_URL']) {
+    savedEnv[k] = process.env[k];
+    delete process.env[k];
+  }
+  process.chdir(tmp);
+  const server = await import('./server');
+  sessions = await import('./sessions');
+  C = await import('../utils/configManager');
+  const panel = await server.buildPanel(client as never);
+  assert.ok(panel, 'el panel debería arrancar con las variables de prueba');
+  app = panel.app;
+  await app.ready();
+});
+
+after(async () => {
+  console.log = originalLog;
+  await app?.close();
+  process.chdir(originalCwd);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  for (const [k, v] of Object.entries(savedEnv)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+});
+
+/** Cookie de sesión firmada, como la que pone /auth/callback. */
+function login(userId: string, guilds: { id: string; name: string; permissions: string; owner?: boolean }[] = []) {
+  const s = sessions.createSession({
+    userId,
+    username: `u${userId.slice(-3)}`,
+    globalName: null,
+    avatar: null,
+    accessToken: 'token',
+    tokenExpiresAt: Date.now() + 3_600_000,
+    guilds: guilds.map((g) => ({ icon: null, owner: false, ...g })),
+    guildsFetchedAt: Date.now(),
+  });
+  return { session: s, cookie: `massup_session=${encodeURIComponent(app.signCookie(s.id))}` };
+}
+
+function call(opts: InjectOptions & { as?: string; origin?: string | null }) {
+  const headers: Record<string, string> = { ...(opts.headers as Record<string, string>) };
+  if (opts.as) headers.cookie = opts.as;
+  const mutating = opts.method && !['GET', 'HEAD'].includes(opts.method);
+  if (mutating && opts.origin !== null) headers.origin = opts.origin ?? ORIGIN;
+  return app.inject({ ...opts, headers });
+}
+
+const json = (r: { body: string }) => JSON.parse(r.body);
+
+// ---------- Estado y cabeceras ----------
+
+test('/health: 200 con Discord conectado y 503 si no, sin caché', async () => {
+  let r = await call({ method: 'GET', url: '/health' });
+  assert.equal(r.statusCode, 200);
+  assert.deepEqual({ ok: json(r).ok, ping: json(r).ping }, { ok: true, ping: 42 });
+  assert.equal(r.headers['cache-control'], 'no-store');
+  ready = false;
+  try {
+    r = await call({ method: 'GET', url: '/health' });
+    assert.equal(r.statusCode, 503);
+    assert.equal(json(r).ping, null);
+  } finally {
+    ready = true;
+  }
+});
+
+test('cabeceras de seguridad en todas las respuestas, también en los errores', async () => {
+  for (const url of ['/health', '/api/me']) {
+    const r = await call({ method: 'GET', url });
+    assert.equal(r.headers['x-frame-options'], 'DENY', url);
+    assert.equal(r.headers['x-content-type-options'], 'nosniff', url);
+    assert.match(String(r.headers['content-security-policy']), /frame-ancestors 'none'/, url);
+    assert.match(String(r.headers['strict-transport-security']), /max-age=/, 'PANEL_URL es https');
+  }
+});
+
+// ---------- Sesión ----------
+
+test('/api/me sin sesión, con cookie sin firmar o con firma falsa: 401', async () => {
+  const { session } = login(ADMIN);
+  for (const cookie of [undefined, `massup_session=${session.id}`, `massup_session=${session.id}.firmafalsa`]) {
+    const r = await call({ method: 'GET', url: '/api/me', as: cookie });
+    assert.equal(r.statusCode, 401, String(cookie));
+    assert.equal(json(r).error, 'Inicia sesión');
+  }
+});
+
+test('/api/me: solo los servidores que puede gestionar, primero los que tienen el bot', async () => {
+  const { cookie } = login(ADMIN, [
+    { id: OTHER_GUILD, name: 'Aaa sin bot', permissions: String(PermissionFlagsBits.ManageGuild) },
+    { id: GUILD, name: 'Zzz con bot', permissions: String(PermissionFlagsBits.Administrator) },
+    { id: '820000000000000003', name: 'Solo miembro', permissions: '0' },
+  ]);
+  const r = await call({ method: 'GET', url: '/api/me', as: cookie });
+  assert.equal(r.statusCode, 200);
+  const body = json(r);
+  assert.equal(body.user.id, ADMIN);
+  assert.equal(body.user.isOwner, false);
+  assert.deepEqual(
+    body.guilds.map((g: { id: string; botPresent: boolean }) => [g.id, g.botPresent]),
+    [
+      [GUILD, true],
+      [OTHER_GUILD, false],
+    ]
+  );
+  assert.match(body.guilds[1].inviteUrl, new RegExp(`guild_id=${OTHER_GUILD}`));
+  assert.ok(!JSON.stringify(body).includes('token'), 'el token de Discord nunca sale al navegador');
+});
+
+test('logout: borra la sesión y la cookie', async () => {
+  const { cookie } = login(ADMIN);
+  const r = await call({ method: 'POST', url: '/api/logout', as: cookie });
+  assert.equal(r.statusCode, 200);
+  assert.match(String(r.headers['set-cookie']), /massup_session=;/);
+  assert.equal((await call({ method: 'GET', url: '/api/me', as: cookie })).statusCode, 401);
+});
+
+// ---------- CSRF ----------
+
+test('CSRF: toda petición que cambia datos sin el Origin del panel se rechaza', async () => {
+  const { cookie } = login(ADMIN);
+  for (const origin of [null, 'https://evil.test', 'http://panel.test']) {
+    const r = await call({ method: 'POST', url: '/api/logout', as: cookie, origin });
+    assert.equal(r.statusCode, 403, String(origin));
+    assert.equal(json(r).error, 'Origen no permitido');
+  }
+  const patch = await call({ method: 'PATCH', url: `/api/guilds/${GUILD}/settings`, as: cookie, origin: null, payload: { callerRoleId: ROLE } });
+  assert.equal(patch.statusCode, 403);
+  assert.equal(C.ConfigManager.getConfig(GUILD).callerRoleId, undefined);
+  // La sesión sigue viva: el logout rechazado no la cerró.
+  assert.equal((await call({ method: 'GET', url: '/api/me', as: cookie })).statusCode, 200);
+});
+
+// ---------- Permisos por servidor ----------
+
+test('servidor: id no válido 400, sin el bot 404, sin Gestionar servidor 403, sin ser miembro 403', async () => {
+  const admin = login(ADMIN).cookie;
+  assert.equal((await call({ method: 'GET', url: '/api/guilds/abc', as: admin })).statusCode, 400);
+  assert.equal((await call({ method: 'GET', url: `/api/guilds/${OTHER_GUILD}`, as: admin })).statusCode, 404);
+
+  const member = await call({ method: 'GET', url: `/api/guilds/${GUILD}`, as: login(MEMBER).cookie });
+  assert.equal(member.statusCode, 403);
+  assert.equal(json(member).error, 'Necesitas el permiso Gestionar servidor');
+
+  const stranger = await call({ method: 'GET', url: `/api/guilds/${GUILD}`, as: login('520000000000000099').cookie });
+  assert.equal(stranger.statusCode, 403);
+
+  assert.equal((await call({ method: 'GET', url: `/api/guilds/${GUILD}` })).statusCode, 401);
+});
+
+test('el permiso se comprueba con el servidor real, no con la lista del login', async () => {
+  // MEMBER dice en su lista de login que administra el servidor, pero en Discord no tiene el permiso.
+  const { cookie } = login(MEMBER, [{ id: GUILD, name: 'Gremio', permissions: String(PermissionFlagsBits.Administrator) }]);
+  const r = await call({ method: 'PATCH', url: `/api/guilds/${GUILD}/settings`, as: cookie, payload: { callerRoleId: ROLE } });
+  assert.equal(r.statusCode, 403);
+});
+
+test('GET servidor: roles sin @everyone ni los de integración, canales de texto y contenidos', async () => {
+  const r = await call({ method: 'GET', url: `/api/guilds/${GUILD}`, as: login(ADMIN).cookie });
+  assert.equal(r.statusCode, 200);
+  const body = json(r);
+  assert.equal(body.guild.id, GUILD);
+  assert.deepEqual(body.discord.roles.map((x: { id: string }) => x.id), [ROLE]);
+  assert.deepEqual(body.discord.channels.map((x: { id: string; botCanSend: boolean }) => [x.id, x.botCanSend]), [[TEXT, true]]);
+  assert.deepEqual(body.discord.categories.map((x: { id: string }) => x.id), [CATEGORY]);
+  assert.ok(body.contents.length > 0);
+  assert.equal(body.plan.tier, 'free');
+  assert.equal(body.plan.payments, null, 'sin pasarelas configuradas');
+});
+
+// ---------- Ajustes ----------
+
+test('ajustes: guarda roles y canales válidos y los quita con null', async () => {
+  const cookie = login(ADMIN).cookie;
+  let r = await call({
+    method: 'PATCH',
+    url: `/api/guilds/${GUILD}/settings`,
+    as: cookie,
+    payload: { callerRoleId: ROLE, pingTargetChannelId: TEXT, voiceCategoryId: CATEGORY },
+  });
+  assert.equal(r.statusCode, 200);
+  assert.deepEqual(json(r).settings, { callerRoleId: ROLE, defaultPingRoleId: null, pingTargetChannelId: TEXT, voiceCategoryId: CATEGORY, pingRoles: {} });
+  assert.equal(C.ConfigManager.getConfig(GUILD).callerRoleId, ROLE);
+
+  r = await call({ method: 'PATCH', url: `/api/guilds/${GUILD}/settings`, as: cookie, payload: { callerRoleId: null } });
+  assert.equal(json(r).settings.callerRoleId, null);
+  assert.equal(json(r).settings.pingTargetChannelId, TEXT, 'lo que no se manda no cambia');
+});
+
+test('ajustes: rechaza @everyone, canales que no son de texto y datos mal formados', async () => {
+  const cookie = login(ADMIN).cookie;
+  const cases: [Record<string, unknown>, string][] = [
+    [{ callerRoleId: GUILD }, 'Rol no válido'],
+    [{ callerRoleId: '830000000000000777' }, 'Rol no válido'],
+    [{ pingTargetChannelId: CATEGORY }, 'Canal no válido'],
+    [{ voiceCategoryId: TEXT }, 'Categoría no válida'],
+  ];
+  for (const [payload, error] of cases) {
+    const r = await call({ method: 'PATCH', url: `/api/guilds/${GUILD}/settings`, as: cookie, payload });
+    assert.equal(r.statusCode, 400, JSON.stringify(payload));
+    assert.equal(json(r).error, error);
+  }
+  const bad = await call({ method: 'PATCH', url: `/api/guilds/${GUILD}/settings`, as: cookie, payload: { callerRoleId: '<@&123>' } });
+  assert.equal(bad.statusCode, 400);
+  assert.equal(typeof json(bad).error, 'string');
+});
+
+// ---------- Contenidos y plan ----------
+
+test('contenidos: límite del plan gratis, el último no se borra y uno inexistente da 404', async () => {
+  const cookie = login(ADMIN).cookie;
+  const config = C.ConfigManager.getConfig(GUILD);
+  const original = config.contentTypes;
+  try {
+    const bad = await call({ method: 'POST', url: `/api/guilds/${GUILD}/contents`, as: cookie, payload: { name: '' } });
+    assert.equal(bad.statusCode, 400, 'datos mal formados');
+
+    config.contentTypes = Array.from({ length: 12 }, (_, i) => ({ ...original[0], id: `c${i}` }));
+    const full = await call({ method: 'POST', url: `/api/guilds/${GUILD}/contents`, as: cookie, payload: {} });
+    assert.equal(full.statusCode, 403);
+    assert.match(json(full).error, /Tu plan permite 12 contenidos/);
+
+    const missing = await call({ method: 'PUT', url: `/api/guilds/${GUILD}/contents/no-existe`, as: cookie, payload: {} });
+    assert.equal(missing.statusCode, 404);
+
+    config.contentTypes = [original[0]];
+    const last = await call({ method: 'DELETE', url: `/api/guilds/${GUILD}/contents/${original[0].id}`, as: cookie });
+    assert.equal(last.statusCode, 400);
+    assert.equal(json(last).error, 'Debe quedar al menos un contenido');
+  } finally {
+    config.contentTypes = original;
+    C.ConfigManager.saveConfig(config);
+  }
+});
+
+test('la marca personalizada es Premium: en el plan gratis da 403 y no cambia nada', async () => {
+  const before = C.ConfigManager.getConfig(GUILD).guildName;
+  const r = await call({ method: 'PATCH', url: `/api/guilds/${GUILD}/branding`, as: login(ADMIN).cookie, payload: { guildName: 'Hackers' } });
+  assert.equal(r.statusCode, 403);
+  assert.equal(json(r).error, 'Función Premium');
+  assert.equal(C.ConfigManager.getConfig(GUILD).guildName, before);
+});
+
+// ---------- Dueño del bot ----------
+
+test('rutas de administración: solo el dueño del bot', async () => {
+  const denied = await call({ method: 'GET', url: '/api/admin/overview', as: login(ADMIN).cookie });
+  assert.equal(denied.statusCode, 403);
+  assert.equal(json(denied).error, 'Solo el dueño del bot');
+  const plan = await call({ method: 'POST', url: `/api/admin/guilds/${GUILD}/plan`, as: login(ADMIN).cookie, payload: { action: 'grant', days: 30 } });
+  assert.equal(plan.statusCode, 403);
+  assert.equal(C.ConfigManager.getConfig(GUILD).premiumUntil, undefined);
+
+  const ok = await call({ method: 'GET', url: '/api/admin/overview', as: login(OWNER).cookie });
+  assert.equal(ok.statusCode, 200);
+  assert.equal(typeof json(ok).stats.guilds, 'number');
+  assert.equal(json(await call({ method: 'GET', url: '/api/me', as: login(OWNER).cookie })).user.isOwner, true);
+});
+
+test('el catálogo de ítems y las plantillas por defecto piden sesión', async () => {
+  assert.equal((await call({ method: 'GET', url: '/api/items' })).statusCode, 401);
+  assert.equal((await call({ method: 'GET', url: '/api/default-contents' })).statusCode, 401);
+  const r = await call({ method: 'GET', url: '/api/items', as: login(ADMIN).cookie });
+  assert.equal(r.statusCode, 200);
+  assert.ok(Array.isArray(json(r)) && json(r).length > 100);
+});
+
+// ---------- Login con Discord ----------
+
+test('/auth/login guarda un state firmado y redirige a Discord con ese state', async () => {
+  const r = await call({ method: 'GET', url: '/auth/login' });
+  assert.equal(r.statusCode, 302);
+  const url = new URL(String(r.headers.location));
+  assert.equal(url.host, 'discord.com');
+  assert.equal(url.searchParams.get('client_id'), ENV.CLIENT_ID);
+  assert.equal(url.searchParams.get('redirect_uri'), `${ORIGIN}/auth/callback`);
+  const state = url.searchParams.get('state');
+  assert.ok(state && state.length >= 24);
+  const cookie = String(r.headers['set-cookie']);
+  assert.match(cookie, /massup_oauth_state=/);
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /Path=\/auth/);
+});
+
+test('/auth/callback sin state, con state distinto o sin firmar vuelve al panel con error', async () => {
+  const login = await call({ method: 'GET', url: '/auth/login' });
+  const state = new URL(String(login.headers.location)).searchParams.get('state')!;
+  const stateCookie = String(login.headers['set-cookie']).split(';')[0];
+  const cases = [
+    { url: '/auth/callback?code=abc' },
+    { url: `/auth/callback?code=abc&state=${state}` },
+    { url: '/auth/callback?code=abc&state=otro', headers: { cookie: stateCookie } },
+    { url: `/auth/callback?code=abc&state=${state}`, headers: { cookie: `massup_oauth_state=${state}` } },
+  ];
+  for (const c of cases) {
+    const r = await call({ method: 'GET', ...c });
+    assert.equal(r.statusCode, 302, c.url);
+    assert.equal(r.headers.location, '/?error=login');
+    assert.ok(!String(r.headers['set-cookie']).includes('massup_session=') || String(r.headers['set-cookie']).includes('massup_session=;'));
+  }
+});
+
+// ---------- Webhooks ----------
+
+test('webhooks de votos: 404 sin secreto configurado, 401 con la clave mala', async () => {
+  assert.equal((await call({ method: 'POST', url: '/webhooks/topgg', payload: { user: MEMBER, type: 'upvote' } })).statusCode, 404);
+  process.env.TOPGG_WEBHOOK_SECRET = 'clave-topgg';
+  try {
+    const bad = await call({ method: 'POST', url: '/webhooks/topgg', headers: { authorization: 'otra' }, payload: { user: MEMBER, type: 'upvote' } });
+    assert.equal(bad.statusCode, 401);
+    const none = await call({ method: 'POST', url: '/webhooks/topgg', payload: { user: MEMBER, type: 'upvote' } });
+    assert.equal(none.statusCode, 401);
+    const test = await call({ method: 'POST', url: '/webhooks/topgg', headers: { authorization: 'clave-topgg' }, payload: { user: MEMBER, type: 'test' } });
+    assert.equal(test.statusCode, 200);
+  } finally {
+    delete process.env.TOPGG_WEBHOOK_SECRET;
+  }
+});
+
+test('webhook de Mercado Pago: 404 con los pagos desactivados; no pasa por el CSRF de /api', async () => {
+  const r = await call({ method: 'POST', url: '/webhooks/mercadopago?type=payment&data.id=1', origin: null, payload: {} });
+  assert.equal(r.statusCode, 404);
+  assert.equal(r.body, 'pagos desactivados');
+});
