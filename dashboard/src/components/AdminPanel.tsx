@@ -1,15 +1,15 @@
 /**
- * Administración, solo para el dueño del bot (#/admin): servidores y su Premium, códigos, pagos e
+ * Administración, solo para el dueño del bot (#/admin): servidores y su plan, códigos, pagos e
  * historial. El servidor comprueba BOT_OWNER_ID en cada llamada; ocultar la ruta no es la protección.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
-import { cop, EVENT_LABELS, money, usd, fmtDate, type AdminGuild, type AdminOverview, type PaymentOrder, type RedeemCode } from '../types';
+import { cop, EVENT_LABELS, money, usd, fmtDate, PAID_TIERS, tierLabel, type AdminGuild, type AdminOverview, type PaidTier, type PaymentOrder, type RedeemCode } from '../types';
 import { GuildIcon } from './GuildPicker';
 import { useToast } from './Toast';
 
 const DAY = 24 * 60 * 60 * 1000;
-type Filter = 'all' | 'premium' | 'expiring' | 'free';
+type Filter = 'all' | 'paid' | PaidTier | 'expiring' | 'free';
 
 const CODE_STATUS: Record<RedeemCode['status'], { label: string; cls: string }> = {
   active: { label: 'Activo', cls: 'badge ok' },
@@ -64,7 +64,10 @@ export function AdminPanel() {
 
       <div className="stats">
         <Stat label="Servidores" value={data.stats.guilds} />
-        <Stat label="Premium" value={data.stats.premium} accent />
+        <Stat label="De pago" value={data.stats.premium} accent />
+        {PAID_TIERS.map((t) => (
+          <Stat key={t} label={tierLabel(t)} value={data.stats.byTier?.[t] ?? 0} />
+        ))}
         <Stat label="Por suscripción" value={data.stats.subscriptions} />
         <Stat label="Por tiempo / código" value={data.stats.timed} />
         <Stat label="Vencen en 7 días" value={data.stats.expiringSoon} />
@@ -150,9 +153,10 @@ function GuildsSection({
     const text = q.trim().toLowerCase();
     return guilds.filter((g) => {
       if (text && !g.name.toLowerCase().includes(text) && !g.id.includes(text)) return false;
-      if (filter === 'premium') return g.tier === 'premium';
+      if (filter === 'paid') return g.tier !== 'free';
       if (filter === 'free') return g.tier === 'free';
-      if (filter === 'expiring') return g.tier === 'premium' && g.endsAt !== null && g.endsAt - now < 7 * DAY;
+      if (filter === 'expiring') return g.tier !== 'free' && g.endsAt !== null && g.endsAt - now < 7 * DAY;
+      if (filter !== 'all') return g.tier === filter;
       return true;
     });
   }, [guilds, q, filter]);
@@ -163,9 +167,12 @@ function GuildsSection({
         <input placeholder="Buscar por nombre o ID" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 320 }} />
         <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)} style={{ maxWidth: 200 }}>
           <option value="all">Todos</option>
-          <option value="premium">Premium</option>
+          <option value="paid">De pago</option>
+          {PAID_TIERS.map((t) => (
+            <option key={t} value={t}>{tierLabel(t)}</option>
+          ))}
           <option value="expiring">Vencen en 7 días</option>
-          <option value="free">Gratis</option>
+          <option value="free">{tierLabel('free')}</option>
         </select>
         <span className="muted small">{list.length} servidores</span>
       </div>
@@ -179,7 +186,7 @@ function GuildsSection({
               <GuildIcon name={g.name} icon={g.icon} size={36} />
               <div style={{ flex: 1, minWidth: 220 }}>
                 <strong>{g.name}</strong>{' '}
-                <span className={`badge${g.tier === 'premium' ? ' premium' : ''}`}>{g.tier === 'premium' ? 'Premium' : 'Gratis'}</span>
+                <span className={`badge${g.tier !== 'free' ? ' premium' : ''}`}>{tierLabel(g.tier)}</span>
                 {!g.botPresent && <span className="badge"> Bot fuera</span>}
                 <div className="muted small">
                   {g.id}
@@ -203,12 +210,21 @@ function GuildsSection({
 function GuildActions({ guild, onAction }: { guild: AdminGuild; onAction: (body: PlanBody, ok: string) => Promise<boolean> }) {
   const [days, setDays] = useState(30);
   const [note, setNote] = useState('');
+  const [tier, setTier] = useState<PaidTier>(guild.timedTier ?? 'master');
   const lifetime = Boolean(guild.timed && !guild.timed.until);
   const n = note.trim() || undefined;
 
   return (
     <div className="admin-actions">
       <div className="row">
+        <label className="field" style={{ width: 150 }}>
+          Plan al fijar
+          <select value={tier} onChange={(e) => setTier(e.target.value as PaidTier)}>
+            {PAID_TIERS.map((t) => (
+              <option key={t} value={t}>{tierLabel(t)}</option>
+            ))}
+          </select>
+        </label>
         <label className="field" style={{ width: 110 }}>
           Días
           <input type="number" min={1} max={3650} value={days} onChange={(e) => setDays(Math.max(1, Math.min(3650, Number(e.target.value) || 1)))} />
@@ -227,18 +243,18 @@ function GuildActions({ guild, onAction }: { guild: AdminGuild; onAction: (body:
         <button className="btn-sm" disabled={lifetime} onClick={() => void onAction({ action: 'extend', days, note: n }, `+${days} días`)}>
           Sumar {days} días
         </button>
-        <button className="btn-sm" onClick={() => void onAction({ action: 'grant', days, note: n }, `Premium por ${days} días`)}>
+        <button className="btn-sm" onClick={() => void onAction({ action: 'grant', days, tier, note: n }, `${tierLabel(tier)} por ${days} días`)}>
           Fijar {days} días desde hoy
         </button>
-        <button className="btn-sm btn-primary" onClick={() => void onAction({ action: 'grant', days: null, note: n }, 'Premium de por vida')}>
+        <button className="btn-sm btn-primary" onClick={() => void onAction({ action: 'grant', days: null, tier, note: n }, `${tierLabel(tier)} de por vida`)}>
           De por vida
         </button>
         {guild.timed && (
           <button
             className="btn-sm btn-danger"
-            onClick={() => window.confirm(`¿Quitar el Premium concedido a ${guild.name}?`) && void onAction({ action: 'revoke', note: n }, 'Premium retirado')}
+            onClick={() => window.confirm(`¿Quitar el plan concedido a ${guild.name}?`) && void onAction({ action: 'revoke', note: n }, 'Plan retirado')}
           >
-            Quitar Premium
+            Quitar plan
           </button>
         )}
       </div>
@@ -259,11 +275,12 @@ function CodesSection({
   onDelete,
 }: {
   codes: RedeemCode[];
-  onCreate: (body: { days: number | null; maxUses: number; count: number; expiresInDays?: number | null; note?: string }) => Promise<RedeemCode[]>;
+  onCreate: (body: { days: number | null; tier: PaidTier; maxUses: number; count: number; expiresInDays?: number | null; note?: string }) => Promise<RedeemCode[]>;
   onToggle: (c: RedeemCode) => void;
   onDelete: (c: RedeemCode) => void;
 }) {
   const [days, setDays] = useState(30);
+  const [tier, setTier] = useState<PaidTier>('master');
   const [lifetime, setLifetime] = useState(false);
   const [maxUses, setMaxUses] = useState(1);
   const [count, setCount] = useState(1);
@@ -276,6 +293,7 @@ function CodesSection({
   const create = async () => {
     const r = await onCreate({
       days: lifetime ? null : days,
+      tier,
       maxUses,
       count,
       expiresInDays: expires === '' ? null : expires,
@@ -300,6 +318,14 @@ function CodesSection({
       <div className="card stack">
         <h2 style={{ margin: 0 }}>Crear códigos</h2>
         <div className="grid-3">
+          <label className="field">
+            Plan
+            <select value={tier} onChange={(e) => setTier(e.target.value as PaidTier)}>
+              {PAID_TIERS.map((t) => (
+                <option key={t} value={t}>{tierLabel(t)}</option>
+              ))}
+            </select>
+          </label>
           <label className="field">
             Duración (días)
             <input type="number" min={1} max={3650} value={days} disabled={lifetime} onChange={(e) => setDays(Math.max(1, Math.min(3650, Number(e.target.value) || 1)))} />
@@ -372,7 +398,7 @@ function CodesSection({
                 <div style={{ flex: 1, minWidth: 240 }}>
                   <code className="code-big">{c.code}</code> <span className={CODE_STATUS[c.status].cls}>{CODE_STATUS[c.status].label}</span>
                   <div className="muted small">
-                    {c.days === null ? 'De por vida' : `${c.days} días`} · {c.uses.length}/{c.maxUses} usos · creado {fmtDate(c.createdAt)}
+                    {tierLabel(c.tier ?? 'master')} · {c.days === null ? 'De por vida' : `${c.days} días`} · {c.uses.length}/{c.maxUses} usos · creado {fmtDate(c.createdAt)}
                     {c.expiresAt && ` · caduca ${fmtDate(c.expiresAt)}`}
                     {c.note && ` · ${c.note}`}
                   </div>
@@ -449,7 +475,7 @@ function PaymentsSection({ payments }: { payments: AdminOverview['payments'] }) 
                   <strong>{money(o.amount, o.currency ?? 'COP')}</strong> <span className={ORDER_STATUS[o.status].cls}>{ORDER_STATUS[o.status].label}</span>
                   {o.test && <span className="badge"> Prueba</span>}
                   <div className="muted small">
-                    {o.guildName ?? o.guildId} · {o.days} días · {o.invoice}
+                    {o.guildName ?? o.guildId} · {tierLabel(o.tier ?? 'master')} · {o.days} días · {o.invoice}
                     {o.paymentRef && ` · ${o.provider === 'mercadopago' ? 'pago MP' : o.provider === 'paypal' ? 'captura PayPal' : o.provider === 'polar' ? 'orden Polar' : 'ref ePayco'} ${o.paymentRef}`} · usuario {o.userId}
                   </div>
                 </div>
@@ -482,6 +508,7 @@ function HistorySection({ history }: { history: AdminOverview['history'] }) {
             <div key={i} className="list-item">
               <div style={{ flex: 1, minWidth: 240 }}>
                 <strong>{EVENT_LABELS[e.type]}</strong>
+                {e.tier && <span className="muted"> · {tierLabel(e.tier)}</span>}
                 {e.days !== undefined && e.type !== 'revoke' && <span className="muted"> · {e.days === null ? 'de por vida' : `${e.days} días`}</span>}
                 <div className="muted small">
                   {e.guildName ?? e.guildId}

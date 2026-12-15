@@ -52,7 +52,7 @@ import {
   WithdrawStatus,
 } from '../utils/bank';
 import { formatSilver, parseSilver } from '../utils/loot';
-import { getLimits } from '../utils/plans';
+import { fromTier, getLimits } from '../utils/plans';
 import { displayNameOf, isGuildManager } from '../utils/permissions';
 import { cleanUserText, releaseCooldown, takeCooldown } from '../utils/security';
 import { baseEmbed, fitEmbed, UI_COLORS } from '../utils/ui';
@@ -231,7 +231,7 @@ export async function handleBankCommand(interaction: ChatInputCommandInteraction
       const embed = baseEmbed(config, 'Banco')
         .setTitle(`📜 Movimientos de ${target.id === interaction.user.id ? me.name : await memberName(interaction, target)}`)
         .setDescription(list.length ? list.map((t) => txLine(t, target.id)).join('\n') : 'Sin movimientos.');
-      if (!pro) embed.setFooter({ text: `Últimos ${FREE_BANK_HISTORY_DAYS} días · el historial completo es Premium` });
+      if (!pro) embed.setFooter({ text: `Últimos ${FREE_BANK_HISTORY_DAYS} días · el historial completo está disponible ${fromTier('bankPro')}` });
       await interaction.reply({ embeds: [fitEmbed(embed)], ...ephemeral });
       return;
     }

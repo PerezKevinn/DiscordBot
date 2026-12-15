@@ -18,7 +18,7 @@ export const COMMAND_TEXTS: Record<string, Pair> = {
   'Mencionar a este rol en lugar del aviso configurado': ['Mention this role instead of the configured one', 'Mencionar este cargo em vez do configurado'],
   'Pone el panel fijo de Callers en este canal': ['Post the pinned Callers panel in this channel', 'Coloca o painel fixo de Callers neste canal'],
   'Abre el panel web para configurar contenidos, builds, avisos y marca': ['Open the web dashboard to set up contents, builds, notifications and branding', 'Abre o painel web para configurar conteúdos, builds, avisos e marca'],
-  'Muestra el plan del servidor (Gratis / Premium) y qué incluye': ["Show the server's plan (Free / Premium) and what it includes", 'Mostra o plano do servidor (Grátis / Premium) e o que inclui'],
+  'Muestra el plan del servidor y qué incluye cada plan': ["Show the server's plan and what each plan includes", 'Mostra o plano do servidor e o que cada plano inclui'],
   'Vota por el bot en top.gg y otros directorios (cada 12 h) para ayudarle a crecer': ['Vote for the bot on top.gg and other lists (every 12 h) to help it grow', 'Vote no bot no top.gg e outros diretórios (a cada 12 h) para ajudá-lo a crescer'],
   'Ranking de puntos de actividad del servidor': ["The server's activity points leaderboard", 'Ranking de pontos de atividade do servidor'],
   'Temporada (vacío = la actual)': ['Season (empty = current one)', 'Temporada (vazio = a atual)'],
@@ -95,12 +95,12 @@ export const COMMAND_TEXTS: Record<string, Pair> = {
   'Con signo: +500k suma, -1,5m resta': ['With a sign: +500k adds, -1.5m subtracts', 'Com sinal: +500k soma, -1,5m subtrai'],
   'Plata del gremio; los banqueros registran ingresos y gastos': ["The guild's silver; bankers record income and expenses", 'Prata da guilda; os banqueiros registram entradas e gastos'],
   '[Banquero] +5m para un ingreso, -800k para un gasto': ['[Banker] +5m for income, -800k for an expense', '[Banqueiro] +5m para uma entrada, -800k para um gasto'],
-  'Canjea un código de Premium para este servidor': ['Redeem a Premium code for this server', 'Resgata um código Premium para este servidor'],
+  'Canjea un código de plan para este servidor': ['Redeem a plan code for this server', 'Resgata um código de plano para este servidor'],
   'Código, ej: MASS-ABCD-EFGH': ['Code, e.g. MASS-ABCD-EFGH', 'Código, ex.: MASS-ABCD-EFGH'],
 };
 
 /** Textos que Discord no muestra traducidos (comandos del dueño, solo en su servidor). */
-const SKIP = new Set(['@everyone', '@here', '[Dueño del bot] Cambia el plan de un servidor', 'ID del servidor', 'Plan', 'Gratis', 'Premium', 'Días de Premium (vacío = de por vida)']);
+const SKIP = new Set(['@everyone', '@here', '[Dueño del bot] Cambia el plan de un servidor', 'ID del servidor', 'Plan', 'Aprendiz (gratis)', 'Adepto', 'Maestro', 'Anciano', 'Días del plan (vacío = de por vida)']);
 
 const locales = (es: string) => {
   const tr = COMMAND_TEXTS[es];

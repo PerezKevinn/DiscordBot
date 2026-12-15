@@ -19,8 +19,8 @@ test('bienvenida: pasos, soporte, novedades y prueba', () => {
   const text = welcomeEmbed('https://panel.example').toJSON().description ?? '';
   assert.match(text, /\/panel/);
   assert.match(text, /#novedades/);
-  assert.match(text, /Prueba Premium 7 días/);
+  assert.match(text, /Prueba 🛡️ Maestro 7 días/);
   const labels = welcomeButtons('https://panel.example')[0].components.map((b) => (b.toJSON() as { label?: string }).label);
-  assert.deepEqual(labels, ['Abrir el panel', 'Servidor de soporte', 'Probar Premium 7 días']);
+  assert.deepEqual(labels, ['Abrir el panel', 'Servidor de soporte', 'Probar Maestro 7 días']);
   assert.equal(welcomeButtons(null)[0].components.length, 2, 'sin panel, solo soporte y prueba');
 });

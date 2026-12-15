@@ -84,7 +84,10 @@ export interface LootSettings {
 }
 
 /** Plan de un servidor. */
-export type PlanTier = 'free' | 'premium';
+/** Plan de un servidor, de menos a más: Aprendiz (gratis), Adepto, Maestro y Anciano. */
+export type PlanTier = 'free' | 'adept' | 'master' | 'elder';
+/** Planes de pago. */
+export type PaidTier = Exclude<PlanTier, 'free'>;
 
 /** Ajustes de los puntos de actividad de un servidor. */
 export interface PointsSettings {
@@ -138,9 +141,12 @@ export interface GuildConfig {
   pingTargetChannelId?: string;
   /**
    * Premium por tiempo (manual, código o pago). No refleja la suscripción de Discord:
-   * el plan real lo da getEffectiveTier().
+   * el plan real lo da getEffectiveTier(). 'premium' significa que hay un plan de pago por tiempo;
+   * cuál de ellos lo dice premiumTier.
    */
-  plan: PlanTier;
+  plan: 'free' | 'premium';
+  /** Plan de pago del Premium por tiempo. Sin valor: Maestro (el Premium de antes de los planes). */
+  premiumTier?: PaidTier;
   /** Icono del servidor en Discord; se actualiza solo con GuildUpdate. */
   iconUrl?: string;
   /** Hay un logo propio en data/logos/<guildId>.png (Premium). */

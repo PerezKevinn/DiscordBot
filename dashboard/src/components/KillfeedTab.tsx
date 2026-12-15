@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { ALBION_SERVER_LABEL } from '../types';
+import { ALBION_SERVER_LABEL, featureTier, tierLabel, upgradeWith } from '../types';
 import type { GuildData, KillfeedData, KillfeedSettings } from '../types';
 import { AlbionGuildSearch } from './AlbionTab';
 import { useToast } from './Toast';
@@ -73,7 +73,8 @@ export function KillfeedTab({ data }: { data: GuildData }) {
       ))}
     </select>
   );
-  const premiumTag = pro ? '' : ' (💎 Premium)';
+  const premiumTag = pro ? '' : ` (🔒 ${featureTier('killfeedPro')})`;
+  const moreGuilds = upgradeWith(data.plan, (l) => l.killfeedGuilds > kf.limits.maxGuilds);
   const channelName = (id: string | null) => data.discord.channels.find((c) => c.id === id)?.name;
   const live = kf.settings.enabled && Boolean(kf.settings.channelId) && kf.settings.guilds.length > 0;
   const status = !s.enabled
@@ -156,7 +157,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
             {atLimit ? (
               <p className="muted small" style={{ margin: 0 }}>
                 {kf.limits.maxGuilds === 1 ? t('Tu plan permite seguir 1 gremio') : t('Tu plan permite seguir {n} gremios', { n: kf.limits.maxGuilds })}
-                {pro ? '.' : t('. Con 💎 Premium, hasta 3.')}
+                {moreGuilds ? t('. Con {plan}, hasta {n}.', { plan: tierLabel(moreGuilds), n: data.plan.allLimits[moreGuilds].killfeedGuilds }) : '.'}
               </p>
             ) : (
               <AlbionGuildSearch
@@ -231,8 +232,8 @@ export function KillfeedTab({ data }: { data: GuildData }) {
 
           <div className={`card stack kf-pro${pro ? '' : ' locked'}`}>
             <div className="card-head" style={{ marginBottom: 0 }}>
-              <h2 style={{ margin: 0 }}>{t('💎 Extras Premium')}</h2>
-              {!pro && <span className="muted small">{t('Con Premium se activan estas opciones')}</span>}
+              <h2 style={{ margin: 0 }}>{t('💎 Extras {plan}', { plan: featureTier('killfeedPro') })}</h2>
+              {!pro && <span className="muted small">{t('🔒 Se activan desde {plan}', { plan: featureTier('killfeedPro') })}</span>}
             </div>
             <div className="kf-pro-grid">
               <div className="kf-pro-item">

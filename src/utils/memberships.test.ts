@@ -154,7 +154,46 @@ test('prueba de Premium: una por servidor y por usuario, solo sin Premium previo
 
   const paid = newGuild();
   M.extendPremium(paid, 30, 'owner');
-  assert.match(M.trialBlocker(paid, 'u3') ?? '', /ya tiene Premium/);
+  assert.match(M.trialBlocker(paid, 'u3') ?? '', /ya tiene un plan de pago/);
   M.revokePremium(paid, 'owner');
-  assert.match(M.trialBlocker(paid, 'u3') ?? '', /nunca han tenido Premium/);
+  assert.match(M.trialBlocker(paid, 'u3') ?? '', /nunca han tenido un plan de pago/);
+});
+
+test('cambiar de plan convierte los días que quedan según su valor', () => {
+  const g = newGuild();
+  M.settleOrder(M.createOrder({ guildId: g.guildId, userId: '42', packageId: '1m', tier: 'master', days: 30, amount: 15000, currency: 'COP', test: true, provider: 'mercadopago' }).invoice, 'paid', { paymentRef: 'T1' });
+  const preview = M.tierChangePreview(C.ConfigManager.getConfig(g.guildId), 'elder');
+  assert.ok(preview && preview.from === 'master' && Math.abs(preview.convertedDays - (30 * 4.99) / 8.99) < 0.01);
+
+  const o = M.createOrder({ guildId: g.guildId, userId: '42', packageId: '1m', tier: 'elder', days: 30, amount: 30000, currency: 'COP', test: true, provider: 'mercadopago' });
+  M.settleOrder(o.invoice, 'paid', { paymentRef: 'T2' });
+  const cfg = C.ConfigManager.getConfig(g.guildId);
+  assert.equal(cfg.premiumTier, 'elder');
+  const days = (until(g.guildId) - Date.now()) / DAY;
+  assert.ok(Math.abs(days - (30 + (30 * 4.99) / 8.99)) < 0.01, `quedan ${days} días`);
+
+  // Reembolsar la orden de Anciano descuenta sus 30 días de Anciano.
+  M.settleOrder(o.invoice, 'reversed', { paymentRef: 'T2' });
+  const left = (until(g.guildId) - Date.now()) / DAY;
+  assert.ok(Math.abs(left - (30 * 4.99) / 8.99) < 0.01, `quedan ${left} días`);
+});
+
+test('reembolsar una orden de Maestro con el servidor en Adepto descuenta su valor en días de Adepto', () => {
+  const g = newGuild();
+  const m = M.createOrder({ guildId: g.guildId, userId: '42', packageId: '1m', tier: 'master', days: 30, amount: 15000, currency: 'COP', test: true, provider: 'mercadopago' });
+  M.settleOrder(m.invoice, 'paid', { paymentRef: 'R1' });
+  M.settleOrder(M.createOrder({ guildId: g.guildId, userId: '42', packageId: '12m', tier: 'adept', days: 365, amount: 59000, currency: 'COP', test: true, provider: 'mercadopago' }).invoice, 'paid', { paymentRef: 'R2' });
+  const before = (until(g.guildId) - Date.now()) / DAY;
+  M.settleOrder(m.invoice, 'reversed', { paymentRef: 'R1' });
+  const after = (until(g.guildId) - Date.now()) / DAY;
+  assert.ok(Math.abs(before - after - (30 * 4.99) / 1.99) < 0.01);
+  assert.equal(C.ConfigManager.getConfig(g.guildId).premiumTier, 'adept');
+});
+
+test('un código de Anciano da ese plan', () => {
+  const g = newGuild();
+  const [code] = M.createCodes({ days: 30, tier: 'elder', maxUses: 1, count: 1, actorId: '1' });
+  const r = M.redeemCode(code.code, g, '77');
+  assert.equal(r.tier, 'elder');
+  assert.equal(C.ConfigManager.getConfig(g.guildId).premiumTier, 'elder');
 });

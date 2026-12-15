@@ -5,7 +5,7 @@
  */
 import { useMemo, useState } from 'react';
 import { api } from '../api';
-import type { GuildData } from '../types';
+import { featureTier, type GuildData } from '../types';
 import type { Save } from './GuildPanel';
 import { t } from '../i18n';
 
@@ -41,10 +41,10 @@ export function BrandingTab({ data, save }: { data: GuildData; save: Save }) {
       {!premium && (
         <div className="notice row" style={{ margin: 0 }}>
           <span>
-            💎 {t('La marca propia es')} <strong>Premium</strong>. {t('Ahora tus pings usan el nombre y el icono de tu servidor de Discord. Prueba los campos: la vista previa te enseña cómo quedaría.')}
+            💎 {t('La marca propia está disponible desde')} <strong>{featureTier('customBranding')}</strong>. {t('Ahora tus pings usan el nombre y el icono de tu servidor de Discord. Prueba los campos: la vista previa te enseña cómo quedaría.')}
           </span>
           <span className="spacer" />
-          <a className="btn btn-sm btn-primary" href={`#/g/${data.guild.id}/plan`}>{t('Ver Premium')}</a>
+          <a className="btn btn-sm btn-primary" href={`#/g/${data.guild.id}/plan`}>{t('Ver planes')}</a>
         </div>
       )}
 

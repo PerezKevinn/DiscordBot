@@ -273,6 +273,14 @@ section { padding: 88px 0; }
 .plan .price-note { color: var(--muted); font-size: 0.9rem; margin: 0 0 18px; }
 .plan ul { list-style: none; padding: 0; margin: 0; flex: 1; }
 .plan .btn { width: 100%; margin-top: 22px; }
+.plans.four { max-width: none; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.plans.four .plan { padding: 26px 18px; font-size: 0.94rem; }
+.plans.four .plan li { padding: 7px 0 7px 26px; }
+.plans.four .plan li::before { top: 7px; }
+@media (max-width: 1020px) { .plans.four { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 760px; } }
+@media (max-width: 620px) { .plans.four { grid-template-columns: 1fr; } }
+.plan .plan-lead { font-weight: 600; color: var(--text); margin: 0 0 8px; font-size: 0.92rem; }
+.plans-note { max-width: 760px; margin: 22px auto 0; text-align: center; color: var(--muted); font-size: 0.9rem; }
 .plan li { padding: 9px 0 9px 30px; position: relative; border-top: 1px solid var(--border); color: var(--text-2); }
 .plan li::before { content: '✓'; position: absolute; left: 4px; top: 9px; color: var(--accent); font-weight: 700; }
 .plan.featured li::before { color: var(--gold-text); }

@@ -179,8 +179,8 @@ test('recargo del loot a la tesorería solo con Premium; se corrige por diferenc
 test('regear en plata: Premium, al efectivo del jugador; la tesorería paga cuando lo retira', () => {
   const regear = { id: 'rg1', userId: A, userName: 'Ana', playerName: 'AnaAO' };
   const free = guild();
-  assert.throws(() => B.payRegear(free, regear, 1000, BANKER), /Premium/);
-  assert.throws(() => B.assertCanPayRegear(free, 1000), /Premium/);
+  assert.throws(() => B.payRegear(free, regear, 1000, BANKER), /desde 🛡️ Maestro/);
+  assert.throws(() => B.assertCanPayRegear(free, 1000), /desde 🛡️ Maestro/);
 
   const g = guild(true);
   B.treasuryMove(g, 5_000_000, BANKER);
