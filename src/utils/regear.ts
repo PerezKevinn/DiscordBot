@@ -67,6 +67,8 @@ export interface RegearRequest {
   decidedAt?: number;
   deliveredBy?: string;
   deliveredAt?: number;
+  /** Plata abonada al banco del jugador si se entregó en plata en vez de en equipo. */
+  paidSilver?: number;
   /** Motivo del rechazo. */
   reason?: string;
   /** Mensaje en el canal de regear, para editarlo al cambiar de estado. */

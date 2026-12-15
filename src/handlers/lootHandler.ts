@@ -34,6 +34,7 @@ import {
   UserSelectMenuInteraction,
 } from 'discord.js';
 import { ActivePing, GuildConfig } from '../types/ping';
+import { syncLootTax } from '../utils/bank';
 import { ConfigManager } from '../utils/configManager';
 import {
   amountFor,
@@ -616,6 +617,8 @@ export async function handleLootInteraction(interaction: LootInteraction, config
       throw err;
     }
     drafts.delete(key);
+    // Lo que se queda el gremio va a la tesorería del banco (Premium); al corregir, solo la diferencia.
+    syncLootTax(config, saved, computeSplit(saved, saved.members.length).guildTotal, interaction.user.id);
     await interaction.update({ content: '⏳ Publicando el reparto…', embeds: [], components: [] });
     const url = await publishSplit(interaction.client, config, saved, interaction.channelId);
     const b = computeSplit(saved, saved.members.length);

@@ -142,3 +142,16 @@ export async function estimateEventValue(e: KillEvent): Promise<EventValue> {
   const ids = [...EVENT_SLOTS.map((s) => e.victim.equipment[s]?.type), ...e.inventory.map((it) => it.type)].filter((t): t is string => !!t);
   return valueWith(e, await getPrices(e.server, ids));
 }
+
+/** Valor estimado de una lista de ítems (p. ej. el equipo perdido de un regear) en una región. */
+export async function estimateItems(server: AlbionServer, items: EventItem[]): Promise<{ total: number; unpriced: number }> {
+  const prices = await getPrices(server, items.map((it) => it.type));
+  let total = 0;
+  let unpriced = 0;
+  for (const it of items) {
+    const unit = priceFor(prices.get(it.type), it.quality);
+    if (!unit) unpriced++;
+    total += unit * (it.count || 1);
+  }
+  return { total, unpriced };
+}

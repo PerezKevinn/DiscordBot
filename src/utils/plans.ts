@@ -41,6 +41,8 @@ export interface PlanLimits {
   killfeedPro: boolean;
   /** Regear: historial completo, exportar a CSV y avisos por mensaje privado al jugador. */
   regearPro: boolean;
+  /** Banco: historial completo, CSV, regear pagado en plata y recargo del loot a la tesorería. */
+  bankPro: boolean;
 }
 
 /** Límites de cada plan. */
@@ -62,6 +64,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     killfeedGuilds: 1,
     killfeedPro: false,
     regearPro: false,
+    bankPro: false,
   },
   premium: {
     maxActivePings: 25,
@@ -80,6 +83,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     killfeedGuilds: 3,
     killfeedPro: true,
     regearPro: true,
+    bankPro: true,
   },
 };
 

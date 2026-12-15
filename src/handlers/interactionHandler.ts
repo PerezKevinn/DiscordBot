@@ -4,7 +4,7 @@
  * pings: asistente de creación, publicación, roster y Mando del Caller.
  *
  * Prefijos de customId: ping_* (mensaje público del ping), wizard_* (asistente), caller_action:* (Mando),
- * compo_* (editor de compos), pts_* (puntos), loot_* (reparto de loot), tk_* (tickets). Los de versiones anteriores (tpl_*, config…) se
+ * compo_* (editor de compos), pts_* (puntos), loot_* (reparto de loot), bk_* (banco), tk_* (tickets). Los de versiones anteriores (tpl_*, config…) se
  * siguen atendiendo para redirigir al panel web cuando alguien pulsa un mensaje antiguo.
  */
 import {
@@ -53,6 +53,7 @@ import { handleLootAutocomplete, handleLootCommand, handleLootInteraction, lootB
 import { handleStatsCommand, handleTicketCommand, handleTicketInteraction } from './ticketHandler';
 import { handleAlbionInteraction, handleLinkCommand, handleUnlinkCommand } from './albionHandler';
 import { handleRegearAutocomplete, handleRegearCommand, handleRegearInteraction } from './regearHandler';
+import { handleBankCommand, handleBankInteraction } from './bankHandler';
 import { handleRouteAutocomplete, handleRouteCommand, handleRouteInteraction } from './routeHandler';
 import { handleTrialButton, supportHint, TRIAL_BUTTON } from '../utils/community';
 import { COMPO_SHARE_PREFIX, handleCompoAutocomplete, handleCompoCommand, handleCompoShareButton } from './compoShareHandler';
@@ -256,6 +257,12 @@ export async function handleInteraction(interaction: Interaction) {
       return;
     }
 
+    // Banco: botones y formularios de los retiros, con prefijo bk_.
+    if ((interaction.isButton() || interaction.isModalSubmit()) && interaction.customId.startsWith('bk_')) {
+      await handleBankInteraction(interaction, config);
+      return;
+    }
+
     // 1. Comandos de barra.
     if (interaction.isChatInputCommand()) {
       const { commandName } = interaction;
@@ -273,6 +280,7 @@ export async function handleInteraction(interaction: Interaction) {
       if (commandName === 'ranking') return handleRankingCommand(interaction, config);
       if (commandName === 'puntos') return handlePointsCommand(interaction, config);
       if (commandName === 'loot') return handleLootCommand(interaction, config);
+      if (commandName === 'banco') return handleBankCommand(interaction, config);
       if (commandName === 'mando') return handleMandoCommand(interaction, config);
       if (commandName === 'ticket') return handleTicketCommand(interaction, config);
       if (commandName === 'stats') return handleStatsCommand(interaction, config);

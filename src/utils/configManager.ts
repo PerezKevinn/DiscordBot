@@ -10,6 +10,7 @@ import { applyGameNames, NAMES_VERSION } from '../data/gameNames';
 import { ActivePing, ContentTypeConfig, DraftPingSession, GuildConfig, RoleTemplate } from '../types/ping';
 import { evictPoints, purgePoints } from './points';
 import { evictLoot, purgeLoot } from './loot';
+import { evictBank, purgeBank } from './bank';
 import { evictTickets, purgeTickets } from './tickets';
 import { evictLinks, purgeLinks } from './albionLinks';
 import { purgeKillfeed } from './killfeed';
@@ -321,6 +322,7 @@ export class ConfigManager {
     evictTickets(guildId);
     evictLinks(guildId);
     evictRegears(guildId);
+    evictBank(guildId);
   }
 
   // --- Retención de datos (ver utils/dataRetention.ts) ---
@@ -378,6 +380,7 @@ export class ConfigManager {
     purgeLinks(guildId);
     purgeKillfeed(guildId);
     purgeRegears(guildId);
+    purgeBank(guildId);
     purgeRoutes(guildId);
   }
 }
