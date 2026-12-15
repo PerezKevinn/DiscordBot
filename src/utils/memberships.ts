@@ -88,8 +88,8 @@ export interface PaymentOrder {
   /** Número de orden propio; es el external_reference en Mercado Pago y el custom_id en PayPal. */
   invoice: string;
   /** Sin valor: orden antigua de ePayco. */
-  provider?: 'mercadopago' | 'paypal' | 'epayco';
-  /** Id de la orden en la pasarela, si lo tiene (PayPal). */
+  provider?: 'mercadopago' | 'paypal' | 'polar' | 'epayco';
+  /** Id de la orden en la pasarela, si lo tiene (orden de PayPal, checkout de Polar). */
   providerOrderId?: string;
   guildId: string;
   guildName?: string;

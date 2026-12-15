@@ -5,6 +5,7 @@
  */
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -82,7 +83,7 @@ before(async () => {
     savedEnv[k] = process.env[k];
     process.env[k] = v;
   }
-  for (const k of ['TOPGG_WEBHOOK_SECRET', 'DBL_WEBHOOK_SECRET', 'MP_ACCESS_TOKEN', 'PAYPAL_CLIENT_ID', 'ALERT_WEBHOOK_URL']) {
+  for (const k of ['TOPGG_WEBHOOK_SECRET', 'DBL_WEBHOOK_SECRET', 'MP_ACCESS_TOKEN', 'PAYPAL_CLIENT_ID', 'POLAR_ACCESS_TOKEN', 'ALERT_WEBHOOK_URL']) {
     savedEnv[k] = process.env[k];
     delete process.env[k];
   }
@@ -499,6 +500,32 @@ test('webhooks de votos: 404 sin secreto configurado, 401 con la clave mala', as
     assert.equal(test.statusCode, 200);
   } finally {
     delete process.env.TOPGG_WEBHOOK_SECRET;
+  }
+});
+
+test('webhook de Polar: 404 desactivado, 401 con firma inválida y 202 con un evento que no se usa', async () => {
+  const off = await call({ method: 'POST', url: '/webhooks/polar', origin: null, payload: {} });
+  assert.equal(off.statusCode, 404);
+  process.env.POLAR_ACCESS_TOKEN = 'tok';
+  process.env.POLAR_PRODUCT_ID = 'prod';
+  process.env.POLAR_WEBHOOK_SECRET = 'polar_whs_test';
+  try {
+    const body = JSON.stringify({ type: 'customer.created', data: { id: 'aaaaaaaa-1111' } });
+    const ts = String(Math.floor(Date.now() / 1000));
+    const sign = (secret: string) => `v1,${createHmac('sha256', Buffer.from(secret, 'utf8')).update(`msg_1.${ts}.${body}`).digest('base64')}`;
+    const send = (signature: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/webhooks/polar',
+        headers: { 'content-type': 'application/json', 'webhook-id': 'msg_1', 'webhook-timestamp': ts, 'webhook-signature': signature },
+        payload: body,
+      });
+    assert.equal((await send(sign('otro'))).statusCode, 401);
+    assert.equal((await send(sign('polar_whs_test'))).statusCode, 202);
+  } finally {
+    delete process.env.POLAR_ACCESS_TOKEN;
+    delete process.env.POLAR_PRODUCT_ID;
+    delete process.env.POLAR_WEBHOOK_SECRET;
   }
 });
 

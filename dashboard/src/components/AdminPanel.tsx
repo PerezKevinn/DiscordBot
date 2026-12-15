@@ -408,8 +408,8 @@ function PaymentsSection({ payments }: { payments: AdminOverview['payments'] }) 
     return (
       <p className="notice">
         Los pagos están desactivados. Para Colombia pon <code>MP_ACCESS_TOKEN</code> (y opcionalmente{' '}
-        <code>MP_WEBHOOK_SECRET</code>); para el resto del mundo, <code>PAYPAL_CLIENT_ID</code> y{' '}
-        <code>PAYPAL_CLIENT_SECRET</code> (y <code>PAYPAL_WEBHOOK_ID</code>) en el <code>.env</code>.
+        <code>MP_WEBHOOK_SECRET</code>); para el resto del mundo, <code>POLAR_ACCESS_TOKEN</code>, <code>POLAR_PRODUCT_ID</code> y{' '}
+        <code>POLAR_WEBHOOK_SECRET</code> (o las de PayPal) en el <code>.env</code>.
       </p>
     );
   }
@@ -423,12 +423,18 @@ function PaymentsSection({ payments }: { payments: AdminOverview['payments'] }) 
       </div>
       <p className="muted small" style={{ margin: 0 }}>
         Pasarelas activas:{' '}
-        {payments.methods.map((m) => `${m.id === 'paypal' ? 'PayPal (USD)' : 'Mercado Pago (COP)'}${m.test ? ' · prueba' : ''}`).join(' · ')}
+        {payments.methods.map((m) => `${m.id === 'paypal' ? 'PayPal (USD)' : m.id === 'polar' ? 'Polar (USD)' : 'Mercado Pago (COP)'}${m.test ? ' · prueba' : ''}`).join(' · ')}
       </p>
       {payments.methods.find((m) => m.id === 'mercadopago')?.test && (
         <p className="notice">
           Mercado Pago en modo prueba (<code>MP_TEST</code>): las órdenes se marcan como prueba. Usa credenciales de una cuenta de prueba
           de Mercado Pago, y para cobrar de verdad pon las credenciales reales y <code>MP_TEST=false</code>.
+        </p>
+      )}
+      {payments.methods.find((m) => m.id === 'polar')?.test && (
+        <p className="notice">
+          Polar en modo sandbox (<code>POLAR_TEST</code>): las órdenes se marcan como prueba y se paga con la tarjeta de prueba de Stripe
+          (4242 4242 4242 4242). Para cobrar de verdad usa un token y un producto de producción y <code>POLAR_TEST=false</code>.
         </p>
       )}
       {payments.methods.find((m) => m.id === 'paypal')?.test && (
@@ -450,7 +456,7 @@ function PaymentsSection({ payments }: { payments: AdminOverview['payments'] }) 
                   {o.test && <span className="badge"> Prueba</span>}
                   <div className="muted small">
                     {o.guildName ?? o.guildId} · {o.days} días · {o.invoice}
-                    {o.paymentRef && ` · ${o.provider === 'mercadopago' ? 'pago MP' : o.provider === 'paypal' ? 'captura PayPal' : 'ref ePayco'} ${o.paymentRef}`} · usuario {o.userId}
+                    {o.paymentRef && ` · ${o.provider === 'mercadopago' ? 'pago MP' : o.provider === 'paypal' ? 'captura PayPal' : o.provider === 'polar' ? 'orden Polar' : 'ref ePayco'} ${o.paymentRef}`} · usuario {o.userId}
                   </div>
                 </div>
                 <span className="muted small">{fmtDate(o.paidAt ?? o.updatedAt, true)}</span>
