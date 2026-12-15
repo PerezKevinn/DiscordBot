@@ -94,6 +94,7 @@ test('el retiro retiene la plata hasta que se paga, y al pagar sale primero del 
   const g = guild();
   B.adjust(g, A, 'Ana', 200, BANKER);
   B.deposit(g, A, 'Ana', 800, BANKER);
+  B.treasuryMove(g, 1000, BANKER, 'fondos');
   const r = B.requestWithdrawal(g, A, 'Ana', 700);
   const bal = B.balanceOf(g.guildId, A);
   assert.equal(bal.held, 700);
@@ -196,10 +197,12 @@ test('regear en plata: Premium, al efectivo del jugador; la tesorería paga cuan
   assert.equal(B.balanceOf(g.guildId, A).total, 0);
 });
 
-test('el depósito entra en la tesorería y el retiro pagado sale de ella', () => {
+test('el depósito no entra en la tesorería; el retiro pagado sale de ella', () => {
   const g = guild();
   B.deposit(g, A, 'Ana', 1000, BANKER);
-  assert.equal(B.treasuryOf(g.guildId), 1000);
+  assert.equal(B.treasuryOf(g.guildId), 0);
+  assert.equal(B.bankHistory(g.guildId)[0].treasury, 0);
+  B.treasuryMove(g, 1000, BANKER, 'ingresos');
   const r = B.requestWithdrawal(g, A, 'Ana', 600);
   B.resolveWithdrawal(g.guildId, r.id, 'paid', BANKER);
   assert.equal(B.treasuryOf(g.guildId), 400);

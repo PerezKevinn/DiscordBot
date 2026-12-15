@@ -966,6 +966,8 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .ip-search input { flex: 1; min-width: 0; border: 0; background: transparent; box-shadow: none; padding: 10px 0; outline: none; }
 .ip-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ip-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 500; box-shadow: none; white-space: nowrap; }
+.ip-subchips { margin-top: -2px; padding-left: 10px; border-left: 2px solid var(--gold); }
+.ip-subchips .ip-chip { padding: 3px 10px; font-size: 0.76rem; }
 .ip-chip span { font-size: 0.72rem; opacity: 0.75; }
 .ip-chip:hover:not(:disabled) { color: var(--text); border-color: var(--accent); }
 .ip-chip.on { background: var(--gold-soft); border-color: var(--gold); color: var(--text); font-weight: 600; }
