@@ -18,6 +18,7 @@ import { RegearTab } from './RegearTab';
 import { BankTab } from './BankTab';
 import { CallerPanelTab } from './CallerPanelTab';
 import { AlertsTab } from './AlertsTab';
+import { GuideTab, guidePending } from './GuideTab';
 import { t } from '../i18n';
 
 /**
@@ -67,7 +68,8 @@ export function GuildPanel({ guildId, tab }: { guildId: string; tab: string }) {
   }
   if (!data) return <p className="muted">{t('Cargando servidor…')}</p>;
 
-  const current = NAV_IDS.includes(tab) ? tab : NAV_IDS[0];
+  // Sin pestaña en la URL se abren los primeros pasos mientras falte alguna misión.
+  const current = NAV_IDS.includes(tab) ? tab : guidePending(data) > 0 ? 'inicio' : 'pings';
 
   return (
     <div className="guild-layout">
@@ -95,6 +97,7 @@ export function GuildPanel({ guildId, tab }: { guildId: string; tab: string }) {
           </p>
         )}
 
+        {current === 'inicio' && <GuideTab data={data} save={save} />}
         {current === 'pings' && <PingsTab data={data} save={save} />}
         {current === 'contenidos' && <ContentsTab data={data} save={save} />}
         {current === 'ajustes' && <SettingsTab data={data} save={save} />}

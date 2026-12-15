@@ -58,7 +58,7 @@ export function GuildPicker({ guilds }: { guilds: Me['guilds'] }) {
           </h2>
           <div className="guild-grid">
             {withBot.map((g) => (
-              <a key={g.id} className="guild-card gp-card" href={`#/g/${g.id}/pings`}>
+              <a key={g.id} className="guild-card gp-card" href={`#/g/${g.id}`}>
                 <GuildIcon name={g.name} icon={g.icon} size={48} />
                 <span className="gp-text">
                   <strong>{g.name}</strong>

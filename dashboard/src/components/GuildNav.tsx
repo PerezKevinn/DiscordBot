@@ -6,6 +6,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { tierLabel, type GuildData } from '../types';
 import { GuildIcon } from './GuildPicker';
+import { GUIDE_EVENT, guidePending } from './GuideTab';
 import { t } from '../i18n';
 
 /** Entrada del menú. badge devuelve un contador opcional a partir de los datos del servidor. */
@@ -42,11 +43,16 @@ const ICONS = {
   settings: svg(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>),
   brand: svg(<><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z" /><path d="m9 12 2 2 4-4" /></>),
   plan: svg(<><path d="M6 3h12l4 6-10 12L2 9l4-6z" /><path d="M2 9h20" /><path d="m12 21-4-12 4-6 4 6-4 12" /></>),
+  guide: svg(<><path d="M4 22V4a1 1 0 0 1 1-1h11l-2 4 2 4H5" /></>),
   chevron: svg(<path d="m6 9 6 6 6-6" />),
 };
 
 /** Secciones del panel, en orden. */
 export const NAV: NavGroup[] = [
+  {
+    label: 'Empieza aquí',
+    items: [{ id: 'inicio', label: 'Primeros pasos', icon: ICONS.guide, badge: (d) => guidePending(d) || null }],
+  },
   {
     label: 'Actividad',
     items: [
@@ -81,12 +87,19 @@ export const NAV: NavGroup[] = [
   },
 ];
 
-/** Ids de todas las secciones; la primera es la que se abre por defecto. */
+/** Ids de todas las secciones. */
 export const NAV_IDS = NAV.flatMap((g) => g.items.map((i) => i.id));
 
 /** Barra lateral (escritorio) o menú desplegable (móvil) con las secciones del servidor. */
 export function GuildNav({ data, current }: { data: GuildData; current: string }) {
   const [open, setOpen] = useState(false);
+  // Las misiones marcadas a mano no cambian los datos: se vuelve a dibujar para el contador.
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const on = () => bump((n) => n + 1);
+    window.addEventListener(GUIDE_EVENT, on);
+    return () => window.removeEventListener(GUIDE_EVENT, on);
+  }, []);
   // Al cambiar de sección en móvil, el menú se cierra solo.
   useEffect(() => setOpen(false), [current]);
 
