@@ -130,6 +130,9 @@ import {
   killfeedSchema,
   regearSettingsSchema,
   regearStatusSchema,
+  bankSettingsSchema,
+  bankMoveSchema,
+  bankWithdrawalSchema,
 } from './validation';
 import { AlbionRoleRule, AlbionSettings, GuildConfig, KillfeedSettings, TicketSettings } from '../types/ping';
 import { AlbionError, getAllianceInfo, getGuildEvents, getGuildInfo, searchGuilds } from '../utils/albion';
@@ -137,7 +140,23 @@ import { classifyEvent, killfeedSettings, MAX_LINKED_PLAYERS, postTestEvent } fr
 import { purgeStats } from '../utils/killStats';
 import { eventItemName } from '../utils/killfeedCard';
 import { FREE_REGEAR_HISTORY_DAYS, listRegears, RegearError, regearSettings, regearsCsv } from '../utils/regear';
-import { changeRegearStatus } from '../handlers/regearHandler';
+import { canPayInSilver, changeRegearStatus, deliverRegearInSilver } from '../handlers/regearHandler';
+import { settleWithdrawal } from '../handlers/bankHandler';
+import {
+  adjust as bankAdjust,
+  bankCsv,
+  BankError,
+  bankHistory,
+  bankRanking,
+  bankSettings,
+  bankTotals,
+  deposit as bankDeposit,
+  FREE_BANK_HISTORY_DAYS,
+  listWithdrawals,
+  syncLootTax,
+  treasuryMove,
+  updateBankSettings,
+} from '../utils/bank';
 import { albionSettings, LinkError, listLinks, syncState } from '../utils/albionLinks';
 import { albionRoleIssues, MANUAL_SYNC_COOLDOWN_MS, syncNow, unlinkMember } from '../utils/albionSync';
 import { approveLink, rejectLink } from '../handlers/albionHandler';
@@ -990,9 +1009,11 @@ export async function startPanel(client: Client) {
   });
 
   app.delete('/api/guilds/:guildId/loot/splits/:splitId', async (req) => {
-    const { guild, config } = await requireGuild(req);
+    const { guild, config, session } = await requireGuild(req);
     const { splitId } = req.params as { splitId: string };
     const removed = lootCall(() => deleteSplit(guild.id, splitId));
+    // Se devuelve a la tesorería lo que el reparto había abonado.
+    syncLootTax(config, removed, 0, session.userId);
     // El mensaje publicado se borra para que nadie lo tome por bueno.
     if (removed.messageId && removed.messageChannelId) {
       const channel = await client.channels.fetch(removed.messageChannelId).catch(() => null);
@@ -1299,6 +1320,7 @@ export async function startPanel(client: Client) {
       settings: { ...s, channelId: s.channelId ?? null, managerRoleId: s.managerRoleId ?? null },
       pro,
       historyDays: pro ? null : FREE_REGEAR_HISTORY_DAYS,
+      canPaySilver: canPayInSilver(config),
       issues,
       requests: visible.map((r) => ({
         id: r.id,
@@ -1322,6 +1344,7 @@ export async function startPanel(client: Client) {
         decidedAt: r.decidedAt ?? null,
         deliveredByName: nameOf(r.deliveredBy),
         deliveredAt: r.deliveredAt ?? null,
+        paidSilver: r.paidSilver ?? null,
         reason: r.reason ?? null,
         messageUrl: r.message ? `https://discord.com/channels/${guild.id}/${r.message.channelId}/${r.message.messageId}` : null,
       })),
@@ -1356,11 +1379,12 @@ export async function startPanel(client: Client) {
   app.post('/api/guilds/:guildId/regear/:regearId/status', async (req) => {
     const { guild, config, session } = await requireGuild(req);
     const { regearId } = req.params as { regearId: string };
-    const { status, reason } = parse(regearStatusSchema, req.body);
+    const { status, reason, silver } = parse(regearStatusSchema, req.body);
     try {
-      await changeRegearStatus(client, guild, config, regearId, status, session.userId, reason || undefined);
+      if (status === 'delivered' && silver) await deliverRegearInSilver(client, guild, config, regearId, silver, session.userId);
+      else await changeRegearStatus(client, guild, config, regearId, status, session.userId, reason || undefined);
     } catch (err) {
-      if (err instanceof RegearError) throw new HttpError(400, err.message);
+      if (err instanceof RegearError || err instanceof BankError) throw new HttpError(400, err.message);
       throw err;
     }
     return serializeRegear(guild, config);
@@ -1372,6 +1396,113 @@ export async function startPanel(client: Client) {
     reply.header('Content-Type', 'text/csv; charset=utf-8').header('Content-Disposition', 'attachment; filename="regears.csv"');
     // BOM para que Excel lea bien las tildes.
     return '﻿' + regearsCsv(listRegears(guild.id));
+  });
+
+  // ---------- Banco del gremio ----------
+
+  // Ajustes, totales, saldos, retiros pendientes e historial (recortado en gratis).
+  const serializeBank = (guild: Guild, config: GuildConfig) => {
+    const s = bankSettings(config);
+    const pro = getLimits(config).bankPro;
+    const nameOf = (id: string | undefined, fallback?: string) => (id ? guild.members.cache.get(id)?.displayName ?? fallback ?? null : null);
+    const issues: string[] = [];
+    const me = guild.members.me;
+    if (s.enabled && s.channelId && me) {
+      const ch = guild.channels.cache.get(s.channelId);
+      if (!ch) issues.push('El canal de retiros ya no existe.');
+      else if (!ch.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
+        issues.push(`El bot no puede publicar en #${ch.name} (necesita Ver canal, Enviar mensajes e Insertar enlaces).`);
+      }
+    }
+    return {
+      settings: { enabled: s.enabled, bankerRoleId: s.bankerRoleId ?? null, channelId: s.channelId ?? null },
+      pro,
+      historyDays: pro ? null : FREE_BANK_HISTORY_DAYS,
+      issues,
+      totals: bankTotals(guild.id),
+      accounts: bankRanking(guild.id).map((r) => ({ ...r, name: nameOf(r.userId, r.name) })),
+      withdrawals: listWithdrawals(guild.id, 'pending').map((w) => ({
+        id: w.id,
+        userId: w.userId,
+        name: nameOf(w.userId, w.name),
+        amount: w.amount,
+        createdAt: w.createdAt,
+        messageUrl: w.message ? `https://discord.com/channels/${guild.id}/${w.message.channelId}/${w.message.messageId}` : null,
+      })),
+      history: bankHistory(guild.id, { sinceDays: pro ? null : FREE_BANK_HISTORY_DAYS, limit: pro ? 500 : 200 }).map((t) => ({
+        id: t.id,
+        kind: t.kind,
+        at: t.at,
+        byName: nameOf(t.by),
+        deltas: t.deltas.map((d) => ({ ...d, name: nameOf(d.userId, d.name) })),
+        treasury: t.treasury,
+        note: t.note ?? null,
+      })),
+    };
+  };
+
+  const bankCall = <T>(fn: () => T): T => {
+    try {
+      return fn();
+    } catch (err) {
+      if (err instanceof BankError) throw new HttpError(400, err.message);
+      throw err;
+    }
+  };
+
+  app.get('/api/guilds/:guildId/bank', async (req) => {
+    const { guild, config } = await requireGuild(req);
+    return serializeBank(guild, config);
+  });
+
+  app.patch('/api/guilds/:guildId/bank/settings', async (req) => {
+    const { guild, config } = await requireGuild(req);
+    const body = parse(bankSettingsSchema, req.body);
+    if (body.bankerRoleId && !guild.roles.cache.has(body.bankerRoleId)) throw new HttpError(400, 'Ese rol no existe');
+    if (body.channelId) {
+      const c = guild.channels.cache.get(body.channelId);
+      if (!c || (c.type !== ChannelType.GuildText && c.type !== ChannelType.GuildAnnouncement)) throw new HttpError(400, 'Canal no válido');
+    }
+    updateBankSettings(config, body);
+    ConfigManager.saveConfig(config);
+    return serializeBank(guild, config);
+  });
+
+  app.post('/api/guilds/:guildId/bank/moves', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => {
+    const { guild, config, session } = await requireGuild(req);
+    const body = parse(bankMoveSchema, req.body);
+    const note = body.note ?? '';
+    if (body.kind === 'treasury') {
+      bankCall(() => treasuryMove(config, body.amount, session.userId, note));
+    } else {
+      const member = await guild.members.fetch(body.userId!).catch(() => null);
+      if (!member) throw new HttpError(400, 'Ese usuario no está en el servidor');
+      if (member.user.bot) throw new HttpError(400, 'Los bots no tienen cuenta en el banco');
+      if (body.kind === 'deposit') bankCall(() => bankDeposit(config, member.id, member.displayName, body.amount, session.userId, note));
+      else bankCall(() => bankAdjust(config, member.id, member.displayName, body.amount, session.userId, note));
+    }
+    return serializeBank(guild, config);
+  });
+
+  app.post('/api/guilds/:guildId/bank/withdrawals/:withdrawalId', async (req) => {
+    const { guild, config, session } = await requireGuild(req);
+    const { withdrawalId } = req.params as { withdrawalId: string };
+    const { action, reason } = parse(bankWithdrawalSchema, req.body);
+    try {
+      await settleWithdrawal(client, guild, config, withdrawalId, action, session.userId, reason || undefined);
+    } catch (err) {
+      if (err instanceof BankError) throw new HttpError(400, err.message);
+      throw err;
+    }
+    return serializeBank(guild, config);
+  });
+
+  app.get('/api/guilds/:guildId/bank/export.csv', async (req, reply) => {
+    const { guild, config } = await requireGuild(req);
+    if (!getLimits(config).bankPro) throw new HttpError(403, 'Exportar el historial es Premium');
+    reply.header('Content-Type', 'text/csv; charset=utf-8').header('Content-Disposition', 'attachment; filename="banco.csv"');
+    // BOM para que Excel lea bien las tildes.
+    return '\uFEFF' + bankCsv(bankHistory(guild.id));
   });
 
   // ---------- Plan y membresía del servidor ----------

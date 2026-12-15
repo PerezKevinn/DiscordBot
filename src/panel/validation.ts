@@ -399,5 +399,38 @@ export const regearStatusSchema = z
   .object({
     status: z.enum(['approved', 'rejected', 'delivered']),
     reason: text(200).optional(),
+    /** Al entregar: plata que se abona al banco del jugador en vez de entregar el equipo (Premium). */
+    silver: z.number().int().min(1).max(100_000_000_000).optional(),
+  })
+  .strict();
+
+/** Ajustes del banco del gremio. */
+export const bankSettingsSchema = z
+  .object({
+    enabled: z.boolean().optional(),
+    bankerRoleId: snowflake.nullable().optional(),
+    channelId: snowflake.nullable().optional(),
+  })
+  .strict();
+
+/**
+ * Movimiento manual del banco: depósito al banco de un miembro, ajuste de su saldo (con signo) o
+ * ingreso/gasto de la tesorería (con signo). El máximo coincide con MAX_AMOUNT de utils/bank.ts.
+ */
+export const bankMoveSchema = z
+  .object({
+    kind: z.enum(['deposit', 'adjust', 'treasury']),
+    userId: snowflake.optional(),
+    amount: z.number().int().min(-100_000_000_000).max(100_000_000_000).refine((n) => n !== 0, 'no puede ser 0'),
+    note: text(120).optional(),
+  })
+  .strict()
+  .refine((b) => b.kind === 'treasury' || b.userId, 'Elige un miembro');
+
+/** Pagar o rechazar una solicitud de retiro. */
+export const bankWithdrawalSchema = z
+  .object({
+    action: z.enum(['paid', 'rejected']),
+    reason: text(200).optional(),
   })
   .strict();

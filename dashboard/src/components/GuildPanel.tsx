@@ -15,6 +15,7 @@ import { TicketsTab } from './TicketsTab';
 import { AlbionTab } from './AlbionTab';
 import { KillfeedTab } from './KillfeedTab';
 import { RegearTab } from './RegearTab';
+import { BankTab } from './BankTab';
 import { t } from '../i18n';
 
 /**
@@ -101,6 +102,7 @@ export function GuildPanel({ guildId, tab }: { guildId: string; tab: string }) {
         {current === 'albion' && <AlbionTab data={data} />}
         {current === 'killboard' && <KillfeedTab data={data} />}
         {current === 'regear' && <RegearTab data={data} />}
+        {current === 'banco' && <BankTab data={data} />}
         {current === 'marca' && <BrandingTab data={data} save={save} />}
         {current === 'plan' && <PlanTab data={data} save={save} />}
       </div>

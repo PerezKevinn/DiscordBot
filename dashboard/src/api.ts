@@ -12,6 +12,8 @@ import type {
   KillfeedSettings,
   RegearData,
   RegearSettings,
+  BankData,
+  BankSettings,
   AdminOverview,
   CatalogItem,
   Content,
@@ -112,9 +114,18 @@ export const api = {
   // Regear.
   regear: (id: string) => request<RegearData>('GET', `/api/guilds/${id}/regear`),
   saveRegearSettings: (id: string, body: Partial<RegearSettings>) => request<RegearData>('PATCH', `/api/guilds/${id}/regear/settings`, body),
-  setRegearStatus: (id: string, regearId: string, status: 'approved' | 'rejected' | 'delivered', reason?: string) =>
-    request<RegearData>('POST', `/api/guilds/${id}/regear/${encodeURIComponent(regearId)}/status`, { status, ...(reason ? { reason } : {}) }),
+  setRegearStatus: (id: string, regearId: string, status: 'approved' | 'rejected' | 'delivered', reason?: string, silver?: number) =>
+    request<RegearData>('POST', `/api/guilds/${id}/regear/${encodeURIComponent(regearId)}/status`, { status, ...(reason ? { reason } : {}), ...(silver ? { silver } : {}) }),
   regearCsvUrl: (id: string) => `/api/guilds/${id}/regear/export.csv`,
+
+  // Banco del gremio.
+  bank: (id: string) => request<BankData>('GET', `/api/guilds/${id}/bank`),
+  saveBankSettings: (id: string, body: Partial<BankSettings>) => request<BankData>('PATCH', `/api/guilds/${id}/bank/settings`, body),
+  bankMove: (id: string, body: { kind: 'deposit' | 'adjust' | 'treasury'; userId?: string; amount: number; note?: string }) =>
+    request<BankData>('POST', `/api/guilds/${id}/bank/moves`, body),
+  settleWithdrawal: (id: string, withdrawalId: string, action: 'paid' | 'rejected', reason?: string) =>
+    request<BankData>('POST', `/api/guilds/${id}/bank/withdrawals/${encodeURIComponent(withdrawalId)}`, { action, ...(reason ? { reason } : {}) }),
+  bankCsvUrl: (id: string) => `/api/guilds/${id}/bank/export.csv`,
 
   // Tickets.
   saveTickets: (id: string, body: Omit<TicketsData, 'open' | 'issues'>) => request<GuildData>('PUT', `/api/guilds/${id}/tickets`, body),

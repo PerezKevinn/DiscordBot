@@ -125,6 +125,7 @@ export async function handlePlanCommand(interaction: ChatInputCommandInteraction
           `✓ Vincular cuenta de Albion: ${free.albionRoleRules} rol por gremio, revisión cada ${free.albionSyncHours} h`,
           `✓ Killboard de ${free.killfeedGuilds} gremio con tarjeta de la kill (equipo, valor, inventario y daño)`,
           '✓ Regear comprobado en el killboard y con la build',
+          '✓ Banco del gremio: saldos, retiros, transferencias y tesorería',
         ].join('\n'),
         inline: true,
       },
@@ -141,6 +142,7 @@ export async function handlePlanCommand(interaction: ChatInputCommandInteraction
           `✓ Roles de Albion: ${premium.albionRoleRules} gremios o alianzas, revisión cada hora`,
           `✓ Killboard de ${premium.killfeedGuilds} gremios: destacados, batallas, resumen semanal y más filtros`,
           '✓ Regear: historial completo, CSV y avisos por privado',
+          '✓ Banco: regear pagado en plata, recargo del loot a la tesorería, historial completo y CSV',
         ].join('\n'),
         inline: true,
       }
