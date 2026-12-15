@@ -409,7 +409,7 @@ function PaymentsSection({ payments }: { payments: AdminOverview['payments'] }) 
       <p className="notice">
         Los pagos están desactivados. Para Colombia pon <code>MP_ACCESS_TOKEN</code> (y opcionalmente{' '}
         <code>MP_WEBHOOK_SECRET</code>); para el resto del mundo, <code>POLAR_ACCESS_TOKEN</code>, <code>POLAR_PRODUCT_ID</code> y{' '}
-        <code>POLAR_WEBHOOK_SECRET</code> (o las de PayPal) en el <code>.env</code>.
+        <code>POLAR_WEBHOOK_SECRET</code> en el <code>.env</code>.
       </p>
     );
   }
@@ -423,7 +423,7 @@ function PaymentsSection({ payments }: { payments: AdminOverview['payments'] }) 
       </div>
       <p className="muted small" style={{ margin: 0 }}>
         Pasarelas activas:{' '}
-        {payments.methods.map((m) => `${m.id === 'paypal' ? 'PayPal (USD)' : m.id === 'polar' ? 'Polar (USD)' : 'Mercado Pago (COP)'}${m.test ? ' · prueba' : ''}`).join(' · ')}
+        {payments.methods.map((m) => `${m.id === 'polar' ? 'Polar (USD)' : 'Mercado Pago (COP)'}${m.test ? ' · prueba' : ''}`).join(' · ')}
       </p>
       {payments.methods.find((m) => m.id === 'mercadopago')?.test && (
         <p className="notice">
@@ -435,12 +435,6 @@ function PaymentsSection({ payments }: { payments: AdminOverview['payments'] }) 
         <p className="notice">
           Polar en modo sandbox (<code>POLAR_TEST</code>): las órdenes se marcan como prueba y se paga con la tarjeta de prueba de Stripe
           (4242 4242 4242 4242). Para cobrar de verdad usa un token y un producto de producción y <code>POLAR_TEST=false</code>.
-        </p>
-      )}
-      {payments.methods.find((m) => m.id === 'paypal')?.test && (
-        <p className="notice">
-          PayPal en modo sandbox (<code>PAYPAL_TEST</code>): las órdenes se marcan como prueba y se paga con cuentas sandbox. Para cobrar de
-          verdad pon las credenciales Live y <code>PAYPAL_TEST=false</code>.
         </p>
       )}
       <div className="card">

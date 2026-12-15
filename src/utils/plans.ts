@@ -136,14 +136,14 @@ export function premiumStoreUrl(): string | null {
   return sku && app ? `https://discord.com/application-directory/${app}/store/${sku}` : null;
 }
 
-/** Paquete de Premium prepagado (Mercado Pago en COP o PayPal en USD). */
+/** Paquete de Premium prepagado (Mercado Pago en COP o Polar en USD). */
 export interface PremiumPackage {
   id: '1m' | '3m' | '12m';
   label: string;
   days: number;
   /** Precio en pesos colombianos, sin decimales (Mercado Pago). */
   priceCop: number;
-  /** Precio en dólares, con hasta dos decimales (PayPal). */
+  /** Precio en dólares, con hasta dos decimales (Polar). */
   priceUsd: number;
 }
 
