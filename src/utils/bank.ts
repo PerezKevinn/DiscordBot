@@ -8,12 +8,16 @@
  *  - Banco: plata que tiene guardada en el gremio (depósitos y lo que pasa de su efectivo).
  * Total = efectivo + banco, y es lo que ordena el ranking.
  *
- * La tesorería es la plata propia del gremio: entra el recargo de cada reparto de loot (Premium) y
- * los ingresos manuales, y sale lo que se paga en regears (Premium) y los gastos manuales.
+ * La tesorería es la plata que tiene el gremio en el juego, y con ella se pagan los saldos:
+ *  - Entra: los depósitos de los miembros, el recargo de cada reparto de loot (Premium) y los
+ *    ingresos manuales.
+ *  - Sale: los retiros pagados a los miembros y los gastos manuales.
+ * Un regear pagado en plata (Premium) se abona al saldo del jugador sin tocar la tesorería: sale de
+ * ella cuando el jugador lo retira.
  *
  * Retiros: el miembro pide sacar plata y la cantidad queda retenida (no la puede guardar, transferir
  * ni pedir dos veces) hasta que un banquero la paga en el juego y lo confirma, o la rechaza.
- * Al pagarla se descuenta primero del efectivo y luego del banco.
+ * Al pagarla se descuenta del saldo (primero del efectivo y luego del banco) y de la tesorería.
  *
  * Se guarda por servidor en data/bank/<guildId>.json. Los saldos se guardan tal cual (no se
  * recalculan desde el historial), así que el historial se puede recortar sin perder nada.
@@ -325,7 +329,7 @@ export function getWithdrawal(guildId: string, id: string): WithdrawRequest | un
 
 // ---------- Movimientos ----------
 
-/** Depósito (banquero): el miembro entregó plata en el juego y se suma a su banco. */
+/** Depósito (banquero): el miembro entregó plata en el juego; se suma a su banco y a la tesorería. */
 export function deposit(config: GuildConfig, userId: string, name: string, amount: number, by: string, note = '', now = Date.now()): BankTx {
   assertEnabled(config);
   validUser(userId);
@@ -333,7 +337,8 @@ export function deposit(config: GuildConfig, userId: string, name: string, amoun
   const data = load(config.guildId);
   const a = account(data, userId, name);
   a.bank += amount;
-  const tx = record(data, { kind: 'deposit', at: now, by, deltas: [{ userId, name: a.name, cash: 0, bank: amount }], treasury: 0, note });
+  data.treasury += amount;
+  const tx = record(data, { kind: 'deposit', at: now, by, deltas: [{ userId, name: a.name, cash: 0, bank: amount }], treasury: amount, note });
   save(config.guildId, data);
   return tx;
 }
@@ -454,8 +459,8 @@ export function syncLootTax(config: GuildConfig, split: { id: string; title: str
 }
 
 /**
- * Regear pagado en plata (Premium): se abona al efectivo del jugador y sale de la tesorería.
- * No cambia el estado del regear: lo hace quien llama.
+ * Regear pagado en plata (Premium): se abona al efectivo del jugador. La tesorería no cambia hasta
+ * que el jugador lo retira. No cambia el estado del regear: lo hace quien llama.
  */
 export function payRegear(config: GuildConfig, regear: { id: string; userId: string; userName: string; playerName: string }, amount: number, by: string, now = Date.now()): BankTx {
   assertEnabled(config);
@@ -465,13 +470,12 @@ export function payRegear(config: GuildConfig, regear: { id: string; userId: str
   const data = load(config.guildId);
   const a = account(data, regear.userId, regear.userName);
   a.cash += amount;
-  data.treasury -= amount;
   const tx = record(data, {
     kind: 'regear',
     at: now,
     by,
     deltas: [{ userId: regear.userId, name: a.name, cash: amount, bank: 0 }],
-    treasury: -amount,
+    treasury: 0,
     note: `Regear de ${regear.playerName}`,
     ref: regear.id,
   });
@@ -515,8 +519,9 @@ export function setWithdrawalMessage(guildId: string, id: string, message: { cha
 }
 
 /**
- * Resuelve una solicitud pendiente: 'paid' la descuenta del saldo (primero el efectivo) y la apunta
- * en el historial; 'rejected' y 'cancelled' solo liberan la plata retenida.
+ * Resuelve una solicitud pendiente: 'paid' la descuenta del saldo (primero el efectivo) y de la
+ * tesorería, que es con lo que se paga, y la apunta en el historial; 'rejected' y 'cancelled' solo
+ * liberan la plata retenida.
  */
 export function resolveWithdrawal(guildId: string, id: string, status: Exclude<WithdrawStatus, 'pending'>, by: string, reason?: string, now = Date.now()): WithdrawRequest {
   const data = load(guildId);
@@ -527,8 +532,12 @@ export function resolveWithdrawal(guildId: string, id: string, status: Exclude<W
   if (status === 'paid') {
     const a = account(data, r.userId, '');
     if (a.cash + a.bank < r.amount) throw new BankError('El miembro ya no tiene saldo suficiente para este retiro.');
+    if (data.treasury < r.amount) {
+      throw new BankError(`La tesorería no tiene plata suficiente (${formatSilver(data.treasury)}). Registra un ingreso en la tesorería o rechaza el retiro.`);
+    }
     const delta = debit(a, r.amount);
-    record(data, { kind: 'withdraw', at: now, by, deltas: [{ userId: r.userId, name: a.name, ...delta }], treasury: 0, ref: r.id });
+    data.treasury -= r.amount;
+    record(data, { kind: 'withdraw', at: now, by, deltas: [{ userId: r.userId, name: a.name, ...delta }], treasury: -r.amount, ref: r.id });
   }
   r.status = status;
   r.decidedBy = by;
