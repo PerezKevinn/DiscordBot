@@ -169,6 +169,8 @@ export interface GuildConfig {
   regear?: RegearSettings;
   /** Banco del gremio (ver utils/bank.ts). Sin valor se usan los valores por defecto. */
   bank?: BankSettings;
+  /** Alertas rápidas (/alerta y botón 🚨 de /panel-ping; ver utils/guildAlerts.ts). Sin valor, los valores por defecto. */
+  alerts?: AlertSettings;
   /** Rutas: canal fijo, rol que registra portales y HO del gremio (ver utils/routes.ts). */
   routes?: RouteSettings;
   contentTypes: ContentTypeConfig[];
@@ -235,6 +237,26 @@ export interface ActivePing {
 
 /** A quién menciona el ping al publicarse; ROLE usa el rol de aviso del contenido. */
 export type MentionType = 'NONE' | 'HERE' | 'EVERYONE' | 'ROLE';
+
+/** A quién menciona una alerta rápida. */
+export type AlertMention = 'everyone' | 'here' | 'role' | 'none';
+
+/** Ajustes de las alertas rápidas (/alerta y botón 🚨 del panel de Callers). */
+export interface AlertSettings {
+  enabled: boolean;
+  /** A quién se menciona si el Caller no elige otra cosa. */
+  mention: AlertMention;
+  /** Rol de `mention: 'role'`. */
+  roleId?: string;
+  /** El Caller puede elegir otra mención al lanzarla (siempre dentro de sus permisos de Discord). */
+  allowOverride: boolean;
+  /** Quién puede lanzar alertas; sin valor, los mismos que pueden tirar pings. */
+  launcherRoleId?: string;
+  /** Segundos que espera cada Caller entre una alerta y la siguiente (0 = sin espera). */
+  cooldownSeconds: number;
+  /** Alertas por hora en todo el servidor (0 = sin límite). */
+  maxPerHour: number;
+}
 
 /** Borrador del asistente de /ping. Vive solo en memoria (ver ConfigManager.getDraft). */
 export interface DraftPingSession {

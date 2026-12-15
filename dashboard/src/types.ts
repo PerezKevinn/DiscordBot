@@ -84,6 +84,17 @@ export interface SharedCompo {
   content: Omit<Content, 'id' | 'roles'> & { roles: Array<Omit<Role, 'id'>> };
 }
 
+/** Ajustes de las alertas rápidas. */
+export interface AlertSettings {
+  enabled: boolean;
+  mention: 'everyone' | 'here' | 'role' | 'none';
+  roleId: string | null;
+  allowOverride: boolean;
+  launcherRoleId: string | null;
+  cooldownSeconds: number;
+  maxPerHour: number;
+}
+
 /** Usuario con sesión y los servidores que puede gestionar (GET /api/me). */
 export interface Me {
   user: { id: string; name: string; avatar: string | null; isOwner: boolean };
@@ -132,6 +143,8 @@ export interface GuildData {
     pingTargetChannelId: string | null;
     voiceCategoryId: string | null;
     pingRoles: Record<string, string>;
+    /** Alertas rápidas (/alerta y botón 🚨 de /panel-ping). */
+    alerts: AlertSettings;
   };
   branding: { guildName: string; guildTag: string; motto: string; color: string; customLogo: boolean };
   contents: Content[];

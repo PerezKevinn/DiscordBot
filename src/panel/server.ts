@@ -142,6 +142,7 @@ import { eventItemName } from '../utils/killfeedCard';
 import { FREE_REGEAR_HISTORY_DAYS, listRegears, RegearError, regearSettings, regearsCsv } from '../utils/regear';
 import { canPayInSilver, changeRegearStatus, deliverRegearInSilver } from '../handlers/regearHandler';
 import { settleWithdrawal } from '../handlers/bankHandler';
+import { alertSettings, updateAlertSettings } from '../utils/guildAlerts';
 import {
   adjust as bankAdjust,
   bankCsv,
@@ -508,6 +509,10 @@ export async function buildPanel(client: Client) {
         pingTargetChannelId: config.pingTargetChannelId ?? null,
         voiceCategoryId: config.voiceCategoryId ?? null,
         pingRoles: config.pingRoles,
+        alerts: (() => {
+          const a = alertSettings(config);
+          return { ...a, roleId: a.roleId ?? null, launcherRoleId: a.launcherRoleId ?? null };
+        })(),
       },
       branding: {
         guildName: config.guildName,
@@ -576,6 +581,7 @@ export async function buildPanel(client: Client) {
     const catOk = (id: string | null | undefined) => !id || guild.channels.cache.get(id)?.type === ChannelType.GuildCategory;
 
     if (!roleOk(body.callerRoleId) || !roleOk(body.defaultPingRoleId)) throw new HttpError(400, 'Rol no válido');
+    if (body.alerts && (!roleOk(body.alerts.roleId) || !roleOk(body.alerts.launcherRoleId))) throw new HttpError(400, 'Rol de alertas no válido');
     if (!textOk(body.pingTargetChannelId)) throw new HttpError(400, 'Canal no válido');
     if (!catOk(body.voiceCategoryId)) throw new HttpError(400, 'Categoría no válida');
 
@@ -592,6 +598,7 @@ export async function buildPanel(client: Client) {
         else delete config.pingRoles[contentId];
       }
     }
+    if (body.alerts) updateAlertSettings(config, body.alerts);
     ConfigManager.saveConfig(config);
     return serializeGuild(guild, config);
   });

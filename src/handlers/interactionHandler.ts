@@ -61,7 +61,7 @@ import { handleRouteAutocomplete, handleRouteCommand, handleRouteInteraction } f
 import { handleTrialButton, supportHint, TRIAL_BUTTON } from '../utils/community';
 import { COMPO_SHARE_PREFIX, handleCompoAutocomplete, handleCompoCommand, handleCompoShareButton } from './compoShareHandler';
 import { reportError } from '../utils/alerts';
-import { handleAlertCommand } from './alertHandler';
+import { handleAlertButton, handleAlertCommand, handleAlertModal, isAlertInteraction } from './alertHandler';
 import { describeExpired, isExpiredInteractionError, maxEventLoopBlockMs } from '../utils/interactionTiming';
 import { cleanPartySize, joinGoesToBench, partyJoined, partyMax, voiceUserLimit } from '../utils/party';
 
@@ -234,6 +234,13 @@ export async function handleInteraction(interaction: Interaction) {
     // Tickets: botones, menús y formularios con prefijo tk_.
     if ((interaction.isButton() || interaction.isStringSelectMenu() || interaction.isModalSubmit()) && interaction.customId.startsWith('tk_')) {
       await handleTicketInteraction(interaction, config);
+      return;
+    }
+
+    // Alertas rápidas: botón 🚨 del panel de Callers y su formulario (prefijo alr_).
+    if ((interaction.isButton() || interaction.isModalSubmit()) && isAlertInteraction(interaction.customId)) {
+      if (interaction.isButton()) await handleAlertButton(interaction, config);
+      else await handleAlertModal(interaction, config);
       return;
     }
 
