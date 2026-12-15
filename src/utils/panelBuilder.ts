@@ -17,12 +17,14 @@ import { componentEmoji } from './emoji';
 import { draftSlot, formatUtc, MINUTE_STEP, nextUtcStartUnix } from './pingTime';
 import { baseEmbed, fitEmbed, formatCompo, formatCompoInline, hexToInt } from './ui';
 import { partyMax, voiceLimitLabel } from './party';
-import { alertSettings } from './guildAlerts';
+import { alertSettings, PANEL_PRESET_BUTTONS, usablePresets } from './guildAlerts';
 import { effectiveCallerPanel } from './callerPanel';
 import { getLimits } from './plans';
 
 /** customId del botón 🚨 del panel de Callers (lo atiende handlers/alertHandler.ts). */
 export const ALERT_BUTTON_ID = 'alr_open';
+/** customId de los botones de plantilla: alr_p:<id>. */
+export const ALERT_PRESET_PREFIX = 'alr_p:';
 
 /** Rol que se mencionará para un contenido: el suyo propio o, si no tiene, el rol por defecto. */
 export function resolvePingRoleId(config: GuildConfig, contentTypeId: string): string | undefined {
@@ -138,7 +140,22 @@ export function buildFixedCallerPanel(config: GuildConfig) {
     row.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(url).setLabel('Configurar').setEmoji('🖥️'));
   }
 
-  return { embeds: [fitEmbed(embed)], components: [row] };
+  // Plantillas de alerta como botones: un clic y sale la alerta.
+  const components = [row];
+  const presets = alertSettings(config).enabled && alertSettings(config).presetButtons ? usablePresets(config).slice(0, PANEL_PRESET_BUTTONS) : [];
+  if (presets.length) {
+    components.push(
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        presets.map((pr) => {
+          const b = new ButtonBuilder().setCustomId(`${ALERT_PRESET_PREFIX}${pr.id}`).setLabel(pr.label.slice(0, 80)).setStyle(ButtonStyle.Secondary);
+          const emoji = componentEmoji(pr.emoji);
+          return emoji ? b.setEmoji(emoji) : b;
+        })
+      )
+    );
+  }
+
+  return { embeds: [fitEmbed(embed)], components };
 }
 
 /**

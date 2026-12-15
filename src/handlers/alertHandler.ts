@@ -1,11 +1,16 @@
 /**
- * Alertas rápidas ("@everyone gente de TG") sin armar un ping: /alerta y el botón 🚨 del panel
- * fijo de Callers (/panel-ping), que abre un modal. A quién se menciona, quién puede lanzarlas,
- * la espera entre alertas y el máximo por hora se configuran en el panel web (Ajustes).
- * El bot nunca amplía lo que el Caller ya puede hacer en Discord: @everyone, @here y los roles no
- * mencionables exigen que tenga "Mencionar @everyone".
+ * Alertas rápidas ("@everyone gente de TG") sin armar un ping. Se lanzan de cuatro formas:
+ * - un botón de plantilla en el panel fijo de Callers (/panel-ping): un clic y sale;
+ * - el botón 🚨 del panel, que abre un menú con todas las plantillas (o escribir otro mensaje);
+ * - el formulario de "otro mensaje";
+ * - /alerta, con las plantillas en autocompletado o un mensaje propio.
+ * Plantillas, a quién mencionan, quién puede lanzarlas, las esperas y el máximo por hora se
+ * configuran en el panel web (pestaña Alertas). El bot nunca amplía lo que el Caller ya puede hacer
+ * en Discord: @everyone, @here y los roles no mencionables exigen que tenga "Mencionar @everyone".
  */
 import {
+  ActionRowBuilder,
+  AutocompleteInteraction,
   ButtonInteraction,
   ChatInputCommandInteraction,
   Interaction,
@@ -16,24 +21,29 @@ import {
   ModalSubmitInteraction,
   PermissionFlagsBits,
   StringSelectMenuBuilder,
+  StringSelectMenuInteraction,
+  StringSelectMenuOptionBuilder,
   TextInputBuilder,
   TextInputStyle,
 } from 'discord.js';
-import type { AlertMention, AlertSettings, GuildConfig } from '../types/ping';
-import { alertMentionLabel, alertSettings, hourlyWait, recordAlert } from '../utils/guildAlerts';
+import type { AlertMention, AlertPreset, AlertSettings, GuildConfig } from '../types/ping';
+import { alertMentionLabel, alertSettings, hourlyWait, recordAlert, serverWait, usablePresets } from '../utils/guildAlerts';
+import { componentEmoji } from '../utils/emoji';
 import { canCreatePings, canMentionEveryone, isGuildManager, memberRoleIds } from '../utils/permissions';
-import { ALERT_BUTTON_ID } from '../utils/panelBuilder';
+import { ALERT_BUTTON_ID, ALERT_PRESET_PREFIX } from '../utils/panelBuilder';
 import { cleanUserText, clearCooldown, peekCooldown, takeCooldown } from '../utils/security';
 
 const MODAL_ID = 'alr_modal';
+const PICK_ID = 'alr_pick';
+const CUSTOM_VALUE = '__custom';
 
 export type AlertTarget = { kind: 'everyone' } | { kind: 'here' } | { kind: 'none' } | { kind: 'role'; id: string; mentionable: boolean };
 
 /** Texto y menciones permitidas de la alerta: Discord solo avisa a quien se pone aquí. */
-export function buildAlert(target: AlertTarget, message: string): { content: string; allowedMentions: MessageMentionOptions } {
-  if (target.kind === 'role') return { content: `🚨 <@&${target.id}> ${message}`, allowedMentions: { roles: [target.id] } };
-  if (target.kind === 'none') return { content: `🚨 ${message}`, allowedMentions: { parse: [] } };
-  return { content: `🚨 @${target.kind} ${message}`, allowedMentions: { parse: ['everyone'] } };
+export function buildAlert(target: AlertTarget, message: string, emoji = '🚨'): { content: string; allowedMentions: MessageMentionOptions } {
+  if (target.kind === 'role') return { content: `${emoji} <@&${target.id}> ${message}`, allowedMentions: { roles: [target.id] } };
+  if (target.kind === 'none') return { content: `${emoji} ${message}`, allowedMentions: { parse: [] } };
+  return { content: `${emoji} @${target.kind} ${message}`, allowedMentions: { parse: ['everyone'] } };
 }
 
 /** Motivo por el que el Caller no puede lanzar esa alerta, o null si puede. */
@@ -66,39 +76,11 @@ function targetFor(interaction: Interaction, mention: AlertMention, roleId: stri
 }
 
 const cooldownKey = (guildId: string, userId: string) => `alert:${guildId}:${userId}`;
-
-/** Comprueba permisos y límites y publica la alerta como respuesta a la interacción (en ese canal). */
-async function launch(interaction: ChatInputCommandInteraction | ModalSubmitInteraction, config: GuildConfig, target: AlertTarget, rawMessage: string) {
-  const deny = (content: string) => interaction.reply({ content, flags: MessageFlags.Ephemeral });
-  const s = alertSettings(config);
-  const message = cleanUserText(rawMessage, 1500);
-  if (!message) return deny('⚠️ Escribe qué pasa.');
-
-  const why = alertDenied(target, canMentionEveryone(interaction), Boolean(interaction.appPermissions?.has(PermissionFlagsBits.MentionEveryone)));
-  if (why) return deny(why);
-
-  const hourly = hourlyWait(config.guildId, s.maxPerHour);
-  if (hourly > 0) {
-    return deny(`⏳ Este servidor ya lanzó ${s.maxPerHour} alerta${s.maxPerHour === 1 ? '' : 's'} en la última hora. Podrás lanzar otra en ${Math.ceil(hourly / 60)} min.`);
-  }
-  const key = cooldownKey(config.guildId, interaction.user.id);
-  if (s.cooldownSeconds > 0) {
-    const wait = takeCooldown(key, s.cooldownSeconds * 1000);
-    if (wait > 0) return deny(`⏳ Acabas de lanzar una alerta. Espera ${wait} s.`);
-  }
-
-  try {
-    await interaction.reply(buildAlert(target, message));
-    recordAlert(config.guildId);
-  } catch (err) {
-    clearCooldown(key);
-    throw err;
-  }
-}
+const ephemeral = (content: string) => ({ content, flags: MessageFlags.Ephemeral as const, allowedMentions: { parse: [] as [] } });
 
 /** Primeras comprobaciones comunes: activadas y con permiso. Devuelve el motivo o null. */
 function precheck(interaction: Interaction, config: GuildConfig, s: AlertSettings): string | null {
-  if (!s.enabled) return '🔕 Las alertas están desactivadas en este servidor. Un admin puede activarlas en el panel web (Ajustes).';
+  if (!s.enabled) return '🔕 Las alertas están desactivadas en este servidor. Un admin puede activarlas en el panel web (Alertas).';
   if (!canLaunchAlerts(interaction, config, s)) {
     return s.launcherRoleId
       ? `⛔ Solo <@&${s.launcherRoleId}> (o los admins) pueden lanzar alertas en este servidor.`
@@ -107,21 +89,79 @@ function precheck(interaction: Interaction, config: GuildConfig, s: AlertSetting
   return null;
 }
 
+/** Espera pendiente (del Caller o del servidor) sin registrar nada, o null si puede lanzar. */
+function pendingWait(config: GuildConfig, userId: string, s: AlertSettings): string | null {
+  const own = s.cooldownSeconds > 0 ? peekCooldown(cooldownKey(config.guildId, userId)) : 0;
+  if (own > 0) return `⏳ Acabas de lanzar una alerta. Espera ${own} s.`;
+  const server = serverWait(config.guildId, s.serverCooldownSeconds);
+  if (server > 0) return `⏳ Hace poco salió otra alerta en este servidor. Espera ${server} s.`;
+  const hourly = hourlyWait(config.guildId, s.maxPerHour);
+  if (hourly > 0) {
+    return `⏳ Este servidor ya lanzó ${s.maxPerHour} alerta${s.maxPerHour === 1 ? '' : 's'} en la última hora. Podrás lanzar otra en ${Math.ceil(hourly / 60)} min.`;
+  }
+  return null;
+}
+
+type Launchable = ChatInputCommandInteraction | ModalSubmitInteraction | ButtonInteraction | StringSelectMenuInteraction;
+
+/**
+ * Comprueba permisos y esperas y publica la alerta en el canal de la interacción. `via` = 'reply'
+ * responde a la interacción en público; 'followUp' sirve cuando la respuesta ya fue el menú privado.
+ */
+async function launch(interaction: Launchable, config: GuildConfig, target: AlertTarget, rawMessage: string, emoji: string | undefined, via: 'reply' | 'followUp') {
+  const fail = (content: string) =>
+    via === 'reply' ? interaction.reply(ephemeral(content)) : interaction.followUp(ephemeral(content));
+  const s = alertSettings(config);
+  const message = cleanUserText(rawMessage, 1500);
+  if (!message) return fail('⚠️ Escribe qué pasa.');
+
+  const why = alertDenied(target, canMentionEveryone(interaction), Boolean(interaction.appPermissions?.has(PermissionFlagsBits.MentionEveryone)));
+  if (why) return fail(why);
+  const wait = pendingWait(config, interaction.user.id, s);
+  if (wait) return fail(wait);
+
+  const key = cooldownKey(config.guildId, interaction.user.id);
+  if (s.cooldownSeconds > 0) takeCooldown(key, s.cooldownSeconds * 1000);
+  recordAlert(config.guildId);
+  const payload = buildAlert(target, message, componentEmoji(emoji) ?? '🚨');
+  try {
+    if (via === 'reply') await interaction.reply(payload);
+    else await interaction.followUp({ ...payload, content: `${payload.content}\n-# Alerta de <@${interaction.user.id}>` });
+  } catch (err) {
+    clearCooldown(key);
+    throw err;
+  }
+}
+
+const launchPreset = (interaction: Launchable, config: GuildConfig, p: AlertPreset, via: 'reply' | 'followUp') =>
+  launch(interaction, config, targetFor(interaction, p.mention, p.roleId), p.message, p.emoji, via);
+
+// ---------- /alerta ----------
+
 export async function handleAlertCommand(interaction: ChatInputCommandInteraction, config: GuildConfig) {
   const s = alertSettings(config);
   const why = precheck(interaction, config, s);
-  if (why) return interaction.reply({ content: why, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+  if (why) return interaction.reply(ephemeral(why));
+
+  const presetId = interaction.options.getString('plantilla');
+  if (presetId) {
+    const p = usablePresets(config).find((x) => x.id === presetId || x.label.toLowerCase() === presetId.toLowerCase());
+    if (!p) return interaction.reply(ephemeral('⚠️ Esa plantilla no existe. Elige una de la lista.'));
+    return launchPreset(interaction, config, p, 'reply');
+  }
+
+  const message = interaction.options.getString('mensaje');
+  if (!message) {
+    return interaction.reply(ephemeral(usablePresets(config).length ? '⚠️ Elige una `plantilla` o escribe un `mensaje`.' : '⚠️ Escribe qué pasa en `mensaje`.'));
+  }
+  if (!s.allowCustom) return interaction.reply(ephemeral('⛔ En este servidor solo se pueden lanzar las alertas guardadas: elige una `plantilla`.'));
 
   const role = interaction.options.getRole('rol');
   const aviso = interaction.options.getString('aviso') as AlertMention | null;
   let target = targetFor(interaction, s.mention, s.roleId);
   if (role || aviso) {
     if (!s.allowOverride) {
-      return interaction.reply({
-        content: `⛔ En este servidor las alertas siempre mencionan a **${mentionName(interaction, s)}**. Lanza la alerta sin \`aviso\` ni \`rol\`.`,
-        flags: MessageFlags.Ephemeral,
-        allowedMentions: { parse: [] },
-      });
+      return interaction.reply(ephemeral(`⛔ En este servidor las alertas siempre mencionan a **${mentionName(interaction, s)}**. Lanza la alerta sin \`aviso\` ni \`rol\`.`));
     }
     // Elegir el rol @everyone en `rol` es lo mismo que avisar con @everyone.
     target = role
@@ -130,20 +170,86 @@ export async function handleAlertCommand(interaction: ChatInputCommandInteractio
         : { kind: 'role', id: role.id, mentionable: Boolean(role.mentionable) }
       : targetFor(interaction, aviso!, s.roleId);
   }
-  return launch(interaction, config, target, interaction.options.getString('mensaje', true));
+  return launch(interaction, config, target, message, undefined, 'reply');
+}
+
+/** Autocompletado de `plantilla` en /alerta. */
+export async function handleAlertAutocomplete(interaction: AutocompleteInteraction, config: GuildConfig) {
+  const q = interaction.options.getFocused().toLowerCase();
+  const roles = interaction.guild?.roles.cache;
+  const options = usablePresets(config)
+    .filter((p) => !q || p.label.toLowerCase().includes(q) || p.message.toLowerCase().includes(q))
+    .slice(0, 25)
+    .map((p) => ({
+      name: `${p.emoji ? `${p.emoji} ` : ''}${p.label} → ${alertMentionLabel(p.mention, p.roleId ? roles?.get(p.roleId)?.name : undefined)}`.slice(0, 100),
+      value: p.id,
+    }));
+  await interaction.respond(options);
 }
 
 const mentionName = (interaction: Interaction, s: AlertSettings) =>
   alertMentionLabel(s.mention, s.roleId ? interaction.guild?.roles.cache.get(s.roleId)?.name : undefined);
 
-/** Botón 🚨 del panel de Callers: abre el modal con el mensaje (y a quién mencionar, si se permite elegir). */
-export async function handleAlertButton(interaction: ButtonInteraction, config: GuildConfig) {
+// ---------- Panel de Callers ----------
+
+/** Botón de una plantilla en el panel de Callers: la lanza al momento. */
+async function handlePresetButton(interaction: ButtonInteraction, config: GuildConfig, presetId: string) {
   const s = alertSettings(config);
   const why = precheck(interaction, config, s);
-  if (why) return interaction.reply({ content: why, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
-  const wait = s.cooldownSeconds > 0 ? peekCooldown(cooldownKey(config.guildId, interaction.user.id)) : 0;
-  if (wait > 0) return interaction.reply({ content: `⏳ Acabas de lanzar una alerta. Espera ${wait} s.`, flags: MessageFlags.Ephemeral });
+  if (why) return interaction.reply(ephemeral(why));
+  const p = usablePresets(config).find((x) => x.id === presetId);
+  if (!p) return interaction.reply(ephemeral('⚠️ Esa alerta ya no existe. Pulsa 🔄 en el panel para actualizarlo.'));
+  return launchPreset(interaction, config, p, 'reply');
+}
 
+/** Botón 🚨: menú con las plantillas (y "otro mensaje"), o directamente el formulario si no hay plantillas. */
+async function handleAlertButton(interaction: ButtonInteraction, config: GuildConfig) {
+  const s = alertSettings(config);
+  const why = precheck(interaction, config, s);
+  if (why) return interaction.reply(ephemeral(why));
+  const wait = pendingWait(config, interaction.user.id, s);
+  if (wait) return interaction.reply(ephemeral(wait));
+
+  const presets = usablePresets(config);
+  if (!presets.length) {
+    if (!s.allowCustom) return interaction.reply(ephemeral('⚠️ No hay alertas guardadas. Un admin puede crearlas en el panel web (Alertas).'));
+    return interaction.showModal(customModal(interaction, s));
+  }
+  const roles = interaction.guild?.roles.cache;
+  const select = new StringSelectMenuBuilder().setCustomId(PICK_ID).setPlaceholder('¿Qué alerta lanzas?');
+  for (const p of presets.slice(0, 24)) {
+    const opt = new StringSelectMenuOptionBuilder()
+      .setLabel(p.label.slice(0, 100))
+      .setValue(p.id)
+      .setDescription(`${alertMentionLabel(p.mention, p.roleId ? roles?.get(p.roleId)?.name : undefined)} · ${p.message}`.slice(0, 100));
+    const emoji = componentEmoji(p.emoji);
+    if (emoji) opt.setEmoji(emoji);
+    select.addOptions(opt);
+  }
+  if (s.allowCustom) {
+    select.addOptions(new StringSelectMenuOptionBuilder().setLabel('Escribir otro mensaje').setValue(CUSTOM_VALUE).setEmoji('✏️'));
+  }
+  await interaction.reply({ components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(select)], flags: MessageFlags.Ephemeral });
+}
+
+/** Elección en el menú del 🚨. */
+async function handlePick(interaction: StringSelectMenuInteraction, config: GuildConfig) {
+  const s = alertSettings(config);
+  const why = precheck(interaction, config, s);
+  if (why) return interaction.update({ content: why, components: [], allowedMentions: { parse: [] } });
+  const value = interaction.values[0];
+  if (value === CUSTOM_VALUE) {
+    if (!s.allowCustom) return interaction.update({ content: '⛔ Solo se pueden lanzar las alertas guardadas.', components: [] });
+    return interaction.showModal(customModal(interaction, s));
+  }
+  const p = usablePresets(config).find((x) => x.id === value);
+  if (!p) return interaction.update({ content: '⚠️ Esa alerta ya no existe.', components: [] });
+  await interaction.update({ content: `✅ ${p.emoji ?? '🚨'} **${p.label}**`, components: [] });
+  return launchPreset(interaction, config, p, 'followUp');
+}
+
+/** Formulario de "otro mensaje": el texto y, si se permite elegir, a quién mencionar. */
+function customModal(interaction: Interaction, s: AlertSettings) {
   const modal = new ModalBuilder().setCustomId(MODAL_ID).setTitle('🚨 Alerta rápida');
   modal.addLabelComponents(
     new LabelBuilder()
@@ -158,7 +264,6 @@ export async function handleAlertButton(interaction: ButtonInteraction, config: 
       )
   );
   if (s.allowOverride) {
-    const options = mentionOptions(interaction, s);
     modal.addLabelComponents(
       new LabelBuilder()
         .setLabel('A quién mencionar')
@@ -166,14 +271,14 @@ export async function handleAlertButton(interaction: ButtonInteraction, config: 
           new StringSelectMenuBuilder()
             .setCustomId('target')
             .setRequired(true)
-            .addOptions(options.map((o) => ({ label: o.label, value: o.value, default: o.value === s.mention })))
+            .addOptions(mentionOptions(interaction, s).map((o) => ({ label: o.label, value: o.value, default: o.value === s.mention })))
         )
     );
   }
-  await interaction.showModal(modal);
+  return modal;
 }
 
-/** Opciones del modal: @everyone y @here solo si el Caller tiene el permiso; el rol, si hay uno elegido. */
+/** Opciones del formulario: @everyone y @here solo si el Caller tiene el permiso; el rol, si hay uno elegido. */
 function mentionOptions(interaction: Interaction, s: AlertSettings): Array<{ label: string; value: AlertMention }> {
   const out: Array<{ label: string; value: AlertMention }> = [];
   const role = s.roleId ? interaction.guild?.roles.cache.get(s.roleId) : undefined;
@@ -184,23 +289,33 @@ function mentionOptions(interaction: Interaction, s: AlertSettings): Array<{ lab
   return out;
 }
 
-export async function handleAlertModal(interaction: ModalSubmitInteraction, config: GuildConfig) {
+async function handleAlertModal(interaction: ModalSubmitInteraction, config: GuildConfig) {
   const s = alertSettings(config);
   const why = precheck(interaction, config, s);
-  if (why) return interaction.reply({ content: why, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+  if (why) return interaction.reply(ephemeral(why));
   let mention = s.mention;
   if (s.allowOverride) {
     let picked: AlertMention | undefined;
     try {
       picked = interaction.fields.getStringSelectValues('target')[0] as AlertMention | undefined;
     } catch {
-      // Modal abierto antes de que un admin desactivara elegir la mención: se usa la configurada.
+      // Formulario abierto antes de que un admin desactivara elegir la mención: se usa la configurada.
     }
     if (picked && ['everyone', 'here', 'role', 'none'].includes(picked)) mention = picked;
   }
-  return launch(interaction, config, targetFor(interaction, mention, s.roleId), interaction.fields.getTextInputValue('msg'));
+  return launch(interaction, config, targetFor(interaction, mention, s.roleId), interaction.fields.getTextInputValue('msg'), undefined, 'reply');
+}
+
+/** Botones, menú y formulario de las alertas (prefijo alr_). */
+export async function handleAlertInteraction(interaction: Interaction, config: GuildConfig) {
+  if (interaction.isButton()) {
+    if (interaction.customId === ALERT_BUTTON_ID) return handleAlertButton(interaction, config);
+    if (interaction.customId.startsWith(ALERT_PRESET_PREFIX)) return handlePresetButton(interaction, config, interaction.customId.slice(ALERT_PRESET_PREFIX.length));
+  }
+  if (interaction.isStringSelectMenu() && interaction.customId === PICK_ID) return handlePick(interaction, config);
+  if (interaction.isModalSubmit() && interaction.customId === MODAL_ID) return handleAlertModal(interaction, config);
 }
 
 export function isAlertInteraction(customId: string): boolean {
-  return customId === ALERT_BUTTON_ID || customId === MODAL_ID;
+  return customId.startsWith('alr_');
 }

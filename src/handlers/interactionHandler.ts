@@ -62,7 +62,7 @@ import { handleTrialButton, supportHint, TRIAL_BUTTON } from '../utils/community
 import { COMPO_SHARE_PREFIX, handleCompoAutocomplete, handleCompoCommand, handleCompoShareButton } from './compoShareHandler';
 import { reportError } from '../utils/alerts';
 import { trackCallerPanel } from '../utils/callerPanel';
-import { handleAlertButton, handleAlertCommand, handleAlertModal, isAlertInteraction } from './alertHandler';
+import { handleAlertAutocomplete, handleAlertCommand, handleAlertInteraction, isAlertInteraction } from './alertHandler';
 import { describeExpired, isExpiredInteractionError, maxEventLoopBlockMs } from '../utils/interactionTiming';
 import { cleanPartySize, joinGoesToBench, partyJoined, partyMax, voiceUserLimit } from '../utils/party';
 
@@ -199,6 +199,7 @@ export async function handleInteraction(interaction: Interaction) {
       else if (interaction.commandName === 'ruta' && interaction.inGuild()) await handleRouteAutocomplete(interaction);
       else if (interaction.commandName === 'compo' && interaction.inGuild()) await handleCompoAutocomplete(interaction);
       else if (interaction.commandName === 'ranking' && interaction.inGuild()) await handleRankingAutocomplete(interaction);
+      else if (interaction.commandName === 'alerta' && interaction.inGuild()) await handleAlertAutocomplete(interaction, ConfigManager.getConfig(interaction.guildId));
       else await interaction.respond([]);
       return;
     }
@@ -239,9 +240,8 @@ export async function handleInteraction(interaction: Interaction) {
     }
 
     // Alertas rápidas: botón 🚨 del panel de Callers y su formulario (prefijo alr_).
-    if ((interaction.isButton() || interaction.isModalSubmit()) && isAlertInteraction(interaction.customId)) {
-      if (interaction.isButton()) await handleAlertButton(interaction, config);
-      else await handleAlertModal(interaction, config);
+    if ((interaction.isButton() || interaction.isStringSelectMenu() || interaction.isModalSubmit()) && isAlertInteraction(interaction.customId)) {
+      await handleAlertInteraction(interaction, config);
       return;
     }
 
