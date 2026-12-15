@@ -1142,12 +1142,40 @@
     "icon": "T8_HEAD_CLOTH_FEY"
   },
   {
+    "id": "UNIQUE_MOUNT_ARMORED_EAGLE_CRYSTAL",
+    "slot": "mount",
+    "name": "Águila de batalla de cristal",
+    "en": "Crystal Battle Eagle",
+    "icon": "UNIQUE_MOUNT_ARMORED_EAGLE_CRYSTAL"
+  },
+  {
+    "id": "UNIQUE_MOUNT_ARMORED_EAGLE_GOLD",
+    "slot": "mount",
+    "name": "Águila de batalla de oro",
+    "en": "Gold Battle Eagle",
+    "icon": "UNIQUE_MOUNT_ARMORED_EAGLE_GOLD"
+  },
+  {
+    "id": "UNIQUE_MOUNT_ARMORED_EAGLE_SILVER",
+    "slot": "mount",
+    "name": "Águila de batalla de plata",
+    "en": "Silver Battle Eagle",
+    "icon": "UNIQUE_MOUNT_ARMORED_EAGLE_SILVER"
+  },
+  {
     "id": "T6_MOUNT_GIANTSTAG_MOOSE",
     "slot": "mount",
     "name": "Alce",
     "en": "Moose",
     "icon": "T6_MOUNT_GIANTSTAG_MOOSE",
     "tier": 6
+  },
+  {
+    "id": "UNIQUE_MOUNT_RAM_XMAS",
+    "slot": "mount",
+    "name": "Ariete de Yule",
+    "en": "Yule Ram",
+    "icon": "UNIQUE_MOUNT_RAM_XMAS"
   },
   {
     "id": "T8_MOUNT_MOABIRD_FW_BRIDGEWATCH_ELITE",
@@ -1206,6 +1234,48 @@
     "tier": 7
   },
   {
+    "id": "UNIQUE_MOUNT_BASTION_CRYSTAL",
+    "slot": "mount",
+    "name": "Bastión itinerante de cristal",
+    "en": "Crystal Roving Bastion",
+    "icon": "UNIQUE_MOUNT_BASTION_CRYSTAL"
+  },
+  {
+    "id": "UNIQUE_MOUNT_BASTION_GOLD",
+    "slot": "mount",
+    "name": "Bastión itinerante de oro",
+    "en": "Gold Roving Bastion",
+    "icon": "UNIQUE_MOUNT_BASTION_GOLD"
+  },
+  {
+    "id": "UNIQUE_MOUNT_BASTION_SILVER",
+    "slot": "mount",
+    "name": "Bastión itinerante de plata",
+    "en": "Silver Roving Bastion",
+    "icon": "UNIQUE_MOUNT_BASTION_SILVER"
+  },
+  {
+    "id": "UNIQUE_MOUNT_BEHEMOTH_CRYSTAL",
+    "slot": "mount",
+    "name": "Behemoth de cristal",
+    "en": "Crystal Behemoth",
+    "icon": "UNIQUE_MOUNT_BEHEMOTH_CRYSTAL"
+  },
+  {
+    "id": "UNIQUE_MOUNT_BEHEMOTH_GOLD",
+    "slot": "mount",
+    "name": "Behemoth de oro",
+    "en": "Gold Behemoth",
+    "icon": "UNIQUE_MOUNT_BEHEMOTH_GOLD"
+  },
+  {
+    "id": "UNIQUE_MOUNT_BEHEMOTH_SILVER",
+    "slot": "mount",
+    "name": "Behemoth de plata",
+    "en": "Silver Behemoth",
+    "icon": "UNIQUE_MOUNT_BEHEMOTH_SILVER"
+  },
+  {
     "id": "T8_MOUNT_OX",
     "slot": "mount",
     "name": "Buey de transporte",
@@ -1252,6 +1322,13 @@
     "en": "Journeyman's Transport Ox",
     "icon": "T3_MOUNT_OX",
     "tier": 3
+  },
+  {
+    "id": "UNIQUE_MOUNT_DIVINE_OWL_ADC",
+    "slot": "mount",
+    "name": "Búho divino",
+    "en": "Divine Owl",
+    "icon": "UNIQUE_MOUNT_DIVINE_OWL_ADC"
   },
   {
     "id": "T8_MOUNT_OWL_FW_BRECILIEN_ELITE",
@@ -1350,6 +1427,13 @@
     "tier": 3
   },
   {
+    "id": "UNIQUE_MOUNT_GIANT_HORSE_ADC",
+    "slot": "mount",
+    "name": "Caballo gallardo",
+    "en": "Gallant Horse",
+    "icon": "UNIQUE_MOUNT_GIANT_HORSE_ADC"
+  },
+  {
     "id": "T8_MOUNT_HORSE_UNDEAD@1",
     "slot": "mount",
     "name": "Caballo huesudo espectral",
@@ -1382,6 +1466,13 @@
     "tier": 6
   },
   {
+    "id": "UNIQUE_MOUNT_GIANTSTAG_FOUNDER_EPIC",
+    "slot": "mount",
+    "name": "Ciervo gigante de explorador épico",
+    "en": "Epic Explorer's Giant Stag",
+    "icon": "UNIQUE_MOUNT_GIANTSTAG_FOUNDER_EPIC"
+  },
+  {
     "id": "T4_MOUNT_GIANTSTAG",
     "slot": "mount",
     "name": "Ciervo gigante del iniciado",
@@ -1406,6 +1497,13 @@
     "tier": 8
   },
   {
+    "id": "UNIQUE_MOUNT_MORGANA_RAVEN_ADC",
+    "slot": "mount",
+    "name": "Cuervo de Morgana",
+    "en": "Morgana Raven",
+    "icon": "UNIQUE_MOUNT_MORGANA_RAVEN_ADC"
+  },
+  {
     "id": "T8_MOUNT_DRAKE_FIRE",
     "slot": "mount",
     "name": "Draco Ala de Fuego",
@@ -1422,6 +1520,69 @@
     "tier": 7
   },
   {
+    "id": "UNIQUE_MOUNT_ENT_CRYSTAL",
+    "slot": "mount",
+    "name": "Ent anciano de cristal",
+    "en": "Crystal Ancient Ent",
+    "icon": "UNIQUE_MOUNT_ENT_CRYSTAL"
+  },
+  {
+    "id": "UNIQUE_MOUNT_ENT_GOLD",
+    "slot": "mount",
+    "name": "Ent anciano de oro",
+    "en": "Gold Ancient Ent",
+    "icon": "UNIQUE_MOUNT_ENT_GOLD"
+  },
+  {
+    "id": "UNIQUE_MOUNT_ENT_SILVER",
+    "slot": "mount",
+    "name": "Ent anciano de plata",
+    "en": "Silver Ancient Ent",
+    "icon": "UNIQUE_MOUNT_ENT_SILVER"
+  },
+  {
+    "id": "UNIQUE_MOUNT_BEETLE_CRYSTAL",
+    "slot": "mount",
+    "name": "Escarabajo coloso de cristal",
+    "en": "Crystal Colossus Beetle",
+    "icon": "UNIQUE_MOUNT_BEETLE_CRYSTAL"
+  },
+  {
+    "id": "UNIQUE_MOUNT_BEETLE_GOLD",
+    "slot": "mount",
+    "name": "Escarabajo coloso de oro",
+    "en": "Gold Colossus Beetle",
+    "icon": "UNIQUE_MOUNT_BEETLE_GOLD"
+  },
+  {
+    "id": "UNIQUE_MOUNT_BEETLE_SILVER",
+    "slot": "mount",
+    "name": "Escarabajo coloso de plata",
+    "en": "Silver Colossus Beetle",
+    "icon": "UNIQUE_MOUNT_BEETLE_SILVER"
+  },
+  {
+    "id": "UNIQUE_MOUNT_TANKBEETLE_CRYSTAL",
+    "slot": "mount",
+    "name": "Escarabajo falange de cristal",
+    "en": "Crystal Phalanx Beetle",
+    "icon": "UNIQUE_MOUNT_TANKBEETLE_CRYSTAL"
+  },
+  {
+    "id": "UNIQUE_MOUNT_TANKBEETLE_GOLD",
+    "slot": "mount",
+    "name": "Escarabajo falange de oro",
+    "en": "Gold Phalanx Beetle",
+    "icon": "UNIQUE_MOUNT_TANKBEETLE_GOLD"
+  },
+  {
+    "id": "UNIQUE_MOUNT_TANKBEETLE_SILVER",
+    "slot": "mount",
+    "name": "Escarabajo falange de plata",
+    "en": "Silver Phalanx Beetle",
+    "icon": "UNIQUE_MOUNT_TANKBEETLE_SILVER"
+  },
+  {
     "id": "T8_MOUNT_COUGAR_KEEPER@1",
     "slot": "mount",
     "name": "Garrafuria",
@@ -1436,6 +1597,27 @@
     "en": "Swiftclaw",
     "icon": "T5_MOUNT_COUGAR_KEEPER@1",
     "tier": 5
+  },
+  {
+    "id": "UNIQUE_MOUNT_BATTLESPIDER_CRYSTAL",
+    "slot": "mount",
+    "name": "Goliat la devoradora de cristal",
+    "en": "Crystal Goliath Horseeater",
+    "icon": "UNIQUE_MOUNT_BATTLESPIDER_CRYSTAL"
+  },
+  {
+    "id": "UNIQUE_MOUNT_BATTLESPIDER_GOLD",
+    "slot": "mount",
+    "name": "Goliat la devoradora de oro",
+    "en": "Gold Goliath Horseeater",
+    "icon": "UNIQUE_MOUNT_BATTLESPIDER_GOLD"
+  },
+  {
+    "id": "UNIQUE_MOUNT_BATTLESPIDER_SILVER",
+    "slot": "mount",
+    "name": "Goliat la devoradora de plata",
+    "en": "Silver Goliath Horseeater",
+    "icon": "UNIQUE_MOUNT_BATTLESPIDER_SILVER"
   },
   {
     "id": "T6_MOUNT_DIREWOLF",
@@ -1462,6 +1644,13 @@
     "tier": 7
   },
   {
+    "id": "UNIQUE_MOUNT_UNDEAD_DIREBOAR_ADC",
+    "slot": "mount",
+    "name": "Jabalí espectral",
+    "en": "Spectral Direboar",
+    "icon": "UNIQUE_MOUNT_UNDEAD_DIREBOAR_ADC"
+  },
+  {
     "id": "T8_MOUNT_DIREBOAR_FW_LYMHURST_ELITE",
     "slot": "mount",
     "name": "Jabalí salvaje de élite",
@@ -1476,6 +1665,27 @@
     "en": "Saddled Wild Boar",
     "icon": "T5_MOUNT_DIREBOAR_FW_LYMHURST",
     "tier": 5
+  },
+  {
+    "id": "UNIQUE_MOUNT_JUGGERNAUT_CRYSTAL",
+    "slot": "mount",
+    "name": "Juggernaut de cristal",
+    "en": "Crystal Juggernaut",
+    "icon": "UNIQUE_MOUNT_JUGGERNAUT_CRYSTAL"
+  },
+  {
+    "id": "UNIQUE_MOUNT_JUGGERNAUT_GOLD",
+    "slot": "mount",
+    "name": "Juggernaut de oro",
+    "en": "Gold Juggernaut",
+    "icon": "UNIQUE_MOUNT_JUGGERNAUT_GOLD"
+  },
+  {
+    "id": "UNIQUE_MOUNT_JUGGERNAUT_SILVER",
+    "slot": "mount",
+    "name": "Juggernaut de plata",
+    "en": "Silver Juggernaut",
+    "icon": "UNIQUE_MOUNT_JUGGERNAUT_SILVER"
   },
   {
     "id": "T7_MOUNT_MONITORLIZARD_ADC",
@@ -1518,6 +1728,28 @@
     "tier": 8
   },
   {
+    "id": "UNIQUE_MOUNT_HERETIC_MULE_ADC",
+    "slot": "mount",
+    "name": "Mula de combate hereje",
+    "en": "Heretic Combat Mule",
+    "icon": "UNIQUE_MOUNT_HERETIC_MULE_ADC"
+  },
+  {
+    "id": "T2_MOUNT_MULE",
+    "slot": "mount",
+    "name": "Mula del novato",
+    "en": "Novice's Mule",
+    "icon": "T2_MOUNT_MULE",
+    "tier": 2
+  },
+  {
+    "id": "UNIQUE_MOUNT_BAT_PERSONAL",
+    "slot": "mount",
+    "name": "Murciélago espectral",
+    "en": "Spectral Bat",
+    "icon": "UNIQUE_MOUNT_BAT_PERSONAL"
+  },
+  {
     "id": "T8_MOUNT_DIREBEAR_FW_FORTSTERLING_ELITE",
     "slot": "mount",
     "name": "Oso de invierno de élite",
@@ -1542,12 +1774,54 @@
     "tier": 8
   },
   {
+    "id": "UNIQUE_MOUNT_BEAR_KEEPER_ADC",
+    "slot": "mount",
+    "name": "Oso Grizzly",
+    "en": "Grizzly Bear",
+    "icon": "UNIQUE_MOUNT_BEAR_KEEPER_ADC"
+  },
+  {
+    "id": "UNIQUE_MOUNT_BLACK_PANTHER_ADC",
+    "slot": "mount",
+    "name": "Pantera negra",
+    "en": "Black Panther",
+    "icon": "UNIQUE_MOUNT_BLACK_PANTHER_ADC"
+  },
+  {
     "id": "T8_MOUNT_ARMORED_HORSE_MORGANA@1",
     "slot": "mount",
     "name": "Pesadilla de Morgana",
     "en": "Morgana Nightmare",
     "icon": "T8_MOUNT_ARMORED_HORSE_MORGANA@1",
     "tier": 8
+  },
+  {
+    "id": "UNIQUE_MOUNT_RHINO_SEASON_BRONZE",
+    "slot": "mount",
+    "name": "Rinoceronte de batalla de bronce",
+    "en": "Bronze Battle Rhino",
+    "icon": "UNIQUE_MOUNT_RHINO_SEASON_BRONZE"
+  },
+  {
+    "id": "UNIQUE_MOUNT_RHINO_SEASON_CRYSTAL",
+    "slot": "mount",
+    "name": "Rinoceronte de batalla de cristal",
+    "en": "Crystal Battle Rhino",
+    "icon": "UNIQUE_MOUNT_RHINO_SEASON_CRYSTAL"
+  },
+  {
+    "id": "UNIQUE_MOUNT_RHINO_SEASON_GOLD",
+    "slot": "mount",
+    "name": "Rinoceronte de batalla de oro",
+    "en": "Gold Battle Rhino",
+    "icon": "UNIQUE_MOUNT_RHINO_SEASON_GOLD"
+  },
+  {
+    "id": "UNIQUE_MOUNT_RHINO_SEASON_SILVER",
+    "slot": "mount",
+    "name": "Rinoceronte de batalla de plata",
+    "en": "Silver Battle Rhino",
+    "icon": "UNIQUE_MOUNT_RHINO_SEASON_SILVER"
   },
   {
     "id": "T8_MOUNT_SWAMPDRAGON_FW_THETFORD_ELITE",
@@ -1580,6 +1854,27 @@
     "en": "Hellspinner",
     "icon": "T5_MOUNT_SPIDER_HELL",
     "tier": 5
+  },
+  {
+    "id": "UNIQUE_MOUNT_TOWER_CHARIOT_CRYSTAL",
+    "slot": "mount",
+    "name": "Torre móvil de cristal",
+    "en": "Crystal Tower Chariot",
+    "icon": "UNIQUE_MOUNT_TOWER_CHARIOT_CRYSTAL"
+  },
+  {
+    "id": "UNIQUE_MOUNT_TOWER_CHARIOT_GOLD",
+    "slot": "mount",
+    "name": "Torre móvil de oro",
+    "en": "Gold Tower Chariot",
+    "icon": "UNIQUE_MOUNT_TOWER_CHARIOT_GOLD"
+  },
+  {
+    "id": "UNIQUE_MOUNT_TOWER_CHARIOT_SILVER",
+    "slot": "mount",
+    "name": "Torre móvil de plata",
+    "en": "Silver Tower Chariot",
+    "icon": "UNIQUE_MOUNT_TOWER_CHARIOT_SILVER"
   },
   {
     "id": "OFF_SHIELD_AVALON",
