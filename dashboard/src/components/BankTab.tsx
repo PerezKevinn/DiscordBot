@@ -63,7 +63,7 @@ const KIND: Record<BankTxKind, { icon: string; label: string; tone: string }> = 
 };
 
 const MOVES: Array<{ id: MoveKind; icon: string; label: string; hint: string }> = [
-  { id: 'deposit', icon: '📥', label: 'Depósito', hint: 'El miembro entregó plata en el juego: se suma a su banco y a la tesorería.' },
+  { id: 'deposit', icon: '📥', label: 'Depósito', hint: 'El miembro entregó plata en el juego: se suma a su banco. Es plata que se le debe, no entra en la tesorería.' },
   { id: 'adjust', icon: '✏️', label: 'Ajuste', hint: 'Suma al efectivo del miembro o le resta (primero del efectivo, luego del banco).' },
   { id: 'treasury', icon: '🏛️', label: 'Tesorería', hint: 'Ingreso o gasto de la plata propia del gremio.' },
 ];
@@ -185,8 +185,8 @@ function Hero({ bank }: { bank: BankData }) {
         </div>
         <span className="muted small">
           {bank.pro
-            ? t('Plata del gremio en el juego. Entran los depósitos y el recargo del loot; salen los retiros pagados.')
-            : t('Plata del gremio en el juego. Entran los depósitos; salen los retiros pagados.')}
+            ? t('Plata que ingresa al gremio: el recargo del loot y los ingresos. Con ella se pagan los retiros.')
+            : t('Plata que ingresa al gremio. Con ella se pagan los retiros de los miembros.')}
         </span>
         <span className={`bk-free small${free < 0 ? ' neg' : ''}`} title={t('Tesorería menos lo que se debe a los miembros')}>
           {free < 0 ? t('⚠️ Faltan {n} para cubrir todos los saldos', { n: silver(-free) }) : t('Libre tras cubrir los saldos: {n}', { n: silver(free) })}
@@ -560,7 +560,6 @@ function MoveCard({
     if (kind === 'treasury') preview = { rows: [{ label: t('Tesorería'), from: bank.totals.treasury, to: bank.totals.treasury + amount }] };
     else if (target) {
       const next = { ...cur };
-      const treasuryRow = kind === 'deposit' ? [{ label: t('Tesorería'), from: bank.totals.treasury, to: bank.totals.treasury + amount }] : [];
       if (kind === 'deposit') next.bank += amount;
       else if (amount > 0) next.cash += amount;
       else {
@@ -572,7 +571,6 @@ function MoveCard({
         rows: [
           { label: t('Efectivo'), from: cur.cash, to: next.cash },
           { label: t('Banco'), from: cur.bank, to: next.bank },
-          ...treasuryRow,
         ],
         warn: -(amount) > cur.cash + cur.bank ? t('No tiene tanta plata: el banco rechazará el ajuste.') : undefined,
       };
