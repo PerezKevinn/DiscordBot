@@ -126,7 +126,8 @@ code { background: var(--surface-2); border: 1px solid var(--border); border-rad
 .small { font-size: 0.85rem; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .spacer { flex: 1; }
-.stack { display: grid; gap: 14px; }
+/* minmax(0, 1fr): un hijo con texto largo sin cortes no ensancha la columna (ni la página en el móvil). */
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 
 /* ---------- Botones y formularios ---------- */
 button, .btn {
@@ -281,8 +282,9 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .admin-actions { flex-basis: 100%; display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 .code-list { display: flex; flex-wrap: wrap; gap: 6px 12px; }
 .code-list code, .code-big { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.95rem; color: var(--gold-text); letter-spacing: 0.04em; }
-@media (max-width: 380px) { .brand { font-size: 0; gap: 0; } }
+@media (max-width: 440px) { .brand { font-size: 0; gap: 0; } }
 @media (max-width: 560px) { .topbar { padding: 0 12px; gap: 8px; } .topbar .user, .topbar-label { display: none; } .page { padding-top: 20px; } }
+@media (max-width: 380px) { .topbar { padding: 0 10px; gap: 4px; } }
 
 /* ---------- Paquetes de pago ---------- */
 .packages { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
@@ -925,7 +927,7 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .cl-meter { width: 160px; height: 4px; border-radius: 4px; background: var(--surface-3); margin-top: 6px; overflow: hidden; }
 .cl-meter div { height: 100%; background: var(--gold); }
 .cl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; }
-.cl-card { position: relative; display: flex; flex-direction: column; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); transition: border-color 0.15s, transform 0.15s; }
+.cl-card { position: relative; min-width: 0; display: flex; flex-direction: column; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); transition: border-color 0.15s, transform 0.15s; }
 .cl-card:hover { border-color: color-mix(in srgb, var(--brand) 60%, var(--border)); transform: translateY(-2px); }
 .cl-main { display: block; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; box-shadow: none; color: inherit; border-radius: 16px 16px 0 0; }
 .cl-main:hover { background: transparent; }
