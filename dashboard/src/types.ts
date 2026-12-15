@@ -99,6 +99,7 @@ export interface GuildData {
       killfeedGuilds: number;
       killfeedPro: boolean;
       regearPro: boolean;
+      bankPro: boolean;
     };
     premiumUntil: number | null;
     /** Fin del Premium. null si no vence o si es gratis; se distingue con tier. */
@@ -605,7 +606,41 @@ export interface RegearData {
     decidedAt: number | null;
     deliveredByName: string | null;
     deliveredAt: number | null;
+    /** Plata abonada al banco si se entregó en plata. */
+    paidSilver: number | null;
     reason: string | null;
     messageUrl: string | null;
+  }>;
+  /** Se puede entregar en plata al banco (banco activado y Premium). */
+  canPaySilver: boolean;
+}
+
+/** Ajustes del banco del gremio; coinciden con BankSettings del bot. */
+export interface BankSettings {
+  enabled: boolean;
+  bankerRoleId: string | null;
+  channelId: string | null;
+}
+
+export type BankTxKind = 'deposit' | 'withdraw' | 'adjust' | 'transfer' | 'store' | 'regear' | 'loot_tax' | 'treasury';
+
+/** Respuesta de GET /api/guilds/:id/bank y de las escrituras del banco. */
+export interface BankData {
+  settings: BankSettings;
+  pro: boolean;
+  /** Días de historial que se muestran; null es todo (Premium). */
+  historyDays: number | null;
+  issues: string[];
+  totals: { treasury: number; cash: number; bank: number; pendingCount: number; pendingAmount: number };
+  accounts: Array<{ userId: string; name: string; cash: number; bank: number; total: number; rank: number }>;
+  withdrawals: Array<{ id: string; userId: string; name: string; amount: number; createdAt: number; messageUrl: string | null }>;
+  history: Array<{
+    id: string;
+    kind: BankTxKind;
+    at: number;
+    byName: string | null;
+    deltas: Array<{ userId: string; name: string; cash: number; bank: number }>;
+    treasury: number;
+    note: string | null;
   }>;
 }

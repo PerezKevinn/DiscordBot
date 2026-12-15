@@ -8,6 +8,7 @@ import { api } from '../api';
 import { fmtDate } from '../types';
 import type { GuildData, RegearData, RegearSettings, RegearStatus } from '../types';
 import { useToast } from './Toast';
+import { parseSilverInput, silver as silverFmt } from './BankTab';
 import { esc, t, tServer } from '../i18n';
 
 type Run = (fn: () => Promise<RegearData>, okText?: string) => Promise<boolean>;
@@ -210,7 +211,7 @@ function RequestsCard({ rg, guildId, run }: { rg: RegearData; guildId: string; r
       ) : (
         <div className="stack" style={{ gap: 12 }}>
           {list.map((r) => (
-            <RequestCard key={r.id} r={r} guildId={guildId} run={run} />
+            <RequestCard key={r.id} r={r} guildId={guildId} run={run} canPaySilver={rg.canPaySilver} />
           ))}
         </div>
       )}
@@ -234,10 +235,13 @@ const SLOT_LABEL: Record<string, string> = {
 
 const STEP: Record<RegearStatus, string> = { pending: 'Por revisar', approved: 'Por entregar', delivered: 'Entregado', rejected: 'Rechazado' };
 
-function RequestCard({ r, guildId, run }: { r: Request; guildId: string; run: Run }) {
+function RequestCard({ r, guildId, run, canPaySilver }: { r: Request; guildId: string; run: Run; canPaySilver: boolean }) {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
-  const set = (status: 'approved' | 'rejected' | 'delivered', ok: string, why?: string) => run(() => api.setRegearStatus(guildId, r.id, status, why), ok);
+  const [paying, setPaying] = useState(false);
+  const [silverRaw, setSilverRaw] = useState('');
+  const silverAmount = parseSilverInput(silverRaw);
+  const set = (status: 'approved' | 'rejected' | 'delivered', ok: string, why?: string, silver?: number) => run(() => api.setRegearStatus(guildId, r.id, status, why, silver), ok);
 
   return (
     <article className={`rg-card rg-${r.status}`}>
@@ -293,7 +297,11 @@ function RequestCard({ r, guildId, run }: { r: Request; guildId: string; run: Ru
         <div className="rg-trail small muted">
           {r.decidedByName && <span>{t(r.status === 'rejected' ? '❌ Rechazado por {name}' : '👍 Aprobado por {name}', { name: r.decidedByName })} · {fmtDate(r.decidedAt, true)}</span>}
           {r.reason && <span>{t('Motivo: «{reason}»', { reason: r.reason })}</span>}
-          {r.deliveredByName && <span>{t('📦 Entregado por {name}', { name: r.deliveredByName })} · {fmtDate(r.deliveredAt, true)}</span>}
+          {r.deliveredByName && (
+            <span>
+              {r.paidSilver ? t('🪙 Pagado en plata ({n}) por {name}', { n: silverFmt(r.paidSilver), name: r.deliveredByName }) : t('📦 Entregado por {name}', { name: r.deliveredByName })} · {fmtDate(r.deliveredAt, true)}
+            </span>
+          )}
         </div>
       )}
 
@@ -312,6 +320,22 @@ function RequestCard({ r, guildId, run }: { r: Request; guildId: string; run: Ru
         </div>
       )}
 
+      {paying && (
+        <div className="rg-reject">
+          <input value={silverRaw} autoFocus onChange={(e) => setSilverRaw(e.target.value)} placeholder={t('Plata que se abona al jugador (2,5m, 800k…)')} />
+          <button className="btn-sm btn-ghost" onClick={() => setPaying(false)}>{t('Cancelar')}</button>
+          <button
+            className="btn-sm btn-primary"
+            disabled={!silverAmount || silverAmount < 1}
+            onClick={async () => {
+              if (await set('delivered', t('Pagado en plata'), undefined, silverAmount!)) setPaying(false);
+            }}
+          >
+            {t('Pagar')}
+          </button>
+        </div>
+      )}
+
       <footer className="pg-actions">
         <a className="btn btn-sm btn-ghost" href={`https://albiononline.com/killboard/kill/${r.eventId}`} target="_blank" rel="noopener noreferrer">{t('Killboard')}</a>
         {r.messageUrl && <a className="btn btn-sm btn-ghost" href={r.messageUrl} target="_blank" rel="noopener noreferrer">{t('Mensaje')}</a>}
@@ -320,6 +344,7 @@ function RequestCard({ r, guildId, run }: { r: Request; guildId: string; run: Ru
           <button className="btn-sm btn-ghost pg-cancel" onClick={() => setRejecting(true)}>{t('Rechazar')}</button>
         )}
         {r.status === 'pending' && <button className="btn-sm btn-primary" onClick={() => void set('approved', t('Aprobado'))}>{t('👍 Aprobar')}</button>}
+        {r.status === 'approved' && canPaySilver && !paying && <button className="btn-sm" onClick={() => setPaying(true)}>{t('🪙 Pagar en plata')}</button>}
         {r.status === 'approved' && <button className="btn-sm btn-primary" onClick={() => void set('delivered', t('Marcado como entregado'))}>{t('📦 Marcar entregado')}</button>}
         {r.status === 'rejected' && <button className="btn-sm" onClick={() => void set('approved', t('Aprobado'))}>{t('Aprobar de todos modos')}</button>}
       </footer>

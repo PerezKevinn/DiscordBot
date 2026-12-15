@@ -9,9 +9,9 @@
   <link rel="alternate" hreflang="en" href="https://www.massup.shop/en/commands" />
   <link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt/comandos" />
   <link rel="alternate" hreflang="x-default" href="https://www.massup.shop/comandos" />
-  <meta name="description" content="Todos los comandos de MassUp, el bot de Discord para gremios de Albion Online: /ping, /mando, /regear, /ruta, /loot, /ranking, /stats, /vincular y más." />
+  <meta name="description" content="Todos los comandos de MassUp, el bot de Discord para gremios de Albion Online: /ping, /mando, /regear, /ruta, /loot, /banco, /ranking, /stats, /vincular y más." />
   <meta property="og:title" content="Comandos de MassUp · Bot de Discord para Albion Online" />
-  <meta property="og:description" content="Todos los comandos de MassUp, el bot de Discord para gremios de Albion Online: /ping, /mando, /regear, /ruta, /loot, /ranking, /stats, /vincular y más." />
+  <meta property="og:description" content="Todos los comandos de MassUp, el bot de Discord para gremios de Albion Online: /ping, /mando, /regear, /ruta, /loot, /banco, /ranking, /stats, /vincular y más." />
   <meta property="og:image" content="https://www.massup.shop/img/og.png" />
   <meta property="og:url" content="https://www.massup.shop/comandos" />
   <meta property="og:type" content="website" />
@@ -87,6 +87,21 @@
         <tr><td><code>/loot pendientes [jugador]</code></td><td>Todos</td><td>Plata de loot que te deben.</td></tr>
         <tr><td><code>/loot historial</code></td><td>Todos</td><td>Últimos repartos de loot (Premium: todo el historial).</td></tr>
         <tr><td><code>/loot guia [publicar]</code></td><td>Todos</td><td>Cómo instalar y usar AO Loot Logger.</td></tr>
+      </tbody>
+    </table>
+    <h2>Banco del gremio</h2>
+    <p>Cada miembro tiene un saldo en plata: el efectivo (lo que el gremio le debe) y el banco (lo que tiene guardado). Los banqueros entregan los retiros en el juego y llevan la tesorería. Se activa en el panel web.</p>
+    <table>
+      <thead><tr><th>Comando</th><th>Quién</th><th>Qué hace</th></tr></thead>
+      <tbody>
+        <tr><td><code>/banco saldo [jugador]</code></td><td>Todos</td><td>Tu saldo o el de otro jugador: efectivo, banco, total y puesto.</td></tr>
+        <tr><td><code>/banco ranking</code></td><td>Todos</td><td>Miembros con más plata en el banco del gremio.</td></tr>
+        <tr><td><code>/banco historial [jugador]</code></td><td>Todos (de otro jugador: banqueros)</td><td>Tus últimos movimientos.</td></tr>
+        <tr><td><code>/banco guardar cantidad</code></td><td>Todos</td><td>Pasa plata de tu efectivo a tu banco (o <code>todo</code>).</td></tr>
+        <tr><td><code>/banco retirar cantidad</code></td><td>Todos</td><td>Pide sacar plata: un banquero confirma la solicitud y te la entrega en el juego.</td></tr>
+        <tr><td><code>/banco transferir jugador cantidad [nota]</code></td><td>Todos</td><td>Pasa plata de tu saldo a otro miembro.</td></tr>
+        <tr><td><code>/banco depositar · ajustar</code></td><td>Banqueros</td><td>Registra la plata que un miembro entregó en el juego, o suma y resta plata a su saldo.</td></tr>
+        <tr><td><code>/banco tesoreria [cantidad] [nota]</code></td><td>Todos (registrar: banqueros)</td><td>Plata del gremio; los banqueros anotan ingresos (<code>+5m</code>) y gastos (<code>-800k</code>). Premium: el recargo de cada reparto de loot va a la tesorería y los regears se pueden pagar en plata.</td></tr>
       </tbody>
     </table>
     <h2>Albion Online: ficha, vínculo y regear</h2>
