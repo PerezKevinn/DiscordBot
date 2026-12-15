@@ -11,6 +11,10 @@ type Pair = [en: string, pt: string];
 export const COMMAND_TEXTS: Record<string, Pair> = {
   'Arma un ping de contenido (Gankeo, Grupal, Azules, Facciones, ZvZ...)': ['Set up a content ping (ganking, group, blue zones, factions, ZvZ...)', 'Monta um ping de conteúdo (gank, grupo, zonas azuis, facções, ZvZ...)'],
   'Abre el Mando del Caller de tus pings (En ruta, ¡A voz!, GG, Cancelar, puntos y loot)': ['Open the Caller controls for your pings (on the way, to voice, GG, cancel, points, loot)', 'Abre o controle do Caller dos seus pings (a caminho, para a voz, GG, cancelar, pontos, loot)'],
+  'Alerta rápida en este canal mencionando a @everyone, @here o un rol': ['Quick alert in this channel mentioning @everyone, @here or a role', 'Alerta rápido neste canal mencionando @everyone, @here ou um cargo'],
+  'Qué pasa: «gente de TG», «7.3 gankers», «pelea para el WB»...': ["What's up: “people for TG”, “7.3 gankers”, “fight for the WB”...", 'O que rola: “galera pra TG”, “7.3 gankers”, “luta pro WB”...'],
+  'A quién mencionar (vacío = @everyone)': ['Who to mention (empty = @everyone)', 'Quem mencionar (vazio = @everyone)'],
+  'Mencionar a este rol en lugar de @everyone': ['Mention this role instead of @everyone', 'Mencionar este cargo em vez de @everyone'],
   'Pone el panel fijo de Callers en este canal': ['Post the pinned Callers panel in this channel', 'Coloca o painel fixo de Callers neste canal'],
   'Abre el panel web para configurar contenidos, builds, avisos y marca': ['Open the web dashboard to set up contents, builds, notifications and branding', 'Abre o painel web para configurar conteúdos, builds, avisos e marca'],
   'Muestra el plan del servidor (Gratis / Premium) y qué incluye': ["Show the server's plan (Free / Premium) and what it includes", 'Mostra o plano do servidor (Grátis / Premium) e o que inclui'],
@@ -95,7 +99,7 @@ export const COMMAND_TEXTS: Record<string, Pair> = {
 };
 
 /** Textos que Discord no muestra traducidos (comandos del dueño, solo en su servidor). */
-const SKIP = new Set(['[Dueño del bot] Cambia el plan de un servidor', 'ID del servidor', 'Plan', 'Gratis', 'Premium', 'Días de Premium (vacío = de por vida)']);
+const SKIP = new Set(['@everyone', '@here', '[Dueño del bot] Cambia el plan de un servidor', 'ID del servidor', 'Plan', 'Gratis', 'Premium', 'Días de Premium (vacío = de por vida)']);
 
 const locales = (es: string) => {
   const tr = COMMAND_TEXTS[es];
