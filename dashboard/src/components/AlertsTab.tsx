@@ -329,7 +329,7 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
   );
 }
 
-function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} className={`ar-switch${checked ? ' on' : ''}`} onClick={() => onChange(!checked)}>
       <span />
