@@ -85,11 +85,11 @@ export type OrderStatus = 'created' | 'pending' | 'paid' | 'rejected' | 'reverse
 
 /** Compra de un paquete de Premium. No se guarda ningún dato del pagador. */
 export interface PaymentOrder {
-  /** Número de orden propio; es el external_reference en Mercado Pago y el custom_id en PayPal. */
+  /** Número de orden propio; es el external_reference en Mercado Pago y la metadata "invoice" en Polar. */
   invoice: string;
-  /** Sin valor: orden antigua de ePayco. */
+  /** Sin valor: orden antigua de ePayco. 'paypal' solo en órdenes antiguas (PayPal ya no se usa). */
   provider?: 'mercadopago' | 'paypal' | 'polar' | 'epayco';
-  /** Id de la orden en la pasarela, si lo tiene (orden de PayPal, checkout de Polar). */
+  /** Id de la orden en la pasarela, si lo tiene (checkout de Polar). */
   providerOrderId?: string;
   guildId: string;
   guildName?: string;
@@ -404,7 +404,7 @@ export function listOrders(opts: { guildId?: string; limit?: number } = {}): Pay
 export const money = (n: number, currency: PaymentOrder['currency'] = 'COP') =>
   currency === 'USD' ? `$${n.toFixed(2)} USD` : `$${n.toLocaleString('es-CO')} COP`;
 
-/** Guarda el id de la orden en la pasarela (p. ej. la orden de PayPal) en nuestra orden. */
+/** Guarda el id de la orden en la pasarela (p. ej. el checkout de Polar) en nuestra orden. */
 export function setProviderOrderId(invoice: string, providerOrderId: string) {
   const order = load().orders[invoice];
   if (!order) throw new MembershipError(`Orden desconocida: ${invoice}`);

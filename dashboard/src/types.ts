@@ -165,7 +165,7 @@ export interface GuildData {
     storeUrl: string | null;
     /** Prueba de Premium por unirse al servidor de soporte; available es false si el servidor ya la usó o tuvo Premium. */
     trial: { available: boolean; days: number; supportUrl: string };
-    /** Pasarelas activas (Mercado Pago en COP, PayPal en USD) y paquetes; null si no se vende Premium. */
+    /** Pasarelas activas (Mercado Pago en COP, Polar en USD) y paquetes; null si no se vende Premium. */
     payments: { test: boolean; methods: PaymentMethod[]; packages: PremiumPackage[] } | null;
     history: Array<{ at: number; type: MembershipEventType; days?: number | null; until?: number | null; code?: string }>;
   };
@@ -284,7 +284,7 @@ export interface PremiumPackage {
 
 /** Pasarela de pago activa. */
 export interface PaymentMethod {
-  id: 'mercadopago' | 'paypal' | 'polar';
+  id: 'mercadopago' | 'polar';
   currency: 'COP' | 'USD';
   test: boolean;
 }
