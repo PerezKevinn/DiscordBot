@@ -103,5 +103,30 @@
     "date": "2026-12-09",
     "id": "regear-pillo",
     "dir": "out/diario/2026-12-09-regear-pillo"
+  },
+  {
+    "date": "2026-12-10",
+    "id": "quien-nos-mato",
+    "dir": "out/diario/2026-12-10-quien-nos-mato"
+  },
+  {
+    "date": "2026-12-11",
+    "id": "roles-a-mano",
+    "dir": "out/diario/2026-12-11-roles-a-mano"
+  },
+  {
+    "date": "2026-12-12",
+    "id": "regear-capturas",
+    "dir": "out/diario/2026-12-12-regear-capturas"
+  },
+  {
+    "date": "2026-12-13",
+    "id": "kill-sin-captura",
+    "dir": "out/diario/2026-12-13-kill-sin-captura"
+  },
+  {
+    "date": "2026-12-14",
+    "id": "espia-en-el-server",
+    "dir": "out/diario/2026-12-14-espia-en-el-server"
   }
 ]
