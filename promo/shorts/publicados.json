@@ -1,0 +1,43 @@
+[
+  {
+    "date": "2026-12-07",
+    "id": "reto-apruebas-el-regear",
+    "dir": "out/diario/2026-12-07-reto-apruebas-el-regear",
+    "publishedAt": "2026-12-07T17:51",
+    "note": "Publicado a mano; visto en TikTok Studio"
+  },
+  {
+    "date": "2026-12-10",
+    "id": "reto-tipos-de-caller",
+    "dir": "out/diario/2026-12-07-reto-tipos-de-caller",
+    "publishedAt": "2026-12-10"
+  },
+  {
+    "date": "2026-12-11",
+    "id": "reto-adivina-el-kill",
+    "dir": "out/diario/2026-12-07-reto-adivina-el-kill",
+    "publishedAt": "2026-12-11T23:42",
+    "note": "Corresponde al 11 dic (publicado tarde, tras reconectar Chrome)"
+  },
+  {
+    "date": "2026-12-12",
+    "id": "reto-error-del-tesorero",
+    "dir": "out/diario/2026-12-07-reto-error-del-tesorero",
+    "publishedAt": "2026-12-12T22:53",
+    "note": "Publicado tarde (programado 20:00); en revisión al publicar"
+  },
+  {
+    "date": "2026-12-13",
+    "id": "reto-top-excusas",
+    "dir": "out/diario/2026-12-07-reto-top-excusas",
+    "publishedAt": "2026-12-13T20:57",
+    "note": "En revisión al publicar"
+  },
+  {
+    "date": "2026-12-14",
+    "id": "espia-en-el-server",
+    "dir": "out/diario/2026-12-14-espia-en-el-server",
+    "publishedAt": "2026-12-14T20:24",
+    "note": "En revisión al publicar (Browser 1 elegido a mano)"
+  }
+]
