@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { api } from '../api';
-import type { AlertPreset, AlertSettings, GuildData } from '../types';
+import { tierLabel, upgradeWith, type AlertPreset, type AlertSettings, type GuildData } from '../types';
 import type { Save } from './GuildPanel';
 import { RoleSelect } from './SettingsTab';
 import { t } from '../i18n';
@@ -33,7 +33,7 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
   const dirty = JSON.stringify(a) !== JSON.stringify(data.settings.alerts);
   const roles = data.discord.roles;
   const max = data.plan.limits.maxAlertPresets;
-  const premium = data.plan.tier === 'premium';
+  const moreAlerts = upgradeWith(data.plan, (l) => l.maxAlertPresets > max);
   const atLimit = a.presets.length >= max;
   const roleName = (id: string | null | undefined) => roles.find((r) => r.id === id)?.name;
   const mentionText = (m: Mention, roleId: string | null | undefined) =>
@@ -177,10 +177,10 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
 
               {a.presets.length > 0 &&
                 (atLimit ? (
-                  !premium && (
+                  moreAlerts && (
                     <div className="ar-upsell">
-                      <span>💎 {t('Con Premium puedes guardar hasta 15 alertas.')}</span>
-                      <a href={`#/g/${data.guild.id}/plan`}>{t('Ver Premium')}</a>
+                      <span>💎 {t('Con {plan} puedes guardar hasta {n} alertas.', { plan: tierLabel(moreAlerts), n: data.plan.allLimits[moreAlerts].maxAlertPresets })}</span>
+                      <a href={`#/g/${data.guild.id}/plan`}>{t('Ver planes')}</a>
                     </div>
                   )
                 ) : (

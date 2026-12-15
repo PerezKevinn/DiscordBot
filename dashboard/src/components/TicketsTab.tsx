@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { api } from '../api';
-import type { GuildData, TicketPanel, TicketQuestion, TicketsData, TicketType } from '../types';
+import { featureTier, tierLabel, upgradeWith, type GuildData, type TicketPanel, type TicketQuestion, type TicketsData, type TicketType } from '../types';
 import type { Save } from './GuildPanel';
 import { t as tl, tServer } from '../i18n';
 
@@ -344,7 +344,7 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
   const [openType, setOpenType] = useState<string | null>(null);
   const dirty = JSON.stringify(s) !== JSON.stringify(initial());
   const limits = data.plan.limits;
-  const premium = data.plan.tier === 'premium';
+  const moreTypes = upgradeWith(data.plan, (l) => l.maxTicketTypes > limits.maxTicketTypes);
 
   const setType = (id: string, t: TicketType) => setS((prev) => ({ ...prev, types: prev.types.map((x) => (x.id === id ? t : x)) }));
   const setPanel = (id: string, p: TicketPanel) => setS((prev) => ({ ...prev, panels: prev.panels.map((x) => (x.id === id ? p : x)) }));
@@ -437,7 +437,7 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
         </div>
         <p className="muted small" style={{ margin: 0 }}>
           {tl('Cada tipo es un botón: qué formulario pide, quién lo atiende y dónde se abre. {n} de {max}.', { n: s.types.length, max: limits.maxTicketTypes })}
-          {s.types.length >= limits.maxTicketTypes && !premium && tl(' 💎 Premium permite 10 tipos de ticket y 5 paneles.')}
+          {s.types.length >= limits.maxTicketTypes && moreTypes && tl(' Con {plan}: {types} tipos de ticket y {panels} paneles.', { plan: tierLabel(moreTypes), types: data.plan.allLimits[moreTypes].maxTicketTypes, panels: data.plan.allLimits[moreTypes].maxTicketPanels })}
         </p>
         {s.types.length === 0 && <p className="muted">{tl('Aún no hay tipos. Empieza por uno de reclutamiento.')}</p>}
         <div className="stack" style={{ gap: 8 }}>
@@ -528,8 +528,8 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
         </div>
         <Check checked={s.dmUser} onChange={(v) => setS({ ...s, dmUser: v })}>{tl('Avisar al autor por mensaje privado al cerrar, aceptar o rechazar')}</Check>
         <p className="muted small" style={{ margin: 0 }}>
-          {limits.htmlTranscripts ? tl('Transcripción en HTML con formato.') : tl('Transcripción en texto plano (💎 Premium: HTML con formato).')}{' '}
-          {limits.albionGuildHistory ? tl('Ficha de Albion con gremios anteriores.') : tl('Ficha de Albion sin gremios anteriores (💎 Premium).')}
+          {limits.htmlTranscripts ? tl('Transcripción en HTML con formato.') : tl('Transcripción en texto plano ({plan}: HTML con formato).', { plan: featureTier('htmlTranscripts') })}{' '}
+          {limits.albionGuildHistory ? tl('Ficha de Albion con gremios anteriores.') : tl('Ficha de Albion sin gremios anteriores ({plan}).', { plan: featureTier('albionGuildHistory') })}
         </p>
       </div>
 

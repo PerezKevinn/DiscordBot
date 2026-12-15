@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from '../api';
-import { ALBION_SERVER_LABEL, fmtDate } from '../types';
+import { ALBION_SERVER_LABEL, fmtDate, tierLabel, upgradeWith } from '../types';
 import type { AlbionData, AlbionGuildMatch, AlbionRoleRule, AlbionServer, AlbionSettings, GuildData } from '../types';
 import { useToast } from './Toast';
 import { t, tServer } from '../i18n';
@@ -117,7 +117,7 @@ function SettingsCard({ albion, data, run }: { albion: AlbionData; data: GuildDa
   const dirty = JSON.stringify(s) !== JSON.stringify(albion.settings);
   const roles = data.discord.roles;
   const atLimit = s.rules.length >= albion.limits.maxRules;
-  const premium = data.plan.tier === 'premium';
+  const moreRules = upgradeWith(data.plan, (l) => l.albionRoleRules > albion.limits.maxRules);
 
   const roleSelect = (value: string | null, onChange: (v: string | null) => void, empty = t('Ninguno')) => (
     <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
@@ -148,7 +148,7 @@ function SettingsCard({ albion, data, run }: { albion: AlbionData; data: GuildDa
             __html:
               albion.limits.syncHours === 1
                 ? t('Cada jugador conecta su Discord con su personaje usando <code>/vincular</code>. El bot le da los roles de su gremio o su alianza del juego y se los quita si se va: lo revisa cada hora. Un rol solo se quita tras dos revisiones seguidas sin el jugador en el gremio, por si la API de Albion falla.')
-                : t('Cada jugador conecta su Discord con su personaje usando <code>/vincular</code>. El bot le da los roles de su gremio o su alianza del juego y se los quita si se va: lo revisa cada {n} horas (cada hora con 💎 Premium). Un rol solo se quita tras dos revisiones seguidas sin el jugador en el gremio, por si la API de Albion falla.', { n: albion.limits.syncHours }),
+                : t('Cada jugador conecta su Discord con su personaje usando <code>/vincular</code>. El bot le da los roles de su gremio o su alianza del juego y se los quita si se va: lo revisa cada {n} horas (más seguido con un plan de pago). Un rol solo se quita tras dos revisiones seguidas sin el jugador en el gremio, por si la API de Albion falla.', { n: albion.limits.syncHours }),
           }}
         />
       </p>
@@ -214,7 +214,7 @@ function SettingsCard({ albion, data, run }: { albion: AlbionData; data: GuildDa
           {atLimit ? (
             <p className="muted small" style={{ margin: 0 }}>
               {albion.limits.maxRules === 1 ? t('Tu plan permite 1 regla') : t('Tu plan permite {n} reglas', { n: albion.limits.maxRules })}
-              {premium ? '.' : t('. Con 💎 Premium, hasta 5 gremios o alianzas.')}
+              {moreRules ? t('. Con {plan}, hasta {n} gremios o alianzas.', { plan: tierLabel(moreRules), n: data.plan.allLimits[moreRules].albionRoleRules }) : '.'}
             </p>
           ) : (
             <AlbionGuildSearch

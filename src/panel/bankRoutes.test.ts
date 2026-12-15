@@ -301,7 +301,7 @@ test('regear en plata sin Premium o con el banco desactivado: no abona nada y el
   const r = approvedRegear();
   let res = await call('POST', `/regear/${r.id}/status`, { status: 'delivered', silver: 1000 });
   assert.equal(res.statusCode, 400);
-  assert.match(res.json().error, /Premium/);
+  assert.match(res.json().error, /desde 🛡️ Maestro/);
   config.plan = 'premium';
   config.bank = { enabled: false };
   res = await call('POST', `/regear/${r.id}/status`, { status: 'delivered', silver: 1000 });

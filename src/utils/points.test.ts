@@ -96,5 +96,5 @@ test('temporadas: foto final, nombres y vuelta a cero', () => {
 
 test('temporadas: solo Premium', () => {
   const g = C.ConfigManager.getConfig('200000000000000002', 'Gratis');
-  assert.throws(() => P.startSeason(g), /Premium/);
+  assert.throws(() => P.startSeason(g), /desde 🛡️ Maestro/);
 });

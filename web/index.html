@@ -75,14 +75,26 @@
       "offers": [
         {
           "@type": "Offer",
-          "name": "Gratis",
+          "name": "Aprendiz",
           "price": "0",
           "priceCurrency": "COP"
         },
         {
           "@type": "Offer",
-          "name": "Premium",
+          "name": "Adepto",
+          "price": "7000",
+          "priceCurrency": "COP"
+        },
+        {
+          "@type": "Offer",
+          "name": "Maestro",
           "price": "15000",
+          "priceCurrency": "COP"
+        },
+        {
+          "@type": "Offer",
+          "name": "Anciano",
+          "price": "30000",
           "priceCurrency": "COP"
         }
       ]
@@ -256,7 +268,7 @@
           <div class="card"><div class="icon">💀</div><h3>Killboard en vivo</h3><p>Cada kill y muerte de tu gremio con una tarjeta: el equipo de los dos lados, el valor estimado en plata, lo que llevaba en la bolsa y quién hizo más daño y curación.</p></div>
           <div class="card"><div class="icon">🏰</div><h3>Batallas y resumen semanal</h3><p>En las ZvZ, un solo mensaje que se actualiza con kills, muertes, plata y top jugadores. Cada lunes, el resumen de la semana. Las kills grandes salen destacadas.</p></div>
           <div class="card"><div class="icon">🩹</div><h3>Regear comprobado</h3><p>El jugador pide su regear desde el ping. MassUp busca su muerte en el killboard, la compara con la build y los oficiales la aprueban con un botón.</p></div>
-          <div class="card"><div class="icon">🏦</div><h3>Banco del gremio</h3><p>Cada miembro ve su plata en efectivo y en el banco, con ranking. Pide retiros que confirma un banquero, transfiere a otros y el gremio lleva su tesorería. Premium: regears pagados en plata.</p></div>
+          <div class="card"><div class="icon">🏦</div><h3>Banco del gremio</h3><p>Cada miembro ve su plata en efectivo y en el banco, con ranking. Pide retiros que confirma un banquero, transfiere a otros y el gremio lleva su tesorería. Desde Maestro: regears pagados en plata.</p></div>
           <div class="card"><div class="icon">🔗</div><h3>Cuenta de Albion vinculada</h3><p>Cada miembro vincula su personaje y el bot le da los roles de su gremio o alianza, y se los quita si se va.</p></div>
         </div>
       </div>
@@ -282,11 +294,11 @@
         <div class="section-head">
           <span class="kicker">Planes</span>
           <h2>Empieza gratis</h2>
-          <p>Todo lo esencial es gratis. Premium es para gremios que quieren su propia marca y el killboard completo.</p>
+          <p>Lo básico siempre es gratis. Los planes de pago son para gremios que quieren su propia marca, más espacio y las herramientas avanzadas.</p>
         </div>
-        <div class="plans">
+        <div class="plans four">
           <div class="plan">
-            <h3>Gratis</h3>
+            <h3>🪵 Aprendiz</h3>
             <div class="price">$0</div>
             <p class="price-note">Para siempre, sin tarjeta.</p>
             <ul>
@@ -304,27 +316,58 @@
             </ul>
             <a class="btn btn-ghost" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Añadir a Discord</a>
           </div>
+          <div class="plan">
+            <h3>⚔️ Adepto</h3>
+            <div class="price">$7.000 <small>COP / mes</small></div>
+            <p class="price-note">o $18.000 por 3 meses · $59.000 por 12 meses. Fuera de Colombia: US$1.99 al mes.</p>
+            <p class="plan-lead">Todo lo de Aprendiz, más:</p>
+            <ul>
+              <li>Hasta 8 pings abiertos a la vez</li>
+              <li>Hasta 18 tipos de contenido</li>
+              <li>Logo propio, nombre, siglas, lema y color de tu gremio</li>
+              <li>Sin “Creado con MassUp”</li>
+              <li>Ranking de puntos con el top 15</li>
+              <li>5 tipos de ticket en 2 paneles, gremios anteriores en la ficha y transcripción con formato</li>
+              <li>Loot: importar el log del loot logger, historial completo y CSV</li>
+              <li>Roles de Albion: 2 reglas, revisión cada 3 h</li>
+              <li>Panel de Callers con color, imagen y emojis propios, y 6 alertas guardadas</li>
+            </ul>
+            <a class="btn btn-ghost" href="https://panel.massup.shop/?lang=es">Elegir Adepto</a>
+          </div>
           <div class="plan featured">
             <span class="badge">Más elegido</span>
-            <h3>💎 Premium</h3>
+            <h3>🛡️ Maestro</h3>
             <div class="price">$15.000 <small>COP / mes</small></div>
-            <p class="price-note">o $40.000 por 3 meses · $150.000 por 12 meses. Pago único con Mercado Pago (tarjeta, PSE o Efecty), sin renovación automática. ¿Fuera de Colombia? Paga en dólares con tarjeta de débito o crédito: US$4.99 al mes. <strong>Pruébalo 7 días gratis</strong> uniéndote a nuestro <a href="https://discord.gg/PwePmR8gak">servidor de soporte</a>.</p>
+            <p class="price-note">o $38.000 por 3 meses · $126.000 por 12 meses. Fuera de Colombia: US$4.99 al mes. <strong>Pruébalo 7 días gratis</strong> uniéndote a nuestro <a href="https://discord.gg/PwePmR8gak">servidor de soporte</a>.</p>
+            <p class="plan-lead">Todo lo de Adepto, más:</p>
             <ul>
               <li>Hasta 25 pings abiertos a la vez</li>
               <li>Hasta 25 tipos de contenido</li>
-              <li>Logo propio en el banner</li>
-              <li>Nombre, siglas, lema y color de tu gremio</li>
-              <li>Ranking de puntos por temporadas, con el podio de cada una</li>
-              <li>10 tipos de ticket, gremios anteriores en la ficha y transcripción con formato</li>
-              <li>Loot: importar el log del loot logger, historial completo y CSV</li>
+              <li>Ranking de puntos por temporadas, con el podio de cada una, ajustes manuales y top 25</li>
+              <li>10 tipos de ticket en 5 paneles</li>
               <li>Killboard de 3 gremios con kills destacadas con mención, resúmenes de batalla y resumen semanal</li>
               <li>Regear: historial completo, CSV y avisos por privado</li>
-              <li>Panel de Callers con color, imagen y emojis propios, y 15 alertas guardadas</li>
-              <li>Sin “Creado con MassUp”</li>
+              <li>Banco: regears en plata, recargo del loot a la tesorería, historial y CSV</li>
+              <li>Roles de Albion: 5 reglas, revisión cada hora</li>
+              <li>15 alertas guardadas</li>
             </ul>
-            <a class="btn btn-primary" href="https://panel.massup.shop/?lang=es">Activar Premium</a>
+            <a class="btn btn-primary" href="https://panel.massup.shop/?lang=es">Activar Maestro</a>
+          </div>
+          <div class="plan">
+            <h3>👑 Anciano</h3>
+            <div class="price">$30.000 <small>COP / mes</small></div>
+            <p class="price-note">o $76.000 por 3 meses · $249.000 por 12 meses. Fuera de Colombia: US$8.99 al mes.</p>
+            <p class="plan-lead">Todo lo de Maestro, con los límites más altos:</p>
+            <ul>
+              <li>Killboard de 6 gremios</li>
+              <li>Roles de Albion: 10 reglas</li>
+              <li>15 tipos de ticket en 10 paneles</li>
+              <li>25 alertas guardadas</li>
+            </ul>
+            <a class="btn btn-ghost" href="https://panel.massup.shop/?lang=es">Elegir Anciano</a>
           </div>
         </div>
+        <p class="plans-note">Pago único con Mercado Pago (tarjeta, PSE o Efecty) o, desde otros países, en dólares con tarjeta de débito o crédito. Sin renovación automática. Si cambias de plan, los días que te queden se convierten según su valor.</p>
       </div>
     </section>
 

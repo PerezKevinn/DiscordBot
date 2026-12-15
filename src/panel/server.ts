@@ -25,7 +25,13 @@ import { deleteCustomLogo, readCustomLogo, saveCustomLogoBuffer } from '../utils
 import { closePingExternally } from '../utils/pingSweeper';
 import {
   botBrandName,
+  fromTier,
   getEffectiveTier,
+  PAID_TIERS,
+  PLAN_LIMITS,
+  tierLabel,
+  tierRank,
+  timedTier,
   getLimits,
   hasActiveSubscription,
   hasTimedPremium,
@@ -62,6 +68,7 @@ import {
   extendPremium,
   getHistory,
   grantPremium,
+  tierChangePreview,
   listCodes,
   MembershipError,
   redeemCode,
@@ -483,6 +490,9 @@ export async function buildPanel(client: Client) {
       plan: {
         tier,
         limits,
+        allLimits: PLAN_LIMITS,
+        // Plan del Premium por tiempo (códigos, pagos, prueba); el de la suscripción de Discord es siempre Maestro.
+        timedTier: hasTimedPremium(config) ? timedTier(config) : null,
         premiumUntil: config.premiumUntil ?? null,
         endsAt: premiumEndsAt(config) ?? null,
         timed: hasTimedPremium(config) ? { source: config.premiumSource ?? 'manual', until: config.premiumUntil ?? null } : null,
@@ -495,10 +505,16 @@ export async function buildPanel(client: Client) {
           ? {
               test: paymentMethods().some((m) => m.test),
               methods: paymentMethods(),
-              packages: premiumPackages().map(({ id, label, days, priceCop, priceUsd }) => ({ id, label, days, priceCop, priceUsd })),
+              // Paquetes por plan de pago, y lo que valdrían los días que quedan si se cambia de plan.
+              tiers: PAID_TIERS.map((t) => ({
+                tier: t,
+                packages: premiumPackages(t).map(({ id, label, days, priceCop, priceUsd }) => ({ id, label, days, priceCop, priceUsd })),
+                change: tierChangePreview(config, t),
+              })),
             }
           : null,
-        history: getHistory({ guildId: guild.id, limit: 15 }).map(({ at, type, days, until, code }) => ({
+        history: getHistory({ guildId: guild.id, limit: 15 }).map(({ at, type, days, until, code, tier }) => ({
+          tier,
           at,
           type,
           days,
@@ -838,7 +854,7 @@ export async function buildPanel(client: Client) {
 
   // ---------- Marca y logo (Premium) ----------
   const requirePremium = (config: GuildConfig) => {
-    if (!getLimits(config).customBranding) throw new HttpError(403, 'Función Premium');
+    if (!getLimits(config).customBranding) throw new HttpError(403, `Disponible ${fromTier('customBranding')}`);
   };
 
   app.patch('/api/guilds/:guildId/branding', async (req) => {
@@ -1141,7 +1157,7 @@ export async function buildPanel(client: Client) {
 
   app.get('/api/guilds/:guildId/loot/export.csv', async (req, reply) => {
     const { guild, config } = await requireGuild(req);
-    if (!getLimits(config).lootPro) throw new HttpError(403, 'Exportar el historial es Premium');
+    if (!getLimits(config).lootPro) throw new HttpError(403, `Exportar el historial está disponible ${fromTier('lootPro')}`);
     reply.header('Content-Type', 'text/csv; charset=utf-8').header('Content-Disposition', 'attachment; filename="loot.csv"');
     // BOM para que Excel lea bien las tildes.
     return '﻿' + splitsCsv(listSplits(guild.id, true));
@@ -1509,7 +1525,7 @@ export async function buildPanel(client: Client) {
 
   app.get('/api/guilds/:guildId/regear/export.csv', async (req, reply) => {
     const { guild, config } = await requireGuild(req);
-    if (!getLimits(config).regearPro) throw new HttpError(403, 'Exportar el historial es Premium');
+    if (!getLimits(config).regearPro) throw new HttpError(403, `Exportar el historial está disponible ${fromTier('regearPro')}`);
     reply.header('Content-Type', 'text/csv; charset=utf-8').header('Content-Disposition', 'attachment; filename="regears.csv"');
     // BOM para que Excel lea bien las tildes.
     return '﻿' + regearsCsv(listRegears(guild.id));
@@ -1634,7 +1650,7 @@ export async function buildPanel(client: Client) {
 
   app.get('/api/guilds/:guildId/bank/export.csv', async (req, reply) => {
     const { guild, config } = await requireGuild(req);
-    if (!getLimits(config).bankPro) throw new HttpError(403, 'Exportar el historial es Premium');
+    if (!getLimits(config).bankPro) throw new HttpError(403, `Exportar el historial está disponible ${fromTier('bankPro')}`);
     reply.header('Content-Type', 'text/csv; charset=utf-8').header('Content-Disposition', 'attachment; filename="banco.csv"');
     // BOM para que Excel lea bien las tildes.
     return '\uFEFF' + bankCsv(bankHistory(guild.id));
@@ -1682,12 +1698,12 @@ export async function buildPanel(client: Client) {
   // ---------- Pagos (paquetes prepagados): Mercado Pago en COP y Polar en USD ----------
   app.post('/api/guilds/:guildId/checkout', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req) => {
     const { guild, config, session } = await requireGuild(req);
-    const { packageId, provider, lang } = parse(checkoutSchema, req.body);
-    const pkg = premiumPackages().find((p) => p.id === packageId);
+    const { packageId, provider, lang, tier } = parse(checkoutSchema, req.body);
+    const pkg = premiumPackages(tier).find((p) => p.id === packageId);
     if (!pkg) throw new HttpError(400, 'Paquete no válido');
-    if (hasTimedPremium(config) && !config.premiumUntil) throw new HttpError(400, 'Este servidor ya tiene Premium de por vida');
-    const title = `${botBrandName()} Premium · ${pkg.label}`;
-    const description = `Premium ${pkg.label} para ${guild.name}`;
+    if (hasTimedPremium(config) && !config.premiumUntil) throw new HttpError(400, `Este servidor ya tiene ${tierLabel(timedTier(config))} de por vida`);
+    const title = `${botBrandName()} ${tierLabel(tier)} · ${pkg.label}`;
+    const description = `Plan ${tierLabel(tier)} ${pkg.label} para ${guild.name}`;
 
     if (provider === 'polar') {
       const polar = polarEnv();
@@ -1697,6 +1713,7 @@ export async function buildPanel(client: Client) {
         guildName: guild.name,
         userId: session.userId,
         packageId: pkg.id,
+        tier,
         days: pkg.days,
         amount: pkg.priceUsd,
         currency: 'USD',
@@ -1727,6 +1744,7 @@ export async function buildPanel(client: Client) {
       guildName: guild.name,
       userId: session.userId,
       packageId: pkg.id,
+      tier,
       days: pkg.days,
       amount: pkg.priceCop,
       currency: 'COP',
@@ -1755,7 +1773,7 @@ export async function buildPanel(client: Client) {
     const { invoice } = req.params as { invoice: string };
     const order = getOrder(invoice);
     if (!order || order.guildId !== guild.id) throw new HttpError(404, 'Pago no encontrado');
-    return { status: order.status, days: order.days, amount: order.amount };
+    return { status: order.status, days: order.days, amount: order.amount, tier: order.tier ?? 'master' };
   });
 
   // Consulta un pago a la API de Mercado Pago y lo aplica a su orden. Es la única vía que da o quita
@@ -2103,6 +2121,7 @@ export async function buildPanel(client: Client) {
       botPresent: Boolean(guild),
       joinedAt: guild?.joinedTimestamp ?? config.createdAt,
       tier: getEffectiveTier(config),
+      timedTier: hasTimedPremium(config) ? timedTier(config) : null,
       endsAt: ends === undefined ? null : ends, // null: no vence, o es gratis (se distingue con tier).
       lifetime: ends === null,
       timed: hasTimedPremium(config)
@@ -2121,14 +2140,15 @@ export async function buildPanel(client: Client) {
     const guilds = ConfigManager.listStoredGuildIds()
       .map(adminGuildRow)
       .filter((g): g is NonNullable<typeof g> => Boolean(g))
-      .sort((a, b) => Number(b.tier === 'premium') - Number(a.tier === 'premium') || Number(b.botPresent) - Number(a.botPresent) || a.name.localeCompare(b.name));
+      .sort((a, b) => tierRank(b.tier) - tierRank(a.tier) || Number(b.botPresent) - Number(a.botPresent) || a.name.localeCompare(b.name));
     const present = guilds.filter((g) => g.botPresent);
-    const premium = present.filter((g) => g.tier === 'premium');
+    const premium = present.filter((g) => g.tier !== 'free');
     const soon = Date.now() + 7 * 24 * 60 * 60 * 1000;
     return {
       stats: {
         guilds: present.length,
         premium: premium.length,
+        byTier: Object.fromEntries(PAID_TIERS.map((t) => [t, premium.filter((g) => g.tier === t).length])),
         subscriptions: premium.filter((g) => g.subscription?.active).length,
         timed: premium.filter((g) => g.timed).length,
         expiringSoon: premium.filter((g) => g.endsAt && g.endsAt < soon).length,
@@ -2156,7 +2176,7 @@ export async function buildPanel(client: Client) {
     const body = parse(adminPlanSchema, req.body);
     const config = ConfigManager.getConfig(guildId);
     membershipCall(() => {
-      if (body.action === 'grant') grantPremium(config, body.days, session.userId, body.note);
+      if (body.action === 'grant') grantPremium(config, body.days, session.userId, body.note, body.tier);
       else if (body.action === 'extend') extendPremium(config, body.days, session.userId, body.note);
       else revokePremium(config, session.userId, body.note);
     });

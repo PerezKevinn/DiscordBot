@@ -3,7 +3,7 @@
  * Reflejan lo que serializa src/panel/server.ts, no los tipos internos del bot: si cambia una
  * respuesta allí, hay que actualizarla aquí a mano.
  */
-import { locale } from './i18n';
+import { locale, t } from './i18n';
 
 /** Hueco de equipo de una build. */
 export type ItemSlot = 'weapon' | 'offhand' | 'head' | 'armor' | 'shoes' | 'cape' | 'mount' | 'food' | 'potion';
@@ -133,11 +133,57 @@ export interface Me {
   supportUrl: string;
 }
 
+/** Planes de menos a más: Aprendiz (gratis), Adepto, Maestro y Anciano. Coinciden con src/utils/plans.ts. */
+export type PlanTier = 'free' | 'adept' | 'master' | 'elder';
+export type PaidTier = Exclude<PlanTier, 'free'>;
+export const PAID_TIERS: PaidTier[] = ['adept', 'master', 'elder'];
+export const TIER_INFO: Record<PlanTier, { name: string; emoji: string }> = {
+  free: { name: 'Aprendiz', emoji: '🪵' },
+  adept: { name: 'Adepto', emoji: '⚔️' },
+  master: { name: 'Maestro', emoji: '🛡️' },
+  elder: { name: 'Anciano', emoji: '👑' },
+};
+export const tierLabel = (tier: PlanTier) => `${TIER_INFO[tier].emoji} ${t(TIER_INFO[tier].name)}`;
+export const tierRank = (tier: PlanTier) => (tier === 'free' ? 0 : PAID_TIERS.indexOf(tier) + 1);
+
+/** Primer plan con cada función de pago. Tiene que coincidir con PLAN_LIMITS de src/utils/plans.ts. */
+export const FEATURE_TIER = {
+  customBranding: 'adept',
+  hideBotFooter: 'adept',
+  htmlTranscripts: 'adept',
+  albionGuildHistory: 'adept',
+  lootPro: 'adept',
+  callerPanelPro: 'adept',
+  pointsPro: 'master',
+  killfeedPro: 'master',
+  regearPro: 'master',
+  bankPro: 'master',
+} as const satisfies Record<string, PaidTier>;
+
+/** Nombre del primer plan con una función: «🛡️ Maestro». */
+export const featureTier = (f: keyof typeof FEATURE_TIER) => tierLabel(FEATURE_TIER[f]);
+
+/** Plan siguiente al actual en el que se cumple una condición sobre sus límites (para «Con ⚔️ Adepto, hasta 6»). */
+export function upgradeWith(plan: GuildData['plan'], ok: (l: GuildData['plan']['limits']) => boolean): PaidTier | null {
+  return PAID_TIERS.find((t) => tierRank(t) > tierRank(plan.tier) && ok(plan.allLimits[t])) ?? null;
+}
+
+/** Paquetes de un plan de pago y, si el servidor tiene otro plan por tiempo, en cuántos días se convierten los que le quedan. */
+export interface TierOffer {
+  tier: PaidTier;
+  packages: PremiumPackage[];
+  change: { from: PaidTier; remainingDays: number; convertedDays: number } | null;
+}
+
 /** Todo lo que el panel necesita de un servidor (GET /api/guilds/:id y casi todas las escrituras). */
 export interface GuildData {
   guild: { id: string; name: string; icon: string | null };
   plan: {
-    tier: 'free' | 'premium';
+    tier: PlanTier;
+    /** Plan del tiempo comprado o canjeado (sin contar la suscripción de Discord, que es Maestro). */
+    timedTier: PaidTier | null;
+    /** Límites de cada plan, para decir qué plan amplía uno. */
+    allLimits: Record<PlanTier, GuildData['plan']['limits']>;
     limits: {
       maxActivePings: number;
       maxContentTypes: number;
@@ -166,8 +212,8 @@ export interface GuildData {
     /** Prueba de Premium por unirse al servidor de soporte; available es false si el servidor ya la usó o tuvo Premium. */
     trial: { available: boolean; days: number; supportUrl: string };
     /** Pasarelas activas (Mercado Pago en COP, Polar en USD) y paquetes; null si no se vende Premium. */
-    payments: { test: boolean; methods: PaymentMethod[]; packages: PremiumPackage[] } | null;
-    history: Array<{ at: number; type: MembershipEventType; days?: number | null; until?: number | null; code?: string }>;
+    payments: { test: boolean; methods: PaymentMethod[]; tiers: TierOffer[] } | null;
+    history: Array<{ at: number; type: MembershipEventType; days?: number | null; until?: number | null; code?: string; tier?: PaidTier }>;
   };
   settings: {
     callerRoleId: string | null;
@@ -296,6 +342,8 @@ export interface PaymentOrder {
   guildName?: string;
   userId: string;
   packageId: string;
+  /** Sin valor: Maestro (órdenes de antes de los planes). */
+  tier?: PaidTier;
   days: number;
   amount: number;
   currency: 'COP' | 'USD';
@@ -342,6 +390,7 @@ export interface MembershipEvent {
   until?: number | null;
   code?: string;
   note?: string;
+  tier?: PaidTier;
 }
 
 /** Fila de un servidor en la administración. */
@@ -352,7 +401,8 @@ export interface AdminGuild {
   members: number | null;
   botPresent: boolean;
   joinedAt: number;
-  tier: 'free' | 'premium';
+  tier: PlanTier;
+  timedTier: PaidTier | null;
   /** null si no vence o si es gratis; se distingue con tier. */
   endsAt: number | null;
   lifetime: boolean;
@@ -364,6 +414,8 @@ export interface AdminGuild {
 export interface RedeemCode {
   code: string;
   days: number | null;
+  /** Sin valor: Maestro (códigos de antes de los planes). */
+  tier?: PaidTier;
   maxUses: number;
   uses: Array<{ guildId: string; guildName?: string; userId: string; at: number }>;
   createdAt: number;
@@ -376,7 +428,7 @@ export interface RedeemCode {
 
 /** Respuesta de GET /api/admin/overview. */
 export interface AdminOverview {
-  stats: { guilds: number; premium: number; subscriptions: number; timed: number; expiringSoon: number };
+  stats: { guilds: number; premium: number; byTier: Record<PaidTier, number>; subscriptions: number; timed: number; expiringSoon: number };
   skuConfigured: boolean;
   guilds: AdminGuild[];
   codes: RedeemCode[];
@@ -386,15 +438,15 @@ export interface AdminOverview {
 
 /** Texto de cada tipo de evento del historial. */
 export const EVENT_LABELS: Record<MembershipEventType, string> = {
-  grant: 'Premium concedido',
+  grant: 'Plan concedido',
   extend: 'Días añadidos',
-  revoke: 'Premium retirado',
+  revoke: 'Plan retirado',
   code_redeemed: 'Código canjeado',
   trial: 'Prueba gratuita',
   subscription_started: 'Suscripción iniciada',
   subscription_updated: 'Suscripción actualizada',
   subscription_ended: 'Suscripción terminada',
-  expired: 'Premium vencido',
+  expired: 'Plan vencido',
   payment: 'Pago aprobado',
   payment_reversed: 'Pago reversado',
 };

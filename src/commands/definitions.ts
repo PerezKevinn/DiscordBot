@@ -48,7 +48,7 @@ export const publicCommands = [
 
   new SlashCommandBuilder()
     .setName('plan')
-    .setDescription('Muestra el plan del servidor (Gratis / Premium) y qué incluye')
+    .setDescription('Muestra el plan del servidor y qué incluye cada plan')
     .setDMPermission(false),
 
   new SlashCommandBuilder()
@@ -283,7 +283,7 @@ export const publicCommands = [
 
   new SlashCommandBuilder()
     .setName('canjear')
-    .setDescription('Canjea un código de Premium para este servidor')
+    .setDescription('Canjea un código de plan para este servidor')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .setDMPermission(false)
     .addStringOption((o) =>
@@ -307,9 +307,14 @@ export const ownerCommands = [
         .setName('plan')
         .setDescription('Plan')
         .setRequired(true)
-        .addChoices({ name: 'Gratis', value: 'free' }, { name: 'Premium', value: 'premium' })
+        .addChoices(
+          { name: 'Aprendiz (gratis)', value: 'free' },
+          { name: 'Adepto', value: 'adept' },
+          { name: 'Maestro', value: 'master' },
+          { name: 'Anciano', value: 'elder' }
+        )
     )
     .addIntegerOption((o) =>
-      o.setName('dias').setDescription('Días de Premium (vacío = de por vida)').setMinValue(1).setMaxValue(3650)
+      o.setName('dias').setDescription('Días del plan (vacío = de por vida)').setMinValue(1).setMaxValue(3650)
     ),
 ].map((c) => c.toJSON());

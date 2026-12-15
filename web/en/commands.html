@@ -71,9 +71,9 @@
       <thead><tr><th>Command</th><th>Who</th><th>What it does</th></tr></thead>
       <tbody>
         <tr><td><code>/ping</code></td><td>Callers</td><td>Opens the private wizard to build a ping: content, start time, mass-up location, IP or tier, mount, comp and whom to notify (the role, @everyone, @here or nobody).</td></tr>
-        <tr><td><code>/alerta [plantilla] [mensaje] [aviso] [rol]</code></td><td>Callers</td><td>Quick alert in the channel without building a ping (“people for TG”, “7.3 gankers”). With <code>plantilla</code> you pick one of the alerts saved in the web dashboard; on the <code>/panel-ping</code> panel they show up as one-click buttons and the 🚨 button opens a menu with all of them. Saved alerts (3 free, 15 with Premium), who they mention, who can send them, the wait between alerts per Caller and server-wide, and the hourly max are set in the dashboard’s Alerts tab. @everyone and @here need Discord’s <em>Mention @everyone</em> permission.</td></tr>
+        <tr><td><code>/alerta [plantilla] [mensaje] [aviso] [rol]</code></td><td>Callers</td><td>Quick alert in the channel without building a ping (“people for TG”, “7.3 gankers”). With <code>plantilla</code> you pick one of the alerts saved in the web dashboard; on the <code>/panel-ping</code> panel they show up as one-click buttons and the 🚨 button opens a menu with all of them. Saved alerts (3 free; 6, 15 or 25 depending on the plan), who they mention, who can send them, the wait between alerts per Caller and server-wide, and the hourly max are set in the dashboard’s Alerts tab. @everyone and @here need Discord’s <em>Mention @everyone</em> permission.</td></tr>
         <tr><td><code>/mando</code></td><td>Callers</td><td>Opens the Caller controls for your pings: <em>En ruta</em> (on the way), <em>¡Todos a voz!</em> (everyone to voice), <em>GG</em> and <em>Cancelar</em> (cancel), with the points and loot split.</td></tr>
-        <tr><td><code>/panel-ping</code></td><td>Manage Messages</td><td>Posts the pinned Caller panel in a channel to create pings and send alerts with one button. Its texts and buttons are customized in the web dashboard (Callers panel); your own color, image and emojis with Premium.</td></tr>
+        <tr><td><code>/panel-ping</code></td><td>Manage Messages</td><td>Posts the pinned Caller panel in a channel to create pings and send alerts with one button. Its texts and buttons are customized in the web dashboard (Callers panel); your own color, image and emojis from Adept.</td></tr>
         <tr><td><code>/compo compartir · ver · importar</code></td><td>Callers and admins (import: Manage Server)</td><td>Share a comp with its builds using a <code>MU-XXXX-XXXX</code> code and import it into another server.</td></tr>
       </tbody>
     </table>
@@ -84,9 +84,9 @@
       <tbody>
         <tr><td><code>/ranking [temporada]</code></td><td>Everyone</td><td>Points leaderboard for the current season or a previous one, with its final standings.</td></tr>
         <tr><td><code>/puntos [jugador]</code></td><td>Everyone</td><td>A player's points and rank.</td></tr>
-        <tr><td><code>/loot repartir salida</code></td><td>Caller, treasury or officer</td><td>Splits the loot of a finished run evenly. Premium: import the AO Loot Logger file.</td></tr>
+        <tr><td><code>/loot repartir salida</code></td><td>Caller, treasury or officer</td><td>Splits the loot of a finished run evenly. From Adept: import the AO Loot Logger file.</td></tr>
         <tr><td><code>/loot pendientes [jugador]</code></td><td>Everyone</td><td>Loot silver you are owed.</td></tr>
-        <tr><td><code>/loot historial</code></td><td>Everyone</td><td>Latest loot splits (Premium: full history).</td></tr>
+        <tr><td><code>/loot historial</code></td><td>Everyone</td><td>Latest loot splits (from Adept: full history).</td></tr>
         <tr><td><code>/loot guia [publicar]</code></td><td>Everyone</td><td>How to install and use AO Loot Logger.</td></tr>
       </tbody>
     </table>
@@ -102,7 +102,7 @@
         <tr><td><code>/banco retirar cantidad</code></td><td>Everyone</td><td>Requests a withdrawal: a banker confirms it and hands you the silver in game.</td></tr>
         <tr><td><code>/banco transferir jugador cantidad [nota]</code></td><td>Everyone</td><td>Sends silver from your balance to another member.</td></tr>
         <tr><td><code>/banco depositar · ajustar</code></td><td>Bankers</td><td>Records silver a member handed over in game, or adds or removes silver from their balance.</td></tr>
-        <tr><td><code>/banco tesoreria [cantidad] [nota]</code></td><td>Everyone (recording: bankers)</td><td>The guild's silver; bankers record income (<code>+5m</code>) and expenses (<code>-800k</code>). Premium: the fee on every loot split goes to the treasury and regears can be paid in silver.</td></tr>
+        <tr><td><code>/banco tesoreria [cantidad] [nota]</code></td><td>Everyone (recording: bankers)</td><td>The guild's silver; bankers record income (<code>+5m</code>) and expenses (<code>-800k</code>). From Master: the fee on every loot split goes to the treasury and regears can be paid in silver.</td></tr>
       </tbody>
     </table>
     <h2>Albion Online: player card, account link and regear</h2>
@@ -139,8 +139,8 @@
       <thead><tr><th>Command</th><th>Who</th><th>What it does</th></tr></thead>
       <tbody>
         <tr><td><code>/panel</code></td><td>Manage Server</td><td>Link to the dashboard, where everything is set up: content, comps, builds, notifications, channels and branding.</td></tr>
-        <tr><td><code>/plan</code></td><td>Everyone</td><td>The server's plan (Free or Premium) and what it includes.</td></tr>
-        <tr><td><code>/canjear codigo</code></td><td>Manage Server</td><td>Redeem a Premium code.</td></tr>
+        <tr><td><code>/plan</code></td><td>Everyone</td><td>The server's plan (Apprentice, Adept, Master or Elder) and what it includes.</td></tr>
+        <tr><td><code>/canjear codigo</code></td><td>Manage Server</td><td>Redeem a plan code.</td></tr>
         <tr><td><code>/votar</code></td><td>Everyone</td><td>Vote for MassUp on bot lists and see when you can vote again.</td></tr>
       </tbody>
     </table>

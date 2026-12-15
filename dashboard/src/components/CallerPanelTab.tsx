@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { api } from '../api';
-import type { CallerPanel, GuildData } from '../types';
+import { featureTier, type CallerPanel, type GuildData } from '../types';
 import type { Save } from './GuildPanel';
 import { t } from '../i18n';
 
@@ -104,8 +104,8 @@ export function CallerPanelTab({ data, save }: { data: GuildData; save: Save }) 
 
           <div className={`card stack kf-pro${pro ? '' : ' locked'}`}>
             <div className="card-head" style={{ marginBottom: 0 }}>
-              <h2 style={{ margin: 0 }}>{t('💎 Extras Premium')}</h2>
-              {!pro && <span className="muted small">{t('Con Premium se activan estas opciones')}</span>}
+              <h2 style={{ margin: 0 }}>{t('💎 Extras {plan}', { plan: featureTier('callerPanelPro') })}</h2>
+              {!pro && <span className="muted small">{t('🔒 Se activan desde {plan}', { plan: featureTier('callerPanelPro') })}</span>}
             </div>
             <div className="grid-2">
               <label className="field">
@@ -130,7 +130,7 @@ export function CallerPanelTab({ data, save }: { data: GuildData; save: Save }) 
                 <input disabled={!pro} placeholder="🚨" value={f.alertEmoji ?? ''} maxLength={16} onChange={(e) => set('alertEmoji', e.target.value.trim() || null)} />
               </label>
             </div>
-            <span className="muted small">{t('Con Premium el panel tampoco lleva el nombre del bot en el pie.')}</span>
+            <span className="muted small">{t('Con un plan de pago el panel tampoco lleva el nombre del bot en el pie.')}</span>
           </div>
         </div>
 

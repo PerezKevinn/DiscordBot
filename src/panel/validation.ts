@@ -279,8 +279,10 @@ const days = z.number().int().min(1).max(3650);
 const note = z.string().max(200).optional().transform((s) => (s ? cleanUserText(s, 120) : undefined));
 
 /** Cambio manual de Premium desde la administración. */
+const paidTier = z.enum(['adept', 'master', 'elder']);
+
 export const adminPlanSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('grant'), days: days.nullable(), note }), // null: de por vida.
+  z.object({ action: z.literal('grant'), days: days.nullable(), tier: paidTier.default('master'), note }), // null: de por vida.
   z.object({ action: z.literal('extend'), days, note }),
   z.object({ action: z.literal('revoke'), note }),
 ]);
@@ -288,6 +290,7 @@ export const adminPlanSchema = z.discriminatedUnion('action', [
 /** Creación de códigos desde la administración. */
 export const createCodesSchema = z.object({
   days: days.nullable(),
+  tier: paidTier.default('master'),
   maxUses: z.number().int().min(1).max(1000),
   count: z.number().int().min(1).max(50),
   expiresInDays: z.number().int().min(1).max(3650).nullable().optional(),
@@ -301,6 +304,7 @@ export const codeUpdateSchema = z.object({ disabled: z.boolean() });
 // provider es opcional para que un panel antiguo en caché siga pagando con Mercado Pago.
 export const checkoutSchema = z.object({
   packageId: z.enum(['1m', '3m', '12m']),
+  tier: paidTier.default('master'),
   provider: z.enum(['mercadopago', 'polar']).default('mercadopago'),
   lang: z.enum(['es', 'en', 'pt']).optional(),
 });

@@ -20,8 +20,8 @@ import {
 } from 'discord.js';
 import { GuildConfig } from '../types/ping';
 import { ConfigManager } from './configManager';
-import { MembershipError, startTrial, TRIAL_DAYS, trialBlocker } from './memberships';
-import { botBrandName } from './plans';
+import { MembershipError, startTrial, TRIAL_DAYS, TRIAL_TIER, trialBlocker } from './memberships';
+import { botBrandName, TIER_INFO, tierLabel } from './plans';
 import { UI_COLORS } from './ui';
 
 const DEFAULT_SUPPORT_INVITE = 'https://discord.gg/PwePmR8gak';
@@ -47,7 +47,7 @@ export function supportButton(label = 'Servidor de soporte'): ButtonBuilder {
 
 /** Botón que activa la prueba de Premium de 7 días. */
 export function trialButton(): ButtonBuilder {
-  return new ButtonBuilder().setCustomId(TRIAL_BUTTON).setStyle(ButtonStyle.Success).setLabel(`Probar Premium ${TRIAL_DAYS} días`).setEmoji('🎁');
+  return new ButtonBuilder().setCustomId(TRIAL_BUTTON).setStyle(ButtonStyle.Success).setLabel(`Probar ${TIER_INFO[TRIAL_TIER].name} ${TRIAL_DAYS} días`).setEmoji('🎁');
 }
 
 /** Texto corto para los errores: dónde pedir ayuda. */
@@ -85,7 +85,7 @@ export function welcomeEmbed(panelUrl: string | null): EmbedBuilder {
         '',
         `💬 **¿Dudas?** En el servidor de soporte te ayudamos, y ahí salen las novedades antes que en ningún sitio.`,
         `📣 **Novedades en tu servidor:** en el servidor de soporte, entra en \`#novedades\` y pulsa **Seguir**. Cada novedad llegará sola a un canal tuyo.`,
-        `🎁 **Prueba Premium ${TRIAL_DAYS} días gratis:** únete al servidor de soporte y pulsa el botón de abajo.`,
+        `🎁 **Prueba ${tierLabel(TRIAL_TIER)} ${TRIAL_DAYS} días gratis:** únete al servidor de soporte y pulsa el botón de abajo.`,
       ].join('\n')
     )
     .setFooter({ text: `${name} · usa /plan para ver qué incluye cada plan` });
@@ -135,7 +135,7 @@ export async function handleTrialButton(interaction: ButtonInteraction): Promise
     });
 
   if (!interaction.inGuild()) {
-    return void (await reply('Pulsa el botón desde tu servidor: escribe `/plan` allí y usa **Probar Premium**.'));
+    return void (await reply('Pulsa el botón desde tu servidor: escribe `/plan` allí y usa **Probar ${TIER_INFO[TRIAL_TIER].name}**.'));
   }
   if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
     return void (await reply('⛔ Solo quien tiene **Gestionar servidor** puede activar la prueba.'));
@@ -147,12 +147,12 @@ export async function handleTrialButton(interaction: ButtonInteraction): Promise
   const member = await isSupportMember(interaction.client, interaction.user.id);
   if (member === null) return void (await reply('La prueba no está disponible ahora mismo. Inténtalo más tarde.'));
   if (!member) {
-    return void (await reply(`🎁 Para activar la prueba de **${TRIAL_DAYS} días de Premium**, únete primero al servidor de soporte y vuelve a pulsar el botón.`, true));
+    return void (await reply(`🎁 Para activar la prueba de **${TRIAL_DAYS} días de ${tierLabel(TRIAL_TIER)}**, únete primero al servidor de soporte y vuelve a pulsar el botón.`, true));
   }
   try {
     const until = startTrial(config, interaction.user.id);
     await reply(
-      `✅ **Prueba de Premium activada** hasta <t:${Math.floor(until / 1000)}:D>. ¡Gracias por unirte a la comunidad!\n` +
+      `✅ **Prueba de ${tierLabel(TRIAL_TIER)} activada** hasta <t:${Math.floor(until / 1000)}:D>. ¡Gracias por unirte a la comunidad!\n` +
         '-# Mira todo lo que incluye con `/plan`. Al terminar, el servidor vuelve a Gratis sin perder nada de lo configurado.'
     );
   } catch (err) {

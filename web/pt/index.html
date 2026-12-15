@@ -75,14 +75,26 @@
       "offers": [
         {
           "@type": "Offer",
-          "name": "Grátis",
+          "name": "Aprendiz",
           "price": "0",
           "priceCurrency": "USD"
         },
         {
           "@type": "Offer",
-          "name": "Premium",
+          "name": "Adepto",
+          "price": "1.99",
+          "priceCurrency": "USD"
+        },
+        {
+          "@type": "Offer",
+          "name": "Mestre",
           "price": "4.99",
+          "priceCurrency": "USD"
+        },
+        {
+          "@type": "Offer",
+          "name": "Ancião",
+          "price": "8.99",
           "priceCurrency": "USD"
         }
       ]
@@ -260,7 +272,7 @@
           <div class="card"><div class="icon">💀</div><h3>Killboard ao vivo</h3><p>Cada kill e morte da sua guilda com um card: o equipamento dos dois lados, o valor estimado em prata, o que tinha na bolsa e quem causou mais dano e cura.</p></div>
           <div class="card"><div class="icon">🏰</div><h3>Batalhas e resumo semanal</h3><p>Nas ZvZ, uma única mensagem que se atualiza com kills, mortes, prata e top jogadores. Toda segunda, o resumo da semana. As kills grandes ganham destaque.</p></div>
           <div class="card"><div class="icon">🩹</div><h3>Regear verificado</h3><p>O jogador pede o regear pelo ping. O MassUp encontra a morte no killboard, compara com a build e os oficiais aprovam com um botão.</p></div>
-          <div class="card"><div class="icon">🏦</div><h3>Banco da guilda</h3><p>Cada membro vê sua prata em dinheiro e no banco, com ranking. Pede saques que um banqueiro confirma, transfere para outros e a guilda cuida da tesouraria. Premium: regears pagos em prata.</p></div>
+          <div class="card"><div class="icon">🏦</div><h3>Banco da guilda</h3><p>Cada membro vê sua prata em dinheiro e no banco, com ranking. Pede saques que um banqueiro confirma, transfere para outros e a guilda cuida da tesouraria. A partir do Mestre: regears pagos em prata.</p></div>
           <div class="card"><div class="icon">🔗</div><h3>Conta do Albion vinculada</h3><p>Cada membro vincula o personagem e o bot dá os cargos da guilda ou aliança, e tira se ele sair.</p></div>
         </div>
       </div>
@@ -286,11 +298,11 @@
         <div class="section-head">
           <span class="kicker">Planos</span>
           <h2>Comece grátis</h2>
-          <p>Todo o essencial é grátis. O Premium é para guildas que querem a própria marca e o killboard completo.</p>
+          <p>O básico é sempre grátis. Os planos pagos são para guildas que querem a própria marca, mais espaço e as ferramentas avançadas.</p>
         </div>
-        <div class="plans">
+        <div class="plans four">
           <div class="plan">
-            <h3>Grátis</h3>
+            <h3>🪵 Aprendiz</h3>
             <div class="price">$0</div>
             <p class="price-note">Para sempre, sem cartão.</p>
             <ul>
@@ -308,27 +320,58 @@
             </ul>
             <a class="btn btn-ghost" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Adicionar ao Discord</a>
           </div>
+          <div class="plan">
+            <h3>⚔️ Adepto</h3>
+            <div class="price">US$1.99 <small>/ mês</small></div>
+            <p class="price-note">ou US$4.99 por 3 meses · US$16.99 por 12 meses.</p>
+            <p class="plan-lead">Tudo do Aprendiz, mais:</p>
+            <ul>
+              <li>Até 8 pings abertos ao mesmo tempo</li>
+              <li>Até 18 tipos de conteúdo</li>
+              <li>Logo próprio, além de nome, sigla, lema e cor da sua guilda</li>
+              <li>Sem “Criado com MassUp”</li>
+              <li>Ranking de pontos com top 15</li>
+              <li>5 tipos de ticket em 2 painéis, guildas anteriores na ficha e transcrição formatada</li>
+              <li>Loot: importar o log do loot logger, histórico completo e CSV</li>
+              <li>Cargos do Albion: 2 regras, verificação a cada 3 h</li>
+              <li>Painel dos Callers com cor, imagem e emojis próprios, e 6 alertas salvos</li>
+            </ul>
+            <a class="btn btn-ghost" href="https://panel.massup.shop/?lang=pt">Escolher Adepto</a>
+          </div>
           <div class="plan featured">
             <span class="badge">Mais escolhido</span>
-            <h3>💎 Premium</h3>
+            <h3>🛡️ Mestre</h3>
             <div class="price">US$4.99 <small>/ mês</small></div>
-            <p class="price-note">ou US$12.99 por 3 meses · US$44.99 por 12 meses. Pagamento único com qualquer cartão de débito ou crédito, sem renovação automática. Na Colômbia também dá para pagar em pesos com o Mercado Pago. <strong>Teste grátis por 7 dias</strong> entrando no nosso <a href="https://discord.gg/PwePmR8gak">servidor de suporte</a>.</p>
+            <p class="price-note">ou US$12.99 por 3 meses · US$41.99 por 12 meses. <strong>Teste grátis por 7 dias</strong> entrando no nosso <a href="https://discord.gg/PwePmR8gak">servidor de suporte</a>.</p>
+            <p class="plan-lead">Tudo do Adepto, mais:</p>
             <ul>
               <li>Até 25 pings abertos ao mesmo tempo</li>
               <li>Até 25 tipos de conteúdo</li>
-              <li>Logo próprio no banner</li>
-              <li>Nome, tag, lema e cor da sua guilda</li>
-              <li>Ranking de pontos por temporada, com o pódio de cada uma</li>
-              <li>10 tipos de ticket, guildas anteriores na ficha e transcrição formatada</li>
-              <li>Loot: importar o log do loot logger, histórico completo e CSV</li>
+              <li>Ranking de pontos por temporadas, com o pódio de cada uma, ajustes manuais e top 25</li>
+              <li>10 tipos de ticket em 5 painéis</li>
               <li>Killboard de 3 guildas com kills em destaque e menção, resumos de batalha e resumo semanal</li>
-              <li>Regear: histórico completo, CSV e avisos por DM</li>
-              <li>Painel de Callers com cor, imagem e emojis próprios, e 15 alertas salvos</li>
-              <li>Sem “Criado com MassUp”</li>
+              <li>Regear: histórico completo, CSV e avisos no privado</li>
+              <li>Banco: regears pagos em prata, taxa do loot para a tesouraria, histórico e CSV</li>
+              <li>Cargos do Albion: 5 regras, verificação a cada hora</li>
+              <li>15 alertas salvos</li>
             </ul>
-            <a class="btn btn-primary" href="https://panel.massup.shop/?lang=pt">Ativar Premium</a>
+            <a class="btn btn-primary" href="https://panel.massup.shop/?lang=pt">Ativar Mestre</a>
+          </div>
+          <div class="plan">
+            <h3>👑 Ancião</h3>
+            <div class="price">US$8.99 <small>/ mês</small></div>
+            <p class="price-note">ou US$22.99 por 3 meses · US$74.99 por 12 meses.</p>
+            <p class="plan-lead">Tudo do Mestre, com os limites mais altos:</p>
+            <ul>
+              <li>Killboard de 6 guildas</li>
+              <li>Cargos do Albion: 10 regras</li>
+              <li>15 tipos de ticket em 10 painéis</li>
+              <li>25 alertas salvos</li>
+            </ul>
+            <a class="btn btn-ghost" href="https://panel.massup.shop/?lang=pt">Escolher Ancião</a>
           </div>
         </div>
+        <p class="plans-note">Pagamento único com qualquer cartão de débito ou crédito; na Colômbia também dá para pagar em pesos com o Mercado Pago. Sem renovação automática. Se você mudar de plano, os dias que restam são convertidos pelo valor.</p>
       </div>
     </section>
 
