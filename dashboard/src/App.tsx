@@ -61,7 +61,7 @@ export function App() {
           <MotionToggle />
         </div>
         <div>
-          <img src="/avatar-96.webp" alt="" width="96" height="96" />
+          <img src="/avatar-192.webp" alt="" width="96" height="96" />
           <h1>{t('Panel de MassUp')}</h1>
           <p className="muted">{t('Administra los pings, contenidos, compos y builds de tu gremio.')}</p>
           {loginError && <p className="notice">{t('No se pudo iniciar sesión. Inténtalo de nuevo.')}</p>}
@@ -101,7 +101,7 @@ export function App() {
     <ToastProvider>
       <header className="topbar">
         <a className="brand" href="#/">
-          <img src="/avatar-96.webp" alt="" width="96" height="96" />
+          <img src="/avatar-192.webp" alt="" width="96" height="96" />
           MassUp
         </a>
         <span className="spacer" />
