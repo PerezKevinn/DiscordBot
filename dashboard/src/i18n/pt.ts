@@ -1454,5 +1454,5 @@ export const pt: Record<string, string> = {
   "General y por tipo": "Geral e por tipo",
   "Tu plan permite {n} alertas guardadas": "Seu plano permite {n} alertas salvos",
   "Un emoji o uno del servidor: escribe \\:nombre: en Discord y copia lo que sale (<:nombre:id>)": "Um emoji ou um do servidor: digite \\:nome: no Discord e copie o que aparece (<:nome:id>)",
-  "Esto vuelve a las plantillas por defecto y borra tus contenidos personalizados, sus builds y los roles de aviso por contenido. Los contenidos que siguen conservan su canal de publicación. ¿Seguro?": "Isto volta aos modelos padrão e apaga seus conteúdos personalizados, suas builds e os cargos de aviso por conteúdo. Os conteúdos que continuam mantêm seu canal de publicação. Tem certeza?",
+  "Esto vuelve a las plantillas por defecto que caben en tu plan y borra tus contenidos personalizados, sus builds y los roles de aviso por contenido. Los contenidos que siguen conservan su canal de publicación. ¿Seguro?": "Isto volta aos modelos padrão que cabem no seu plano e apaga seus conteúdos personalizados, suas builds e os cargos de aviso por conteúdo. Os conteúdos que continuam mantêm seu canal de publicação. Tem certeza?",
 };

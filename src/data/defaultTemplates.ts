@@ -199,3 +199,21 @@ export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
 export function cloneDefaultContentTypes(): ContentTypeConfig[] {
   return JSON.parse(JSON.stringify(DEFAULT_CONTENT_TYPES));
 }
+
+/** Prioridad de las plantillas cuando el plan no deja tenerlas todas: primero las que más usa un gremio. */
+export const STARTER_PRIORITY = ['zvz', 'gankeo', 'grupal', 'ava_dungeon', 'hellgate', 'gank_ava', 'faccion', 'dorados', 'azules', 'rastreo', 'escolta'];
+
+/**
+ * Plantillas con las que arranca un servidor (o vuelve al restablecer): las max más usadas según
+ * STARTER_PRIORITY, en el orden de la lista por defecto. Las demás se pueden crear a mano.
+ */
+export function starterContentTypes(max: number): ContentTypeConfig[] {
+  const all = cloneDefaultContentTypes();
+  if (all.length <= max) return all;
+  const rank = (id: string) => {
+    const i = STARTER_PRIORITY.indexOf(id);
+    return i < 0 ? STARTER_PRIORITY.length : i;
+  };
+  const keep = new Set([...all].sort((a, b) => rank(a.id) - rank(b.id)).slice(0, Math.max(1, max)).map((c) => c.id));
+  return all.filter((c) => keep.has(c.id));
+}

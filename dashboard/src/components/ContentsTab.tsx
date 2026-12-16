@@ -276,7 +276,7 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
         <button
           className="btn-ghost btn-sm"
           onClick={() =>
-            window.confirm(t('Esto vuelve a las plantillas por defecto y borra tus contenidos personalizados, sus builds y los roles de aviso por contenido. Los contenidos que siguen conservan su canal de publicación. ¿Seguro?')) &&
+            window.confirm(t('Esto vuelve a las plantillas por defecto que caben en tu plan y borra tus contenidos personalizados, sus builds y los roles de aviso por contenido. Los contenidos que siguen conservan su canal de publicación. ¿Seguro?')) &&
             void save(() => api.resetContents(data.guild.id), t('Plantillas restablecidas'))
           }
         >

@@ -5,7 +5,8 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { cloneDefaultContentTypes } from '../data/defaultTemplates';
+import { cloneDefaultContentTypes, starterContentTypes } from '../data/defaultTemplates';
+import { getLimits, PLAN_LIMITS } from './plans';
 import { applyGameNames, NAMES_VERSION } from '../data/gameNames';
 import { ActivePing, ContentTypeConfig, DraftPingSession, GuildConfig, RoleTemplate } from '../types/ping';
 import { evictPoints, purgePoints } from './points';
@@ -87,7 +88,8 @@ function buildDefaultConfig(guildId: string, guildName: string): GuildConfig {
     colors: { ...DEFAULT_COLORS },
     pingRoles: {},
     plan: 'free',
-    contentTypes: cloneDefaultContentTypes(),
+    // Un servidor nuevo es gratis: arranca con las plantillas que caben en Aprendiz.
+    contentTypes: starterContentTypes(PLAN_LIMITS.free.maxContentTypes),
     namesVersion: NAMES_VERSION,
     createdAt: Date.now(),
   };
@@ -225,7 +227,8 @@ export class ConfigManager {
     const config = this.getConfig(guildId);
     // Los contenidos que siguen existiendo (mismo id) conservan su canal de publicación.
     const channels = new Map(config.contentTypes.filter((c) => c.channelId).map((c) => [c.id, c.channelId!]));
-    config.contentTypes = cloneDefaultContentTypes().map((c) => (channels.has(c.id) ? { ...c, channelId: channels.get(c.id) } : c));
+    // Solo las que caben en su plan; con un plan mayor, todas.
+    config.contentTypes = starterContentTypes(getLimits(config).maxContentTypes).map((c) => (channels.has(c.id) ? { ...c, channelId: channels.get(c.id) } : c));
     config.namesVersion = NAMES_VERSION;
     config.pingRoles = {};
     this.saveConfig(config);
