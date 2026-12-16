@@ -2,26 +2,40 @@
 # Instala o actualiza MassUp en el VPS: descarga, compila el bot y el panel y reinicia con pm2.
 # Ejecutar como el usuario "massup" dentro de la carpeta del bot:
 #   cd ~/massup && bash deploy/deploy.sh
+#
+# Todo va dentro de main(): bash lee la función entera antes de ejecutarla, así que el script
+# sigue igual aunque el git reset de abajo reemplace este mismo archivo a mitad de camino.
 set -euo pipefail
-cd "$(dirname "$0")/.."
 
-[ -f .env ] || { echo "Falta el archivo .env"; exit 1; }
-grep -q '^DEV_MODE=false' .env || echo "⚠️  Aviso: DEV_MODE no está en false (los comandos solo se registrarán en tu servidor)."
+main() {
+  cd "$(dirname "$0")/.."
 
-echo "==> Descargando la última versión"
-git pull --ff-only
+  [ -f .env ] || { echo "Falta el archivo .env"; exit 1; }
+  grep -q '^DEV_MODE=false' .env || echo "⚠️  Aviso: DEV_MODE no está en false (los comandos solo se registrarán en tu servidor)."
 
-echo "==> Dependencias y compilación del bot"
-npm ci
-npm run build
+  echo "==> Descargando la última versión"
+  # fetch + reset en lugar de pull: si master se reescribe (force-push), el VPS se alinea igual.
+  # Ojo: descarta cambios hechos a mano en archivos del repo; .env y data/ no están en git y no se tocan.
+  local branch
+  branch="$(git rev-parse --abbrev-ref HEAD)"
+  git fetch --prune origin "$branch"
+  git reset --hard "origin/$branch"
 
-echo "==> Panel web"
-npm run panel:install
-npm run panel:build
+  echo "==> Dependencias y compilación del bot"
+  npm ci
+  npm run build
 
-echo "==> (Re)iniciando"
-chmod 600 .env
-pm2 startOrReload ecosystem.config.cjs
-pm2 save
-pm2 status massup
-echo "Hecho. Registros en vivo: pm2 logs massup"
+  echo "==> Panel web"
+  npm run panel:install
+  npm run panel:build
+
+  echo "==> (Re)iniciando"
+  chmod 600 .env
+  pm2 startOrReload ecosystem.config.cjs
+  pm2 save
+  pm2 status massup
+  echo "Hecho. Registros en vivo: pm2 logs massup"
+}
+
+main "$@"
+exit
