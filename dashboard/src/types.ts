@@ -76,6 +76,8 @@ export interface Content {
   createThread?: boolean;
   /** Canal donde se publican sus pings; sin valor, el canal de pings por defecto (o donde se use /ping). */
   channelId?: string | null;
+  /** Rol que mencionan sus pings; sin valor, el aviso por defecto del servidor. */
+  pingRoleId?: string | null;
 }
 
 /** Compo compartida con código (GET /api/shared-compos/:code): el contenido viene sin ids. */

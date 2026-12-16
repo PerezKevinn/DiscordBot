@@ -567,6 +567,7 @@ export async function buildPanel(client: Client) {
       },
       contents: config.contentTypes.map((c) => ({
         ...c,
+        pingRoleId: config.pingRoles[c.id] ?? null,
         roles: c.roles.map((r) => {
           const { name, weapons } = splitRoleLabel(r.label);
           return { id: r.id, name, weapons: weapons ?? '', emoji: r.emoji, maxSlots: r.maxSlots, description: r.description ?? '', build: r.build ?? {}, enchant: r.enchant ?? {}, swaps: r.swaps ?? [] };
@@ -838,6 +839,15 @@ export async function buildPanel(client: Client) {
     if (missing.length) throw new HttpError(400, `Al bot le faltan permisos en #${ch.name}: ${missing.join(', ')}`);
   };
 
+  // Rol de aviso de un contenido: tiene que existir en el servidor y no ser @everyone (para eso está el botón 🔔 Aviso).
+  const setContentPingRole = (guild: Guild, config: GuildConfig, contentId: string, roleId: string | null | undefined) => {
+    if (roleId === undefined) return;
+    if (roleId && (!guild.roles.cache.has(roleId) || roleId === guild.id)) throw new HttpError(400, 'Rol de aviso no válido');
+    if (roleId) config.pingRoles[contentId] = roleId;
+    else delete config.pingRoles[contentId];
+    ConfigManager.saveConfig(config);
+  };
+
   app.post('/api/guilds/:guildId/contents', async (req) => {
     const { guild, config } = await requireGuild(req);
     if (config.contentTypes.length >= getLimits(config).maxContentTypes) {
@@ -845,7 +855,10 @@ export async function buildPanel(client: Client) {
     }
     const input = parse(contentSchema, req.body);
     checkContentChannel(guild, input.channelId);
-    ConfigManager.upsertContentType(guild.id, toContentType(newContentId(input.name, config.contentTypes), input));
+    if (input.pingRoleId && (!guild.roles.cache.has(input.pingRoleId) || input.pingRoleId === guild.id)) throw new HttpError(400, 'Rol de aviso no válido');
+    const id = newContentId(input.name, config.contentTypes);
+    ConfigManager.upsertContentType(guild.id, toContentType(id, input));
+    setContentPingRole(guild, ConfigManager.getConfig(guild.id), id, input.pingRoleId);
     return serializeGuild(guild, ConfigManager.getConfig(guild.id));
   });
 
@@ -856,9 +869,11 @@ export async function buildPanel(client: Client) {
     if (!current) throw new HttpError(404, 'Contenido no encontrado');
     const input = parse(contentSchema, req.body);
     checkContentChannel(guild, input.channelId, current.channelId);
+    if (input.pingRoleId && (!guild.roles.cache.has(input.pingRoleId) || input.pingRoleId === guild.id)) throw new HttpError(400, 'Rol de aviso no válido');
     // Sin channelId en el cuerpo se conserva el canal que tenía; null lo quita.
     if (input.channelId === undefined) input.channelId = current.channelId ?? null;
     ConfigManager.upsertContentType(guild.id, toContentType(contentId, input));
+    setContentPingRole(guild, ConfigManager.getConfig(guild.id), contentId, input.pingRoleId);
     return serializeGuild(guild, ConfigManager.getConfig(guild.id));
   });
 

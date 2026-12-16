@@ -90,7 +90,7 @@ Cuatro planes, de menos a más (`PLAN_LIMITS` en `src/utils/plans.ts`). Lo bási
 | | 🪵 Aprendiz (gratis) | ⚔️ Adepto | 🛡️ Maestro | 👑 Anciano |
 |---|---|---|---|---|
 | Pings abiertos a la vez | 2 | 5 | 15 | 25 |
-| Tipos de contenido | 6 | 12 | 25 | 25 |
+| Tipos de contenido | 3 | 8 | 16 (todos los de Albion) | 25 (con variantes) |
 | Marca propia (logo, nombre, siglas, lema, color) | — | ✅ | ✅ | ✅ |
 | Pie "Creado con MassUp" | Sí | No | No | No |
 | Ranking de puntos | Top 10 | Top 15 | Temporadas, ajustes, top 25 | Temporadas, ajustes, top 25 |
