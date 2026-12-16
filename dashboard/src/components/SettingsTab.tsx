@@ -68,10 +68,22 @@ export function SettingsTab({ data, save }: { data: GuildData; save: Save }) {
               {channels.map((c) => (
                 <option key={c.id} value={c.id}>
                   #{c.name}
-                  {c.botCanSend ? '' : ` (${t('el bot no puede escribir')})`}
+                  {c.pingMissing.length ? ` (${t('al bot le faltan permisos')})` : ''}
                 </option>
               ))}
             </select>
+            <span className="muted small">
+              {t('Para los contenidos sin canal propio. El canal de cada contenido se elige en Contenidos → Opciones del ping.')}{' '}
+              {t('{n} de {total} contenidos tienen canal propio.', { n: data.contents.filter((c) => c.channelId).length, total: data.contents.length })}
+            </span>
+            {(() => {
+              const picked = s.pingTargetChannelId ? channels.find((c) => c.id === s.pingTargetChannelId) : undefined;
+              return picked && picked.pingMissing.length > 0 ? (
+                <span className="notice small" style={{ margin: 0 }}>
+                  ⚠️ {t('Al bot le faltan permisos en #{name}: {perms}. Los pings fallarán hasta que se los des.', { name: picked.name, perms: picked.pingMissing.map((p) => t(p)).join(', ') })}
+                </span>
+              ) : null;
+            })()}
           </label>
           <label className="field">
             {t('Categoría de las voces temporales')}

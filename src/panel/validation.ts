@@ -7,7 +7,7 @@
 import crypto from 'crypto';
 import { z } from 'zod';
 import { clampEnchant, getItem, ItemSlot } from '../data/items';
-import { sanitizeEmoji } from '../handlers/compoEditor';
+import { sanitizeEmoji } from '../utils/emoji';
 import { cleanUserText } from '../utils/security';
 import { composeRoleLabel } from '../utils/ui';
 import { BuildEnchant, ContentTypeConfig, MAX_SWAPS_PER_ROLE, RoleBuild, RoleTemplate } from '../types/ping';
@@ -99,6 +99,8 @@ export const contentSchema = z.object({
   /** Límite de la voz temporal: 'party', un número de 1 a 99, o null / sin valor para sin límite. */
   voiceLimit: z.union([z.literal('party'), z.number().int().min(1).max(MAX_VOICE_LIMIT)]).nullable().optional(),
   createThread: z.boolean().optional().default(true),
+  /** Canal donde se publican sus pings; null lo quita (se usa el de por defecto) y sin valor no cambia. */
+  channelId: optionalSnowflake,
 });
 
 /** Importar una compo compartida (POST /contents/import): código y, si se sustituye, el contenido. */
@@ -177,6 +179,7 @@ export function toContentType(id: string, input: ContentInput): ContentTypeConfi
     createVoice: input.createVoice,
     ...(input.voiceLimit != null ? { voiceLimit: input.voiceLimit } : {}),
     createThread: input.createThread,
+    ...(input.channelId ? { channelId: input.channelId } : {}),
   };
 }
 
@@ -199,6 +202,7 @@ export const settingsSchema = z.object({
       serverCooldownSeconds: z.number().int().min(0).max(3600).optional(),
       presetButtons: z.boolean().optional(),
       allowCustom: z.boolean().optional(),
+      channelId: snowflake.nullable().optional(),
       presets: z
         .array(
           z
@@ -209,6 +213,7 @@ export const settingsSchema = z.object({
               message: text(1500).refine((m) => m.length > 0, 'Cada alerta necesita un mensaje'),
               mention: z.enum(['everyone', 'here', 'role', 'none']),
               roleId: snowflake.nullable().optional(),
+              channelId: snowflake.nullable().optional(),
             })
             .strict()
         )
@@ -501,12 +506,12 @@ export const bankSettingsSchema = z
   .strict();
 
 /**
- * Movimiento manual del banco: depósito al banco de un miembro, ajuste de su saldo (con signo) o
- * ingreso/gasto de la tesorería (con signo). El máximo coincide con MAX_AMOUNT de utils/bank.ts.
+ * Movimiento manual del banco: depósito a la plata de un miembro, ajuste de su plata (con signo),
+ * loot (con signo; se paga con items) o ingreso/gasto de la tesorería (con signo). El máximo coincide con MAX_AMOUNT de utils/bank.ts.
  */
 export const bankMoveSchema = z
   .object({
-    kind: z.enum(['deposit', 'adjust', 'treasury']),
+    kind: z.enum(['deposit', 'adjust', 'loot', 'treasury']),
     userId: snowflake.optional(),
     amount: z.number().int().min(-100_000_000_000).max(100_000_000_000).refine((n) => n !== 0, 'no puede ser 0'),
     note: text(120).optional(),

@@ -1,7 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alertDenied, buildAlert } from './alertHandler';
-import { AlertSettingsError, alertSettings, hourlyWait, recordAlert, resetAlertQuota, serverWait, updateAlertSettings, usablePresets } from '../utils/guildAlerts';
+import { ChannelType, PermissionFlagsBits } from 'discord.js';
+import { alertDenied, buildAlert, fallbackHereText, handleAlertCommand, pickAlertChannel, postedElsewhereText } from './alertHandler';
+import {
+  AlertSettingsError,
+  alertChannelChain,
+  alertChannelIssues,
+  alertChannelProblem,
+  alertChannelProblemText,
+  alertSettings,
+  hourlyWait,
+  mentionNeedsEveryone,
+  recordAlert,
+  resetAlertQuota,
+  serverWait,
+  updateAlertSettings,
+  usablePresets,
+  type AlertGuildLike,
+} from '../utils/guildAlerts';
 import { ALERT_PRESET_PREFIX, buildFixedCallerPanel, mentionChoices, nextMention, effectiveMention } from '../utils/panelBuilder';
 import type { DraftPingSession, GuildConfig } from '../types/ping';
 
@@ -114,4 +130,162 @@ test('panel de Callers: botones de alertas guardadas en una segunda fila', () =>
   updateAlertSettings(config, { presetButtons: false });
   const off = buildFixedCallerPanel(config).components.map((r) => r.toJSON());
   assert.equal(off.flatMap((r) => r.components).filter((c) => 'custom_id' in c && c.custom_id.startsWith(ALERT_PRESET_PREFIX)).length, 0);
+});
+
+// ---------- Canal de publicación ----------
+
+const GENERAL = '840000000000000010';
+const TYPE_CH = '840000000000000011';
+const HERE = '840000000000000012';
+const paidUntil = () => ({ plan: 'premium' as const, premiumTier: 'adept' as const, premiumUntil: Date.now() + 86_400_000 });
+
+test('canal de alertas: tipo → general → donde se lanza', () => {
+  const preset = { id: 'gank01', label: 'Gank', message: 'gank', mention: 'everyone' as const, channelId: TYPE_CH };
+  const other = { id: 'def001', label: 'Def', message: 'def', mention: 'none' as const };
+  const paid = { guildId: 'g', ...paidUntil(), alerts: { ...alertSettings({} as GuildConfig), channelId: GENERAL, presets: [preset, other] } } as GuildConfig;
+  assert.deepEqual(alertChannelChain(paid, preset), [TYPE_CH, GENERAL], 'el canal del tipo manda sobre el general');
+  assert.deepEqual(alertChannelChain(paid, other), [GENERAL], 'sin canal propio, el general');
+  assert.deepEqual(alertChannelChain(paid), [GENERAL], 'los mensajes propios van al general');
+
+  const free = { ...paid, plan: 'free' } as GuildConfig;
+  assert.deepEqual(alertChannelChain(free, preset), [GENERAL], 'en gratis el canal por tipo no se usa');
+
+  const none = { guildId: 'g', plan: 'free', alerts: { ...alertSettings({} as GuildConfig), presets: [other] } } as GuildConfig;
+  assert.deepEqual(alertChannelChain(none, other), [], 'sin canales: donde se lanza, como siempre');
+
+  // Elección real: el primero que sirve; si es el mismo canal o no hay ninguno, el de la interacción.
+  assert.deepEqual(pickAlertChannel([TYPE_CH, GENERAL], HERE, () => true), { channelId: TYPE_CH, skipped: [] });
+  assert.deepEqual(pickAlertChannel([TYPE_CH, GENERAL], HERE, (id) => id === GENERAL), { channelId: GENERAL, skipped: [TYPE_CH] });
+  assert.deepEqual(pickAlertChannel([TYPE_CH, GENERAL], HERE, () => false), { channelId: null, skipped: [TYPE_CH, GENERAL] });
+  assert.deepEqual(pickAlertChannel([HERE, GENERAL], HERE, () => true), { channelId: null, skipped: [] });
+  assert.deepEqual(pickAlertChannel([], HERE, () => true), { channelId: null, skipped: [] });
+});
+
+test('canal de alertas: respuesta privada con el enlace y aviso si se saltó un canal', () => {
+  const url = 'https://discord.com/channels/1/2/3';
+  assert.equal(postedElsewhereText(GENERAL, url), `✅ Alerta publicada en <#${GENERAL}>: ${url}`);
+  assert.match(postedElsewhereText(GENERAL, url, [TYPE_CH]), new RegExp(`No pude publicar en <#${TYPE_CH}>`));
+  assert.match(fallbackHereText([GENERAL]), /salió aquí/);
+  assert.match(alertDenied({ kind: 'everyone' }, true, false, GENERAL)!, new RegExp(`en <#${GENERAL}>`));
+});
+
+test('canal de alertas: migración de la configuración guardada antes de los canales', () => {
+  // Servidor guardado antes: sin channelId en ningún sitio. Sigue publicando donde se lanza.
+  const legacy = {
+    guildId: 'g',
+    plan: 'free',
+    alerts: { enabled: true, mention: 'here', allowOverride: true, cooldownSeconds: 30, maxPerHour: 0, presets: [{ id: 'abc123', label: 'TG', message: 'gente de TG', mention: 'everyone' }] },
+  } as unknown as GuildConfig;
+  const s = alertSettings(legacy);
+  assert.equal(s.channelId, undefined);
+  assert.equal(s.serverCooldownSeconds, 0, 'los campos nuevos toman su valor por defecto');
+  assert.deepEqual(alertChannelChain(legacy, s.presets[0]), []);
+  // Un valor dañado se descarta en vez de romper la alerta.
+  const broken = { guildId: 'g', ...paidUntil(), alerts: { ...s, channelId: 'canal', presets: [{ ...s.presets[0], channelId: 42 }] } } as unknown as GuildConfig;
+  assert.equal(alertSettings(broken).channelId, undefined);
+  assert.equal(alertSettings(broken).presets[0].channelId, undefined);
+  assert.deepEqual(alertChannelChain(broken, alertSettings(broken).presets[0]), []);
+  // Guardar sin channelId (panel antiguo) conserva el canal; null lo quita.
+  const cfg = { guildId: 'g', ...paidUntil() } as GuildConfig;
+  updateAlertSettings(cfg, { channelId: GENERAL, presets: [{ id: 'abc123', label: 'TG', message: 'tg', mention: 'none', channelId: TYPE_CH }] });
+  updateAlertSettings(cfg, { presets: [{ id: 'abc123', label: 'TG', message: 'tg', mention: 'none' }] });
+  assert.equal(alertSettings(cfg).presets[0].channelId, TYPE_CH);
+  assert.equal(alertSettings(cfg).channelId, GENERAL);
+  updateAlertSettings(cfg, { channelId: null, presets: [{ id: 'abc123', label: 'TG', message: 'tg', mention: 'none', channelId: null }] });
+  assert.equal(alertSettings(cfg).channelId, undefined);
+  assert.equal(alertSettings(cfg).presets[0].channelId, undefined);
+});
+
+test('canal de alertas: el canal por tipo es de pago', () => {
+  const cfg = { guildId: 'g', plan: 'free' } as GuildConfig;
+  assert.throws(
+    () => updateAlertSettings(cfg, { presets: [{ label: 'TG', message: 'tg', mention: 'none', channelId: TYPE_CH }] }),
+    (e: unknown) => e instanceof AlertSettingsError && e.status === 403
+  );
+  // El canal general es gratis.
+  assert.equal(updateAlertSettings(cfg, { channelId: GENERAL }).channelId, GENERAL);
+});
+
+test('canal de alertas: existe, es de texto o anuncios y el bot tiene los permisos', () => {
+  const ch = (type: ChannelType, missing: bigint[] = []) => ({ name: 'alertas', type, permissionsFor: () => ({ has: (p: bigint) => !missing.includes(p) }) });
+  const me = {};
+  assert.equal(alertChannelProblem(undefined, me, false), 'missing');
+  assert.equal(alertChannelProblem(ch(ChannelType.GuildVoice), me, false), 'type');
+  assert.equal(alertChannelProblem(ch(ChannelType.GuildText), me, true), null);
+  assert.equal(alertChannelProblem(ch(ChannelType.GuildAnnouncement), me, true), null);
+  assert.equal(alertChannelProblem(ch(ChannelType.GuildText, [PermissionFlagsBits.ViewChannel]), me, false), 'view');
+  assert.equal(alertChannelProblem(ch(ChannelType.GuildText, [PermissionFlagsBits.SendMessages]), me, false), 'send');
+  assert.equal(alertChannelProblem(ch(ChannelType.GuildText, [PermissionFlagsBits.EmbedLinks]), me, false), 'embed');
+  assert.equal(alertChannelProblem(ch(ChannelType.GuildText, [PermissionFlagsBits.MentionEveryone]), me, false), null, 'sin @everyone no hace falta');
+  assert.equal(alertChannelProblem(ch(ChannelType.GuildText, [PermissionFlagsBits.MentionEveryone]), me, true), 'mention');
+  assert.equal(alertChannelProblemText('send', 'alertas', 'Gank'), 'No puedo enviar mensajes en #alertas (alerta «Gank»)');
+  assert.equal(mentionNeedsEveryone('here', undefined), true);
+  assert.equal(mentionNeedsEveryone('role', true), false);
+  assert.equal(mentionNeedsEveryone('role', false), true);
+  assert.equal(mentionNeedsEveryone('none', undefined), false);
+
+  // Avisos del panel: el general necesita @everyone si una plantilla que sale por él lo usa.
+  const channels = new Map([
+    [GENERAL, ch(ChannelType.GuildText, [PermissionFlagsBits.MentionEveryone])],
+    [TYPE_CH, ch(ChannelType.GuildText, [PermissionFlagsBits.SendMessages])],
+  ]);
+  const guild: AlertGuildLike = { channels: { cache: channels }, roles: { cache: new Map() }, members: { me } };
+  const base = alertSettings({} as GuildConfig);
+  const cfg = {
+    guildId: 'g',
+    ...paidUntil(),
+    alerts: { ...base, allowCustom: false, channelId: GENERAL, presets: [{ id: 'a00001', label: 'A', message: 'a', mention: 'everyone', channelId: TYPE_CH }] },
+  } as GuildConfig;
+  assert.deepEqual(alertChannelIssues(guild, cfg), [{ presetId: 'a00001', channelId: TYPE_CH, problem: 'send' }]);
+  cfg.alerts!.presets.push({ id: 'b00001', label: 'B', message: 'b', mention: 'here' });
+  assert.deepEqual(alertChannelIssues(guild, cfg)[0], { presetId: null, channelId: GENERAL, problem: 'mention' });
+});
+
+/** /alerta con una interacción falsa: devuelve lo que respondió y lo que se publicó en otros canales. */
+async function runAlert(channels: Map<string, unknown>, generalId: string | undefined) {
+  resetAlertQuota();
+  const replies: Array<{ content?: string; flags?: unknown }> = [];
+  const followUps: Array<{ content?: string; flags?: unknown }> = [];
+  const config = { guildId: 'g' + Math.random(), plan: 'free', alerts: { ...alertSettings({} as GuildConfig), cooldownSeconds: 0, channelId: generalId } } as GuildConfig;
+  const interaction = {
+    guildId: config.guildId,
+    channelId: HERE,
+    user: { id: '111' },
+    member: null,
+    memberPermissions: { has: () => true },
+    appPermissions: { has: () => true },
+    guild: { members: { me: {} }, channels: { cache: channels }, roles: { cache: new Map() } },
+    options: { getString: (n: string) => (n === 'mensaje' ? 'gente de TG' : null), getRole: () => null },
+    reply: async (x: { content?: string }) => void replies.push(x),
+    followUp: async (x: { content?: string }) => void followUps.push(x),
+  };
+  await handleAlertCommand(interaction as never, config);
+  return { replies, followUps };
+}
+
+test('canal de alertas: publica en el canal general y responde en privado con el enlace', async () => {
+  const sent: unknown[] = [];
+  const general = { id: GENERAL, type: ChannelType.GuildText, permissionsFor: () => ({ has: () => true }), send: async (x: unknown) => (sent.push(x), { url: 'https://discord.com/channels/1/2/3' }) };
+  const { replies } = await runAlert(new Map([[GENERAL, general]]), GENERAL);
+  assert.equal(sent.length, 1);
+  assert.match((sent[0] as { content: string }).content, /@everyone gente de TG\n-# Alerta de <@111>/);
+  assert.equal(replies.length, 1);
+  assert.match(replies[0].content!, /Alerta publicada en .*discord\.com\/channels\/1\/2\/3/);
+  assert.ok(replies[0].flags, 'la respuesta con el enlace es privada');
+});
+
+test('canal de alertas: si el canal no existe, sin permisos o falla el envío, la alerta sale igual donde se lanzó', async () => {
+  const deny = (perm: bigint) => ({ id: GENERAL, type: ChannelType.GuildText, permissionsFor: () => ({ has: (p: bigint) => p !== perm }), send: async () => ({ url: 'x' }) });
+  const broken = { id: GENERAL, type: ChannelType.GuildText, permissionsFor: () => ({ has: () => true }), send: async () => { throw new Error('Unknown Channel'); } };
+  for (const [name, channels] of [
+    ['no existe', new Map()],
+    ['sin Enviar mensajes', new Map([[GENERAL, deny(PermissionFlagsBits.SendMessages)]])],
+    ['sin Mencionar @everyone', new Map([[GENERAL, deny(PermissionFlagsBits.MentionEveryone)]])],
+    ['falla el envío', new Map([[GENERAL, broken]])],
+  ] as const) {
+    const { replies, followUps } = await runAlert(channels as Map<string, unknown>, GENERAL);
+    assert.equal(replies[0]?.content, '🚨 @everyone gente de TG', `${name}: la alerta sale en público donde se lanzó`);
+    assert.equal(replies[0]?.flags, undefined, name);
+    assert.match(followUps[0]?.content ?? '', /No pude publicar en <#840000000000000010> y la alerta salió aquí/, `${name}: se avisa en privado`);
+  }
 });

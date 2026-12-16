@@ -163,7 +163,7 @@ test('/banco retirar: queda retenido y se publica con los botones del banquero (
   await H.handleBankCommand(command(ANA, 'retirar', { cantidad: '600k' }), config);
   const [r] = B.listWithdrawals(config.guildId, 'pending');
   assert.equal(r.amount, 600_000);
-  assert.equal(B.balanceOf(config.guildId, ANA).available, 400_000);
+  assert.equal(B.balanceOf(config.guildId, ANA).available.silver, 400_000);
   assert.equal(log.posted.length, 1);
   assert.equal(log.posted[0].components.length, 1, 'botones Pagado / Rechazar');
   assert.deepEqual(B.getWithdrawal(config.guildId, r.id)?.message, { channelId: CHANNEL, messageId: '800000000000000800' });
@@ -232,7 +232,7 @@ test('rechazar con motivo desde el formulario y cancelar solo quien lo pidió', 
   assert.match(last(log).content ?? '', /Solo quien la pidió/);
   await H.handleBankInteraction(button(ANA, `bk_cancel:${r2.id}`), config);
   assert.equal(B.getWithdrawal(config.guildId, r2.id)?.status, 'cancelled');
-  assert.deepEqual([B.balanceOf(config.guildId, ANA).total, B.balanceOf(config.guildId, ANA).held], [1_000_000, 0]);
+  assert.deepEqual([B.balanceOf(config.guildId, ANA).total, B.balanceOf(config.guildId, ANA).held.silver], [1_000_000, 0]);
 });
 
 test('con el banco desactivado los botones no pagan, pero se puede cancelar', async () => {
@@ -255,4 +255,38 @@ test('depositar y tesorería son solo para banqueros', async () => {
   await H.handleBankCommand(command(ANA, 'tesoreria', { cantidad: '+5m' }), config);
   assert.match(last(log).content ?? '', /Solo los banqueros/);
   assert.equal(B.treasuryOf(config.guildId), 0);
+});
+
+test('/banco loot: solo banqueros; suma o resta loot sin tocar la tesorería', async () => {
+  const config = guild();
+  const { log, command } = env(config);
+  const withUser = (i: ChatInputCommandInteraction) => {
+    (i.options as unknown as { getUser: () => unknown }).getUser = () => ({ id: ANA, bot: false, username: 'ana', displayName: 'Ana', displayAvatarURL: () => 'https://cdn.discordapp.com/embed/avatars/0.png' });
+    return i;
+  };
+  await H.handleBankCommand(withUser(command(ANA, 'loot', { cantidad: '+5m' })), config);
+  assert.match(last(log).content ?? '', /Solo los banqueros/);
+  await H.handleBankCommand(withUser(command(BANKER, 'loot', { cantidad: '+5m', nota: 'ZvZ' }, [ROLE])), config);
+  assert.match(last(log).content ?? '', /Loot de \*\*\+5\.000\.000\*\*/);
+  await H.handleBankCommand(withUser(command(BANKER, 'loot', { cantidad: '-1m' }, [ROLE])), config);
+  assert.deepEqual([B.balanceOf(config.guildId, ANA).loot, B.balanceOf(config.guildId, ANA).silver, B.treasuryOf(config.guildId)], [4_000_000, 0, 0]);
+  await H.handleBankCommand(withUser(command(BANKER, 'loot', { cantidad: 'abc' }, [ROLE])), config);
+  assert.match(last(log).content ?? '', /No entiendo esa cantidad/);
+});
+
+test('/banco retirar tipo loot: retiene el loot y al pagarlo se entrega en items sin tocar la tesorería', async () => {
+  const config = guild();
+  B.lootMove(config, OTHER, 'Otro', 2_000_000, BANKER);
+  const { log, command, button } = env(config);
+  // Pedir de más no deja enfriamiento.
+  await H.handleBankCommand(command(OTHER, 'retirar', { cantidad: '2,5m', tipo: 'loot' }), config);
+  assert.match(last(log).content ?? '', /tanto loot/);
+  await H.handleBankCommand(command(OTHER, 'retirar', { cantidad: '1,5m', tipo: 'loot' }), config);
+  const [r] = B.listWithdrawals(config.guildId, 'pending');
+  assert.deepEqual([r.amount, r.currency], [1_500_000, 'loot']);
+  assert.match(last(log).content ?? '', /de loot/);
+  await H.handleBankInteraction(button(BANKER, `bk_paid:${r.id}`, [ROLE]), config);
+  assert.equal(B.getWithdrawal(config.guildId, r.id)?.status, 'paid');
+  assert.deepEqual([B.balanceOf(config.guildId, OTHER).loot, B.treasuryOf(config.guildId)], [500_000, 0]);
+  assert.match(log.dms[0], /de loot \(en items\)/);
 });

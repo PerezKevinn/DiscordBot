@@ -21,15 +21,15 @@
   <link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt" />
   <link rel="alternate" hreflang="x-default" href="https://www.massup.shop/" />
   <meta property="og:type" content="website" />
-  <meta name="theme-color" content="#f5f7fa" />
-  <meta name="color-scheme" content="light dark" />
-  <script src="/theme.js"></script>
+  <meta name="theme-color" content="#080b11" />
+  <meta name="color-scheme" content="dark" />
   <link rel="icon" type="image/png" href="/img/favicon.png" />
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/fonts/rajdhani-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/forge.css" />
   <link rel="stylesheet" href="/styles.css" />
+  <script src="/site.js" defer></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -165,36 +165,30 @@
 }
   </script>
 </head>
-<body>
+<body class="f-backdrop" data-page="home">
   <header class="nav">
-    <div class="container">
+    <div class="nav-bar">
       <a class="brand" href="/en"><img src="/img/avatar-96.webp" alt="" width="34" height="34" />MassUp</a>
-      <nav class="nav-links">
-        <a class="nav-sec" href="#features">Features</a>
-        <a class="nav-sec" href="#get-started">Get started</a>
-        <a class="nav-sec" href="#plans">Plans</a>
-        <a class="nav-sec" href="#faq">FAQ</a>
-        <a class="nav-sec" href="/en/commands">Commands</a>
-        <a class="nav-sec" href="https://panel.massup.shop/?lang=en">Panel</a>
+      <nav class="nav-links" aria-label="Sections"><a href="#features">Features</a><a class="nav-opt" href="#get-started">Get started</a><a href="#plans">Plans</a><a class="nav-opt" href="#faq">FAQ</a><a href="/en/commands">Commands</a><a href="https://panel.massup.shop/?lang=en">Panel</a></nav>
+      <div class="nav-tools">
         <details class="lang-menu"><summary aria-label="Language" title="Language"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect y="0.00" width="30" height="1.54" fill="#b22234"/><rect y="3.08" width="30" height="1.54" fill="#b22234"/><rect y="6.15" width="30" height="1.54" fill="#b22234"/><rect y="9.23" width="30" height="1.54" fill="#b22234"/><rect y="12.31" width="30" height="1.54" fill="#b22234"/><rect y="15.38" width="30" height="1.54" fill="#b22234"/><rect y="18.46" width="30" height="1.54" fill="#b22234"/><rect width="13" height="10.77" fill="#3c3b6e"/></svg><span class="lang-code">EN</span></summary><div class="lang-list"><a href="/" hreflang="es" lang="es"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg><span>Español</span></a><a href="/en" hreflang="en" lang="en" aria-current="page"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect y="0.00" width="30" height="1.54" fill="#b22234"/><rect y="3.08" width="30" height="1.54" fill="#b22234"/><rect y="6.15" width="30" height="1.54" fill="#b22234"/><rect y="9.23" width="30" height="1.54" fill="#b22234"/><rect y="12.31" width="30" height="1.54" fill="#b22234"/><rect y="15.38" width="30" height="1.54" fill="#b22234"/><rect y="18.46" width="30" height="1.54" fill="#b22234"/><rect width="13" height="10.77" fill="#3c3b6e"/></svg><span>English</span></a><a href="/pt" hreflang="pt-BR" lang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#009c3b"/><path d="M15 2.5 27.5 10 15 17.5 2.5 10z" fill="#ffdf00"/><circle cx="15" cy="10" r="4.6" fill="#002776"/></svg><span>Português</span></a></div></details>
-        <button class="theme-toggle" type="button" aria-label="Toggle theme"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
-        <a class="btn btn-primary btn-sm" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord</a>
-      </nav>
+        <a class="f-btn f-btn-sm nav-cta" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord</a>
+        <details class="nav-menu"><summary aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><div class="nav-menu-list"><a href="#features">Features</a><a href="#get-started">Get started</a><a href="#plans">Plans</a><a href="#faq">FAQ</a><a href="/en/commands">Commands</a><a href="https://panel.massup.shop/?lang=en">Panel</a></div></details>
+      </div>
     </div>
   </header>
 
   <main>
     <section class="hero">
-      <div class="container">
-        <div>
-          <span class="eyebrow">Discord bot for Albion Online</span>
-          <h1>The command center of <span>your guild</span></h1>
+      <div class="f-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="f-kicker">Discord bot for Albion Online</span>
+          <h1 class="hero-title"><span class="line">The command center of</span> <span class="line"><span class="f-shine-text">your guild</span></span></h1>
           <p class="lead">Post content pings in seconds. Your members sign up for their role, the bot notifies the right role, opens a voice channel and a builds thread, and cleans everything up when you're done.</p>
           <div class="actions">
-            <a class="btn btn-primary" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">
-              Add to Discord
-            </a>
-            <a class="btn btn-ghost" href="https://panel.massup.shop/?lang=en">Open the dashboard</a>
+            <a class="f-btn" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <a class="f-ghost" href="https://panel.massup.shop/?lang=en">Open the dashboard</a>
           </div>
           <ul class="trust">
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>No admin permissions</li>
@@ -203,52 +197,42 @@
           </ul>
         </div>
 
-        <!-- Maqueta de un ping publicado -->
-        <div class="discord-mock" aria-label="Example of a MassUp ping in Discord">
-          <div class="dm-head">
-            <img src="/img/avatar-96.webp" alt="" width="38" height="38" />
-            <span class="dm-name">MassUp</span><span class="dm-app">APP</span><span class="dm-time">today at 21:00</span>
-          </div>
-          <div class="dm-content"><span class="mention">@Ganking</span> — <b>GANKING IN THE ROADS OF AVALON IS GOING OUT! Sign up below</b></div>
-          <div class="dm-embed">
-            <div class="author">YOUR GUILD [TAG] • Ganking in the Roads of Avalon</div>
-            <div class="title">🌀 GANKING IN THE ROADS OF AVALON</div>
-            <div class="line">🟢 <b>Open</b> — sign up for your role!</div>
-            <div class="line">⏰ <b>Departure:</b> 21:15 · in 15 minutes</div>
-            <div class="line">📍 <b>Mass at:</b> Brecilien / Roads portal</div>
-            <div class="line">🛡️ <b>IP / Build:</b> T7 equivalent</div>
-            <div class="line">👥 <b>Party:</b> 4/7 ▰▰▰▰▰▰▱▱▱▱</div>
-            <div class="dm-fields">
-              <div class="dm-field"><div class="fname">⛓️ CC · 1/2</div><div class="sub">Heavy Mace / Double Bladed Staff</div><span class="mention">@Vortex</span></div>
-              <div class="dm-field"><div class="fname">✨ Healer · 1/1</div><div class="sub">Holy Staff</div><span class="mention">@Aurelia</span></div>
-              <div class="dm-field"><div class="fname">🗡️ DPS · 2/3</div><div class="sub">Bear Paws / Dagger Pair</div><span class="mention">@Nyx</span> <span class="mention">@Draven</span></div>
+        <!-- Maqueta del Mando del Caller de un ping (ejemplo) -->
+        <div class="caller-wrap">
+          <div class="caller f-ring" data-tilt role="img" aria-label="Example of the Caller controls of a MassUp ping">
+            <div class="caller-in">
+              <div class="cc-head"><span class="cc-label">Caller controls</span><span class="cc-live"><span class="f-live"></span>Live</span></div>
+              <div class="cc-title"><span class="f-hex sm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5 18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2"/></svg></span><div><strong>Ganking in the Roads of Avalon</strong><small>Mass at: Brecilien / Roads portal · IP / Build: T7 equivalent</small></div></div>
+              <div class="cc-timer"><span class="cc-timer-label">Departure in</span><span class="cc-clock" data-clock="900"><span class="mm">15</span><span class="colon">:</span><span class="ss">00</span></span></div>
+              <div class="cc-roles">
+                <div class="cc-roles-head"><span>Signed up</span><span>Party 4/7</span></div>
+                <div class="cc-role"><span>Tanks</span><span class="f-bar"><i class="w50"></i></span><b>1/2</b></div>
+                <div class="cc-role full"><span>Healers</span><span class="f-bar"><i class="w100"></i></span><b>1/1</b></div>
+                <div class="cc-role"><span>DPS</span><span class="f-bar"><i class="w67"></i></span><b>2/3</b></div>
+              </div>
+              <div class="cc-act">
+                <div class="cc-act-head"><span>Activity</span></div>
+                <ul class="cc-feed" aria-hidden="true"><li>@Nyx signed up as DPS</li><li>Notification sent to @Ganking</li><li>@Aurelia signed up as Healer</li><li>Temporary voice channel created</li><li>@Draven signed up as DPS</li><li>Builds thread opened</li></ul>
+              </div>
+              <div class="cc-actions" aria-hidden="true"><span class="cc-btn">On the way</span><span class="cc-btn">Everyone to voice!</span><span class="cc-btn gg">GG</span></div>
             </div>
-            <img src="/img/en/ping-header.webp" alt="Ping banner" width="960" height="200" />
           </div>
-          <div class="dm-select"><span>⚔️ What are you playing? Pick your role…</span><span>⌄</span></div>
         </div>
       </div>
     </section>
 
-    <section class="alt">
+    <section class="band">
       <div class="container">
         <div class="section-head">
-          <span class="kicker">Content</span>
-          <h2>For the content your guild actually runs</h2>
+          <span class="f-kicker">Content</span>
+          <h2 class="f-title">For the content your guild actually runs</h2>
           <p>Ready-to-use templates. Every server can edit them or create its own.</p>
         </div>
-        <div class="chips">
-          <span class="chip">🐺 Ganking in the Outlands</span>
-          <span class="chip">🌀 Ganking in the Roads of Avalon</span>
-          <span class="chip">🗝️ Group dungeons</span>
-          <span class="chip">🔷 Blue chests</span>
-          <span class="chip">🏆 Gold chests</span>
-          <span class="chip">🏛️ Avalonian dungeons</span>
-          <span class="chip">🚩 Faction warfare</span>
-          <span class="chip">⚔️ ZvZ / CTA</span>
-          <span class="chip">🔥 Hellgate 5v5</span>
-          <span class="chip">🐾 Tracking</span>
-          <span class="chip">⛏️ Gathering</span>
+        <div class="zones">
+          <div class="f-zone zone-blue f-reveal"><h3 class="zone-name">Blue zone</h3><ul class="f-diamonds"><li>Group dungeons</li><li>Blue chests</li><li>Gathering</li></ul></div>
+          <div class="f-zone zone-yellow f-reveal"><h3 class="zone-name">Yellow zone</h3><ul class="f-diamonds"><li>Gold chests</li><li>Tracking</li></ul></div>
+          <div class="f-zone zone-red f-reveal"><h3 class="zone-name">Red zone</h3><ul class="f-diamonds"><li>Faction warfare</li><li>Hellgate 5v5</li></ul></div>
+          <div class="f-zone zone-black f-reveal"><h3 class="zone-name">Black zone</h3><ul class="f-diamonds"><li>Ganking in the Outlands</li><li>Ganking in the Roads of Avalon</li><li>Avalonian dungeons</li><li>ZvZ / CTA</li></ul></div>
         </div>
       </div>
     </section>
@@ -256,39 +240,39 @@
     <section id="features">
       <div class="container">
         <div class="section-head">
-          <span class="kicker">Features</span>
-          <h2>Everything a Caller needs</h2>
+          <span class="f-kicker">Features</span>
+          <h2 class="f-title">Everything a Caller needs</h2>
           <p>Less time organizing, more time playing.</p>
         </div>
         <div class="grid">
-          <div class="card"><div class="icon">⚔️</div><h3>Pings in seconds</h3><p>A private wizard: pick the content, time and mass-up location, and post. With a banner and your guild's logo.</p></div>
-          <div class="card"><div class="icon">👥</div><h3>Role roster</h3><p>Each player picks their role from a menu. Slots per role, an automatic bench when it fills up and a weapon/IP note.</p></div>
-          <div class="card"><div class="icon">🔔</div><h3>Notify the right role</h3><p>Ganking pings @Ganking, faction warfare pings @Factions. No more bothering the whole server with @everyone.</p></div>
-          <div class="card"><div class="icon">🔊</div><h3>Temporary voice and thread</h3><p>Creates a voice channel and a builds thread for every run and deletes them when the party is done.</p></div>
-          <div class="card"><div class="icon">🛠️</div><h3>Custom comps</h3><p>A visual editor: add roles, set slots in one click and save the comp for future pings. Share it with a code and other guilds import it with its builds.</p></div>
-          <div class="card"><div class="icon">👑</div><h3>Caller controls</h3><p>Mark the run as on its way, call everyone to voice and close with GG. Only the Caller or officers can use them.</p></div>
-          <div class="card"><div class="icon">📬</div><h3>Recruitment tickets</h3><p>A button panel opens a private channel with the applicant and your recruiters. Accepting gives them their roles and sets their nickname to their character's name.</p></div>
-          <div class="card"><div class="icon">📜</div><h3>Albion player card</h3><p>When someone applies, MassUp posts their stats: PvP, PvE by zone, gathering and previous guilds. Also with <code>/stats</code>.</p></div>
-          <div class="card"><div class="icon">💀</div><h3>Live killboard</h3><p>Every kill and death of your guild with a card: both sides' gear, the estimated value in silver, what was in the bag and who did the most damage and healing.</p></div>
-          <div class="card"><div class="icon">🏰</div><h3>Battles and weekly recap</h3><p>In ZvZ, a single message that updates with kills, deaths, silver and top players. Every Monday, the weekly recap. Big kills are highlighted.</p></div>
-          <div class="card"><div class="icon">🩹</div><h3>Verified regear</h3><p>Players request their regear from the ping. MassUp finds the death on the killboard, compares it with the build and officers approve it with one button.</p></div>
-          <div class="card"><div class="icon">🏦</div><h3>Guild bank</h3><p>Every member sees their silver in cash and in the bank, with a leaderboard. They request withdrawals a banker confirms, send silver to others and the guild keeps its treasury. From Master: regears paid in silver.</p></div>
-          <div class="card"><div class="icon">🔗</div><h3>Linked Albion account</h3><p>Each member links their character and the bot gives them their guild or alliance roles, and removes them if they leave.</p></div>
+          <div class="f-feat f-sheen f-reveal"><span class="f-line"></span><div class="f-hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><h3>Pings in seconds</h3><p>A private wizard: pick the content, time and mass-up location, and post. With a banner and your guild's logo.</p></div>
+          <div class="f-feat f-sheen f-reveal"><span class="f-line"></span><div class="f-hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><h3>Role roster</h3><p>Each player picks their role from a menu. Slots per role, an automatic bench when it fills up and a weapon/IP note.</p></div>
+          <div class="f-feat f-sheen f-reveal"><span class="f-line"></span><div class="f-hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div><h3>Notify the right role</h3><p>Ganking pings @Ganking, faction warfare pings @Factions. No more bothering the whole server with @everyone.</p></div>
+          <div class="f-feat f-sheen f-reveal"><span class="f-line"></span><div class="f-hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg></div><h3>Temporary voice and thread</h3><p>Creates a voice channel and a builds thread for every run and deletes them when the party is done.</p></div>
+          <div class="f-feat f-sheen f-reveal"><span class="f-line"></span><div class="f-hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></div><h3>Custom comps</h3><p>A visual editor: add roles, set slots in one click and save the comp for future pings. Share it with a code and other guilds import it with its builds.</p></div>
+          <div class="f-feat f-sheen f-reveal"><span class="f-line"></span><div class="f-hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 5 5 5-8 5 8 5-5-2 12H4z"/></svg></div><h3>Caller controls</h3><p>Mark the run as on its way, call everyone to voice and close with GG. Only the Caller or officers can use them.</p></div>
+          <div class="f-feat f-sheen f-reveal"><span class="f-line"></span><div class="f-hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></div><h3>Recruitment tickets</h3><p>A button panel opens a private channel with the applicant and your recruiters. Accepting gives them their roles and sets their nickname to their character's name.</p></div>
+          <div class="f-feat f-sheen f-reveal"><span class="f-line"></span><div class="f-hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg></div><h3>Albion player card</h3><p>When someone applies, MassUp posts their stats: PvP, PvE by zone, gathering and previous guilds. Also with <code>/stats</code>.</p></div>
+          <div class="f-feat f-sheen f-reveal"><span class="f-line"></span><div class="f-hex"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/><circle cx="12" cy="12" r="1.5"/></svg></div><h3>Live killboard</h3><p>Every kill and death of your guild with a card: both sides' gear, the estimated value in silver, what was in the bag and who did the most damage and healing.</p></div>
+          <div class="f-feat f-sheen f-reveal"><span class="f-line"></span><div class="f-hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V7M17 16v-3"/></svg></div><h3>Battles and weekly recap</h3><p>In ZvZ, a single message that updates with kills, deaths, silver and top players. Every Monday, the weekly recap. Big kills are highlighted.</p></div>
+          <div class="f-feat f-sheen f-reveal"><span class="f-line"></span><div class="f-hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="m9 12 2 2 4-4"/></svg></div><h3>Verified regear</h3><p>Players request their regear from the ping. MassUp finds the death on the killboard, compares it with the build and officers approve it with one button.</p></div>
+          <div class="f-feat f-sheen f-reveal"><span class="f-line"></span><div class="f-hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10l10-7 10 7z"/></svg></div><h3>Guild bank</h3><p>Every member sees their silver and their loot, with a leaderboard. Silver is withdrawn from the treasury and loot is paid with items. They request withdrawals a banker confirms, send silver to others and the guild keeps its treasury. From Master: regears paid in silver.</p></div>
+          <div class="f-feat f-sheen f-reveal"><span class="f-line"></span><div class="f-hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div><h3>Linked Albion account</h3><p>Each member links their character and the bot gives them their guild or alliance roles, and removes them if they leave.</p></div>
         </div>
       </div>
     </section>
 
-    <section id="get-started" class="alt">
+    <section id="get-started" class="band">
       <div class="container">
         <div class="section-head">
-          <span class="kicker">Get started</span>
-          <h2>Ready in 3 steps</h2>
+          <span class="f-kicker">Get started</span>
+          <h2 class="f-title">Ready in 3 steps</h2>
           <p>From invite to your first ping in under five minutes.</p>
         </div>
         <div class="steps">
-          <div class="step"><h3>Add MassUp</h3><p>Invite it to your server. It only asks for the permissions it needs.</p></div>
-          <div class="step"><h3>Set it up in the dashboard</h3><p>Log in to <a href="https://panel.massup.shop/?lang=en">panel.massup.shop</a> with Discord: choose which role each content notifies, who can post pings and the builds for each role. The dashboard is available in English.</p></div>
-          <div class="step"><h3>Post your first ping</h3><p>Type <code>/ping</code> or pin the Caller panel with <code>/panel-ping</code> in your Callers channel.</p></div>
+          <div class="step f-reveal"><h3>Add MassUp</h3><p>Invite it to your server. It only asks for the permissions it needs.</p></div>
+          <div class="step f-reveal"><h3>Set it up in the dashboard</h3><p>Log in to <a href="https://panel.massup.shop/?lang=en">panel.massup.shop</a> with Discord: choose which role each content notifies, who can post pings and the builds for each role. The dashboard is available in English.</p></div>
+          <div class="step f-reveal"><h3>Post your first ping</h3><p>Type <code>/ping</code> or pin the Caller panel with <code>/panel-ping</code> in your Callers channel.</p></div>
         </div>
       </div>
     </section>
@@ -296,16 +280,16 @@
     <section id="plans">
       <div class="container">
         <div class="section-head">
-          <span class="kicker">Plans</span>
-          <h2>Start for free</h2>
+          <span class="f-kicker">Plans</span>
+          <h2 class="f-title">Start for free</h2>
           <p>The basics are always free. Paid plans are for guilds that want their own branding, more room and the advanced tools.</p>
         </div>
-        <div class="plans four">
-          <div class="plan">
-            <h3>🪵 Apprentice</h3>
+        <div class="plans">
+          <div class="plan tier-free f-reveal">
+            <div class="plan-top"><h3>Apprentice</h3><span class="f-tier-badge" title="Tier 3"><span>T3</span></span></div>
             <div class="price">$0</div>
             <p class="price-note">Forever, no card needed.</p>
-            <ul>
+            <ul class="f-diamonds">
               <li>Up to 3 open pings at once</li>
               <li>Up to 12 content types</li>
               <li>Roster, bench, voice and thread</li>
@@ -316,16 +300,16 @@
               <li>Killboard for 1 guild with a card for every kill: gear, value, inventory and damage</li>
               <li>Regear verified on the killboard</li>
               <li>Routes through the Roads of Avalon with <code>/ruta</code></li>
-              <li>Callers panel and alerts your way, with 3 one-click saved alerts</li>
+              <li>Callers panel and alerts your way, with 3 one-click saved alerts and their posting channel</li>
             </ul>
-            <a class="btn btn-ghost" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord</a>
+            <a class="plan-cta" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord</a>
           </div>
-          <div class="plan">
-            <h3>⚔️ Adept</h3>
+          <div class="plan tier-adept f-reveal">
+            <div class="plan-top"><h3>Adept</h3><span class="f-tier-badge" title="Tier 4"><span>T4</span></span></div>
             <div class="price">US$1.99 <small>/ month</small></div>
             <p class="price-note">or US$4.99 for 3 months · US$16.99 for 12 months.</p>
             <p class="plan-lead">Everything in Apprentice, plus:</p>
-            <ul>
+            <ul class="f-diamonds">
               <li>Up to 8 open pings at once</li>
               <li>Up to 18 content types</li>
               <li>Your own logo, plus your guild's name, tag, motto and color</li>
@@ -334,17 +318,17 @@
               <li>5 ticket types in 2 panels, previous guilds on the player card and formatted transcripts</li>
               <li>Loot: import the loot logger file, full history and CSV</li>
               <li>Albion roles: 2 rules, checked every 3 h</li>
-              <li>Callers panel with your own color, image and emojis, plus 6 saved alerts</li>
+              <li>Callers panel with your own color, image and emojis, 6 saved alerts and a channel per alert type</li>
             </ul>
-            <a class="btn btn-ghost" href="https://panel.massup.shop/?lang=en">Choose Adept</a>
+            <a class="plan-cta" href="https://panel.massup.shop/?lang=en">Choose Adept</a>
           </div>
-          <div class="plan featured">
+          <div class="plan tier-master featured f-pop f-reveal">
             <span class="badge">Most popular</span>
-            <h3>🛡️ Master</h3>
+            <div class="plan-top"><h3>Master</h3><span class="f-tier-badge" title="Tier 6"><span>T6</span></span></div>
             <div class="price">US$4.99 <small>/ month</small></div>
             <p class="price-note">or US$12.99 for 3 months · US$41.99 for 12 months. <strong>Try it free for 7 days</strong> by joining our <a href="https://discord.gg/PwePmR8gak">support server</a>.</p>
             <p class="plan-lead">Everything in Adept, plus:</p>
-            <ul>
+            <ul class="f-diamonds">
               <li>Up to 25 open pings at once</li>
               <li>Up to 25 content types</li>
               <li>Seasonal points leaderboard, with each season's podium, manual adjustments and a top 25</li>
@@ -355,29 +339,29 @@
               <li>Albion roles: 5 rules, checked hourly</li>
               <li>15 saved alerts</li>
             </ul>
-            <a class="btn btn-primary" href="https://panel.massup.shop/?lang=en">Get Master</a>
+            <a class="plan-cta" href="https://panel.massup.shop/?lang=en">Get Master</a>
           </div>
-          <div class="plan">
-            <h3>👑 Elder</h3>
+          <div class="plan tier-elder f-reveal">
+            <div class="plan-top"><h3>Elder</h3><span class="f-tier-badge" title="Tier 8"><span>T8</span></span></div>
             <div class="price">US$8.99 <small>/ month</small></div>
             <p class="price-note">or US$22.99 for 3 months · US$74.99 for 12 months.</p>
             <p class="plan-lead">Everything in Master, with the highest limits:</p>
-            <ul>
+            <ul class="f-diamonds">
               <li>Killboard for 6 guilds</li>
               <li>Albion roles: 10 rules</li>
               <li>15 ticket types in 10 panels</li>
               <li>25 saved alerts</li>
             </ul>
-            <a class="btn btn-ghost" href="https://panel.massup.shop/?lang=en">Choose Elder</a>
+            <a class="plan-cta" href="https://panel.massup.shop/?lang=en">Choose Elder</a>
           </div>
         </div>
         <p class="plans-note">One-time payment with any debit or credit card; in Colombia you can also pay in pesos with Mercado Pago. No auto-renewal. If you switch plans, your remaining days are converted by their value.</p>
       </div>
     </section>
 
-    <section id="faq" class="alt">
+    <section id="faq" class="band">
       <div class="container">
-        <div class="section-head"><span class="kicker">FAQ</span><h2>Frequently asked questions</h2></div>
+        <div class="section-head"><span class="f-kicker">FAQ</span><h2 class="f-title">Frequently asked questions</h2></div>
         <div class="faq">
           <details>
             <summary>Is the bot available in English?</summary>
@@ -416,8 +400,8 @@
         <h2>Organize. Rally. Conquer.</h2>
         <p class="muted">Add MassUp to your server and post your first ping today.</p>
         <div class="actions">
-          <a class="btn btn-primary" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord</a>
-          <a class="btn btn-ghost" href="https://discord.gg/PwePmR8gak">Support server</a>
+          <a class="f-btn" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="f-ghost" href="https://discord.gg/PwePmR8gak">Support server</a>
         </div>
       </div>
     </section>
@@ -425,7 +409,7 @@
 
   <footer>
     <div class="container">
-      <span>© 2026 MassUp</span>
+      <span class="foot-brand">© 2026 MassUp</span>
       <nav class="links">
         <a href="/en/commands">Commands</a>
         <a href="/en/privacy">Privacy</a>

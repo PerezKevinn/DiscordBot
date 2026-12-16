@@ -74,6 +74,8 @@ export interface Content {
   /** Límite de la voz temporal: 'party' = tamaño de la party, un número = ese límite, sin valor = sin límite. */
   voiceLimit?: 'party' | number | null;
   createThread?: boolean;
+  /** Canal donde se publican sus pings; sin valor, el canal de pings por defecto (o donde se use /ping). */
+  channelId?: string | null;
 }
 
 /** Compo compartida con código (GET /api/shared-compos/:code): el contenido viene sin ids. */
@@ -113,6 +115,17 @@ export interface AlertSettings {
   presets: AlertPreset[];
   presetButtons: boolean;
   allowCustom: boolean;
+  /** Canal general de las alertas; null = donde se lanzan. */
+  channelId: string | null;
+  /** Canales configurados donde el bot no puede publicar (solo lectura: no se envía al guardar). */
+  channelIssues?: AlertChannelIssue[];
+}
+
+/** Problema de un canal de alertas: presetId null es el canal general. */
+export interface AlertChannelIssue {
+  presetId: string | null;
+  channelId: string;
+  problem: 'missing' | 'type' | 'view' | 'send' | 'embed' | 'mention';
 }
 
 /** Alerta guardada: un clic y sale. */
@@ -123,6 +136,8 @@ export interface AlertPreset {
   message: string;
   mention: AlertSettings['mention'];
   roleId: string | null;
+  /** Canal propio de este tipo de alerta (plan de pago); null = el canal general. */
+  channelId?: string | null;
 }
 
 /** Usuario con sesión y los servidores que puede gestionar (GET /api/me). */
@@ -154,6 +169,7 @@ export const FEATURE_TIER = {
   albionGuildHistory: 'adept',
   lootPro: 'adept',
   callerPanelPro: 'adept',
+  alertTypeChannels: 'adept',
   pointsPro: 'master',
   killfeedPro: 'master',
   regearPro: 'master',
@@ -202,6 +218,7 @@ export interface GuildData {
       bankPro: boolean;
       callerPanelPro: boolean;
       maxAlertPresets: number;
+      alertTypeChannels: boolean;
     };
     premiumUntil: number | null;
     /** Fin del Premium. null si no vence o si es gratis; se distingue con tier. */
@@ -230,7 +247,8 @@ export interface GuildData {
   callerPanel: CallerPanel;
   discord: {
     roles: Array<{ id: string; name: string; color: string; mentionable: boolean }>;
-    channels: Array<{ id: string; name: string; botCanSend: boolean }>;
+    /** pingMissing: permisos que le faltan al bot para publicar pings en el canal (vacío si puede). */
+    channels: Array<{ id: string; name: string; botCanSend: boolean; pingMissing: string[] }>;
     categories: Array<{ id: string; name: string }>;
   };
   pings: Array<{
@@ -736,7 +754,10 @@ export interface BankSettings {
   channelId: string | null;
 }
 
-export type BankTxKind = 'deposit' | 'withdraw' | 'adjust' | 'transfer' | 'store' | 'regear' | 'loot_tax' | 'treasury';
+export type BankTxKind = 'deposit' | 'withdraw' | 'adjust' | 'transfer' | 'loot' | 'store' | 'regear' | 'loot_tax' | 'treasury';
+
+/** Saldo del banco: plata líquida (sale de la tesorería) o loot (se paga con items). */
+export type BankCurrency = 'silver' | 'loot';
 
 /** Respuesta de GET /api/guilds/:id/bank y de las escrituras del banco. */
 export interface BankData {
@@ -745,15 +766,24 @@ export interface BankData {
   /** Días de historial que se muestran; null es todo (Premium). */
   historyDays: number | null;
   issues: string[];
-  totals: { treasury: number; cash: number; bank: number; pendingCount: number; pendingAmount: number };
-  accounts: Array<{ userId: string; name: string; avatar: string | null; cash: number; bank: number; total: number; rank: number }>;
-  withdrawals: Array<{ id: string; userId: string; name: string; avatar: string | null; amount: number; createdAt: number; messageUrl: string | null }>;
+  totals: { treasury: number; silver: number; loot: number; pendingCount: number; pendingSilver: number; pendingLoot: number };
+  accounts: Array<{ userId: string; name: string; avatar: string | null; silver: number; loot: number; total: number; rank: number }>;
+  withdrawals: Array<{
+    id: string;
+    userId: string;
+    name: string;
+    avatar: string | null;
+    amount: number;
+    currency: BankCurrency;
+    createdAt: number;
+    messageUrl: string | null;
+  }>;
   history: Array<{
     id: string;
     kind: BankTxKind;
     at: number;
     byName: string | null;
-    deltas: Array<{ userId: string; name: string; cash: number; bank: number }>;
+    deltas: Array<{ userId: string; name: string; silver: number; loot: number }>;
     treasury: number;
     note: string | null;
   }>;

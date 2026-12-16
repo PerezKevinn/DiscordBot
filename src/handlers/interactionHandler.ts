@@ -4,7 +4,7 @@
  * pings: asistente de creación, publicación, roster y Mando del Caller.
  *
  * Prefijos de customId: ping_* (mensaje público del ping), wizard_* (asistente), caller_action:* (Mando),
- * compo_* (editor de compos), pts_* (puntos), loot_* (reparto de loot), bk_* (banco), tk_* (tickets). Los de versiones anteriores (tpl_*, config…) se
+ * pts_* (puntos), loot_* (reparto de loot), bk_* (banco), tk_* (tickets). Los de versiones anteriores (tpl_*, compo_*, config…) se
  * siguen atendiendo para redirigir al panel web cuando alguien pulsa un mensaje antiguo.
  */
 import {
@@ -42,11 +42,11 @@ import {
 import { buildPingMessagePayload } from '../utils/pingBuilder';
 import { generateBuildCard } from '../utils/buildCard';
 import { cleanupPingChannels, deletePingMessage } from '../utils/pingSweeper';
+import { isPingChannel, missingPingPermissions, pingChannelCandidates, type PingChannelSource } from '../utils/pingChannel';
 import { getLimits, PREMIUM_UPSELL } from '../utils/plans';
 import { baseEmbed, fitEmbed, hexToInt, UI_COLORS } from '../utils/ui';
 import { cleanPlayerText, cleanUserText, clearCooldown, COOLDOWNS, takeCooldown } from '../utils/security';
 import { canCreatePings, canMentionEveryone, displayNameOf, isGuildManager } from '../utils/permissions';
-import { handleCompoInteraction, parseRolesText } from './compoEditor';
 import { handlePanelCommand, handlePlanAdminCommand, handlePlanCommand, handleRedeemCommand, handleVoteCommand } from './configCommands';
 import { applyEntitlement } from '../utils/memberships';
 import { movedToPanelReply } from '../utils/panelLink';
@@ -99,7 +99,6 @@ function getOrInitDraft(
       startTimeUnix: nextUtcStartUnix(slot),
       timeLabel: formatUtc(slot),
       notes: '',
-      targetChannelId: config.pingTargetChannelId,
       mentionType: defaultMentionFor(config, firstContent.id),
       createThread: firstContent.createThread !== false,
       createVoice: firstContent.createVoice !== false,
@@ -324,7 +323,7 @@ export async function handleInteraction(interaction: Interaction) {
           return;
         }
         const draft = getOrInitDraft(config, interaction.user.id, displayName, interaction.user.displayAvatarURL());
-        await interaction.reply({ ...buildWizardStepMessage(draft, config), flags: MessageFlags.Ephemeral });
+        await interaction.reply({ ...buildWizardStepMessage(draft, config, interaction.guild), flags: MessageFlags.Ephemeral });
         return;
       }
     }
@@ -351,9 +350,9 @@ export async function handleInteraction(interaction: Interaction) {
         return;
       }
 
-      // --- Editor de compos; los permisos dependen de lo que se edite ---
+      // --- Editor de compos de versiones anteriores: las compos se editan en el panel web ---
       if (customId.startsWith('compo_')) {
-        await handleCompoInteraction(interaction, config);
+        await interaction.reply({ ...movedToPanelReply(config.guildId), flags: MessageFlags.Ephemeral });
         return;
       }
 
@@ -380,7 +379,7 @@ export async function handleInteraction(interaction: Interaction) {
       if (customId === 'panel_start_ping_wizard') {
         ConfigManager.clearDraft(config.guildId, interaction.user.id);
         const draft = getOrInitDraft(config, interaction.user.id, displayName, interaction.user.displayAvatarURL());
-        await interaction.reply({ ...buildWizardStepMessage(draft, config), flags: MessageFlags.Ephemeral });
+        await interaction.reply({ ...buildWizardStepMessage(draft, config, interaction.guild), flags: MessageFlags.Ephemeral });
         return;
       }
 
@@ -390,11 +389,11 @@ export async function handleInteraction(interaction: Interaction) {
       if (customId === 'wizard_btn_cycle_mention') {
         draft.mentionType = nextMention(effectiveMention(draft, config), mentionChoices(config, draft.contentTypeId, canMentionEveryone(interaction)));
         ConfigManager.setDraft(config.guildId, interaction.user.id, draft);
-        await interaction.update(buildWizardStepMessage(draft, config));
+        await interaction.update(buildWizardStepMessage(draft, config, interaction.guild));
         return;
       }
       if (['wizard_btn_edit_details', 'wizard_btn_edit_roles', 'wizard_btn_toggle_extras'].includes(customId)) {
-        await interaction.update(buildWizardStepMessage(draft, config));
+        await interaction.update(buildWizardStepMessage(draft, config, interaction.guild));
         return;
       }
 
@@ -415,7 +414,7 @@ export async function handleInteraction(interaction: Interaction) {
       const { customId, values } = interaction;
 
       if (customId.startsWith('compo_')) {
-        await handleCompoInteraction(interaction, config);
+        await interaction.reply({ ...movedToPanelReply(config.guildId), flags: MessageFlags.Ephemeral });
         return;
       }
 
@@ -506,7 +505,6 @@ export async function handleInteraction(interaction: Interaction) {
           draft.departureLocation = selected.defaultZone;
           draft.gearTier = selected.defaultGearTier;
           draft.mountRequired = selected.defaultMount;
-          draft.customRoles = undefined;
           draft.mentionType = defaultMentionFor(config, selected.id);
           draft.createVoice = selected.createVoice !== false;
           draft.createThread = selected.createThread !== false;
@@ -524,7 +522,7 @@ export async function handleInteraction(interaction: Interaction) {
         }
 
         ConfigManager.setDraft(config.guildId, interaction.user.id, draft);
-        await interaction.update(buildWizardStepMessage(draft, config));
+        await interaction.update(buildWizardStepMessage(draft, config, interaction.guild));
         return;
       }
     }
@@ -535,16 +533,15 @@ export async function handleInteraction(interaction: Interaction) {
       return;
     }
 
-    // 4. Selector del canal de destino en el asistente.
+    // 4. Selector de canal de asistentes antiguos: el canal ya sale del contenido (panel web), así
+    // que solo se vuelve a mostrar el asistente actual.
     if (interaction.isChannelSelectMenu() && interaction.customId === 'wizard_select_channel') {
       if (!canCreatePings(interaction, config)) {
         await interaction.reply({ content: NO_CALLER_PERMS, flags: MessageFlags.Ephemeral });
         return;
       }
       const draft = getOrInitDraft(config, interaction.user.id, displayName);
-      draft.targetChannelId = interaction.values[0];
-      ConfigManager.setDraft(config.guildId, interaction.user.id, draft);
-      await interaction.update(buildWizardStepMessage(draft, config));
+      await interaction.update(buildWizardStepMessage(draft, config, interaction.guild));
       return;
     }
 
@@ -660,14 +657,13 @@ async function launchOfficialPing(interaction: ButtonInteraction, config: GuildC
   draft.gearTier = contentConfig.defaultGearTier;
   draft.mountRequired = contentConfig.defaultMount;
   draft.notes = '';
-  draft.customRoles = undefined;
   // El aviso sí lo elige el Caller con el botón 🔔; si no vale para este contenido, el de por defecto.
   if (!mentionChoices(config, contentConfig.id, true).includes(draft.mentionType)) draft.mentionType = defaultMentionFor(config, contentConfig.id);
   draft.createVoice = contentConfig.createVoice !== false;
   draft.createThread = contentConfig.createThread !== false;
 
   const pingId = `${Date.now().toString(36).toUpperCase()}`;
-  const rolesToUse: RoleTemplate[] = JSON.parse(JSON.stringify(draft.customRoles || contentConfig.roles));
+  const rolesToUse: RoleTemplate[] = JSON.parse(JSON.stringify(contentConfig.roles));
   const initialRoster: ActivePing['roster'] = {};
   for (const r of rolesToUse) initialRoster[r.id] = [];
 
@@ -679,7 +675,7 @@ async function launchOfficialPing(interaction: ButtonInteraction, config: GuildC
     id: pingId,
     guildId: config.guildId,
     messageId: '',
-    channelId: draft.targetChannelId || interaction.channelId,
+    channelId: '',
     callerId: interaction.user.id,
     callerName: callerDisplayName,
     callerAvatarUrl: interaction.user.displayAvatarURL(),
@@ -701,42 +697,60 @@ async function launchOfficialPing(interaction: ButtonInteraction, config: GuildC
     createdAt: Date.now(),
   };
 
-  // 1. Canal de texto de destino.
-  let targetChannel: TextChannel | null = null;
-  if (interaction.guild) {
-    const ch = await interaction.guild.channels.fetch(newPing.channelId).catch(() => null);
-    if (ch && (ch.type === ChannelType.GuildText || ch.type === ChannelType.GuildAnnouncement)) {
-      targetChannel = ch as TextChannel;
-    }
-  }
+  // 1. Canal de texto de destino: el del contenido, si no el de pings por defecto y, si tampoco hay,
+  // donde se usó /ping. Si un canal configurado ya no existe (o no es de texto) se pasa al siguiente
+  // y se avisa al Caller para que un admin lo arregle en el panel.
   const fail = async (content: string) => {
     // No se consume el cooldown si no se llegó a publicar.
     clearCooldown(`publish:${config.guildId}:${interaction.user.id}`);
     await interaction.editReply({ content, embeds: [], components: [] });
   };
-  if (!targetChannel || !interaction.guild) {
-    await fail('❌ Ese canal no sirve para pings. Elige un canal de texto o de anuncios.');
+  if (!interaction.guild) {
+    await fail('❌ Los pings solo se pueden publicar dentro de un servidor.');
     return;
   }
+  let targetChannel: TextChannel | null = null;
+  let source: PingChannelSource = 'here';
+  let channelWarning = '';
+  for (const candidate of pingChannelCandidates(config, contentConfig.id, interaction.channelId)) {
+    const ch = await interaction.guild.channels.fetch(candidate.channelId).catch(() => null);
+    if (ch && isPingChannel(ch)) {
+      targetChannel = ch as TextChannel;
+      source = candidate.source;
+      break;
+    }
+    if (candidate.source !== 'here' && !channelWarning) {
+      channelWarning =
+        candidate.source === 'content'
+          ? `⚠️ El canal configurado para **${contentConfig.name}** ya no existe o no es de texto. Pide a un admin que elija otro en el panel web (Contenidos).`
+          : '⚠️ El canal de pings por defecto ya no existe o no es de texto. Pide a un admin que elija otro en el panel web (Ajustes).';
+    }
+  }
+  if (!targetChannel) {
+    await fail('❌ No hay un canal válido para este ping. Usa `/ping` en un canal de texto o pide a un admin que elija el canal del contenido en el panel web.');
+    return;
+  }
+  newPing.channelId = targetChannel.id;
 
-  // El Caller tiene que poder escribir en ese canal; si no, el bot publicaría por él en canales
-  // donde no tiene permiso (p. ej. #anuncios).
+  // Si el canal lo eligió un admin en el panel basta con que el Caller lo vea (puede ser un canal de
+  // solo lectura para los jugadores). Si es el canal del comando, el Caller tiene que poder escribir
+  // ahí: si no, el bot publicaría por él donde no tiene permiso.
   const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
   const callerPerms = member ? targetChannel.permissionsFor(member) : null;
-  if (!callerPerms?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])) {
-    await fail(`⛔ No tienes permiso para escribir en <#${targetChannel.id}>, así que no puedo publicar ahí por ti.`);
+  const callerNeeds = source === 'here' ? [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages] : [PermissionFlagsBits.ViewChannel];
+  if (!callerPerms?.has(callerNeeds)) {
+    await fail(
+      source === 'here'
+        ? `⛔ No tienes permiso para escribir en <#${targetChannel.id}>, así que no puedo publicar ahí por ti.`
+        : `⛔ No puedes ver <#${targetChannel.id}>, el canal de pings de este contenido.`
+    );
     return;
   }
   const me = interaction.guild.members.me;
   const botPerms = me ? targetChannel.permissionsFor(me) : null;
-  const needed = [
-    PermissionFlagsBits.ViewChannel,
-    PermissionFlagsBits.SendMessages,
-    PermissionFlagsBits.EmbedLinks,
-    PermissionFlagsBits.AttachFiles,
-  ];
-  if (!botPerms?.has(needed)) {
-    await fail(`❌ Me faltan permisos en <#${targetChannel.id}>: Ver canal, Enviar mensajes, Insertar enlaces y Adjuntar archivos.`);
+  const missing = missingPingPermissions(targetChannel, me);
+  if (missing.length) {
+    await fail(`❌ Me faltan permisos en <#${targetChannel.id}>: ${missing.join(', ')}. Pide a un admin que me los dé o que cambie el canal en el panel web.`);
     return;
   }
 
@@ -835,6 +849,7 @@ async function launchOfficialPing(interaction: ButtonInteraction, config: GuildC
         .setTitle('✅ Ping publicado')
         .setDescription(
           `${contentConfig.emoji} **${newPing.title}** en <#${newPing.channelId}>\n[Ir al ping](${sentMsg.url})` +
+            (channelWarning ? `\n\n${channelWarning}` : '') +
             (voiceWarning ? `\n\n${voiceWarning}` : '') +
             (mentionWarning ? `\n\n${mentionWarning}` : '')
         ),
@@ -1284,47 +1299,23 @@ async function handleModalSubmissions(interaction: ModalSubmitInteraction, confi
   const { customId } = interaction;
 
   if (customId.startsWith('compo_')) {
-    await handleCompoInteraction(interaction, config);
+    await interaction.reply({ ...movedToPanelReply(config.guildId), flags: MessageFlags.Ephemeral });
     return;
   }
 
   const replyWizard = async (draft: DraftPingSession) => {
-    if (interaction.isFromMessage()) await interaction.update(buildWizardStepMessage(draft, config));
-    else await interaction.reply({ ...buildWizardStepMessage(draft, config), flags: MessageFlags.Ephemeral });
+    if (interaction.isFromMessage()) await interaction.update(buildWizardStepMessage(draft, config, interaction.guild));
+    else await interaction.reply({ ...buildWizardStepMessage(draft, config, interaction.guild), flags: MessageFlags.Ephemeral });
   };
 
-  // 1. Detalles del asistente.
-  if (customId === 'wizard_modal_details') {
+  // 1. Formularios del asistente antiguo (detalles y roles del ping): ahora todo sale del contenido
+  // en el panel web, así que no se aplica nada y se muestra el asistente actual.
+  if (customId === 'wizard_modal_details' || customId === 'wizard_modal_custom_roles') {
     if (!canCreatePings(interaction, config)) {
       await interaction.reply({ content: NO_CALLER_PERMS, flags: MessageFlags.Ephemeral });
       return;
     }
-    const draft = getOrInitDraft(config, interaction.user.id, displayName);
-    draft.title = cleanUserText(interaction.fields.getTextInputValue('input_title'), 80) || draft.title;
-    draft.departureLocation = cleanUserText(interaction.fields.getTextInputValue('input_location'), 100);
-    draft.gearTier = cleanUserText(interaction.fields.getTextInputValue('input_tier'), 100);
-    draft.mountRequired = cleanUserText(interaction.fields.getTextInputValue('input_mount'), 100);
-    draft.notes = cleanUserText(interaction.fields.getTextInputValue('input_notes'), 800);
-    ConfigManager.setDraft(config.guildId, interaction.user.id, draft);
-    await replyWizard(draft);
-    return;
-  }
-
-  // 2. Roles personalizados para este ping.
-  if (customId === 'wizard_modal_custom_roles') {
-    if (!canCreatePings(interaction, config)) {
-      await interaction.reply({ content: NO_CALLER_PERMS, flags: MessageFlags.Ephemeral });
-      return;
-    }
-    const parsedRoles = parseRolesText(interaction.fields.getTextInputValue('input_roles_lines'));
-    if (parsedRoles.length === 0) {
-      await interaction.reply({ content: '❌ No leí ningún rol válido. Formato: `Emoji | Nombre | Cupos`.', flags: MessageFlags.Ephemeral });
-      return;
-    }
-    const draft = getOrInitDraft(config, interaction.user.id, displayName);
-    draft.customRoles = parsedRoles;
-    ConfigManager.setDraft(config.guildId, interaction.user.id, draft);
-    await replyWizard(draft);
+    await replyWizard(getOrInitDraft(config, interaction.user.id, displayName));
     return;
   }
 

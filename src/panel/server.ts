@@ -20,6 +20,7 @@ import fastifyStatic from '@fastify/static';
 import { ChannelType, Client, Guild, PermissionFlagsBits } from 'discord.js';
 import { allItems } from '../data/items';
 import { cloneDefaultContentTypes } from '../data/defaultTemplates';
+import { isPingChannel, missingPingPermissions } from '../utils/pingChannel';
 import { ConfigManager } from '../utils/configManager';
 import { deleteCustomLogo, readCustomLogo, saveCustomLogoBuffer } from '../utils/logo';
 import { closePingExternally } from '../utils/pingSweeper';
@@ -141,7 +142,7 @@ import {
   bankMoveSchema,
   bankWithdrawalSchema,
 } from './validation';
-import { AlbionRoleRule, AlbionSettings, GuildConfig, KillfeedSettings, TicketSettings } from '../types/ping';
+import { AlbionRoleRule, AlbionSettings, AlertMention, AlertSettings, GuildConfig, KillfeedSettings, TicketSettings } from '../types/ping';
 import { AlbionError, getAllianceInfo, getGuildEvents, getGuildInfo, searchGuilds } from '../utils/albion';
 import { classifyEvent, killfeedSettings, MAX_LINKED_PLAYERS, postTestEvent } from '../utils/killfeed';
 import { purgeStats } from '../utils/killStats';
@@ -149,7 +150,16 @@ import { eventItemName } from '../utils/killfeedCard';
 import { FREE_REGEAR_HISTORY_DAYS, listRegears, RegearError, regearSettings, regearsCsv } from '../utils/regear';
 import { canPayInSilver, changeRegearStatus, deliverRegearInSilver } from '../handlers/regearHandler';
 import { settleWithdrawal } from '../handlers/bankHandler';
-import { AlertSettingsError, alertSettings, updateAlertSettings } from '../utils/guildAlerts';
+import {
+  AlertSettingsError,
+  alertChannelIssues,
+  alertChannelProblem,
+  alertChannelProblemText,
+  alertSettings,
+  mentionNeedsEveryone,
+  updateAlertSettings,
+  type AlertGuildLike,
+} from '../utils/guildAlerts';
 import { isButtonEmoji } from '../utils/emoji';
 import { CallerPanelError, callerPanelSettings, updateCallerPanel } from '../utils/callerPanel';
 import { PanelPublishError, publishCallerPanel, refreshCallerPanels, removeCallerPanel } from '../handlers/callerPanelPublisher';
@@ -162,6 +172,7 @@ import {
   bankSettings,
   bankTotals,
   deposit as bankDeposit,
+  lootMove as bankLoot,
   FREE_BANK_HISTORY_DAYS,
   listWithdrawals,
   syncLootTax,
@@ -449,7 +460,13 @@ export async function buildPanel(client: Client) {
     const channels = [...guild.channels.cache.values()]
       .filter((c) => c.type === ChannelType.GuildText || c.type === ChannelType.GuildAnnouncement)
       .sort((a, b) => ('position' in a && 'position' in b ? a.position - b.position : 0))
-      .map((c) => ({ id: c.id, name: c.name, botCanSend: Boolean(me && c.permissionsFor(me)?.has(PermissionFlagsBits.SendMessages)) }));
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        botCanSend: Boolean(me && c.permissionsFor(me)?.has(PermissionFlagsBits.SendMessages)),
+        // Permisos que le faltan al bot para publicar pings ahí (banner y embed); vacío si puede.
+        pingMissing: missingPingPermissions(c, me),
+      }));
     const categories = [...guild.channels.cache.values()]
       .filter((c) => c.type === ChannelType.GuildCategory)
       .map((c) => ({ id: c.id, name: c.name }));
@@ -534,7 +551,10 @@ export async function buildPanel(client: Client) {
             ...a,
             roleId: a.roleId ?? null,
             launcherRoleId: a.launcherRoleId ?? null,
-            presets: a.presets.map((p) => ({ ...p, emoji: p.emoji ?? null, roleId: p.roleId ?? null })),
+            channelId: a.channelId ?? null,
+            presets: a.presets.map((p) => ({ ...p, emoji: p.emoji ?? null, roleId: p.roleId ?? null, channelId: p.channelId ?? null })),
+            // Canales configurados donde el bot ya no puede publicar (borrados o sin permisos).
+            channelIssues: alertChannelIssues(guild as unknown as AlertGuildLike, config),
           };
         })(),
       },
@@ -632,6 +652,11 @@ export async function buildPanel(client: Client) {
       if (p.emoji?.trim() && !isButtonEmoji(p.emoji)) throw new HttpError(400, `Emoji no válido en la alerta «${p.label}»`);
     }
     if (!textOk(body.pingTargetChannelId)) throw new HttpError(400, 'Canal no válido');
+    if (body.pingTargetChannelId && body.pingTargetChannelId !== config.pingTargetChannelId) {
+      const ch = guild.channels.cache.get(body.pingTargetChannelId)!;
+      const missing = missingPingPermissions(ch, guild.members.me);
+      if (missing.length) throw new HttpError(400, `Al bot le faltan permisos en #${ch.name}: ${missing.join(', ')}`);
+    }
     if (!catOk(body.voiceCategoryId)) throw new HttpError(400, 'Categoría no válida');
 
     if (body.callerRoleId !== undefined) config.callerRoleId = body.callerRoleId ?? undefined;
@@ -648,12 +673,35 @@ export async function buildPanel(client: Client) {
       }
     }
     if (body.alerts) {
+      const prev = alertSettings(config);
+      // Se aplica sobre una copia para validar los canales nuevos antes de guardar nada.
+      const draft: GuildConfig = { ...config, alerts: { ...prev } };
+      let next: AlertSettings;
       try {
-        updateAlertSettings(config, body.alerts);
+        next = updateAlertSettings(draft, body.alerts);
       } catch (err) {
         if (err instanceof AlertSettingsError) throw new HttpError(err.status, err.message);
         throw err;
       }
+      // Solo se exige que el canal funcione al elegirlo: si luego cambian los permisos, el panel
+      // lo avisa (channelIssues) sin impedir guardar otros ajustes.
+      const me = guild.members.me;
+      const needs = (mention: AlertMention, roleId?: string) => mentionNeedsEveryone(mention, roleId ? guild.roles.cache.get(roleId)?.mentionable : undefined);
+      const typeChannels = getLimits(config).alertTypeChannels;
+      const checkChannel = (channelId: string, needsEveryone: boolean, label?: string) => {
+        const channel = guild.channels.cache.get(channelId);
+        const problem = alertChannelProblem(channel as unknown as Parameters<typeof alertChannelProblem>[0], me, needsEveryone);
+        if (problem) throw new HttpError(400, alertChannelProblemText(problem, channel?.name, label));
+      };
+      const before = new Map(prev.presets.map((p) => [p.id, p.channelId]));
+      for (const p of next.presets) {
+        if (p.channelId && typeChannels && p.channelId !== before.get(p.id)) checkChannel(p.channelId, needs(p.mention, p.roleId), p.label);
+      }
+      if (next.channelId && next.channelId !== prev.channelId) {
+        const viaGeneral = next.presets.filter((p) => !(p.channelId && typeChannels));
+        checkChannel(next.channelId, (next.allowCustom && needs(next.mention, next.roleId)) || viaGeneral.some((p) => needs(p.mention, p.roleId)));
+      }
+      config.alerts = next;
     }
     ConfigManager.saveConfig(config);
     return serializeGuild(guild, config);
@@ -775,12 +823,24 @@ export async function buildPanel(client: Client) {
   });
 
   // ---------- Contenidos, compos y builds ----------
+  // Canal de publicación de un contenido: tiene que existir, ser de texto o anuncios y el bot tiene
+  // que poder publicar ahí. Si no cambia respecto a lo guardado no se revisa otra vez (el panel avisa
+  // de los permisos que falten), para no bloquear cambios en la compo por un permiso quitado después.
+  const checkContentChannel = (guild: Guild, channelId: string | null | undefined, previous?: string) => {
+    if (!channelId || channelId === previous) return;
+    const ch = guild.channels.cache.get(channelId);
+    if (!ch || !isPingChannel(ch)) throw new HttpError(400, 'El canal de publicación no existe o no es de texto ni de anuncios');
+    const missing = missingPingPermissions(ch, guild.members.me);
+    if (missing.length) throw new HttpError(400, `Al bot le faltan permisos en #${ch.name}: ${missing.join(', ')}`);
+  };
+
   app.post('/api/guilds/:guildId/contents', async (req) => {
     const { guild, config } = await requireGuild(req);
     if (config.contentTypes.length >= getLimits(config).maxContentTypes) {
       throw new HttpError(403, `Tu plan permite ${getLimits(config).maxContentTypes} contenidos`);
     }
     const input = parse(contentSchema, req.body);
+    checkContentChannel(guild, input.channelId);
     ConfigManager.upsertContentType(guild.id, toContentType(newContentId(input.name, config.contentTypes), input));
     return serializeGuild(guild, ConfigManager.getConfig(guild.id));
   });
@@ -788,8 +848,12 @@ export async function buildPanel(client: Client) {
   app.put('/api/guilds/:guildId/contents/:contentId', async (req) => {
     const { guild, config } = await requireGuild(req);
     const { contentId } = req.params as { contentId: string };
-    if (!config.contentTypes.some((c) => c.id === contentId)) throw new HttpError(404, 'Contenido no encontrado');
+    const current = config.contentTypes.find((c) => c.id === contentId);
+    if (!current) throw new HttpError(404, 'Contenido no encontrado');
     const input = parse(contentSchema, req.body);
+    checkContentChannel(guild, input.channelId, current.channelId);
+    // Sin channelId en el cuerpo se conserva el canal que tenía; null lo quita.
+    if (input.channelId === undefined) input.channelId = current.channelId ?? null;
     ConfigManager.upsertContentType(guild.id, toContentType(contentId, input));
     return serializeGuild(guild, ConfigManager.getConfig(guild.id));
   });
@@ -1561,6 +1625,7 @@ export async function buildPanel(client: Client) {
         name: nameOf(w.userId, w.name),
         avatar: avatarOf(w.userId),
         amount: w.amount,
+        currency: w.currency,
         createdAt: w.createdAt,
         messageUrl: w.message ? `https://discord.com/channels/${guild.id}/${w.message.channelId}/${w.message.messageId}` : null,
       })),
@@ -1630,6 +1695,7 @@ export async function buildPanel(client: Client) {
       if (!member) throw new HttpError(400, 'Ese usuario no está en el servidor');
       if (member.user.bot) throw new HttpError(400, 'Los bots no tienen cuenta en el banco');
       if (body.kind === 'deposit') bankCall(() => bankDeposit(config, member.id, member.displayName, body.amount, session.userId, note));
+      else if (body.kind === 'loot') bankCall(() => bankLoot(config, member.id, member.displayName, body.amount, session.userId, note));
       else bankCall(() => bankAdjust(config, member.id, member.displayName, body.amount, session.userId, note));
     }
     return serializeBank(guild, config);

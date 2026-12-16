@@ -220,10 +220,12 @@ export class ConfigManager {
     return true;
   }
 
-  /** Vuelve a las plantillas por defecto y borra los roles de aviso por contenido. */
+  /** Vuelve a las plantillas por defecto y borra los roles de aviso por contenido (los canales de los que siguen se conservan). */
   public static resetContentTypes(guildId: string): void {
     const config = this.getConfig(guildId);
-    config.contentTypes = cloneDefaultContentTypes();
+    // Los contenidos que siguen existiendo (mismo id) conservan su canal de publicación.
+    const channels = new Map(config.contentTypes.filter((c) => c.channelId).map((c) => [c.id, c.channelId!]));
+    config.contentTypes = cloneDefaultContentTypes().map((c) => (channels.has(c.id) ? { ...c, channelId: channels.get(c.id) } : c));
     config.namesVersion = NAMES_VERSION;
     config.pingRoles = {};
     this.saveConfig(config);

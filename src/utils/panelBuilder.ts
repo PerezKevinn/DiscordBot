@@ -4,10 +4,9 @@
  */
 import {
   ActionRowBuilder,
+  type Guild,
   ButtonBuilder,
   ButtonStyle,
-  ChannelSelectMenuBuilder,
-  ChannelType,
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
 } from 'discord.js';
@@ -20,6 +19,7 @@ import { partyMax, voiceLimitLabel } from './party';
 import { alertSettings, PANEL_PRESET_BUTTONS, usablePresets } from './guildAlerts';
 import { effectiveCallerPanel } from './callerPanel';
 import { getLimits } from './plans';
+import { previewPingChannel } from './pingChannel';
 
 /** customId del botón 🚨 del panel de Callers (lo atiende handlers/alertHandler.ts). */
 export const ALERT_BUTTON_ID = 'alr_open';
@@ -162,7 +162,7 @@ export function buildFixedCallerPanel(config: GuildConfig) {
  * Vista privada (efímera) del asistente mientras el Caller arma el ping. Si el contenido del
  * borrador ya no existe, usa el primero de la lista.
  */
-export function buildWizardStepMessage(draft: DraftPingSession, config: GuildConfig) {
+export function buildWizardStepMessage(draft: DraftPingSession, config: GuildConfig, guild?: Guild | null) {
   const content: ContentTypeConfig =
     config.contentTypes.find((c) => c.id === draft.contentTypeId) || config.contentTypes[0];
   const roles = content.roles;
@@ -177,10 +177,21 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
   const mentionLabel =
     mention === 'ROLE' ? 'Aviso: rol' : mention === 'EVERYONE' ? 'Aviso: @everyone' : mention === 'HERE' ? 'Aviso: @here' : 'Sin aviso';
 
+  // El canal lo fija un admin en el panel para cada contenido; aquí solo se muestra.
+  // Si un canal configurado ya no existe o al bot le faltan permisos, se avisa antes de publicar.
+  const where = previewPingChannel(config, content.id, guild);
+  const channelText = [
+    where.source === 'here' ? 'Este canal' : where.source === 'content' ? `<#${where.channelId}>` : `<#${where.channelId}>\n-# Por defecto`,
+    where.skipped === 'content' ? '⚠️ El canal de este contenido ya no existe' : where.skipped === 'default' ? '⚠️ El canal por defecto ya no existe' : '',
+    where.missing.length ? `⚠️ Me faltan permisos: ${where.missing.join(', ')}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
   const embed = baseEmbed(config, 'Nuevo ping')
     .setColor(hexToInt(content.accentColor))
     .setTitle(`${content.emoji}  ${content.name.toUpperCase()}`.slice(0, 256))
-    .setDescription('-# Solo tú ves esto. Elige contenido, hora de salida en **UTC** y canal, y pulsa **Publicar ping**.')
+    .setDescription('-# Solo tú ves esto. Elige contenido y hora de salida en **UTC**, y pulsa **Publicar ping**.')
     .addFields(
       { name: '⏰ Salida', value: `**${formatUtc(slot)}**
 <t:${startUnix}:t> tu hora · <t:${startUnix}:R>`, inline: true },
@@ -188,7 +199,7 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
       { name: '🛡️ IP / Build', value: content.defaultGearTier || '—', inline: true },
       { name: '🐎 Montura', value: content.defaultMount || '—', inline: true },
       { name: '🔔 Aviso', value: mentionText, inline: true },
-      { name: '📺 Canal', value: draft.targetChannelId ? `<#${draft.targetChannelId}>` : 'Este canal', inline: true },
+      { name: '📺 Canal', value: channelText, inline: true },
       {
         name: '🔊 Extras',
         value: `${content.createVoice !== false ? `✅ Voz temporal (${voiceLimitLabel(content.voiceLimit, roles, content.partySize)})` : '❌ Voz temporal'} · ${content.createThread !== false ? '✅' : '❌'} Hilo de builds`,
@@ -205,8 +216,8 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
   embed.addFields({
     name: '​',
     value: pingRoleId
-      ? '-# Pulsa **🔔 Aviso** para cambiar a quién se menciona: el rol, @everyone, @here o nadie.'
-      : '-# Pulsa **🔔 Aviso** para mencionar a @everyone o @here. Un admin puede poner un rol de aviso a este contenido en el panel web (`/panel`).',
+      ? '-# Pulsa **🔔 Aviso** para cambiar a quién se menciona: el rol, @everyone, @here o nadie.\n-# El canal de cada contenido lo elige un admin en el panel web (`/panel` → Contenidos).'
+      : '-# Pulsa **🔔 Aviso** para mencionar a @everyone o @here. Un admin puede poner un rol de aviso a este contenido en el panel web (`/panel`).\n-# El canal de cada contenido lo elige un admin en el panel web (`/panel` → Contenidos).',
   });
 
   const contentSelect = new StringSelectMenuBuilder()
@@ -248,19 +259,12 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
       )
     );
 
-  const channelSelect = new ChannelSelectMenuBuilder()
-    .setCustomId('wizard_select_channel')
-    .setPlaceholder('Canal donde publicar (por defecto, este)')
-    .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement);
-  if (draft.targetChannelId) channelSelect.setDefaultChannels(draft.targetChannelId);
-
   return {
     embeds: [fitEmbed(embed)],
     components: [
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(contentSelect),
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(hourSelect),
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(minuteSelect),
-      new ActionRowBuilder<ChannelSelectMenuBuilder>().addComponents(channelSelect),
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
           .setCustomId('wizard_btn_launch_ping')

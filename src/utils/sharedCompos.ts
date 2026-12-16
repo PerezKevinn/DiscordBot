@@ -164,7 +164,8 @@ export function getShared(raw: string): SharedCompo | null {
 export function importShared(raw: string, config: GuildConfig, opts: { replaceId?: string; maxContents: number }, now = Date.now()): ContentTypeConfig {
   const shared = getShared(raw);
   if (!shared) throw new ShareError('No existe ese código, o caducó por no usarse en meses. Pide uno nuevo a quien te lo pasó.');
-  const input = validateShared(shared.content);
+  // El canal de publicación es de cada servidor: nunca viaja en un código.
+  const { channelId: _ignored, ...input } = validateShared(shared.content);
   let id: string;
   if (opts.replaceId) {
     if (!config.contentTypes.some((c) => c.id === opts.replaceId)) throw new ShareError('Ese contenido ya no existe.');
@@ -178,5 +179,7 @@ export function importShared(raw: string, config: GuildConfig, opts: { replaceId
   shared.imports++;
   shared.lastUsedAt = now;
   persist(now);
-  return toContentType(id, input);
+  // Al sustituir un contenido se conserva su canal de publicación.
+  const keepChannel = opts.replaceId ? config.contentTypes.find((c) => c.id === opts.replaceId)?.channelId : undefined;
+  return toContentType(id, { ...input, channelId: keepChannel ?? null });
 }

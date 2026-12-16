@@ -3,8 +3,15 @@
  * src/handlers/interactionHandler.ts. setDefaultMemberPermissions es solo el valor por defecto:
  * los administradores de cada servidor pueden cambiarlo en Ajustes > Integraciones.
  */
-import { ChannelType, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
+import { ChannelType, PermissionFlagsBits, SlashCommandBuilder, SlashCommandStringOption } from 'discord.js';
 import { localizeCommands } from './localizations';
+
+/** Saldo del banco del que sale un retiro o una transferencia. */
+const bankCurrencyOption = (o: SlashCommandStringOption) =>
+  o
+    .setName('tipo')
+    .setDescription('Plata (por defecto) o loot')
+    .addChoices({ name: 'Plata (se paga en plata)', value: 'silver' }, { name: 'Loot (se paga con items)', value: 'loot' });
 
 /** Comandos públicos; se registran globalmente, en todos los servidores. */
 export const publicCommands = [
@@ -92,12 +99,12 @@ export const publicCommands = [
     ),
   new SlashCommandBuilder()
     .setName('banco')
-    .setDescription('Banco del gremio: tu plata en efectivo y en el banco, retiros y tesorería')
+    .setDescription('Banco del gremio: tu plata y tu loot, retiros y tesorería')
     .setDMPermission(false)
     .addSubcommand((s) =>
       s
         .setName('saldo')
-        .setDescription('Tu saldo (o el de otro jugador): efectivo, banco, total y puesto')
+        .setDescription('Tu saldo (o el de otro jugador): plata, loot, total y puesto')
         .addUserOption((o) => o.setName('jugador').setDescription('Jugador a consultar (vacío = tú)'))
     )
     .addSubcommand((s) => s.setName('ranking').setDescription('Miembros con más plata en el banco del gremio'))
@@ -109,30 +116,34 @@ export const publicCommands = [
     )
     .addSubcommand((s) =>
       s
-        .setName('guardar')
-        .setDescription('Pasa plata de tu efectivo a tu banco')
-        .addStringOption((o) => o.setName('cantidad').setDescription('Cantidad (2,5m, 800k…) o «todo»').setRequired(true).setMaxLength(30))
-    )
-    .addSubcommand((s) =>
-      s
         .setName('retirar')
-        .setDescription('Pide sacar plata: un banquero te la entrega en el juego')
-        .addStringOption((o) => o.setName('cantidad').setDescription('Cantidad de plata (2500000, 2,5m, 800k…)').setRequired(true).setMaxLength(30))
+        .setDescription('Pide sacar plata o loot: un banquero te lo entrega en el juego')
+        .addStringOption((o) => o.setName('cantidad').setDescription('Cantidad (2500000, 2,5m, 800k…)').setRequired(true).setMaxLength(30))
+        .addStringOption((o) => bankCurrencyOption(o))
     )
     .addSubcommand((s) =>
       s
         .setName('transferir')
-        .setDescription('Pasa plata de tu saldo a otro miembro')
+        .setDescription('Pasa plata o loot de tu saldo a otro miembro')
         .addUserOption((o) => o.setName('jugador').setDescription('Miembro que la recibe').setRequired(true))
-        .addStringOption((o) => o.setName('cantidad').setDescription('Cantidad de plata (2500000, 2,5m, 800k…)').setRequired(true).setMaxLength(30))
+        .addStringOption((o) => o.setName('cantidad').setDescription('Cantidad (2500000, 2,5m, 800k…)').setRequired(true).setMaxLength(30))
+        .addStringOption((o) => bankCurrencyOption(o))
         .addStringOption((o) => o.setName('nota').setDescription('Nota que se guarda en el historial').setMaxLength(120))
     )
     .addSubcommand((s) =>
       s
         .setName('depositar')
-        .setDescription('[Banquero] Registra plata que un miembro entregó en el juego')
+        .setDescription('[Banquero] Registra plata que un miembro entregó en el juego (suma a su plata)')
         .addUserOption((o) => o.setName('jugador').setDescription('Miembro que deposita').setRequired(true))
         .addStringOption((o) => o.setName('cantidad').setDescription('Cantidad de plata (2500000, 2,5m, 800k…)').setRequired(true).setMaxLength(30))
+        .addStringOption((o) => o.setName('nota').setDescription('Nota que se guarda en el historial').setMaxLength(120))
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('loot')
+        .setDescription('[Banquero] Suma o resta loot a un miembro (se paga con items en el juego)')
+        .addUserOption((o) => o.setName('jugador').setDescription('Miembro').setRequired(true))
+        .addStringOption((o) => o.setName('cantidad').setDescription('Con signo: +500k suma, -1,5m resta').setRequired(true).setMaxLength(30))
         .addStringOption((o) => o.setName('nota').setDescription('Nota que se guarda en el historial').setMaxLength(120))
     )
     .addSubcommand((s) =>

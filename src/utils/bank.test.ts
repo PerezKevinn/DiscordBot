@@ -1,6 +1,6 @@
 /**
- * Tests del banco del gremio: saldos en efectivo y banco, retiros con plata retenida, transferencias,
- * tesorería, recargo del loot y regears en plata. Se ejecutan en una carpeta temporal para no tocar data/.
+ * Tests del banco del gremio: saldos de plata y de loot, migración del modelo antiguo, retiros con
+ * lo retenido, transferencias, tesorería, recargo del loot y regears en plata. Se ejecutan en una carpeta temporal para no tocar data/.
  */
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,21 +36,24 @@ const A = '111111111111111111';
 const Bo = '222222222222222222';
 const BANKER = '999999999999999999';
 
-test('depósito al banco y ajuste a favor al efectivo; el total ordena el ranking', () => {
+test('depósito y ajuste suman a la plata, loot al loot; el total ordena el ranking', () => {
   const g = guild();
   B.deposit(g, A, 'Ana', 5_000_000, BANKER, 'trade');
   B.adjust(g, A, 'Ana', 300_000, BANKER);
+  B.lootMove(g, A, 'Ana', 1_000_000, BANKER, 'ZvZ');
   B.deposit(g, Bo, 'Bo', 8_000_000, BANKER);
   const a = B.balanceOf(g.guildId, A);
-  assert.equal(a.cash, 300_000);
-  assert.equal(a.bank, 5_000_000);
-  assert.equal(a.total, 5_300_000);
+  assert.equal(a.silver, 5_300_000);
+  assert.equal(a.loot, 1_000_000);
+  assert.equal(a.total, 6_300_000);
   assert.deepEqual(
     B.bankRanking(g.guildId).map((r) => [r.name, r.rank]),
     [['Bo', 1], ['Ana', 2]]
   );
   assert.equal(B.rankOf(g.guildId, A), 2);
   assert.equal(B.rankOf(g.guildId, '333333333333333333'), null);
+  const t = B.bankTotals(g.guildId);
+  assert.deepEqual([t.silver, t.loot, t.treasury], [13_300_000, 1_000_000, 0]);
 });
 
 test('empates en el ranking comparten puesto', () => {
@@ -69,37 +72,41 @@ test('cantidades no válidas', () => {
   assert.throws(() => B.deposit(g, 'abc', 'Ana', 10, BANKER), B.BankError);
 });
 
-test('un ajuste en contra sale del efectivo y luego del banco, y no deja el saldo en negativo', () => {
+test('un ajuste en contra sale de la plata y no deja el saldo en negativo', () => {
   const g = guild();
-  B.adjust(g, A, 'Ana', 100, BANKER);
   B.deposit(g, A, 'Ana', 1000, BANKER);
+  B.lootMove(g, A, 'Ana', 5000, BANKER);
   const tx = B.adjust(g, A, 'Ana', -300, BANKER);
-  assert.deepEqual([tx.deltas[0].cash, tx.deltas[0].bank], [-100, -200]);
-  assert.deepEqual([B.balanceOf(g.guildId, A).cash, B.balanceOf(g.guildId, A).bank], [0, 800]);
-  assert.throws(() => B.adjust(g, A, 'Ana', -801, BANKER), /No se puede quitar tanto/);
+  assert.deepEqual([tx.deltas[0].silver, tx.deltas[0].loot], [-300, 0]);
+  assert.deepEqual([B.balanceOf(g.guildId, A).silver, B.balanceOf(g.guildId, A).loot], [700, 5000]);
+  // El loot no cubre un ajuste de plata.
+  assert.throws(() => B.adjust(g, A, 'Ana', -701, BANKER), /No se puede quitar tanto: tiene 700 de plata/);
 });
 
-test('guardar pasa efectivo al banco; "todo" guarda el efectivo entero', () => {
+test('loot: suma y resta con signo, no toca la tesorería y no deja el loot en negativo', () => {
   const g = guild();
-  B.adjust(g, A, 'Ana', 1000, BANKER);
-  B.storeCash(g, A, 'Ana', 400);
-  assert.deepEqual([B.balanceOf(g.guildId, A).cash, B.balanceOf(g.guildId, A).bank], [600, 400]);
-  assert.throws(() => B.storeCash(g, A, 'Ana', 601), /tanto efectivo/);
-  B.storeCash(g, A, 'Ana', null);
-  assert.deepEqual([B.balanceOf(g.guildId, A).cash, B.balanceOf(g.guildId, A).bank], [0, 1000]);
-  assert.throws(() => B.storeCash(g, A, 'Ana', null), /No tienes efectivo/);
+  B.treasuryMove(g, 1000, BANKER);
+  const tx = B.lootMove(g, A, 'Ana', 4000, BANKER, 'reparto ZvZ');
+  assert.deepEqual([tx.kind, tx.treasury, tx.deltas[0].silver, tx.deltas[0].loot], ['loot', 0, 0, 4000]);
+  B.lootMove(g, A, 'Ana', -1500, BANKER);
+  assert.deepEqual([B.balanceOf(g.guildId, A).loot, B.balanceOf(g.guildId, A).silver], [2500, 0]);
+  assert.throws(() => B.lootMove(g, A, 'Ana', -2501, BANKER), /tiene 2\.500 de loot/);
+  assert.throws(() => B.lootMove(g, A, 'Ana', 0, BANKER), B.BankError);
+  assert.equal(B.treasuryOf(g.guildId), 1000);
+  assert.equal(B.TX_LABEL.loot, 'Loot');
 });
 
-test('el retiro retiene la plata hasta que se paga, y al pagar sale primero del efectivo', () => {
+test('el retiro de plata retiene la plata hasta que se paga y sale de la plata y de la tesorería', () => {
   const g = guild();
-  B.adjust(g, A, 'Ana', 200, BANKER);
-  B.deposit(g, A, 'Ana', 800, BANKER);
+  B.deposit(g, A, 'Ana', 1000, BANKER);
+  B.lootMove(g, A, 'Ana', 9000, BANKER);
   B.treasuryMove(g, 1000, BANKER, 'fondos');
   const r = B.requestWithdrawal(g, A, 'Ana', 700);
+  assert.equal(r.currency, 'silver');
   const bal = B.balanceOf(g.guildId, A);
-  assert.equal(bal.held, 700);
-  assert.equal(bal.available, 300);
-  // Lo retenido no se puede volver a pedir ni transferir ni quitar en un ajuste.
+  assert.deepEqual(bal.held, { silver: 700, loot: 0 });
+  assert.deepEqual(bal.available, { silver: 300, loot: 9000 });
+  // Lo retenido no se puede volver a pedir ni transferir ni quitar en un ajuste; el loot no cuenta.
   assert.throws(() => B.requestWithdrawal(g, A, 'Ana', 301), /tanta plata/);
   assert.throws(() => B.transfer(g, { userId: A, name: 'Ana' }, { userId: Bo, name: 'Bo' }, 301), /tanta plata/);
   assert.throws(() => B.adjust(g, A, 'Ana', -301, BANKER), /No se puede quitar/);
@@ -107,11 +114,70 @@ test('el retiro retiene la plata hasta que se paga, y al pagar sale primero del 
   const paid = B.resolveWithdrawal(g.guildId, r.id, 'paid', BANKER);
   assert.equal(paid.status, 'paid');
   const after = B.balanceOf(g.guildId, A);
-  assert.deepEqual([after.cash, after.bank, after.held], [0, 300, 0]);
+  assert.deepEqual([after.silver, after.loot, after.held.silver], [300, 9000, 0]);
+  assert.equal(B.treasuryOf(g.guildId), 300);
   const tx = B.bankHistory(g.guildId, { userId: A })[0];
   assert.equal(tx.kind, 'withdraw');
-  assert.deepEqual([tx.deltas[0].cash, tx.deltas[0].bank], [-200, -500]);
+  assert.deepEqual([tx.deltas[0].silver, tx.deltas[0].loot, tx.treasury], [-700, 0, -700]);
   assert.throws(() => B.resolveWithdrawal(g.guildId, r.id, 'rejected', BANKER), /ya se resolvió/);
+});
+
+test('el retiro de loot retiene el loot y al pagarse no toca la tesorería (aunque esté vacía)', () => {
+  const g = guild();
+  B.deposit(g, A, 'Ana', 500, BANKER);
+  B.lootMove(g, A, 'Ana', 3000, BANKER);
+  const r = B.requestWithdrawal(g, A, 'Ana', 2000, Date.now(), 'loot');
+  assert.equal(r.currency, 'loot');
+  assert.deepEqual(B.balanceOf(g.guildId, A).held, { silver: 0, loot: 2000 });
+  assert.throws(() => B.requestWithdrawal(g, A, 'Ana', 1001, Date.now(), 'loot'), /tanto loot/);
+  assert.throws(() => B.lootMove(g, A, 'Ana', -1001, BANKER), /No se puede quitar/);
+  // La plata sigue disponible.
+  B.requestWithdrawal(g, A, 'Ana', 500);
+  const t = B.bankTotals(g.guildId);
+  assert.deepEqual([t.pendingCount, t.pendingSilver, t.pendingLoot], [2, 500, 2000]);
+
+  B.resolveWithdrawal(g.guildId, r.id, 'paid', BANKER);
+  assert.equal(B.treasuryOf(g.guildId), 0);
+  assert.deepEqual([B.balanceOf(g.guildId, A).loot, B.balanceOf(g.guildId, A).silver], [1000, 500]);
+  const tx = B.bankHistory(g.guildId)[0];
+  assert.deepEqual([tx.kind, tx.treasury, tx.deltas[0].silver, tx.deltas[0].loot], ['withdraw', 0, 0, -2000]);
+});
+
+test('transferencia de loot: pasa al loot del otro', () => {
+  const g = guild();
+  B.lootMove(g, A, 'Ana', 1000, BANKER);
+  assert.throws(() => B.transfer(g, { userId: A, name: 'Ana' }, { userId: Bo, name: 'Bo' }, 10), /tanta plata/);
+  B.transfer(g, { userId: A, name: 'Ana' }, { userId: Bo, name: 'Bo' }, 400, '', Date.now(), 'loot');
+  assert.deepEqual([B.balanceOf(g.guildId, A).loot, B.balanceOf(g.guildId, Bo).loot, B.balanceOf(g.guildId, Bo).silver], [600, 400, 0]);
+  assert.throws(() => B.transfer(g, { userId: A, name: 'Ana' }, { userId: Bo, name: 'Bo' }, 601, '', Date.now(), 'loot'), /tanto loot/);
+});
+
+test('migración: efectivo + banco de los archivos antiguos pasan a plata, también en el historial y los retiros', () => {
+  const g = guild();
+  const file = path.join(tmp, 'data', 'bank', `${g.guildId}.json`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      accounts: { [A]: { name: 'Ana', cash: 300, bank: 700 } },
+      treasury: 5000,
+      tx: [{ id: 'tx-1', kind: 'store', at: 1, by: A, deltas: [{ userId: A, name: 'Ana', cash: -100, bank: 100 }], treasury: 0 }],
+      requests: [{ id: 'wd-1', userId: A, name: 'Ana', amount: 400, status: 'pending', createdAt: 1 }],
+      lootTax: {},
+    })
+  );
+  B.evictBank(g.guildId);
+  const bal = B.balanceOf(g.guildId, A);
+  assert.deepEqual([bal.silver, bal.loot, bal.held.silver], [1000, 0, 400]);
+  const old = B.bankHistory(g.guildId)[0];
+  assert.deepEqual([old.deltas[0].silver, old.deltas[0].loot], [0, 0]);
+  assert.equal(B.TX_LABEL[old.kind], 'Guardado en el banco');
+  assert.equal(B.getWithdrawal(g.guildId, 'wd-1')?.currency, 'silver');
+  B.resolveWithdrawal(g.guildId, 'wd-1', 'paid', BANKER);
+  assert.deepEqual([B.balanceOf(g.guildId, A).silver, B.treasuryOf(g.guildId)], [600, 4600]);
+  // Se guarda ya en el formato nuevo.
+  const saved = JSON.parse(fs.readFileSync(file, 'utf-8'));
+  assert.deepEqual(saved.accounts[A], { name: 'Ana', silver: 600, loot: 0 });
 });
 
 test('rechazar o cancelar un retiro libera la plata sin tocar el saldo', () => {
@@ -123,7 +189,7 @@ test('rechazar o cancelar un retiro libera la plata sin tocar el saldo', () => {
   assert.throws(() => B.resolveWithdrawal(g.guildId, r2.id, 'cancelled', BANKER), /Solo quien la pidió/);
   B.resolveWithdrawal(g.guildId, r2.id, 'cancelled', A);
   const bal = B.balanceOf(g.guildId, A);
-  assert.deepEqual([bal.total, bal.held], [1000, 0]);
+  assert.deepEqual([bal.total, bal.held.silver], [1000, 0]);
   assert.equal(B.getWithdrawal(g.guildId, r1.id)?.reason, 'sin plata en el banco');
   assert.equal(B.bankHistory(g.guildId).filter((t) => t.kind === 'withdraw').length, 0);
 });
@@ -136,13 +202,13 @@ test('como mucho 3 retiros pendientes por miembro', () => {
   assert.equal(B.listWithdrawals(g.guildId, 'pending').length, B.MAX_PENDING_PER_USER);
 });
 
-test('transferencia: sale de lo disponible del que envía y entra al efectivo del otro', () => {
+test('transferencia: sale de lo disponible del que envía y entra a la plata del otro', () => {
   const g = guild();
   B.deposit(g, A, 'Ana', 1000, BANKER);
   const tx = B.transfer(g, { userId: A, name: 'Ana' }, { userId: Bo, name: 'Bo' }, 400, 'por las pociones');
   assert.equal(tx.deltas.length, 2);
-  assert.equal(B.balanceOf(g.guildId, A).bank, 600);
-  assert.equal(B.balanceOf(g.guildId, Bo).cash, 400);
+  assert.equal(B.balanceOf(g.guildId, A).silver, 600);
+  assert.equal(B.balanceOf(g.guildId, Bo).silver, 400);
   assert.throws(() => B.transfer(g, { userId: A, name: 'Ana' }, { userId: A, name: 'Ana' }, 1), /ti mismo/);
   // El historial de cada uno incluye la transferencia.
   assert.equal(B.bankHistory(g.guildId, { userId: Bo })[0].id, tx.id);
@@ -176,7 +242,7 @@ test('recargo del loot a la tesorería solo con Premium; se corrige por diferenc
   assert.equal(B.treasuryOf(g.guildId), 0);
 });
 
-test('regear en plata: Premium, al efectivo del jugador; la tesorería paga cuando lo retira', () => {
+test('regear en plata: Premium, a la plata del jugador; la tesorería paga cuando lo retira', () => {
   const regear = { id: 'rg1', userId: A, userName: 'Ana', playerName: 'AnaAO' };
   const free = guild();
   assert.throws(() => B.payRegear(free, regear, 1000, BANKER), /desde 🛡️ Maestro/);
@@ -185,11 +251,11 @@ test('regear en plata: Premium, al efectivo del jugador; la tesorería paga cuan
   const g = guild(true);
   B.treasuryMove(g, 5_000_000, BANKER);
   B.payRegear(g, regear, 1_800_000, BANKER);
-  assert.equal(B.balanceOf(g.guildId, A).cash, 1_800_000);
+  assert.equal(B.balanceOf(g.guildId, A).silver, 1_800_000);
   // Abonar el regear no toca la tesorería…
   assert.equal(B.treasuryOf(g.guildId), 5_000_000);
   const t = B.bankTotals(g.guildId);
-  assert.deepEqual([t.cash, t.bank, t.treasury], [1_800_000, 0, 5_000_000]);
+  assert.deepEqual([t.silver, t.loot, t.treasury], [1_800_000, 0, 5_000_000]);
   // …sale de ella cuando el jugador lo retira.
   const r = B.requestWithdrawal(g, A, 'Ana', 1_800_000);
   B.resolveWithdrawal(g.guildId, r.id, 'paid', BANKER);
@@ -267,7 +333,7 @@ test('los datos se guardan en disco y se vuelven a leer', () => {
   const g = guild();
   B.deposit(g, A, 'Ana', 1234, BANKER);
   B.evictBank(g.guildId);
-  assert.equal(B.balanceOf(g.guildId, A).bank, 1234);
+  assert.equal(B.balanceOf(g.guildId, A).silver, 1234);
   B.purgeBank(g.guildId);
   assert.equal(B.balanceOf(g.guildId, A).total, 0);
 });

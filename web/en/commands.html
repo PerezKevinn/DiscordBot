@@ -17,15 +17,15 @@
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="en_US" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="theme-color" content="#f5f7fa" />
-  <meta name="color-scheme" content="light dark" />
-  <script src="/theme.js"></script>
+  <meta name="theme-color" content="#080b11" />
+  <meta name="color-scheme" content="dark" />
   <link rel="icon" type="image/png" href="/img/favicon.png" />
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/fonts/rajdhani-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/forge.css" />
   <link rel="stylesheet" href="/styles.css" />
+  <script src="/site.js" defer></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -47,22 +47,25 @@
 }
   </script>
 </head>
-<body>
+<body class="f-backdrop">
   <header class="nav">
-    <div class="container">
+    <div class="nav-bar">
       <a class="brand" href="/en"><img src="/img/avatar-96.webp" alt="" width="34" height="34" />MassUp</a>
-      <nav class="nav-links">
-        <a href="/en">Home</a>
-        <a href="/en/privacy">Privacy</a>
+      <nav class="nav-links" aria-label="Sections"><a href="/en#features">Features</a><a class="nav-opt" href="/en#get-started">Get started</a><a href="/en#plans">Plans</a><a class="nav-opt" href="/en#faq">FAQ</a><a href="/en/commands" aria-current="page">Commands</a><a href="https://panel.massup.shop/?lang=en">Panel</a></nav>
+      <div class="nav-tools">
         <details class="lang-menu"><summary aria-label="Language" title="Language"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect y="0.00" width="30" height="1.54" fill="#b22234"/><rect y="3.08" width="30" height="1.54" fill="#b22234"/><rect y="6.15" width="30" height="1.54" fill="#b22234"/><rect y="9.23" width="30" height="1.54" fill="#b22234"/><rect y="12.31" width="30" height="1.54" fill="#b22234"/><rect y="15.38" width="30" height="1.54" fill="#b22234"/><rect y="18.46" width="30" height="1.54" fill="#b22234"/><rect width="13" height="10.77" fill="#3c3b6e"/></svg><span class="lang-code">EN</span></summary><div class="lang-list"><a href="/comandos" hreflang="es" lang="es"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg><span>Español</span></a><a href="/en/commands" hreflang="en" lang="en" aria-current="page"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect y="0.00" width="30" height="1.54" fill="#b22234"/><rect y="3.08" width="30" height="1.54" fill="#b22234"/><rect y="6.15" width="30" height="1.54" fill="#b22234"/><rect y="9.23" width="30" height="1.54" fill="#b22234"/><rect y="12.31" width="30" height="1.54" fill="#b22234"/><rect y="15.38" width="30" height="1.54" fill="#b22234"/><rect y="18.46" width="30" height="1.54" fill="#b22234"/><rect width="13" height="10.77" fill="#3c3b6e"/></svg><span>English</span></a><a href="/pt/comandos" hreflang="pt-BR" lang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#009c3b"/><path d="M15 2.5 27.5 10 15 17.5 2.5 10z" fill="#ffdf00"/><circle cx="15" cy="10" r="4.6" fill="#002776"/></svg><span>Português</span></a></div></details>
-        <button class="theme-toggle" type="button" aria-label="Toggle theme"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
-      </nav>
+        <a class="f-btn f-btn-sm nav-cta" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord</a>
+        <details class="nav-menu"><summary aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><div class="nav-menu-list"><a href="/en#features">Features</a><a href="/en#get-started">Get started</a><a href="/en#plans">Plans</a><a href="/en#faq">FAQ</a><a href="/en/commands" aria-current="page">Commands</a><a href="https://panel.massup.shop/?lang=en">Panel</a></div></details>
+      </div>
     </div>
   </header>
 
   <main class="legal">
-    <h1>MassUp commands</h1>
-    <p class="updated">Discord bot for Albion Online guilds</p>
+    <header class="page-hero">
+      <span class="f-kicker">MassUp</span>
+      <h1>MassUp commands</h1>
+      <p class="updated">Discord bot for Albion Online guilds</p>
+    </header>
     <p>In Discord you <strong>use</strong> the bot: post pings, sign up, lead the party, request a regear or find a route. All the <strong>setup</strong> (content, comps, builds, notifications, channels and branding) happens in the <a href="https://panel.massup.shop/?lang=en">dashboard</a>.</p>
     <p class="note">The bot's commands and messages are in Spanish, so the command names below are the ones you'll type in Discord. Commands that need a permission (“Manage Server”, “Manage Messages”) are only visible to members who have it. Administrators can change who can use each command in <em>Server Settings → Integrations</em>.</p>
     <h2>Content pings</h2>
@@ -70,8 +73,8 @@
     <table>
       <thead><tr><th>Command</th><th>Who</th><th>What it does</th></tr></thead>
       <tbody>
-        <tr><td><code>/ping</code></td><td>Callers</td><td>Opens the private wizard to build a ping: content, start time, mass-up location, IP or tier, mount, comp and whom to notify (the role, @everyone, @here or nobody).</td></tr>
-        <tr><td><code>/alerta [plantilla] [mensaje] [aviso] [rol]</code></td><td>Callers</td><td>Quick alert in the channel without building a ping (“people for TG”, “7.3 gankers”). With <code>plantilla</code> you pick one of the alerts saved in the web dashboard; on the <code>/panel-ping</code> panel they show up as one-click buttons and the 🚨 button opens a menu with all of them. Saved alerts (3 free; 6, 15 or 25 depending on the plan), who they mention, who can send them, the wait between alerts per Caller and server-wide, and the hourly max are set in the dashboard’s Alerts tab. @everyone and @here need Discord’s <em>Mention @everyone</em> permission.</td></tr>
+        <tr><td><code>/ping</code></td><td>Callers</td><td>Opens the private wizard to build a ping: pick the content, the start time and whom to notify (the role, @everyone, @here or nobody), and it's posted. The channel, mass-up location, IP or tier, mount and comp come from each content in the web panel. Without a channel of its own, the ping goes to the default ping channel or, if there is none, to the channel where you used <code>/ping</code>.</td></tr>
+        <tr><td><code>/alerta [plantilla] [mensaje] [aviso] [rol]</code></td><td>Callers</td><td>Quick alert in the channel without building a ping (“people for TG”, “7.3 gankers”). With <code>plantilla</code> you pick one of the alerts saved in the web dashboard; on the <code>/panel-ping</code> panel they show up as one-click buttons and the 🚨 button opens a menu with all of them. Saved alerts (3 free; 6, 15 or 25 depending on the plan), who they mention, who can send them, the wait between alerts per Caller and server-wide, and the hourly max are set in the dashboard’s Alerts tab. That’s also where you pick the channel they’re posted in: a general channel (free) and, from Adepto, a channel for each saved alert that overrides the general one; with no channel, the alert is posted where it’s sent. If it goes to another channel, whoever sent it gets a private link to the message. @everyone and @here need Discord’s <em>Mention @everyone</em> permission.</td></tr>
         <tr><td><code>/mando</code></td><td>Callers</td><td>Opens the Caller controls for your pings: <em>En ruta</em> (on the way), <em>¡Todos a voz!</em> (everyone to voice), <em>GG</em> and <em>Cancelar</em> (cancel), with the points and loot split.</td></tr>
         <tr><td><code>/panel-ping</code></td><td>Manage Messages</td><td>Posts the pinned Caller panel in a channel to create pings and send alerts with one button. Its texts and buttons are customized in the web dashboard (Callers panel); your own color, image and emojis from Adept.</td></tr>
         <tr><td><code>/compo compartir · ver · importar</code></td><td>Callers and admins (import: Manage Server)</td><td>Share a comp with its builds using a <code>MU-XXXX-XXXX</code> code and import it into another server.</td></tr>
@@ -91,17 +94,18 @@
       </tbody>
     </table>
     <h2>Guild bank</h2>
-    <p>Every member has a silver balance: cash (what the guild owes them) and bank (what they have saved). Bankers hand out withdrawals in game and keep the treasury. Turn it on in the dashboard.</p>
+    <p>Every member has two balances: 🪙 <strong>silver</strong> (deposits, regears and adjustments; its withdrawals come out of the guild treasury) and 🎒 <strong>loot</strong> (credited by a banker and paid with items in game, without touching the treasury). Bankers hand out withdrawals in game and keep the treasury. Turn it on in the dashboard.</p>
     <table>
       <thead><tr><th>Command</th><th>Who</th><th>What it does</th></tr></thead>
       <tbody>
-        <tr><td><code>/banco saldo [jugador]</code></td><td>Everyone</td><td>Your balance or another player's: cash, bank, total and rank.</td></tr>
+        <tr><td><code>/banco saldo [jugador]</code></td><td>Everyone</td><td>Your balance or another player's: silver, loot, total and rank.</td></tr>
         <tr><td><code>/banco ranking</code></td><td>Everyone</td><td>Members with the most silver in the guild bank.</td></tr>
         <tr><td><code>/banco historial [jugador]</code></td><td>Everyone (another player's: bankers)</td><td>Your latest transactions.</td></tr>
-        <tr><td><code>/banco guardar cantidad</code></td><td>Everyone</td><td>Moves silver from your cash to your bank (or <code>todo</code> for all of it).</td></tr>
-        <tr><td><code>/banco retirar cantidad</code></td><td>Everyone</td><td>Requests a withdrawal: a banker confirms it and hands you the silver in game.</td></tr>
-        <tr><td><code>/banco transferir jugador cantidad [nota]</code></td><td>Everyone</td><td>Sends silver from your balance to another member.</td></tr>
-        <tr><td><code>/banco depositar · ajustar</code></td><td>Bankers</td><td>Records silver a member handed over in game, or adds or removes silver from their balance.</td></tr>
+        <tr><td><code>/banco retirar cantidad [tipo]</code></td><td>Everyone</td><td>Requests a silver or loot withdrawal: a banker confirms it and hands it to you in game. Silver comes out of the treasury; loot is paid with items.</td></tr>
+        <tr><td><code>/banco transferir jugador cantidad [tipo] [nota]</code></td><td>Everyone</td><td>Sends silver or loot from your balance to another member.</td></tr>
+        <tr><td><code>/banco depositar jugador cantidad [nota]</code></td><td>Bankers</td><td>Records silver a member handed over in game: it's added to their silver (not to the treasury).</td></tr>
+        <tr><td><code>/banco loot jugador cantidad [nota]</code></td><td>Bankers</td><td>Adds (<code>+5m</code>) or removes (<code>-1m</code>) loot for a member. Paid with items in game.</td></tr>
+        <tr><td><code>/banco ajustar jugador cantidad [nota]</code></td><td>Bankers</td><td>Adds or removes silver from a member's balance.</td></tr>
         <tr><td><code>/banco tesoreria [cantidad] [nota]</code></td><td>Everyone (recording: bankers)</td><td>The guild's silver; bankers record income (<code>+5m</code>) and expenses (<code>-800k</code>). From Master: the fee on every loot split goes to the treasury and regears can be paid in silver.</td></tr>
       </tbody>
     </table>
@@ -146,12 +150,12 @@
     </table>
 
     <h2>Ready to get started?</h2>
-    <p><a class="btn btn-primary" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add MassUp to Discord</a></p>
+    <p><a class="f-btn" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add MassUp to Discord <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
   </main>
 
   <footer>
     <div class="container">
-      <span>© 2026 MassUp</span>
+      <span class="foot-brand">© 2026 MassUp</span>
       <nav class="links">
         <a href="/en">Home</a>
         <a href="/en/commands">Commands</a>

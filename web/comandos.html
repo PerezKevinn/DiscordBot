@@ -17,15 +17,15 @@
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="es_ES" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="theme-color" content="#f5f7fa" />
-  <meta name="color-scheme" content="light dark" />
-  <script src="/theme.js"></script>
+  <meta name="theme-color" content="#080b11" />
+  <meta name="color-scheme" content="dark" />
   <link rel="icon" type="image/png" href="/img/favicon.png" />
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/fonts/rajdhani-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/forge.css" />
   <link rel="stylesheet" href="/styles.css" />
+  <script src="/site.js" defer></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -47,22 +47,25 @@
 }
   </script>
 </head>
-<body>
+<body class="f-backdrop">
   <header class="nav">
-    <div class="container">
+    <div class="nav-bar">
       <a class="brand" href="/"><img src="/img/avatar-96.webp" alt="" width="34" height="34" />MassUp</a>
-      <nav class="nav-links">
-        <a href="/">Inicio</a>
-        <a href="/privacidad">Privacidad</a>
+      <nav class="nav-links" aria-label="Secciones"><a href="/#funciones">Funciones</a><a class="nav-opt" href="/#como-empezar">Cómo empezar</a><a href="/#planes">Planes</a><a class="nav-opt" href="/#faq">Preguntas</a><a href="/comandos" aria-current="page">Comandos</a><a href="https://panel.massup.shop/?lang=es">Panel</a></nav>
+      <div class="nav-tools">
         <details class="lang-menu"><summary aria-label="Idioma" title="Idioma"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg><span class="lang-code">ES</span></summary><div class="lang-list"><a href="/comandos" hreflang="es" lang="es" aria-current="page"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg><span>Español</span></a><a href="/en/commands" hreflang="en" lang="en"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect y="0.00" width="30" height="1.54" fill="#b22234"/><rect y="3.08" width="30" height="1.54" fill="#b22234"/><rect y="6.15" width="30" height="1.54" fill="#b22234"/><rect y="9.23" width="30" height="1.54" fill="#b22234"/><rect y="12.31" width="30" height="1.54" fill="#b22234"/><rect y="15.38" width="30" height="1.54" fill="#b22234"/><rect y="18.46" width="30" height="1.54" fill="#b22234"/><rect width="13" height="10.77" fill="#3c3b6e"/></svg><span>English</span></a><a href="/pt/comandos" hreflang="pt-BR" lang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#009c3b"/><path d="M15 2.5 27.5 10 15 17.5 2.5 10z" fill="#ffdf00"/><circle cx="15" cy="10" r="4.6" fill="#002776"/></svg><span>Português</span></a></div></details>
-        <button class="theme-toggle" type="button" aria-label="Cambiar tema"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
-      </nav>
+        <a class="f-btn f-btn-sm nav-cta" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Añadir a Discord</a>
+        <details class="nav-menu"><summary aria-label="Menú" title="Menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><div class="nav-menu-list"><a href="/#funciones">Funciones</a><a href="/#como-empezar">Cómo empezar</a><a href="/#planes">Planes</a><a href="/#faq">Preguntas</a><a href="/comandos" aria-current="page">Comandos</a><a href="https://panel.massup.shop/?lang=es">Panel</a></div></details>
+      </div>
     </div>
   </header>
 
   <main class="legal">
-    <h1>Comandos de MassUp</h1>
-    <p class="updated">Bot de Discord para gremios de Albion Online</p>
+    <header class="page-hero">
+      <span class="f-kicker">MassUp</span>
+      <h1>Comandos de MassUp</h1>
+      <p class="updated">Bot de Discord para gremios de Albion Online</p>
+    </header>
     <p>En Discord se <strong>usa</strong> el bot: tirar pings, anotarse, mandar la party, pedir el regear o buscar una ruta. Toda la <strong>configuración</strong> (contenidos, compos, builds, avisos, canales y marca) se hace en el <a href="https://panel.massup.shop/?lang=es">panel web</a>.</p>
     <p class="note">Los comandos marcados con un permiso («Gestionar servidor», «Gestionar mensajes») solo los ve quien lo tiene. Los administradores pueden cambiar quién usa cada comando en <em>Ajustes del servidor → Integraciones</em>.</p>
     <h2>Pings de contenido</h2>
@@ -70,8 +73,8 @@
     <table>
       <thead><tr><th>Comando</th><th>Quién</th><th>Qué hace</th></tr></thead>
       <tbody>
-        <tr><td><code>/ping</code></td><td>Callers</td><td>Abre el asistente privado para armar un ping: contenido, hora de salida, lugar de masa, IP o tier, montura, compo y a quién avisar (el rol, @everyone, @here o nadie).</td></tr>
-        <tr><td><code>/alerta [plantilla] [mensaje] [aviso] [rol]</code></td><td>Callers</td><td>Alerta rápida en el canal sin armar un ping («gente de TG», «7.3 gankers»). Con <code>plantilla</code> eliges una de las alertas guardadas en el panel web; en el panel de <code>/panel-ping</code> salen como botones de un clic y el botón 🚨 abre un menú con todas. Las alertas guardadas (3 gratis; 6, 15 o 25 según el plan), a quién mencionan, quién puede lanzarlas, la espera entre alertas de cada Caller y del servidor, y el máximo por hora se configuran en la pestaña Alertas del panel web. @everyone y @here exigen el permiso <em>Mencionar @everyone</em> de Discord.</td></tr>
+        <tr><td><code>/ping</code></td><td>Callers</td><td>Abre el asistente privado para armar un ping: eliges el contenido, la hora de salida y a quién avisar (el rol, @everyone, @here o nadie), y se publica. El canal, el lugar de masa, la IP o tier, la montura y la compo salen de cada contenido en el panel web. Sin canal propio, el ping va al canal de pings por defecto y, si tampoco hay, al canal donde usaste <code>/ping</code>.</td></tr>
+        <tr><td><code>/alerta [plantilla] [mensaje] [aviso] [rol]</code></td><td>Callers</td><td>Alerta rápida en el canal sin armar un ping («gente de TG», «7.3 gankers»). Con <code>plantilla</code> eliges una de las alertas guardadas en el panel web; en el panel de <code>/panel-ping</code> salen como botones de un clic y el botón 🚨 abre un menú con todas. Las alertas guardadas (3 gratis; 6, 15 o 25 según el plan), a quién mencionan, quién puede lanzarlas, la espera entre alertas de cada Caller y del servidor, y el máximo por hora se configuran en la pestaña Alertas del panel web. Ahí también eliges el canal donde se publican: un canal general (gratis) y, desde Adepto, un canal propio por cada alerta guardada que manda sobre el general; sin canal, la alerta sale donde se lanza. Si sale en otro canal, quien la lanzó recibe en privado el enlace al mensaje. @everyone y @here exigen el permiso <em>Mencionar @everyone</em> de Discord.</td></tr>
         <tr><td><code>/mando</code></td><td>Callers</td><td>Abre el Mando del Caller de tus pings: <em>En ruta</em>, <em>¡Todos a voz!</em>, <em>GG</em> y <em>Cancelar</em>, con el reparto de puntos y de loot.</td></tr>
         <tr><td><code>/panel-ping</code></td><td>Gestionar mensajes</td><td>Pone el panel fijo de Callers en un canal para tirar pings y lanzar alertas con un botón. Sus textos y botones se personalizan en el panel web (Panel de Callers); color, imagen y emojis propios desde Adepto.</td></tr>
         <tr><td><code>/compo compartir · ver · importar</code></td><td>Callers y admins (importar: Gestionar servidor)</td><td>Comparte una compo con sus builds con un código <code>MU-XXXX-XXXX</code> e impórtala en otro servidor.</td></tr>
@@ -91,17 +94,18 @@
       </tbody>
     </table>
     <h2>Banco del gremio</h2>
-    <p>Cada miembro tiene un saldo en plata: el efectivo (lo que el gremio le debe) y el banco (lo que tiene guardado). Los banqueros entregan los retiros en el juego y llevan la tesorería. Se activa en el panel web.</p>
+    <p>Cada miembro tiene dos saldos: 🪙 <strong>plata</strong> (depósitos, regears y ajustes; sus retiros salen de la tesorería del gremio) y 🎒 <strong>loot</strong> (lo acredita un banquero y se paga con items en el juego, sin tocar la tesorería). Los banqueros entregan los retiros en el juego y llevan la tesorería. Se activa en el panel web.</p>
     <table>
       <thead><tr><th>Comando</th><th>Quién</th><th>Qué hace</th></tr></thead>
       <tbody>
-        <tr><td><code>/banco saldo [jugador]</code></td><td>Todos</td><td>Tu saldo o el de otro jugador: efectivo, banco, total y puesto.</td></tr>
+        <tr><td><code>/banco saldo [jugador]</code></td><td>Todos</td><td>Tu saldo o el de otro jugador: plata, loot, total y puesto.</td></tr>
         <tr><td><code>/banco ranking</code></td><td>Todos</td><td>Miembros con más plata en el banco del gremio.</td></tr>
         <tr><td><code>/banco historial [jugador]</code></td><td>Todos (de otro jugador: banqueros)</td><td>Tus últimos movimientos.</td></tr>
-        <tr><td><code>/banco guardar cantidad</code></td><td>Todos</td><td>Pasa plata de tu efectivo a tu banco (o <code>todo</code>).</td></tr>
-        <tr><td><code>/banco retirar cantidad</code></td><td>Todos</td><td>Pide sacar plata: un banquero confirma la solicitud y te la entrega en el juego.</td></tr>
-        <tr><td><code>/banco transferir jugador cantidad [nota]</code></td><td>Todos</td><td>Pasa plata de tu saldo a otro miembro.</td></tr>
-        <tr><td><code>/banco depositar · ajustar</code></td><td>Banqueros</td><td>Registra la plata que un miembro entregó en el juego, o suma y resta plata a su saldo.</td></tr>
+        <tr><td><code>/banco retirar cantidad [tipo]</code></td><td>Todos</td><td>Pide sacar plata o loot: un banquero confirma la solicitud y te lo entrega en el juego. La plata sale de la tesorería; el loot se paga con items.</td></tr>
+        <tr><td><code>/banco transferir jugador cantidad [tipo] [nota]</code></td><td>Todos</td><td>Pasa plata o loot de tu saldo a otro miembro.</td></tr>
+        <tr><td><code>/banco depositar jugador cantidad [nota]</code></td><td>Banqueros</td><td>Registra la plata que un miembro entregó en el juego: suma a su plata (no a la tesorería).</td></tr>
+        <tr><td><code>/banco loot jugador cantidad [nota]</code></td><td>Banqueros</td><td>Suma (<code>+5m</code>) o resta (<code>-1m</code>) loot a un miembro. Se paga con items en el juego.</td></tr>
+        <tr><td><code>/banco ajustar jugador cantidad [nota]</code></td><td>Banqueros</td><td>Suma o resta plata al saldo de un miembro.</td></tr>
         <tr><td><code>/banco tesoreria [cantidad] [nota]</code></td><td>Todos (registrar: banqueros)</td><td>Plata del gremio; los banqueros anotan ingresos (<code>+5m</code>) y gastos (<code>-800k</code>). Desde Maestro: el recargo de cada reparto de loot va a la tesorería y los regears se pueden pagar en plata.</td></tr>
       </tbody>
     </table>
@@ -146,12 +150,12 @@
     </table>
 
     <h2>¿Listo para empezar?</h2>
-    <p><a class="btn btn-primary" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Añadir MassUp a Discord</a></p>
+    <p><a class="f-btn" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Añadir MassUp a Discord <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
   </main>
 
   <footer>
     <div class="container">
-      <span>© 2026 MassUp</span>
+      <span class="foot-brand">© 2026 MassUp</span>
       <nav class="links">
         <a href="/">Inicio</a>
         <a href="/comandos">Comandos</a>

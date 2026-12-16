@@ -13,7 +13,8 @@ Más módulos de gestión de gremio irán sumándose.
 
 ## Cómo funciona
 
-- `/ping` (o el botón del panel) abre un asistente privado: contenido, hora de salida, lugar de masa, IP/tier, montura, compo de roles, canal y a quién avisar (botón 🔔: el rol, @everyone, @here o nadie).
+- `/ping` (o el botón del panel) abre un asistente privado: el Caller elige el contenido, la hora de salida y a quién avisar (botón 🔔: el rol, @everyone, @here o nadie), y publica. El resto sale del contenido en el panel web: lugar de masa, IP/tier, montura, compo de roles y **canal de publicación**.
+- Canal del ping: el del contenido (Contenidos → Opciones del ping); si no tiene, el canal de pings por defecto (Ajustes) y, si tampoco hay, el canal donde se usó `/ping` o el panel de Callers. El panel avisa si el canal ya no existe o al bot le faltan permisos (Ver canal, Enviar mensajes, Insertar enlaces y Adjuntar archivos).
 - El ping sale con banner, roster por rol (los jugadores se anotan desde el menú), banca si el rol está lleno, voz temporal e hilo de builds.
   Cada contenido elige en el panel si su voz temporal tiene límite de personas: sin límite, el tamaño de la party o un número (1 a 99).
 - El Caller tiene el **Mando Caller** en privado (al publicar y con `/mando`): *En ruta*, *¡Todos a voz!*, *GG* y *Cancelar*. GG y Cancelar borran la voz y el hilo.
@@ -55,7 +56,7 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 | Comando | Quién | Qué hace |
 |---|---|---|
 | `/ping` | Callers | Arma un ping |
-| `/alerta` | Callers | Alerta rápida con @everyone, @here o un rol. Alertas guardadas de un clic en `/panel-ping` (3 gratis, 15 Premium) y tiempos de espera; se configura en la pestaña Alertas del panel |
+| `/alerta` | Callers | Alerta rápida con @everyone, @here o un rol. Alertas guardadas de un clic en `/panel-ping` (3 gratis; 6, 15 o 25 según el plan), tiempos de espera y canal de publicación (general gratis; por tipo de alerta desde Adepto; sin canal, donde se lanza); se configura en la pestaña Alertas del panel |
 | `/panel-ping` | Gestionar mensajes | Pone el panel fijo de Callers en un canal (se personaliza en el panel web; color, imagen y emojis con Premium) |
 | `/panel` | Gestionar servidor | Enlace al panel web, donde se configura **todo** |
 | `/plan` | Todos | Plan del servidor y qué incluye |
@@ -65,6 +66,8 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 | `/loot pendientes [jugador]` | Todos | Plata de loot que te deben |
 | `/loot historial` | Todos | Últimos repartos de loot (Premium: todo el historial) |
 | `/loot guia [publicar]` | Todos | Cómo instalar y usar AO Loot Logger |
+| `/banco saldo\|ranking\|historial\|retirar\|transferir\|tesoreria` | Todos | Banco del gremio con dos saldos: 🪙 plata (sus retiros salen de la tesorería) y 🎒 loot (se paga con items en el juego). `retirar` y `transferir` tienen la opción `tipo` (plata o loot) |
+| `/banco depositar\|loot\|ajustar` | Banqueros | Depósito de plata, loot con signo (`+5m`, `-1m`) y ajuste de plata |
 | `/stats personaje [servidor]` | Todos | Ficha de Albion de un jugador |
 | `/vincular personaje [servidor]` | Todos | Vincula tu Discord con tu personaje de Albion (roles automáticos del gremio) |
 | `/desvincular` | Todos | Quita tu vínculo y los roles de Albion |
@@ -98,6 +101,7 @@ Cuatro planes, de menos a más (`PLAN_LIMITS` en `src/utils/plans.ts`). Lo bási
 | Killboard | 1 gremio | 1 gremio | 3 gremios y extras | 6 gremios y extras |
 | Regear y banco pro (historial, CSV, plata) | — | — | ✅ | ✅ |
 | Panel de Callers con estilo / alertas guardadas | — / 3 | ✅ / 6 | ✅ / 15 | ✅ / 25 |
+| Canal de alertas: general / por tipo | ✅ / — | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ |
 
 Precios por defecto (1 mes): Adepto $7.000 COP o US$1.99, Maestro $15.000 o US$4.99, Anciano $30.000 o US$8.99; 3 y
 12 meses salen con ~15 % y ~30 % de descuento. Al cambiar de plan, los días que quedan se convierten por su valor
@@ -201,7 +205,7 @@ La política promete que los registros técnicos duran como máximo 14 días. En
 Corre **dentro del proceso del bot** (Fastify) y comparte su configuración en memoria: lo que se cambia en el panel se ve al instante en Discord. La interfaz es una app React en `dashboard/`.
 
 - Login con Discord (scopes `identify` y `guilds`). Solo ves los servidores donde tienes **Gestionar servidor** y el bot está dentro; el permiso se comprueba de nuevo con los datos reales del servidor en cada petición.
-- Pestañas: pings activos (cerrar / cancelar), contenidos con su compo y **builds por rol** (buscador con los ítems e iconos oficiales), ajustes (rol de Caller, avisos por contenido, canal, categoría de voz) y marca/logo (Premium).
+- Pestañas: pings activos (cerrar / cancelar), contenidos con su compo, **builds por rol** y canal de publicación (buscador con los ítems e iconos oficiales), ajustes (rol de Caller, avisos por contenido, canal de pings por defecto, categoría de voz) y marca/logo (Premium).
 - Las builds salen en Discord como imagen en el hilo de cada ping y con el botón **📋 Builds**.
 
 ### Puesta en marcha

@@ -124,7 +124,7 @@ export const api = {
   // Banco del gremio.
   bank: (id: string) => request<BankData>('GET', `/api/guilds/${id}/bank`),
   saveBankSettings: (id: string, body: Partial<BankSettings>) => request<BankData>('PATCH', `/api/guilds/${id}/bank/settings`, body),
-  bankMove: (id: string, body: { kind: 'deposit' | 'adjust' | 'treasury'; userId?: string; amount: number; note?: string }) =>
+  bankMove: (id: string, body: { kind: 'deposit' | 'adjust' | 'loot' | 'treasury'; userId?: string; amount: number; note?: string }) =>
     request<BankData>('POST', `/api/guilds/${id}/bank/moves`, body),
   settleWithdrawal: (id: string, withdrawalId: string, action: 'paid' | 'rejected', reason?: string) =>
     request<BankData>('POST', `/api/guilds/${id}/bank/withdrawals/${encodeURIComponent(withdrawalId)}`, { action, ...(reason ? { reason } : {}) }),

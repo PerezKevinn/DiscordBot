@@ -41,7 +41,7 @@ const blankContent = (): Content => ({
 // Copia de un contenido como contenido nuevo: misma compo y builds, sin ids.
 const duplicateContent = (c: Content): Content => {
   const copy = structuredClone(c);
-  const suffix = ' (copia)';
+  const suffix = ` ${t('(copia)')}`;
   return {
     ...copy,
     id: '',
@@ -216,6 +216,17 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
                   <div className="cl-meta">
                     <span>👥 {slots ? t('Party de {n}', { n: slots }) : t('Sin límite')}</span>
                     <span className={done === c.roles.length ? 'cl-ok' : ''}>🧩 {t('{done}/{total} builds', { done, total: c.roles.length })}</span>
+                    {(() => {
+                      const w = pingChannelOf(data, c.channelId);
+                      const bad = w.missing || Boolean(w.channel?.pingMissing.length);
+                      const label = w.channel ? `#${w.channel.name}` : w.id ? t('canal borrado') : t('donde se use /ping');
+                      return (
+                        <span className={bad ? 'tk-state tk-state-pending' : ''} title={w.own ? t('Canal de publicación') : t('Canal por defecto')}>
+                          {bad ? '⚠️' : '📺'} {label}
+                          {!w.own && w.id ? ` · ${t('por defecto')}` : ''}
+                        </span>
+                      );
+                    })()}
                     {readDraft(data.guild.id, c.id) && <span className="tk-state tk-state-pending">{t('✏️ Sin guardar')}</span>}
                   </div>
                 </div>
@@ -265,7 +276,7 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
         <button
           className="btn-ghost btn-sm"
           onClick={() =>
-            window.confirm(t('Esto vuelve a las plantillas por defecto y borra tus contenidos personalizados y sus builds. ¿Seguro?')) &&
+            window.confirm(t('Esto vuelve a las plantillas por defecto y borra tus contenidos personalizados, sus builds y los roles de aviso por contenido. Los contenidos que siguen conservan su canal de publicación. ¿Seguro?')) &&
             void save(() => api.resetContents(data.guild.id), t('Plantillas restablecidas'))
           }
         >
@@ -431,7 +442,14 @@ function ContentEditor({
 
   const submit = async () => {
     const { id, ...rest } = c;
-    const body = { ...rest, partySize: c.partySize ?? null, createVoice: c.createVoice !== false, voiceLimit: c.voiceLimit ?? null, createThread: c.createThread !== false };
+    const body = {
+      ...rest,
+      partySize: c.partySize ?? null,
+      createVoice: c.createVoice !== false,
+      voiceLimit: c.voiceLimit ?? null,
+      createThread: c.createThread !== false,
+      channelId: c.channelId || null,
+    };
     const ok = await save(
       () => (isNew ? api.createContent(data.guild.id, body) : api.saveContent(data.guild.id, id, body)),
       isNew ? t('Contenido creado') : t('Contenido guardado')
@@ -540,7 +558,7 @@ function ContentEditor({
             </label>
             <label className="field">
               Emoji
-              <input value={c.emoji} maxLength={16} onChange={(e) => set('emoji', e.target.value)} />
+              <input value={c.emoji} maxLength={64} onChange={(e) => set('emoji', e.target.value)} />
             </label>
             <label className="field">
               {t('Color del banner')}
@@ -578,6 +596,11 @@ function ContentEditor({
             <p key={w} className="notice small" style={{ margin: 0 }}>⚠️ {w}</p>
           ))}
 
+          <datalist id="ce-role-emojis">
+            {COMMON_EMOJIS.map((e) => (
+              <option key={e} value={e} />
+            ))}
+          </datalist>
           <div className="ce-roles">
             {c.roles.map((r, i) => {
               const k = keyOf(r, i);
@@ -601,11 +624,14 @@ function ContentEditor({
                       <div className="role-top ce-role-top">
                         <label className="field">
                           Emoji
-                          <select value={r.emoji} onChange={(e) => setRole(i, { emoji: e.target.value })}>
-                            {[...new Set([r.emoji, ...COMMON_EMOJIS])].map((e) => (
-                              <option key={e} value={e}>{e}</option>
-                            ))}
-                          </select>
+                          {/* Cualquier emoji Unicode o uno propio del servidor (<:nombre:id>); la lista solo sugiere. */}
+                          <input
+                            value={r.emoji}
+                            maxLength={64}
+                            list="ce-role-emojis"
+                            title={t('Un emoji o uno del servidor: escribe \\:nombre: en Discord y copia lo que sale (<:nombre:id>)')}
+                            onChange={(e) => setRole(i, { emoji: e.target.value })}
+                          />
                         </label>
                         <label className="field">
                           {t('Nombre del rol')}
@@ -652,8 +678,9 @@ function ContentEditor({
       {tab === 'ping' && (
         <div className="card stack ce-panel">
           <p className="muted small" style={{ margin: 0 }}>
-            <span dangerouslySetInnerHTML={{ __html: t('Es lo que usa cada <code>/ping</code> de este contenido: en Discord solo se elige la hora y el canal.') }} />
+            <span dangerouslySetInnerHTML={{ __html: t('Es lo que usa cada <code>/ping</code> de este contenido: en Discord solo se elige el contenido y la hora.') }} />
           </p>
+          <PingChannelField data={data} value={c.channelId ?? null} onChange={(v) => set('channelId', v ?? undefined)} />
           <div className="ce-fields">
             <label className="field">
               {t('IP / build por defecto')}
@@ -713,6 +740,65 @@ function ContentEditor({
         </div>
       )}
     </div>
+  );
+}
+
+/** Texto de los permisos que faltan, traducidos. */
+const permList = (missing: string[]) => missing.map((p) => t(p)).join(', ');
+
+/**
+ * Dónde acaba publicándose un contenido: su canal, el de pings por defecto o, si no hay ninguno,
+ * el canal donde se use /ping. Sirve para la tarjeta y para los avisos del editor.
+ */
+function pingChannelOf(data: GuildData, channelId: string | null | undefined) {
+  const own = channelId || null;
+  const fallback = data.settings.pingTargetChannelId;
+  const id = own ?? fallback;
+  const channel = id ? data.discord.channels.find((x) => x.id === id) : undefined;
+  return { id, own: Boolean(own), channel, missing: Boolean(id && !channel) };
+}
+
+/** Selector del canal de publicación de un contenido, con el respaldo y los avisos de permisos. */
+function PingChannelField({ data, value, onChange }: { data: GuildData; value: string | null; onChange: (v: string | null) => void }) {
+  const channels = data.discord.channels;
+  const fallback = data.settings.pingTargetChannelId ? channels.find((x) => x.id === data.settings.pingTargetChannelId) : undefined;
+  const where = pingChannelOf(data, value);
+  const fallbackLabel = data.settings.pingTargetChannelId
+    ? t('Por defecto: #{name}', { name: fallback?.name ?? t('canal borrado') })
+    : t('Por defecto: donde se use /ping');
+  return (
+    <label className="field">
+      {t('📺 Canal de publicación')}
+      <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+        <option value="">{fallbackLabel}</option>
+        {value && !channels.some((x) => x.id === value) && <option value={value}>{t('Canal borrado o sin acceso')}</option>}
+        {channels.map((x) => (
+          <option key={x.id} value={x.id}>
+            #{x.name}
+            {x.pingMissing.length ? ` (${t('al bot le faltan permisos')})` : ''}
+          </option>
+        ))}
+      </select>
+      <span className="muted small">
+        {where.own
+          ? t('Los pings de este contenido salen siempre en este canal.')
+          : data.settings.pingTargetChannelId
+            ? t('Sin canal propio: se usa el canal de pings por defecto de Ajustes.')
+            : t('Sin canal propio ni canal por defecto en Ajustes: el ping sale en el canal donde el Caller use /ping o el panel de Callers.')}
+      </span>
+      {where.missing && (
+        <span className="notice small" style={{ margin: 0 }}>
+          ⚠️ {where.own
+            ? t('Ese canal ya no existe o el bot no lo ve. Elige otro: mientras tanto se usa el de por defecto.')
+            : t('El canal de pings por defecto ya no existe o el bot no lo ve. Cámbialo en Ajustes.')}
+        </span>
+      )}
+      {where.channel && where.channel.pingMissing.length > 0 && (
+        <span className="notice small" style={{ margin: 0 }}>
+          ⚠️ {t('Al bot le faltan permisos en #{name}: {perms}. Los pings fallarán hasta que se los des.', { name: where.channel.name, perms: permList(where.channel.pingMissing) })}
+        </span>
+      )}
+    </label>
   );
 }
 
