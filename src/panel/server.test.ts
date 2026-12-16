@@ -564,6 +564,27 @@ test('contenidos: canal de publicación validado (existe, es de texto y el bot p
   }
 });
 
+test('contenidos: restablecer conserva el canal de los contenidos que siguen existiendo', async () => {
+  const cookie = login(ADMIN).cookie;
+  const config = C.ConfigManager.getConfig(GUILD);
+  const original = structuredClone(config.contentTypes);
+  try {
+    const keep = original[0].id;
+    config.contentTypes = [{ ...original[0], channelId: TEXT }, { ...original[0], id: 'propio', name: 'Propio', channelId: TEXT }];
+    C.ConfigManager.saveConfig(config);
+    const r = await call({ method: 'POST', url: `/api/guilds/${GUILD}/contents/reset`, as: cookie });
+    assert.equal(r.statusCode, 200);
+    const after = C.ConfigManager.getConfig(GUILD).contentTypes;
+    assert.equal(after.find((c) => c.id === keep)?.channelId, TEXT);
+    assert.equal(after.some((c) => c.id === 'propio'), false, 'los propios se borran');
+    assert.equal(after.filter((c) => c.channelId).length, 1, 'los demás quedan con el canal por defecto');
+  } finally {
+    const cfg = C.ConfigManager.getConfig(GUILD);
+    cfg.contentTypes = original;
+    C.ConfigManager.saveConfig(cfg);
+  }
+});
+
 test('la marca personalizada es Premium: en el plan gratis da 403 y no cambia nada', async () => {
   const before = C.ConfigManager.getConfig(GUILD).guildName;
   const r = await call({ method: 'PATCH', url: `/api/guilds/${GUILD}/branding`, as: login(ADMIN).cookie, payload: { guildName: 'Hackers' } });

@@ -4,6 +4,7 @@
  */
 import {
   ActionRowBuilder,
+  type Guild,
   ButtonBuilder,
   ButtonStyle,
   StringSelectMenuBuilder,
@@ -18,7 +19,7 @@ import { partyMax, voiceLimitLabel } from './party';
 import { alertSettings, PANEL_PRESET_BUTTONS, usablePresets } from './guildAlerts';
 import { effectiveCallerPanel } from './callerPanel';
 import { getLimits } from './plans';
-import { configuredPingChannel } from './pingChannel';
+import { previewPingChannel } from './pingChannel';
 
 /** customId del botón 🚨 del panel de Callers (lo atiende handlers/alertHandler.ts). */
 export const ALERT_BUTTON_ID = 'alr_open';
@@ -161,7 +162,7 @@ export function buildFixedCallerPanel(config: GuildConfig) {
  * Vista privada (efímera) del asistente mientras el Caller arma el ping. Si el contenido del
  * borrador ya no existe, usa el primero de la lista.
  */
-export function buildWizardStepMessage(draft: DraftPingSession, config: GuildConfig) {
+export function buildWizardStepMessage(draft: DraftPingSession, config: GuildConfig, guild?: Guild | null) {
   const content: ContentTypeConfig =
     config.contentTypes.find((c) => c.id === draft.contentTypeId) || config.contentTypes[0];
   const roles = content.roles;
@@ -177,8 +178,15 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
     mention === 'ROLE' ? 'Aviso: rol' : mention === 'EVERYONE' ? 'Aviso: @everyone' : mention === 'HERE' ? 'Aviso: @here' : 'Sin aviso';
 
   // El canal lo fija un admin en el panel para cada contenido; aquí solo se muestra.
-  const where = configuredPingChannel(config, content.id);
-  const channelText = !where ? 'Este canal' : where.source === 'content' ? `<#${where.channelId}>` : `<#${where.channelId}>\n-# Por defecto`;
+  // Si un canal configurado ya no existe o al bot le faltan permisos, se avisa antes de publicar.
+  const where = previewPingChannel(config, content.id, guild);
+  const channelText = [
+    where.source === 'here' ? 'Este canal' : where.source === 'content' ? `<#${where.channelId}>` : `<#${where.channelId}>\n-# Por defecto`,
+    where.skipped === 'content' ? '⚠️ El canal de este contenido ya no existe' : where.skipped === 'default' ? '⚠️ El canal por defecto ya no existe' : '',
+    where.missing.length ? `⚠️ Me faltan permisos: ${where.missing.join(', ')}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   const embed = baseEmbed(config, 'Nuevo ping')
     .setColor(hexToInt(content.accentColor))

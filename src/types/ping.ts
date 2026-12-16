@@ -340,7 +340,6 @@ export interface DraftPingSession {
   mentionType: MentionType;
   createThread: boolean;
   createVoice: boolean;
-  customRoles?: RoleTemplate[];
 }
 
 // ---------- Tickets (ver handlers/ticketHandler.ts) ----------

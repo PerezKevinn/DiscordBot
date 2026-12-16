@@ -43,3 +43,15 @@ export function isButtonEmoji(raw: string): boolean {
   if (CUSTOM_EMOJI.test(emoji)) return true;
   return UNICODE_EMOJI.test(emoji) && HAS_EMOJI.test(emoji) && isDiscordSupportedEmoji(emoji);
 }
+
+const SINGLE_EMOJI = /^(\p{Extended_Pictographic}|\p{Regional_Indicator}{2})(️|‍|\p{Extended_Pictographic}|\p{Emoji_Modifier})*$/u;
+
+/**
+ * Devuelve el emoji si Discord lo acepta en componentes (Unicode o emoji propio <:nombre:id>) y,
+ * si no, el de respaldo. Un emoji inválido hace que Discord rechace el mensaje entero.
+ */
+export function sanitizeEmoji(raw: string, fallback = '⚔️'): string {
+  const e = raw.trim();
+  if (CUSTOM_EMOJI.test(e)) return e;
+  return SINGLE_EMOJI.test(e) && isDiscordSupportedEmoji(e) ? e : fallback;
+}

@@ -7,7 +7,7 @@
 import crypto from 'crypto';
 import { z } from 'zod';
 import { clampEnchant, getItem, ItemSlot } from '../data/items';
-import { sanitizeEmoji } from '../handlers/compoEditor';
+import { sanitizeEmoji } from '../utils/emoji';
 import { cleanUserText } from '../utils/security';
 import { composeRoleLabel } from '../utils/ui';
 import { BuildEnchant, ContentTypeConfig, MAX_SWAPS_PER_ROLE, RoleBuild, RoleTemplate } from '../types/ping';

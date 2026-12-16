@@ -276,7 +276,7 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
         <button
           className="btn-ghost btn-sm"
           onClick={() =>
-            window.confirm(t('Esto vuelve a las plantillas por defecto y borra tus contenidos personalizados y sus builds. ¿Seguro?')) &&
+            window.confirm(t('Esto vuelve a las plantillas por defecto y borra tus contenidos personalizados, sus builds y los roles de aviso por contenido. Los contenidos que siguen conservan su canal de publicación. ¿Seguro?')) &&
             void save(() => api.resetContents(data.guild.id), t('Plantillas restablecidas'))
           }
         >
@@ -596,6 +596,11 @@ function ContentEditor({
             <p key={w} className="notice small" style={{ margin: 0 }}>⚠️ {w}</p>
           ))}
 
+          <datalist id="ce-role-emojis">
+            {COMMON_EMOJIS.map((e) => (
+              <option key={e} value={e} />
+            ))}
+          </datalist>
           <div className="ce-roles">
             {c.roles.map((r, i) => {
               const k = keyOf(r, i);
@@ -619,11 +624,14 @@ function ContentEditor({
                       <div className="role-top ce-role-top">
                         <label className="field">
                           Emoji
-                          <select value={r.emoji} onChange={(e) => setRole(i, { emoji: e.target.value })}>
-                            {[...new Set([r.emoji, ...COMMON_EMOJIS])].map((e) => (
-                              <option key={e} value={e}>{e}</option>
-                            ))}
-                          </select>
+                          {/* Cualquier emoji Unicode o uno propio del servidor (<:nombre:id>); la lista solo sugiere. */}
+                          <input
+                            value={r.emoji}
+                            maxLength={64}
+                            list="ce-role-emojis"
+                            title={t('Un emoji o uno del servidor: escribe \\:nombre: en Discord y copia lo que sale (<:nombre:id>)')}
+                            onChange={(e) => setRole(i, { emoji: e.target.value })}
+                          />
                         </label>
                         <label className="field">
                           {t('Nombre del rol')}

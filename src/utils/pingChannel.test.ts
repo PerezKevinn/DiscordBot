@@ -60,3 +60,29 @@ test('asistente de /ping: ya no pide canal y muestra el del contenido o el de po
   const other = { ...(draft as object), contentTypeId: contentTypes[1].id } as never;
   assert.match(field(buildWizardStepMessage(other, config)) ?? '', /^<#840000000000000009>\n-# Por defecto$/);
 });
+
+test('vista previa del asistente: salta canales borrados, dice cuál y avisa de permisos', async () => {
+  const { previewPingChannel } = await import('./pingChannel');
+  const { buildWizardStepMessage } = await import('./panelBuilder');
+  const { cloneDefaultContentTypes } = await import('../data/defaultTemplates');
+  const text = (denied: bigint[] = []) => ({ type: ChannelType.GuildText, permissionsFor: () => ({ has: (p: bigint) => !denied.includes(p) }) });
+  const guild = (channels: Record<string, unknown>) => ({ channels: { cache: new Map(Object.entries(channels)) }, members: { me: {} } }) as never;
+  const config = { contentTypes: [content('zvz', 'BORRADO')], pingTargetChannelId: 'D1' };
+
+  assert.deepEqual(previewPingChannel(config, 'zvz', guild({ D1: text() })), { channelId: 'D1', source: 'default', skipped: 'content', missing: [] });
+  assert.deepEqual(previewPingChannel(config, 'zvz', guild({})), { source: 'here', skipped: 'content', missing: [] });
+  assert.deepEqual(previewPingChannel(config, 'zvz', guild({ BORRADO: text([PermissionFlagsBits.AttachFiles]) })), {
+    channelId: 'BORRADO',
+    source: 'content',
+    skipped: undefined,
+    missing: ['Adjuntar archivos'],
+  });
+  assert.deepEqual(previewPingChannel(config, 'zvz'), { channelId: 'BORRADO', source: 'content', missing: [] }, 'sin servidor: lo configurado');
+
+  const contentTypes = cloneDefaultContentTypes();
+  contentTypes[0].channelId = '840000000000000001';
+  const cfg = { guildId: '1', contentTypes, pingRoles: {}, pingTargetChannelId: '840000000000000009', colors: { embedHex: 0 } } as never;
+  const draft = { guildId: '1', callerId: '2', callerName: 'X', contentTypeId: contentTypes[0].id, mentionType: 'NONE', createThread: true, createVoice: true } as never;
+  const field = buildWizardStepMessage(draft, cfg, guild({ '840000000000000009': text() })).embeds[0].toJSON().fields?.find((f) => f.name === '📺 Canal')?.value;
+  assert.equal(field, '<#840000000000000009>\n-# Por defecto\n⚠️ El canal de este contenido ya no existe');
+});

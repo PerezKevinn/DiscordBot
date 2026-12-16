@@ -301,7 +301,6 @@ export const en: Record<string, string> = {
   "esperando la salida": "waiting to leave",
   "Estado de las solicitudes": "Request status",
   "Este servidor no tiene logo propio": "This server has no custom logo",
-  "Esto vuelve a las plantillas por defecto y borra tus contenidos personalizados y sus builds. ¿Seguro?": "This restores the default templates and deletes your custom contents and their builds. Are you sure?",
   "Europa": "Europe",
   "Exportar CSV": "Export CSV",
   "Exportar CSV 💎": "Export CSV 💎",
@@ -1451,4 +1450,6 @@ export const en: Record<string, string> = {
   "Canal de publicación de las alertas": "Alerts posting channel",
   "General y por tipo": "General and per type",
   "Tu plan permite {n} alertas guardadas": "Your plan allows {n} saved alerts",
+  "Un emoji o uno del servidor: escribe \\:nombre: en Discord y copia lo que sale (<:nombre:id>)": "An emoji or a server emoji: type \\:name: in Discord and copy what appears (<:name:id>)",
+  "Esto vuelve a las plantillas por defecto y borra tus contenidos personalizados, sus builds y los roles de aviso por contenido. Los contenidos que siguen conservan su canal de publicación. ¿Seguro?": "This goes back to the default templates and deletes your custom contents, their builds and the per-content notify roles. Contents that remain keep their posting channel. Are you sure?",
 };
