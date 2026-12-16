@@ -208,6 +208,7 @@ export class ConfigManager {
     config.contentTypes = config.contentTypes.filter((c) => c.id !== id);
     if (config.contentTypes.length === prevLen) return false;
     delete config.pingRoles[id];
+    if (config.pingMentions) delete config.pingMentions[id];
     this.saveConfig(config);
     return true;
   }
@@ -231,6 +232,7 @@ export class ConfigManager {
     config.contentTypes = starterContentTypes(getLimits(config).maxContentTypes).map((c) => (channels.has(c.id) ? { ...c, channelId: channels.get(c.id) } : c));
     config.namesVersion = NAMES_VERSION;
     config.pingRoles = {};
+    config.pingMentions = {};
     this.saveConfig(config);
   }
 

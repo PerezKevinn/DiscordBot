@@ -9,7 +9,7 @@ import { BUILD_SLOTS, iconUrl, MAX_SWAPS_PER_ROLE, type BuildSwap, type Content,
 import { useToast } from './Toast';
 import type { Save } from './GuildPanel';
 import { BuildEditor } from './BuildEditor';
-import { RoleSelect } from './SettingsTab';
+import { MentionSelect, mentionLabel } from './SettingsTab';
 import { useCatalog } from './ItemPicker';
 import { ago, clearDraft, readDraft, setReopen, takeReopen, writeDraft, type ContentDraft } from '../drafts';
 import { itemName, t } from '../i18n';
@@ -229,11 +229,10 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
                       );
                     })()}
                     {(() => {
-                      const roleId = c.pingRoleId || data.settings.defaultPingRoleId;
-                      const name = roleId ? data.discord.roles.find((r) => r.id === roleId)?.name : null;
+                      const name = mentionLabel(c.pingRoleId || data.settings.defaultPingRoleId, data.discord.roles);
                       return (
-                        <span title={c.pingRoleId ? t('Rol a mencionar') : t('Aviso por defecto')}>
-                          🔔 {name ? `@${name}` : t('sin aviso')}
+                        <span title={c.pingRoleId ? t('A quién mencionar') : t('Aviso por defecto')}>
+                          🔔 {name ?? t('sin aviso')}
                           {!c.pingRoleId && name ? ` · ${t('por defecto')}` : ''}
                         </span>
                       );
@@ -694,8 +693,8 @@ function ContentEditor({
           </p>
           <PingChannelField data={data} value={c.channelId ?? null} onChange={(v) => set('channelId', v ?? undefined)} />
           <label className="field">
-            {t('🔔 Rol a mencionar')}
-            <RoleSelect
+            {t('🔔 A quién mencionar')}
+            <MentionSelect
               value={c.pingRoleId ?? null}
               onChange={(v) => set('pingRoleId', v)}
               roles={data.discord.roles}
@@ -705,7 +704,11 @@ function ContentEditor({
                   : t('Sin aviso')
               }
             />
-            <span className="muted small">{t('Se menciona al publicar el ping. El Caller puede cambiarlo a @everyone, @here o nadie con el botón 🔔 Aviso.')}</span>
+            <span className="muted small">
+              {c.pingRoleId === 'everyone' || c.pingRoleId === 'here'
+                ? t('Cualquier Caller podrá avisar a {who} con este contenido, aunque no tenga ese permiso en Discord. El bot necesita el permiso Mencionar @everyone en el canal.', { who: `@${c.pingRoleId}` })
+                : t('Se menciona al publicar el ping. El Caller puede cambiarlo a @everyone, @here o nadie con el botón 🔔 Aviso.')}
+            </span>
           </label>
           <div className="ce-fields">
             <label className="field">

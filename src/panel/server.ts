@@ -229,6 +229,23 @@ const permCache = new Map<string, { ok: boolean; at: number }>();
  * Arranca el servidor del panel. Si falta alguna variable obligatoria, lo indica en el log y no
  * arranca, sin afectar al bot.
  */
+/** A quién avisa un contenido: un rol del servidor (no @everyone como rol), 'everyone' o 'here'. */
+function checkMentionTarget(guild: Guild, target: string | null | undefined): void {
+  if (!target || target === 'everyone' || target === 'here') return;
+  if (!guild.roles.cache.has(target) || target === guild.id) throw new HttpError(400, 'Rol de aviso no válido');
+}
+
+/**
+ * Guarda a quién avisa un contenido: un rol va a config.pingRoles; 'everyone' o 'here' a
+ * config.pingMentions; null quita los dos (se usa el aviso por defecto). No guarda en disco.
+ */
+function applyContentMention(guild: Guild, config: GuildConfig, contentId: string, target: string | null): void {
+  checkMentionTarget(guild, target);
+  delete config.pingRoles[contentId];
+  if (config.pingMentions) delete config.pingMentions[contentId];
+  if (target === 'everyone' || target === 'here') (config.pingMentions ??= {})[contentId] = target;
+  else if (target) config.pingRoles[contentId] = target;
+}
 export async function startPanel(client: Client) {
   const built = await buildPanel(client);
   if (!built) return;
@@ -544,7 +561,8 @@ export async function buildPanel(client: Client) {
         defaultPingRoleId: config.defaultPingRoleId ?? null,
         pingTargetChannelId: config.pingTargetChannelId ?? null,
         voiceCategoryId: config.voiceCategoryId ?? null,
-        pingRoles: config.pingRoles,
+        // Rol de cada contenido o 'everyone' / 'here' si avisa a todos.
+        pingRoles: { ...config.pingRoles, ...(config.pingMentions ?? {}) },
         alerts: (() => {
           const a = alertSettings(config);
           return {
@@ -567,7 +585,7 @@ export async function buildPanel(client: Client) {
       },
       contents: config.contentTypes.map((c) => ({
         ...c,
-        pingRoleId: config.pingRoles[c.id] ?? null,
+        pingRoleId: config.pingMentions?.[c.id] ?? config.pingRoles[c.id] ?? null,
         roles: c.roles.map((r) => {
           const { name, weapons } = splitRoleLabel(r.label);
           return { id: r.id, name, weapons: weapons ?? '', emoji: r.emoji, maxSlots: r.maxSlots, description: r.description ?? '', build: r.build ?? {}, enchant: r.enchant ?? {}, swaps: r.swaps ?? [] };
@@ -666,11 +684,9 @@ export async function buildPanel(client: Client) {
     if (body.voiceCategoryId !== undefined) config.voiceCategoryId = body.voiceCategoryId ?? undefined;
     if (body.pingRoles) {
       const contentIds = new Set(config.contentTypes.map((c) => c.id));
-      for (const [contentId, roleId] of Object.entries(body.pingRoles)) {
+      for (const [contentId, target] of Object.entries(body.pingRoles)) {
         if (!contentIds.has(contentId)) continue;
-        if (!roleOk(roleId)) throw new HttpError(400, 'Rol de aviso no válido');
-        if (roleId) config.pingRoles[contentId] = roleId;
-        else delete config.pingRoles[contentId];
+        applyContentMention(guild, config, contentId, target);
       }
     }
     if (body.alerts) {
@@ -839,12 +855,9 @@ export async function buildPanel(client: Client) {
     if (missing.length) throw new HttpError(400, `Al bot le faltan permisos en #${ch.name}: ${missing.join(', ')}`);
   };
 
-  // Rol de aviso de un contenido: tiene que existir en el servidor y no ser @everyone (para eso está el botón 🔔 Aviso).
-  const setContentPingRole = (guild: Guild, config: GuildConfig, contentId: string, roleId: string | null | undefined) => {
-    if (roleId === undefined) return;
-    if (roleId && (!guild.roles.cache.has(roleId) || roleId === guild.id)) throw new HttpError(400, 'Rol de aviso no válido');
-    if (roleId) config.pingRoles[contentId] = roleId;
-    else delete config.pingRoles[contentId];
+  const setContentPingRole = (guild: Guild, config: GuildConfig, contentId: string, target: string | null | undefined) => {
+    if (target === undefined) return;
+    applyContentMention(guild, config, contentId, target);
     ConfigManager.saveConfig(config);
   };
 
@@ -855,7 +868,7 @@ export async function buildPanel(client: Client) {
     }
     const input = parse(contentSchema, req.body);
     checkContentChannel(guild, input.channelId);
-    if (input.pingRoleId && (!guild.roles.cache.has(input.pingRoleId) || input.pingRoleId === guild.id)) throw new HttpError(400, 'Rol de aviso no válido');
+    checkMentionTarget(guild, input.pingRoleId);
     const id = newContentId(input.name, config.contentTypes);
     ConfigManager.upsertContentType(guild.id, toContentType(id, input));
     setContentPingRole(guild, ConfigManager.getConfig(guild.id), id, input.pingRoleId);
@@ -869,7 +882,7 @@ export async function buildPanel(client: Client) {
     if (!current) throw new HttpError(404, 'Contenido no encontrado');
     const input = parse(contentSchema, req.body);
     checkContentChannel(guild, input.channelId, current.channelId);
-    if (input.pingRoleId && (!guild.roles.cache.has(input.pingRoleId) || input.pingRoleId === guild.id)) throw new HttpError(400, 'Rol de aviso no válido');
+    checkMentionTarget(guild, input.pingRoleId);
     // Sin channelId en el cuerpo se conserva el canal que tenía; null lo quita.
     if (input.channelId === undefined) input.channelId = current.channelId ?? null;
     ConfigManager.upsertContentType(guild.id, toContentType(contentId, input));

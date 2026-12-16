@@ -150,7 +150,8 @@ export function CallerPanelTab({ data, save }: { data: GuildData; save: Save }) 
                   <div key={i} className="small">
                     <strong>{i === 0 ? t('Contenidos') : ' '}</strong>
                     {col.map((c) => {
-                      const role = roleName(data.settings.pingRoles[c.id]);
+                      const target = data.settings.pingRoles[c.id];
+                      const role = target === 'everyone' || target === 'here' ? target : roleName(target);
                       return (
                         <div key={c.id}>
                           {c.emoji} {c.name}

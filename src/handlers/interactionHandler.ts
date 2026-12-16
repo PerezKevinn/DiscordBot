@@ -38,6 +38,7 @@ import {
   nextMention,
   utcTimeSelects,
   resolvePingRoleId,
+  defaultMentionFor,
 } from '../utils/panelBuilder';
 import { buildPingMessagePayload } from '../utils/pingBuilder';
 import { generateBuildCard } from '../utils/buildCard';
@@ -68,10 +69,6 @@ import { cleanPartySize, joinGoesToBench, partyJoined, partyMax, voiceUserLimit 
 
 const NO_CALLER_PERMS = '⛔ Solo los Callers (o admins) pueden tirar pings en este servidor.';
 const NO_ADMIN_PERMS = '⛔ Necesitas el permiso **Gestionar servidor** para hacer esto.';
-
-function defaultMentionFor(config: GuildConfig, contentTypeId: string): MentionType {
-  return resolvePingRoleId(config, contentTypeId) ? 'ROLE' : 'NONE';
-}
 
 // Devuelve el borrador del Caller en este servidor o crea uno con el primer contenido.
 function getOrInitDraft(
@@ -584,6 +581,9 @@ function buildMention(
 ): { content: string; allowedMentions: MessageMentionOptions } {
   const upperTitle = title.toUpperCase();
   const roleId = resolvePingRoleId(config, draft.contentTypeId);
+  // @everyone y @here: si el Caller tiene el permiso o si un admin lo eligió para este contenido en el panel.
+  const fixed = config.pingMentions?.[draft.contentTypeId];
+  const may = (m: 'everyone' | 'here') => callerCanMentionEveryone || fixed === m;
 
   if (draft.mentionType === 'ROLE' && roleId) {
     return {
@@ -591,13 +591,13 @@ function buildMention(
       allowedMentions: { roles: [roleId] },
     };
   }
-  if (draft.mentionType === 'HERE' && callerCanMentionEveryone) {
+  if (draft.mentionType === 'HERE' && may('here')) {
     return {
       content: `🔔 @here — **¡SALE ${upperTitle}! ANÓTENSE ABAJO Y VAYAN EQUIPÁNDOSE**`,
       allowedMentions: { parse: ['everyone'] },
     };
   }
-  if (draft.mentionType === 'EVERYONE' && callerCanMentionEveryone) {
+  if (draft.mentionType === 'EVERYONE' && may('everyone')) {
     return {
       content: `📢 @everyone — **¡MASS UP: ${upperTitle}!**`,
       allowedMentions: { parse: ['everyone'] },

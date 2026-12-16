@@ -38,10 +38,21 @@ export function resolvePingRoleId(config: GuildConfig, contentTypeId: string): s
  */
 export function mentionChoices(config: GuildConfig, contentTypeId: string, callerCanMentionEveryone: boolean): MentionType[] {
   const out: MentionType[] = [];
+  const fixed = config.pingMentions?.[contentTypeId];
   if (resolvePingRoleId(config, contentTypeId)) out.push('ROLE');
-  if (callerCanMentionEveryone) out.push('EVERYONE', 'HERE');
+  // Si un admin eligió @everyone o @here para este contenido en el panel, cualquier Caller puede usarlo.
+  if (callerCanMentionEveryone || fixed === 'everyone') out.push('EVERYONE');
+  if (callerCanMentionEveryone || fixed === 'here') out.push('HERE');
   out.push('NONE');
   return out;
+}
+
+/** Aviso con el que empieza el asistente para un contenido: el que eligió un admin en el panel. */
+export function defaultMentionFor(config: GuildConfig, contentTypeId: string): MentionType {
+  const fixed = config.pingMentions?.[contentTypeId];
+  if (fixed === 'everyone') return 'EVERYONE';
+  if (fixed === 'here') return 'HERE';
+  return resolvePingRoleId(config, contentTypeId) ? 'ROLE' : 'NONE';
 }
 
 /** Siguiente aviso al pulsar 🔔; si el actual ya no vale (p. ej. se quitó el rol), el primero. */
@@ -107,8 +118,9 @@ export function buildFixedCallerPanel(config: GuildConfig) {
   // Contenidos en dos columnas para que el panel no sea una lista eterna.
   if (p.showContents) {
     const lines = config.contentTypes.map((c) => {
+      const fixed = config.pingMentions?.[c.id];
       const roleId = config.pingRoles[c.id];
-      return `${c.emoji} ${c.name}${roleId ? ` · <@&${roleId}>` : ''}`;
+      return `${c.emoji} ${c.name}${fixed ? ` · @${fixed}` : roleId ? ` · <@&${roleId}>` : ''}`;
     });
     const half = Math.ceil(lines.length / 2);
     const cols = [lines.slice(0, half), lines.slice(half)].filter((c) => c.length);
