@@ -17,15 +17,15 @@
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="es_ES" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="theme-color" content="#f5f7fa" />
-  <meta name="color-scheme" content="light dark" />
-  <script src="/theme.js"></script>
+  <meta name="theme-color" content="#080b11" />
+  <meta name="color-scheme" content="dark" />
   <link rel="icon" type="image/png" href="/img/favicon.png" />
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/fonts/rajdhani-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/forge.css" />
   <link rel="stylesheet" href="/styles.css" />
+  <script src="/site.js" defer></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -47,22 +47,25 @@
 }
   </script>
 </head>
-<body>
+<body class="f-backdrop">
   <header class="nav">
-    <div class="container">
+    <div class="nav-bar">
       <a class="brand" href="/"><img src="/img/avatar-96.webp" alt="" width="34" height="34" />MassUp</a>
-      <nav class="nav-links">
-        <a href="/">Inicio</a>
-        <a href="/privacidad">Privacidad</a>
+      <nav class="nav-links" aria-label="Secciones"><a href="/#funciones">Funciones</a><a class="nav-opt" href="/#como-empezar">Cómo empezar</a><a href="/#planes">Planes</a><a class="nav-opt" href="/#faq">Preguntas</a><a href="/comandos" aria-current="page">Comandos</a><a href="https://panel.massup.shop/?lang=es">Panel</a></nav>
+      <div class="nav-tools">
         <details class="lang-menu"><summary aria-label="Idioma" title="Idioma"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg><span class="lang-code">ES</span></summary><div class="lang-list"><a href="/comandos" hreflang="es" lang="es" aria-current="page"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg><span>Español</span></a><a href="/en/commands" hreflang="en" lang="en"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect y="0.00" width="30" height="1.54" fill="#b22234"/><rect y="3.08" width="30" height="1.54" fill="#b22234"/><rect y="6.15" width="30" height="1.54" fill="#b22234"/><rect y="9.23" width="30" height="1.54" fill="#b22234"/><rect y="12.31" width="30" height="1.54" fill="#b22234"/><rect y="15.38" width="30" height="1.54" fill="#b22234"/><rect y="18.46" width="30" height="1.54" fill="#b22234"/><rect width="13" height="10.77" fill="#3c3b6e"/></svg><span>English</span></a><a href="/pt/comandos" hreflang="pt-BR" lang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#009c3b"/><path d="M15 2.5 27.5 10 15 17.5 2.5 10z" fill="#ffdf00"/><circle cx="15" cy="10" r="4.6" fill="#002776"/></svg><span>Português</span></a></div></details>
-        <button class="theme-toggle" type="button" aria-label="Cambiar tema"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
-      </nav>
+        <a class="f-btn f-btn-sm nav-cta" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Añadir a Discord</a>
+        <details class="nav-menu"><summary aria-label="Menú" title="Menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><div class="nav-menu-list"><a href="/#funciones">Funciones</a><a href="/#como-empezar">Cómo empezar</a><a href="/#planes">Planes</a><a href="/#faq">Preguntas</a><a href="/comandos" aria-current="page">Comandos</a><a href="https://panel.massup.shop/?lang=es">Panel</a></div></details>
+      </div>
     </div>
   </header>
 
   <main class="legal">
-    <h1>Comandos de MassUp</h1>
-    <p class="updated">Bot de Discord para gremios de Albion Online</p>
+    <header class="page-hero">
+      <span class="f-kicker">MassUp</span>
+      <h1>Comandos de MassUp</h1>
+      <p class="updated">Bot de Discord para gremios de Albion Online</p>
+    </header>
     <p>En Discord se <strong>usa</strong> el bot: tirar pings, anotarse, mandar la party, pedir el regear o buscar una ruta. Toda la <strong>configuración</strong> (contenidos, compos, builds, avisos, canales y marca) se hace en el <a href="https://panel.massup.shop/?lang=es">panel web</a>.</p>
     <p class="note">Los comandos marcados con un permiso («Gestionar servidor», «Gestionar mensajes») solo los ve quien lo tiene. Los administradores pueden cambiar quién usa cada comando en <em>Ajustes del servidor → Integraciones</em>.</p>
     <h2>Pings de contenido</h2>
@@ -147,12 +150,12 @@
     </table>
 
     <h2>¿Listo para empezar?</h2>
-    <p><a class="btn btn-primary" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Añadir MassUp a Discord</a></p>
+    <p><a class="f-btn" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Añadir MassUp a Discord <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
   </main>
 
   <footer>
     <div class="container">
-      <span>© 2026 MassUp</span>
+      <span class="foot-brand">© 2026 MassUp</span>
       <nav class="links">
         <a href="/">Inicio</a>
         <a href="/comandos">Comandos</a>
