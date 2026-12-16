@@ -9,7 +9,7 @@ import { GuildPicker } from './components/GuildPicker';
 import { GuildPanel } from './components/GuildPanel';
 import { ToastProvider } from './components/Toast';
 import { AdminPanel } from './components/AdminPanel';
-import { ThemeToggle } from './components/ThemeToggle';
+import { MotionToggle } from './components/MotionToggle';
 import { LangSelect, t } from './i18n';
 
 // Enrutado mínimo por hash: #/ (servidores), #/g/<id>/<pestaña> o #/admin. El hash no llega al
@@ -58,10 +58,10 @@ export function App() {
       <div className="login">
         <div className="login-tools">
           <LangSelect />
-          <ThemeToggle />
+          <MotionToggle />
         </div>
         <div>
-          <img src="/avatar.png" alt="" />
+          <img src="/avatar-96.webp" alt="" width="96" height="96" />
           <h1>{t('Panel de MassUp')}</h1>
           <p className="muted">{t('Administra los pings, contenidos, compos y builds de tu gremio.')}</p>
           {loginError && <p className="notice">{t('No se pudo iniciar sesión. Inténtalo de nuevo.')}</p>}
@@ -101,7 +101,7 @@ export function App() {
     <ToastProvider>
       <header className="topbar">
         <a className="brand" href="#/">
-          <img src="/avatar.png" alt="" />
+          <img src="/avatar-96.webp" alt="" width="96" height="96" />
           MassUp
         </a>
         <span className="spacer" />
@@ -118,7 +118,7 @@ export function App() {
           {me.user.name}
         </span>
         <LangSelect />
-        <ThemeToggle />
+        <MotionToggle />
         <button className="btn-ghost btn-sm" onClick={() => void logout()}>{t('Salir')}</button>
       </header>
       <main className="page">
