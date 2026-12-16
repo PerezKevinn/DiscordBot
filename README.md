@@ -13,7 +13,8 @@ Más módulos de gestión de gremio irán sumándose.
 
 ## Cómo funciona
 
-- `/ping` (o el botón del panel) abre un asistente privado: contenido, hora de salida, lugar de masa, IP/tier, montura, compo de roles, canal y a quién avisar (botón 🔔: el rol, @everyone, @here o nadie).
+- `/ping` (o el botón del panel) abre un asistente privado: el Caller elige el contenido, la hora de salida y a quién avisar (botón 🔔: el rol, @everyone, @here o nadie), y publica. El resto sale del contenido en el panel web: lugar de masa, IP/tier, montura, compo de roles y **canal de publicación**.
+- Canal del ping: el del contenido (Contenidos → Opciones del ping); si no tiene, el canal de pings por defecto (Ajustes) y, si tampoco hay, el canal donde se usó `/ping` o el panel de Callers. El panel avisa si el canal ya no existe o al bot le faltan permisos (Ver canal, Enviar mensajes, Insertar enlaces y Adjuntar archivos).
 - El ping sale con banner, roster por rol (los jugadores se anotan desde el menú), banca si el rol está lleno, voz temporal e hilo de builds.
   Cada contenido elige en el panel si su voz temporal tiene límite de personas: sin límite, el tamaño de la party o un número (1 a 99).
 - El Caller tiene el **Mando Caller** en privado (al publicar y con `/mando`): *En ruta*, *¡Todos a voz!*, *GG* y *Cancelar*. GG y Cancelar borran la voz y el hilo.
@@ -203,7 +204,7 @@ La política promete que los registros técnicos duran como máximo 14 días. En
 Corre **dentro del proceso del bot** (Fastify) y comparte su configuración en memoria: lo que se cambia en el panel se ve al instante en Discord. La interfaz es una app React en `dashboard/`.
 
 - Login con Discord (scopes `identify` y `guilds`). Solo ves los servidores donde tienes **Gestionar servidor** y el bot está dentro; el permiso se comprueba de nuevo con los datos reales del servidor en cada petición.
-- Pestañas: pings activos (cerrar / cancelar), contenidos con su compo y **builds por rol** (buscador con los ítems e iconos oficiales), ajustes (rol de Caller, avisos por contenido, canal, categoría de voz) y marca/logo (Premium).
+- Pestañas: pings activos (cerrar / cancelar), contenidos con su compo, **builds por rol** y canal de publicación (buscador con los ítems e iconos oficiales), ajustes (rol de Caller, avisos por contenido, canal de pings por defecto, categoría de voz) y marca/logo (Premium).
 - Las builds salen en Discord como imagen en el hilo de cada ping y con el botón **📋 Builds**.
 
 ### Puesta en marcha

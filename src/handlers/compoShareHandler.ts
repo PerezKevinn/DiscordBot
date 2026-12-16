@@ -69,7 +69,7 @@ function importedText(c: ContentTypeConfig, replaced: boolean, guildId: string):
   const url = panelUrl(guildId, 'contenidos');
   return (
     `✅ ${replaced ? 'Contenido sustituido' : 'Contenido importado'}: ${c.emoji} **${escapeMarkdown(c.name)}** con ${c.roles.length} roles.\n` +
-    `-# Ya sale en \`/ping\`.${url ? ` Puedes retocarlo en el panel: ${url}` : ''}`
+    `-# Ya sale en \`/ping\`${c.channelId ? `, en <#${c.channelId}>` : ', en el canal de pings por defecto'}.${url ? ` Puedes retocarlo y elegir su canal en el panel: ${url}` : ''}`
   );
 }
 

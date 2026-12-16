@@ -99,6 +99,8 @@ export const contentSchema = z.object({
   /** Límite de la voz temporal: 'party', un número de 1 a 99, o null / sin valor para sin límite. */
   voiceLimit: z.union([z.literal('party'), z.number().int().min(1).max(MAX_VOICE_LIMIT)]).nullable().optional(),
   createThread: z.boolean().optional().default(true),
+  /** Canal donde se publican sus pings; null lo quita (se usa el de por defecto) y sin valor no cambia. */
+  channelId: optionalSnowflake,
 });
 
 /** Importar una compo compartida (POST /contents/import): código y, si se sustituye, el contenido. */
@@ -177,6 +179,7 @@ export function toContentType(id: string, input: ContentInput): ContentTypeConfi
     createVoice: input.createVoice,
     ...(input.voiceLimit != null ? { voiceLimit: input.voiceLimit } : {}),
     createThread: input.createThread,
+    ...(input.channelId ? { channelId: input.channelId } : {}),
   };
 }
 

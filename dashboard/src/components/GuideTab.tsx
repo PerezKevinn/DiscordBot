@@ -43,7 +43,7 @@ function doneSteps(data: GuildData, manual: Manual): Record<StepId, boolean> {
   const s = data.settings;
   return {
     caller: Boolean(s.callerRoleId) || Boolean(manual.caller),
-    channel: Boolean(s.pingTargetChannelId) || Boolean(manual.channel),
+    channel: Boolean(s.pingTargetChannelId) || data.contents.some((c) => c.channelId) || Boolean(manual.channel),
     notify: Boolean(s.defaultPingRoleId) || Object.keys(s.pingRoles).length > 0,
     panel: data.callerPanel.posted.length > 0 || Boolean(manual.panel),
     ping: data.pings.length > 0 || Boolean(manual.ping),
@@ -250,11 +250,15 @@ function ChannelStep({ data, save, onAnywhere, onLater }: { data: GuildData; sav
         <select value={channel ?? ''} onChange={(e) => setChannel(e.target.value || null)}>
           <option value="">{t('Elige un canal…')}</option>
           {data.discord.channels.map((c) => (
-            <option key={c.id} value={c.id}>#{c.name}{c.botCanSend ? '' : ` (${t('el bot no puede escribir')})`}</option>
+            <option key={c.id} value={c.id}>#{c.name}{c.pingMissing.length ? ` (${t('al bot le faltan permisos')})` : ''}</option>
           ))}
         </select>
       </label>
-      {picked && !picked.botCanSend && <p className="notice" style={{ margin: 0 }}>⚠️ {t('El bot no puede escribir en #{channel}. Dale permiso de «Enviar mensajes» en ese canal.', { channel: picked.name })}</p>}
+      {picked && picked.pingMissing.length > 0 && (
+        <p className="notice" style={{ margin: 0 }}>
+          ⚠️ {t('Al bot le faltan permisos en #{name}: {perms}. Los pings fallarán hasta que se los des.', { name: picked.name, perms: picked.pingMissing.map((p) => t(p)).join(', ') })}
+        </p>
+      )}
       <div className="gd-actions">
         <button className="btn-primary btn-sm" disabled={!channel || channel === data.settings.pingTargetChannelId} onClick={() => void save(() => api.saveSettings(data.guild.id, { pingTargetChannelId: channel }), t('¡Canal listo! 📍'))}>
           {t('Guardar')}
@@ -262,6 +266,7 @@ function ChannelStep({ data, save, onAnywhere, onLater }: { data: GuildData; sav
         <button className="btn-sm" onClick={onAnywhere}>{t('Donde se use /ping')}</button>
         <Later onClick={onLater} />
       </div>
+      <Tip>{t('Es el canal por defecto. Si quieres que cada contenido salga en su propio canal (ZvZ en #zvz, gankeo en #gank…), elígelo en Contenidos → Opciones del ping.')}</Tip>
     </div>
   );
 }

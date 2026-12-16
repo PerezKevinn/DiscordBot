@@ -153,4 +153,18 @@ export const NOVEDADES: Novedad[] = [
       'Gratis para todos los servidores. Gestiónalo en el panel → pestaña **Banco**: https://panel.massup.shop',
     ].join('\n'),
   },
+  {
+    id: '2026-12-16-canal-por-contenido',
+    title: '📺 Cada contenido, su canal',
+    body: [
+      'Tirar un ping ahora es más rápido: en `/ping` solo eliges el **contenido** y la **hora**, y se publica.',
+      '',
+      '📺 El canal se configura por contenido en el panel → **Contenidos** → Opciones del ping (ZvZ en #zvz, gankeo en #gank…)',
+      '🧭 Sin canal propio, el ping sale en el canal de pings por defecto (Ajustes) y, si tampoco hay, donde usaste `/ping`',
+      '⚠️ El panel avisa si un canal ya no existe o si al bot le faltan permisos para publicar',
+      '🔓 Los canales elegidos en el panel pueden ser de solo lectura para los jugadores: basta con que el Caller los vea',
+      '',
+      'Disponible en todos los planes. Configúralo en https://panel.massup.shop',
+    ].join('\n'),
+  },
 ];

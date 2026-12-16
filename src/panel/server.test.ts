@@ -24,6 +24,8 @@ const ROLE = '830000000000000001';
 const MANAGED_ROLE = '830000000000000002';
 const TEXT = '840000000000000001';
 const CATEGORY = '840000000000000002';
+/** Canal de texto donde el bot puede escribir pero no adjuntar archivos (no sirve para pings). */
+const NO_FILES = '840000000000000003';
 
 const ENV = {
   PANEL_URL: `${ORIGIN}/`,
@@ -47,6 +49,8 @@ function fakeGuild(id: string) {
   const allow = { has: () => true };
   const channel = { id: TEXT, name: 'pings', type: ChannelType.GuildText, position: 0, permissionsFor: () => allow };
   const category = { id: CATEGORY, name: 'Voz', type: ChannelType.GuildCategory, position: 1, permissionsFor: () => allow };
+  const noFilesPerms = { has: (p: bigint | bigint[]) => ![p].flat().includes(PermissionFlagsBits.AttachFiles) };
+  const noFiles = { id: NO_FILES, name: 'sin-adjuntos', type: ChannelType.GuildText, position: 2, permissionsFor: () => noFilesPerms };
   // ADMIN y OWNER gestionan el servidor; MEMBER no; cualquier otro id no es miembro.
   const managers = new Set([ADMIN, OWNER]);
   return {
@@ -54,7 +58,7 @@ function fakeGuild(id: string) {
     name: 'Gremio de prueba',
     iconURL: () => null,
     roles: { cache: new Map([everyone, role, managed].map((r) => [r.id, r])) },
-    channels: { cache: new Map([channel, category].map((c) => [c.id, c])) },
+    channels: { cache: new Map([channel, category, noFiles].map((c) => [c.id, c])) },
     members: {
       me: { permissions: allow, roles: { highest: { position: 10 } } },
       fetch: async (userId: string) => {
@@ -247,7 +251,13 @@ test('GET servidor: roles sin @everyone ni los de integración, canales de texto
   const body = json(r);
   assert.equal(body.guild.id, GUILD);
   assert.deepEqual(body.discord.roles.map((x: { id: string }) => x.id), [ROLE]);
-  assert.deepEqual(body.discord.channels.map((x: { id: string; botCanSend: boolean }) => [x.id, x.botCanSend]), [[TEXT, true]]);
+  assert.deepEqual(
+    body.discord.channels.map((x: { id: string; botCanSend: boolean; pingMissing: string[] }) => [x.id, x.botCanSend, x.pingMissing]),
+    [
+      [TEXT, true, []],
+      [NO_FILES, true, ['Adjuntar archivos']],
+    ]
+  );
   assert.deepEqual(body.discord.categories.map((x: { id: string }) => x.id), [CATEGORY]);
   assert.ok(body.contents.length > 0);
   assert.equal(body.plan.tier, 'free');
@@ -413,6 +423,55 @@ test('contenidos: límite del plan gratis, el último no se borra y uno inexiste
     const last = await call({ method: 'DELETE', url: `/api/guilds/${GUILD}/contents/${original[0].id}`, as: cookie });
     assert.equal(last.statusCode, 400);
     assert.equal(json(last).error, 'Debe quedar al menos un contenido');
+  } finally {
+    config.contentTypes = original;
+    C.ConfigManager.saveConfig(config);
+  }
+});
+
+test('contenidos: canal de publicación validado (existe, es de texto y el bot puede publicar) y conservado', async () => {
+  const cookie = login(ADMIN).cookie;
+  const config = C.ConfigManager.getConfig(GUILD);
+  const original = structuredClone(config.contentTypes);
+  const first = original[0];
+  const body = (channelId?: string | null) => ({
+    name: first.name,
+    emoji: first.emoji,
+    subtitle: first.subtitle,
+    accentColor: first.accentColor,
+    defaultGearTier: first.defaultGearTier,
+    defaultMount: first.defaultMount,
+    defaultZone: first.defaultZone,
+    roles: first.roles.map((r) => ({ id: r.id, name: r.label.slice(0, 60), emoji: r.emoji, maxSlots: r.maxSlots })),
+    ...(channelId !== undefined ? { channelId } : {}),
+  });
+  const put = (payload: unknown) => call({ method: 'PUT', url: `/api/guilds/${GUILD}/contents/${first.id}`, as: cookie, payload: payload as never });
+  const stored = () => C.ConfigManager.getConfig(GUILD).contentTypes.find((c) => c.id === first.id)?.channelId;
+  try {
+    const cat = await put(body(CATEGORY));
+    assert.equal(cat.statusCode, 400, 'una categoría no sirve');
+    assert.equal(json(cat).error, 'El canal de publicación no existe o no es de texto ni de anuncios');
+    assert.equal((await put(body('840000000000000099'))).statusCode, 400, 'un canal que no existe tampoco');
+
+    const perms = await put(body(NO_FILES));
+    assert.equal(perms.statusCode, 400);
+    assert.equal(json(perms).error, 'Al bot le faltan permisos en #sin-adjuntos: Adjuntar archivos');
+    assert.equal(stored(), undefined, 'no se guardó nada');
+
+    const ok = await put(body(TEXT));
+    assert.equal(ok.statusCode, 200);
+    assert.equal(stored(), TEXT);
+    assert.equal(json(ok).contents.find((c: { id: string }) => c.id === first.id).channelId, TEXT);
+
+    assert.equal((await put(body())).statusCode, 200);
+    assert.equal(stored(), TEXT, 'sin channelId en el cuerpo se conserva');
+
+    // Un canal ya guardado no se vuelve a revisar: el panel avisa de los permisos que falten.
+    C.ConfigManager.getConfig(GUILD).contentTypes.find((c) => c.id === first.id)!.channelId = NO_FILES;
+    assert.equal((await put(body(NO_FILES))).statusCode, 200);
+
+    assert.equal((await put(body(null))).statusCode, 200);
+    assert.equal(stored(), undefined, 'null lo quita y se usa el de por defecto');
   } finally {
     config.contentTypes = original;
     C.ConfigManager.saveConfig(config);

@@ -68,6 +68,11 @@ export interface ContentTypeConfig {
   voiceLimit?: VoiceLimit;
   /** Crear hilo de builds al publicar. Por defecto, sí. */
   createThread?: boolean;
+  /**
+   * Canal de texto o anuncios donde se publican los pings de este contenido (se elige en el panel).
+   * Sin valor: el canal de pings por defecto del servidor y, si tampoco hay, donde se usó /ping.
+   */
+  channelId?: string;
 }
 
 /** Ajustes del reparto de loot de un servidor (ver utils/loot.ts). */
@@ -137,7 +142,7 @@ export interface GuildConfig {
   defaultPingRoleId?: string;
   /** Categoría donde se crean los canales de voz temporales. */
   voiceCategoryId?: string;
-  /** Canal por defecto donde se publican los pings. */
+  /** Canal por defecto donde se publican los pings de los contenidos sin canal propio. */
   pingTargetChannelId?: string;
   /**
    * Premium por tiempo (manual, código o pago). No refleja la suscripción de Discord:
@@ -325,7 +330,6 @@ export interface DraftPingSession {
   startTimeUnix?: number;
   timeLabel?: string;
   notes?: string;
-  targetChannelId?: string;
   mentionType: MentionType;
   createThread: boolean;
   createVoice: boolean;

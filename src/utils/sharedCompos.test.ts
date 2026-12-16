@@ -72,6 +72,16 @@ test('importar: sustituir conserva el id y se respeta el límite del plan', () =
   assert.throws(() => S.importShared('MU-AAAA-BBBB', guild([]), { maxContents: 5 }), /No existe ese código/);
 });
 
+test('canal de publicación: nunca viaja en el código y al sustituir se conserva el del contenido', () => {
+  const withChannel = { ...zvz, name: 'ZvZ con canal', channelId: '840000000000000001' };
+  assert.equal('channelId' in S.toShareable(withChannel), false);
+  assert.equal(S.shareContent(withChannel, 'MassUp'), S.shareContent({ ...withChannel, channelId: undefined }, 'MassUp'), 'mismo código con o sin canal');
+  const code = S.shareContent(withChannel, 'MassUp');
+  assert.equal(S.importShared(code, guild([]), { maxContents: 5 }).channelId, undefined, 'contenido nuevo: sin canal');
+  const mine = { ...zvz, id: 'mio', name: 'Mía', channelId: '840000000000000002' };
+  assert.equal(S.importShared(code, guild([mine]), { replaceId: 'mio', maxContents: 1 }).channelId, '840000000000000002');
+});
+
 test('encantamiento: viaja en el código y una compo sin él no cambia de formato', () => {
   assert.equal('enchant' in (S.toShareable(zvz).roles as Array<Record<string, unknown>>)[0], false, 'sin encantamiento, sin campo');
   const enchanted: ContentTypeConfig = {

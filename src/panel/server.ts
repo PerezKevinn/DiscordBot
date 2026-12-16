@@ -20,6 +20,7 @@ import fastifyStatic from '@fastify/static';
 import { ChannelType, Client, Guild, PermissionFlagsBits } from 'discord.js';
 import { allItems } from '../data/items';
 import { cloneDefaultContentTypes } from '../data/defaultTemplates';
+import { isPingChannel, missingPingPermissions } from '../utils/pingChannel';
 import { ConfigManager } from '../utils/configManager';
 import { deleteCustomLogo, readCustomLogo, saveCustomLogoBuffer } from '../utils/logo';
 import { closePingExternally } from '../utils/pingSweeper';
@@ -450,7 +451,13 @@ export async function buildPanel(client: Client) {
     const channels = [...guild.channels.cache.values()]
       .filter((c) => c.type === ChannelType.GuildText || c.type === ChannelType.GuildAnnouncement)
       .sort((a, b) => ('position' in a && 'position' in b ? a.position - b.position : 0))
-      .map((c) => ({ id: c.id, name: c.name, botCanSend: Boolean(me && c.permissionsFor(me)?.has(PermissionFlagsBits.SendMessages)) }));
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        botCanSend: Boolean(me && c.permissionsFor(me)?.has(PermissionFlagsBits.SendMessages)),
+        // Permisos que le faltan al bot para publicar pings ahí (banner y embed); vacío si puede.
+        pingMissing: missingPingPermissions(c, me),
+      }));
     const categories = [...guild.channels.cache.values()]
       .filter((c) => c.type === ChannelType.GuildCategory)
       .map((c) => ({ id: c.id, name: c.name }));
@@ -633,6 +640,11 @@ export async function buildPanel(client: Client) {
       if (p.emoji?.trim() && !isButtonEmoji(p.emoji)) throw new HttpError(400, `Emoji no válido en la alerta «${p.label}»`);
     }
     if (!textOk(body.pingTargetChannelId)) throw new HttpError(400, 'Canal no válido');
+    if (body.pingTargetChannelId && body.pingTargetChannelId !== config.pingTargetChannelId) {
+      const ch = guild.channels.cache.get(body.pingTargetChannelId)!;
+      const missing = missingPingPermissions(ch, guild.members.me);
+      if (missing.length) throw new HttpError(400, `Al bot le faltan permisos en #${ch.name}: ${missing.join(', ')}`);
+    }
     if (!catOk(body.voiceCategoryId)) throw new HttpError(400, 'Categoría no válida');
 
     if (body.callerRoleId !== undefined) config.callerRoleId = body.callerRoleId ?? undefined;
@@ -776,12 +788,24 @@ export async function buildPanel(client: Client) {
   });
 
   // ---------- Contenidos, compos y builds ----------
+  // Canal de publicación de un contenido: tiene que existir, ser de texto o anuncios y el bot tiene
+  // que poder publicar ahí. Si no cambia respecto a lo guardado no se revisa otra vez (el panel avisa
+  // de los permisos que falten), para no bloquear cambios en la compo por un permiso quitado después.
+  const checkContentChannel = (guild: Guild, channelId: string | null | undefined, previous?: string) => {
+    if (!channelId || channelId === previous) return;
+    const ch = guild.channels.cache.get(channelId);
+    if (!ch || !isPingChannel(ch)) throw new HttpError(400, 'El canal de publicación no existe o no es de texto ni de anuncios');
+    const missing = missingPingPermissions(ch, guild.members.me);
+    if (missing.length) throw new HttpError(400, `Al bot le faltan permisos en #${ch.name}: ${missing.join(', ')}`);
+  };
+
   app.post('/api/guilds/:guildId/contents', async (req) => {
     const { guild, config } = await requireGuild(req);
     if (config.contentTypes.length >= getLimits(config).maxContentTypes) {
       throw new HttpError(403, `Tu plan permite ${getLimits(config).maxContentTypes} contenidos`);
     }
     const input = parse(contentSchema, req.body);
+    checkContentChannel(guild, input.channelId);
     ConfigManager.upsertContentType(guild.id, toContentType(newContentId(input.name, config.contentTypes), input));
     return serializeGuild(guild, ConfigManager.getConfig(guild.id));
   });
@@ -789,8 +813,12 @@ export async function buildPanel(client: Client) {
   app.put('/api/guilds/:guildId/contents/:contentId', async (req) => {
     const { guild, config } = await requireGuild(req);
     const { contentId } = req.params as { contentId: string };
-    if (!config.contentTypes.some((c) => c.id === contentId)) throw new HttpError(404, 'Contenido no encontrado');
+    const current = config.contentTypes.find((c) => c.id === contentId);
+    if (!current) throw new HttpError(404, 'Contenido no encontrado');
     const input = parse(contentSchema, req.body);
+    checkContentChannel(guild, input.channelId, current.channelId);
+    // Sin channelId en el cuerpo se conserva el canal que tenía; null lo quita.
+    if (input.channelId === undefined) input.channelId = current.channelId ?? null;
     ConfigManager.upsertContentType(guild.id, toContentType(contentId, input));
     return serializeGuild(guild, ConfigManager.getConfig(guild.id));
   });

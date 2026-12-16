@@ -74,6 +74,8 @@ export interface Content {
   /** Límite de la voz temporal: 'party' = tamaño de la party, un número = ese límite, sin valor = sin límite. */
   voiceLimit?: 'party' | number | null;
   createThread?: boolean;
+  /** Canal donde se publican sus pings; sin valor, el canal de pings por defecto (o donde se use /ping). */
+  channelId?: string | null;
 }
 
 /** Compo compartida con código (GET /api/shared-compos/:code): el contenido viene sin ids. */
@@ -230,7 +232,8 @@ export interface GuildData {
   callerPanel: CallerPanel;
   discord: {
     roles: Array<{ id: string; name: string; color: string; mentionable: boolean }>;
-    channels: Array<{ id: string; name: string; botCanSend: boolean }>;
+    /** pingMissing: permisos que le faltan al bot para publicar pings en el canal (vacío si puede). */
+    channels: Array<{ id: string; name: string; botCanSend: boolean; pingMissing: string[] }>;
     categories: Array<{ id: string; name: string }>;
   };
   pings: Array<{
