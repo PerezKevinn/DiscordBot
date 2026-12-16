@@ -505,6 +505,7 @@ const COMPARE: Array<{ icon: string; title: string; rows: CompareRow[] }> = [
       ['Pings abiertos a la vez', '3', '8', '25', '25'],
       ['Tipos de contenido', '12', '18', '25', '25'],
       ['Panel de Callers y alertas', '3 alertas guardadas', 'Estilo propio, 6 alertas', 'Estilo propio, 15 alertas', 'Estilo propio, 25 alertas'],
+      ['Canal de publicación de las alertas', 'General', 'General y por tipo', 'General y por tipo', 'General y por tipo'],
     ],
   },
   {

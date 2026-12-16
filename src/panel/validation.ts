@@ -202,6 +202,7 @@ export const settingsSchema = z.object({
       serverCooldownSeconds: z.number().int().min(0).max(3600).optional(),
       presetButtons: z.boolean().optional(),
       allowCustom: z.boolean().optional(),
+      channelId: snowflake.nullable().optional(),
       presets: z
         .array(
           z
@@ -212,6 +213,7 @@ export const settingsSchema = z.object({
               message: text(1500).refine((m) => m.length > 0, 'Cada alerta necesita un mensaje'),
               mention: z.enum(['everyone', 'here', 'role', 'none']),
               roleId: snowflake.nullable().optional(),
+              channelId: snowflake.nullable().optional(),
             })
             .strict()
         )

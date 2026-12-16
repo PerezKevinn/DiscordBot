@@ -115,6 +115,17 @@ export interface AlertSettings {
   presets: AlertPreset[];
   presetButtons: boolean;
   allowCustom: boolean;
+  /** Canal general de las alertas; null = donde se lanzan. */
+  channelId: string | null;
+  /** Canales configurados donde el bot no puede publicar (solo lectura: no se envía al guardar). */
+  channelIssues?: AlertChannelIssue[];
+}
+
+/** Problema de un canal de alertas: presetId null es el canal general. */
+export interface AlertChannelIssue {
+  presetId: string | null;
+  channelId: string;
+  problem: 'missing' | 'type' | 'view' | 'send' | 'embed' | 'mention';
 }
 
 /** Alerta guardada: un clic y sale. */
@@ -125,6 +136,8 @@ export interface AlertPreset {
   message: string;
   mention: AlertSettings['mention'];
   roleId: string | null;
+  /** Canal propio de este tipo de alerta (plan de pago); null = el canal general. */
+  channelId?: string | null;
 }
 
 /** Usuario con sesión y los servidores que puede gestionar (GET /api/me). */
@@ -156,6 +169,7 @@ export const FEATURE_TIER = {
   albionGuildHistory: 'adept',
   lootPro: 'adept',
   callerPanelPro: 'adept',
+  alertTypeChannels: 'adept',
   pointsPro: 'master',
   killfeedPro: 'master',
   regearPro: 'master',
@@ -204,6 +218,7 @@ export interface GuildData {
       bankPro: boolean;
       callerPanelPro: boolean;
       maxAlertPresets: number;
+      alertTypeChannels: boolean;
     };
     premiumUntil: number | null;
     /** Fin del Premium. null si no vence o si es gratis; se distingue con tier. */

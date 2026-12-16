@@ -300,6 +300,11 @@ export interface AlertSettings {
   presetButtons: boolean;
   /** Permitir escribir un mensaje propio además de las plantillas. */
   allowCustom: boolean;
+  /**
+   * Canal general donde se publican las alertas. Sin valor, salen en el canal donde se lanzan
+   * (el comportamiento de siempre).
+   */
+  channelId?: string;
 }
 
 /** Plantilla de alerta: mensaje y mención fijados por un admin en el panel web. */
@@ -311,6 +316,8 @@ export interface AlertPreset {
   message: string;
   mention: AlertMention;
   roleId?: string;
+  /** Canal propio de este tipo de alerta, que manda sobre el general (plan de pago: alertTypeChannels). */
+  channelId?: string;
 }
 
 /** Borrador del asistente de /ping. Vive solo en memoria (ver ConfigManager.getDraft). */

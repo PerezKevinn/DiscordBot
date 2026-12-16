@@ -167,4 +167,19 @@ export const NOVEDADES: Novedad[] = [
       'Disponible en todos los planes. Configúralo en https://panel.massup.shop',
     ].join('\n'),
   },
+  {
+    id: '2026-12-16-canal-alertas',
+    title: '📢 Elige dónde se publican las alertas',
+    body: [
+      'Las alertas rápidas ya no tienen que salir en el canal donde se lanzan:',
+      '',
+      '📢 **Canal general de alertas** · gratis: todas las alertas del gremio salen en el canal que elijas',
+      '🎯 **Canal por tipo de alerta** · desde ⚔️ Adepto: cada alerta guardada puede ir a su propio canal (la de defensa a #defensa, la de gank a #pvp…), que manda sobre el general',
+      '🔗 Si la alerta sale en otro canal, quien la lanzó recibe en privado el enlace al mensaje',
+      '⚠️ El panel avisa si el bot no puede ver el canal, escribir en él o mencionar a @everyone',
+      '',
+      'Si no eliges canal, todo sigue como antes: la alerta sale donde se lanza.',
+      'Configúralo en el panel → pestaña **Alertas**: https://panel.massup.shop',
+    ].join('\n'),
+  },
 ];

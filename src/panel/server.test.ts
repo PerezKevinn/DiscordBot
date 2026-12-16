@@ -26,6 +26,9 @@ const TEXT = '840000000000000001';
 const CATEGORY = '840000000000000002';
 /** Canal de texto donde el bot puede escribir pero no adjuntar archivos (no sirve para pings). */
 const NO_FILES = '840000000000000003';
+const NEWS = '840000000000000004';
+const MUTED = '840000000000000005';
+const NO_MENTION = '840000000000000006';
 
 const ENV = {
   PANEL_URL: `${ORIGIN}/`,
@@ -51,6 +54,11 @@ function fakeGuild(id: string) {
   const category = { id: CATEGORY, name: 'Voz', type: ChannelType.GuildCategory, position: 1, permissionsFor: () => allow };
   const noFilesPerms = { has: (p: bigint | bigint[]) => ![p].flat().includes(PermissionFlagsBits.AttachFiles) };
   const noFiles = { id: NO_FILES, name: 'sin-adjuntos', type: ChannelType.GuildText, position: 2, permissionsFor: () => noFilesPerms };
+  // Canales para los canales de alertas: de anuncios, sin Enviar mensajes y sin Mencionar a todos.
+  const without = (perm: bigint) => ({ has: (p: bigint | bigint[]) => ![p].flat().includes(perm) });
+  const news = { id: NEWS, name: 'avisos', type: ChannelType.GuildAnnouncement, position: 3, permissionsFor: () => allow };
+  const muted = { id: MUTED, name: 'mudo', type: ChannelType.GuildText, position: 4, permissionsFor: () => without(PermissionFlagsBits.SendMessages) };
+  const noMention = { id: NO_MENTION, name: 'sin-everyone', type: ChannelType.GuildText, position: 5, permissionsFor: () => without(PermissionFlagsBits.MentionEveryone) };
   // ADMIN y OWNER gestionan el servidor; MEMBER no; cualquier otro id no es miembro.
   const managers = new Set([ADMIN, OWNER]);
   return {
@@ -58,7 +66,7 @@ function fakeGuild(id: string) {
     name: 'Gremio de prueba',
     iconURL: () => null,
     roles: { cache: new Map([everyone, role, managed].map((r) => [r.id, r])) },
-    channels: { cache: new Map([channel, category, noFiles].map((c) => [c.id, c])) },
+    channels: { cache: new Map([channel, category, noFiles, news, muted, noMention].map((c) => [c.id, c])) },
     members: {
       me: { permissions: allow, roles: { highest: { position: 10 } } },
       fetch: async (userId: string) => {
@@ -256,6 +264,9 @@ test('GET servidor: roles sin @everyone ni los de integración, canales de texto
     [
       [TEXT, true, []],
       [NO_FILES, true, ['Adjuntar archivos']],
+      [NEWS, true, []],
+      [MUTED, false, ['Enviar mensajes']],
+      [NO_MENTION, true, []],
     ]
   );
   assert.deepEqual(body.discord.categories.map((x: { id: string }) => x.id), [CATEGORY]);
@@ -325,6 +336,8 @@ test('ajustes: alertas rápidas se guardan, recortan y validan el rol', async ()
     presets: [],
     presetButtons: true,
     allowCustom: true,
+    channelId: null,
+    channelIssues: [],
   });
   assert.equal(C.ConfigManager.getConfig(GUILD).alerts?.maxPerHour, 5);
 
@@ -365,6 +378,79 @@ test('ajustes: alertas guardadas se validan y respetan el límite del plan', asy
     assert.equal(bad.statusCode, 400, JSON.stringify(presets));
   }
   await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { presets: [], serverCooldownSeconds: 0 } } });
+});
+
+test('ajustes: canal general de alertas (gratis) y por tipo (de pago), validados', async () => {
+  const cookie = login(ADMIN).cookie;
+  const url = `/api/guilds/${GUILD}/settings`;
+  const p = (label: string, extra: Record<string, unknown> = {}) => ({ label, message: `${label} ya`, mention: 'none', ...extra });
+
+  // Canal general: gratis, de texto o de anuncios.
+  let r = await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { channelId: NEWS, mention: 'everyone' } } });
+  assert.equal(r.statusCode, 200);
+  assert.equal(json(r).settings.alerts.channelId, NEWS);
+  assert.deepEqual(json(r).settings.alerts.channelIssues, []);
+  assert.equal(C.ConfigManager.getConfig(GUILD).alerts?.channelId, NEWS);
+
+  // Errores: no existe, no es de texto, sin Enviar mensajes, sin Mencionar a todos con @everyone.
+  for (const [channelId, error] of [
+    ['840000000000000999', 'El canal de alertas ya no existe (canal general de alertas)'],
+    [CATEGORY, '#Voz no es un canal de texto ni de anuncios (canal general de alertas)'],
+    [MUTED, 'No puedo enviar mensajes en #mudo (canal general de alertas)'],
+    [NO_MENTION, 'Me falta el permiso Mencionar @everyone en #sin-everyone (canal general de alertas)'],
+  ]) {
+    const bad = await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { channelId } } });
+    assert.equal(bad.statusCode, 400, channelId);
+    assert.equal(json(bad).error, error);
+  }
+  assert.equal(C.ConfigManager.getConfig(GUILD).alerts?.channelId, NEWS, 'un canal rechazado no cambia nada');
+  // Sin mencionar a nadie no hace falta Mencionar a todos.
+  r = await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { channelId: NO_MENTION, mention: 'none' } } });
+  assert.equal(r.statusCode, 200);
+
+  // Canal por tipo: de pago. En gratis se rechaza.
+  r = await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { presets: [p('Gank', { channelId: TEXT })] } } });
+  assert.equal(r.statusCode, 403);
+  assert.match(json(r).error, /El canal por tipo de alerta está disponible desde ⚔️ Adepto/);
+
+  const config = C.ConfigManager.getConfig(GUILD);
+  config.plan = 'premium';
+  config.premiumTier = 'adept';
+  config.premiumUntil = Date.now() + 86_400_000;
+  C.ConfigManager.saveConfig(config);
+  r = await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { presets: [p('Gank', { channelId: TEXT }), p('Def')] } } });
+  assert.equal(r.statusCode, 200);
+  const [gank, def] = json(r).settings.alerts.presets;
+  assert.equal(gank.channelId, TEXT);
+  assert.equal(def.channelId, null);
+  r = await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { presets: [p('Gank', { channelId: MUTED })] } } });
+  assert.equal(r.statusCode, 400);
+  assert.equal(json(r).error, 'No puedo enviar mensajes en #mudo (alerta «Gank»)');
+
+  // Un panel antiguo que no manda channelId conserva el canal de la plantilla.
+  r = await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { presets: [{ id: gank.id, label: 'Gank', message: 'Gank ya', mention: 'none' }] } } });
+  assert.equal(json(r).settings.alerts.presets[0].channelId, TEXT);
+
+  // Si bajan los permisos después de guardar, se avisa en el panel sin impedir guardar otras cosas.
+  const saved = C.ConfigManager.getConfig(GUILD);
+  saved.alerts!.presets[0].channelId = MUTED;
+  C.ConfigManager.saveConfig(saved);
+  r = await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { cooldownSeconds: 15 } } });
+  assert.equal(r.statusCode, 200);
+  assert.deepEqual(json(r).settings.alerts.channelIssues, [{ presetId: gank.id, channelId: MUTED, problem: 'send' }]);
+
+  // Al volver a gratis el canal por tipo se guarda pero no se usa ni se revisa.
+  const back = C.ConfigManager.getConfig(GUILD);
+  back.plan = 'free';
+  delete back.premiumTier;
+  delete back.premiumUntil;
+  C.ConfigManager.saveConfig(back);
+  r = await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { cooldownSeconds: 30 } } });
+  assert.equal(json(r).settings.alerts.presets[0].channelId, MUTED);
+  assert.deepEqual(json(r).settings.alerts.channelIssues, []);
+
+  await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { presets: [], channelId: null, mention: 'everyone' } } });
+  assert.equal(C.ConfigManager.getConfig(GUILD).alerts?.channelId, undefined);
 });
 
 test('panel de Callers: guarda textos, frena los extras Premium en gratis y valida', async () => {

@@ -5,7 +5,9 @@
  * - el formulario de "otro mensaje";
  * - /alerta, con las plantillas en autocompletado o un mensaje propio.
  * Plantillas, a quién mencionan, quién puede lanzarlas, las esperas y el máximo por hora se
- * configuran en el panel web (pestaña Alertas). El bot nunca amplía lo que el Caller ya puede hacer
+ * configuran en el panel web (pestaña Alertas), igual que el canal donde se publican: el de su tipo
+ * (plan de pago), si no el canal general y, si tampoco hay, el canal donde se lanza. Si sale en otro
+ * canal, quien la lanzó recibe en privado el enlace al mensaje. El bot nunca amplía lo que el Caller ya puede hacer
  * en Discord: @everyone, @here y los roles no mencionables exigen que tenga "Mencionar @everyone".
  */
 import {
@@ -13,21 +15,33 @@ import {
   AutocompleteInteraction,
   ButtonInteraction,
   ChatInputCommandInteraction,
+  GuildMember,
   Interaction,
   LabelBuilder,
   MessageFlags,
   MessageMentionOptions,
   ModalBuilder,
+  NewsChannel,
   ModalSubmitInteraction,
   PermissionFlagsBits,
   StringSelectMenuBuilder,
   StringSelectMenuInteraction,
   StringSelectMenuOptionBuilder,
+  TextChannel,
   TextInputBuilder,
   TextInputStyle,
 } from 'discord.js';
 import type { AlertMention, AlertPreset, AlertSettings, GuildConfig } from '../types/ping';
-import { alertMentionLabel, alertSettings, hourlyWait, recordAlert, serverWait, usablePresets } from '../utils/guildAlerts';
+import {
+  alertChannelChain,
+  alertChannelProblem,
+  alertMentionLabel,
+  alertSettings,
+  hourlyWait,
+  recordAlert,
+  serverWait,
+  usablePresets,
+} from '../utils/guildAlerts';
 import { componentEmoji } from '../utils/emoji';
 import { canCreatePings, canMentionEveryone, isGuildManager, memberRoleIds } from '../utils/permissions';
 import { ALERT_BUTTON_ID, ALERT_PRESET_PREFIX } from '../utils/panelBuilder';
@@ -46,8 +60,8 @@ export function buildAlert(target: AlertTarget, message: string, emoji = '🚨')
   return { content: `${emoji} @${target.kind} ${message}`, allowedMentions: { parse: ['everyone'] } };
 }
 
-/** Motivo por el que el Caller no puede lanzar esa alerta, o null si puede. */
-export function alertDenied(target: AlertTarget, callerCanMentionEveryone: boolean, botCanMentionEveryone: boolean): string | null {
+/** Motivo por el que el Caller no puede lanzar esa alerta, o null si puede. `channelId`: canal donde se publica, si no es el de la interacción. */
+export function alertDenied(target: AlertTarget, callerCanMentionEveryone: boolean, botCanMentionEveryone: boolean, channelId?: string): string | null {
   if (target.kind === 'none' || (target.kind === 'role' && target.mentionable)) return null;
   if (!callerCanMentionEveryone) {
     return target.kind === 'role'
@@ -55,7 +69,7 @@ export function alertDenied(target: AlertTarget, callerCanMentionEveryone: boole
       : `⛔ Para avisar con @${target.kind} necesitas el permiso **Mencionar @everyone, @here y todos los roles** en Discord.`;
   }
   if (!botCanMentionEveryone) {
-    return '❌ Me falta el permiso **Mencionar @everyone, @here y todos los roles** en este canal: la alerta saldría sin avisar a nadie.';
+    return `❌ Me falta el permiso **Mencionar @everyone, @here y todos los roles** en ${channelId ? `<#${channelId}>` : 'este canal'}: la alerta saldría sin avisar a nadie.`;
   }
   return null;
 }
@@ -103,19 +117,69 @@ function pendingWait(config: GuildConfig, userId: string, s: AlertSettings): str
 }
 
 type Launchable = ChatInputCommandInteraction | ModalSubmitInteraction | ButtonInteraction | StringSelectMenuInteraction;
+type AlertChannel = TextChannel | NewsChannel;
 
 /**
- * Comprueba permisos y esperas y publica la alerta en el canal de la interacción. `via` = 'reply'
- * responde a la interacción en público; 'followUp' sirve cuando la respuesta ya fue el menú privado.
+ * Dónde se publica la alerta: el primer canal configurado (tipo → general) donde el bot puede
+ * escribir, o null para el canal de la interacción (sin canal configurado, o si es ese mismo).
+ * `skipped` son los canales configurados que no se pudieron usar, para avisar a quien la lanza.
  */
-async function launch(interaction: Launchable, config: GuildConfig, target: AlertTarget, rawMessage: string, emoji: string | undefined, via: 'reply' | 'followUp') {
+export function pickAlertChannel(
+  chain: string[],
+  currentChannelId: string | null,
+  usable: (id: string) => boolean
+): { channelId: string | null; skipped: string[] } {
+  const skipped: string[] = [];
+  for (const id of chain) {
+    if (id === currentChannelId) return { channelId: null, skipped };
+    if (usable(id)) return { channelId: id, skipped };
+    skipped.push(id);
+  }
+  return { channelId: null, skipped };
+}
+
+/** Respuesta privada tras publicar la alerta en otro canal. */
+export function postedElsewhereText(channelId: string, url: string, skipped: string[] = []): string {
+  const warn = skipped.length ? `\n-# ⚠️ No pude publicar en ${skipped.map((id) => `<#${id}>`).join(', ')}: un admin puede revisarlo en el panel web (Alertas).` : '';
+  return `✅ Alerta publicada en <#${channelId}>: ${url}${warn}`;
+}
+
+/** Aviso privado cuando el canal configurado no se pudo usar y la alerta salió donde se lanzó. */
+export const fallbackHereText = (skipped: string[]) =>
+  `⚠️ No pude publicar en ${skipped.map((id) => `<#${id}>`).join(', ')} y la alerta salió aquí. Un admin puede revisar el canal en el panel web (Alertas).`;
+
+/**
+ * Comprueba permisos y esperas y publica la alerta: en el canal configurado para ella (su tipo o el
+ * general) o, si no hay, en el canal de la interacción. `via` = 'reply' responde a la interacción en
+ * público; 'followUp' sirve cuando la respuesta ya fue el menú privado.
+ */
+async function launch(
+  interaction: Launchable,
+  config: GuildConfig,
+  target: AlertTarget,
+  rawMessage: string,
+  emoji: string | undefined,
+  via: 'reply' | 'followUp',
+  preset?: AlertPreset
+) {
   const fail = (content: string) =>
     via === 'reply' ? interaction.reply(ephemeral(content)) : interaction.followUp(ephemeral(content));
   const s = alertSettings(config);
   const message = cleanUserText(rawMessage, 1500);
   if (!message) return fail('⚠️ Escribe qué pasa.');
 
-  const why = alertDenied(target, canMentionEveryone(interaction), Boolean(interaction.appPermissions?.has(PermissionFlagsBits.MentionEveryone)));
+  // Canal de publicación: tipo → general → donde se lanza. Los que no sirven se saltan y se avisa.
+  const guild = interaction.guild;
+  const me = guild?.members.me;
+  const { channelId: destId, skipped } = pickAlertChannel(alertChannelChain(config, preset), interaction.channelId, (id) => {
+    const ch = guild?.channels.cache.get(id);
+    return Boolean(ch && me && !alertChannelProblem(ch as AlertChannel, me, false));
+  });
+  const dest = destId ? (guild!.channels.cache.get(destId) as AlertChannel) : null;
+
+  const callerCan = dest ? memberCanMentionEveryone(interaction, dest) : canMentionEveryone(interaction);
+  const botCan = dest ? Boolean(me && dest.permissionsFor(me)?.has(PermissionFlagsBits.MentionEveryone)) : Boolean(interaction.appPermissions?.has(PermissionFlagsBits.MentionEveryone));
+  const why = alertDenied(target, callerCan, botCan, dest?.id);
   if (why) return fail(why);
   const wait = pendingWait(config, interaction.user.id, s);
   if (wait) return fail(wait);
@@ -124,17 +188,42 @@ async function launch(interaction: Launchable, config: GuildConfig, target: Aler
   if (s.cooldownSeconds > 0) takeCooldown(key, s.cooldownSeconds * 1000);
   recordAlert(config.guildId);
   const payload = buildAlert(target, message, componentEmoji(emoji) ?? '🚨');
+  const signed = { ...payload, content: `${payload.content}\n-# Alerta de <@${interaction.user.id}>` };
+
+  if (dest) {
+    // En otro canal: se publica allí y quien la lanzó recibe el enlace en privado.
+    if (via === 'reply') await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const answer = (content: string) => (via === 'reply' ? interaction.editReply({ content, allowedMentions: { parse: [] } }) : interaction.followUp(ephemeral(content)));
+    try {
+      const sent = await dest.send(signed);
+      await answer(postedElsewhereText(dest.id, sent.url, skipped));
+    } catch (err) {
+      clearCooldown(key);
+      await answer(`❌ No pude publicar la alerta en <#${dest.id}>. Revisa mis permisos en ese canal.`).catch(() => null);
+      throw err;
+    }
+    return;
+  }
+
   try {
     if (via === 'reply') await interaction.reply(payload);
-    else await interaction.followUp({ ...payload, content: `${payload.content}\n-# Alerta de <@${interaction.user.id}>` });
+    else await interaction.followUp(signed);
   } catch (err) {
     clearCooldown(key);
     throw err;
   }
+  if (skipped.length) await interaction.followUp(ephemeral(fallbackHereText(skipped))).catch(() => null);
+}
+
+/** Si quien lanza la alerta puede mencionar a todos en el canal de destino (si no se puede saber, sus permisos de la interacción). */
+function memberCanMentionEveryone(interaction: Launchable, channel: AlertChannel): boolean {
+  const member = interaction.member;
+  if (member instanceof GuildMember) return Boolean(channel.permissionsFor(member)?.has(PermissionFlagsBits.MentionEveryone));
+  return canMentionEveryone(interaction);
 }
 
 const launchPreset = (interaction: Launchable, config: GuildConfig, p: AlertPreset, via: 'reply' | 'followUp') =>
-  launch(interaction, config, targetFor(interaction, p.mention, p.roleId), p.message, p.emoji, via);
+  launch(interaction, config, targetFor(interaction, p.mention, p.roleId), p.message, p.emoji, via, p);
 
 // ---------- /alerta ----------
 

@@ -48,6 +48,8 @@ export interface PlanLimits {
   callerPanelPro: boolean;
   /** Plantillas de alerta rápida por servidor. */
   maxAlertPresets: number;
+  /** Canal propio por tipo de alerta, que manda sobre el canal general de alertas (este es gratis). */
+  alertTypeChannels: boolean;
 }
 
 /** Límites de cada plan. Lo básico es gratis; los planes de pago dan comodidad, escala e imagen. */
@@ -73,6 +75,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     bankPro: false,
     callerPanelPro: false,
     maxAlertPresets: 3,
+    alertTypeChannels: false,
   },
   // ⚔️ Adepto: marca propia sin el pie del bot y algo más de espacio.
   adept: {
@@ -95,6 +98,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     bankPro: false,
     callerPanelPro: true,
     maxAlertPresets: 6,
+    alertTypeChannels: true,
   },
   // 🛡️ Maestro: el Premium de antes, con todas las herramientas.
   master: {
@@ -117,6 +121,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     bankPro: true,
     callerPanelPro: true,
     maxAlertPresets: 15,
+    alertTypeChannels: true,
   },
   // 👑 Anciano: los límites más altos, para gremios grandes y alianzas.
   elder: {
@@ -139,6 +144,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     bankPro: true,
     callerPanelPro: true,
     maxAlertPresets: 25,
+    alertTypeChannels: true,
   },
 };
 

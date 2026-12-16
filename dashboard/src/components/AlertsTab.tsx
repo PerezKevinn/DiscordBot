@@ -1,15 +1,30 @@
 /**
- * Pestaña "Alertas": alertas guardadas (un clic desde el panel de Callers), tiempos de espera,
- * mensajes propios y quién puede lanzarlas. Se guarda con PATCH /settings { alerts }.
+ * Pestaña "Alertas": canal donde se publican (general y por tipo), alertas guardadas (un clic desde
+ * el panel de Callers), tiempos de espera, mensajes propios y quién puede lanzarlas. Se guarda con
+ * PATCH /settings { alerts }.
  */
 import { useState } from 'react';
 import { api } from '../api';
-import { tierLabel, upgradeWith, type AlertPreset, type AlertSettings, type GuildData } from '../types';
+import { featureTier, tierLabel, upgradeWith, type AlertChannelIssue, type AlertPreset, type AlertSettings, type GuildData } from '../types';
 import type { Save } from './GuildPanel';
 import { RoleSelect } from './SettingsTab';
 import { t } from '../i18n';
 
 type Mention = AlertSettings['mention'];
+/** Lo que se edita y se envía: los avisos de canales los calcula el servidor. */
+type Editable = Omit<AlertSettings, 'channelIssues'>;
+const editable = ({ channelIssues: _i, ...rest }: AlertSettings): Editable => rest;
+
+/** Texto de un problema de canal de alertas. */
+const issueText = (problem: AlertChannelIssue['problem'], channel: string) =>
+  ({
+    missing: t('El canal ya no existe.'),
+    type: t('{channel} no es un canal de texto ni de anuncios.', { channel }),
+    view: t('El bot no puede ver {channel}.', { channel }),
+    send: t('El bot no puede enviar mensajes en {channel}.', { channel }),
+    embed: t('Al bot le falta el permiso Insertar enlaces en {channel}.', { channel }),
+    mention: t('Al bot le falta el permiso Mencionar @everyone en {channel}: las alertas con @everyone, @here o roles no mencionables no saldrían.', { channel }),
+  })[problem];
 
 const EXAMPLES: AlertPreset[] = [
   { id: null, emoji: '🗡️', label: 'Gente de TG', message: 'gente de TG, ¡vamos!', mention: 'everyone', roleId: null },
@@ -27,10 +42,23 @@ const clampNum = (v: string, max: number) => Math.min(max, Math.max(0, Math.roun
 const blank = (): AlertPreset => ({ id: null, emoji: null, label: '', message: '', mention: 'everyone', roleId: null });
 
 export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
-  const [a, setA] = useState<AlertSettings>(data.settings.alerts);
+  const [a, setA] = useState<Editable>(() => editable(data.settings.alerts));
   const [open, setOpen] = useState<number | null>(null);
-  const set = <K extends keyof AlertSettings>(k: K, v: AlertSettings[K]) => setA((prev) => ({ ...prev, [k]: v }));
-  const dirty = JSON.stringify(a) !== JSON.stringify(data.settings.alerts);
+  const set = <K extends keyof Editable>(k: K, v: Editable[K]) => setA((prev) => ({ ...prev, [k]: v }));
+  const dirty = JSON.stringify(a) !== JSON.stringify(editable(data.settings.alerts));
+  const channels = data.discord.channels;
+  const typeChannels = data.plan.limits.alertTypeChannels;
+  const channelName = (id: string | null | undefined) => {
+    const c = id ? channels.find((x) => x.id === id) : undefined;
+    return c ? `#${c.name}` : id ? t('#canal-borrado') : null;
+  };
+  const issues = data.settings.alerts.channelIssues ?? [];
+  const issueLabel = (i: AlertChannelIssue) => {
+    const p = i.presetId ? data.settings.alerts.presets.find((x) => x.id === i.presetId) : null;
+    return p ? t('Alerta «{name}»', { name: p.label || p.message }) : t('Canal general');
+  };
+  /** Canal donde sale una alerta guardada (o los mensajes propios): el suyo, el general o donde se lance. */
+  const destOf = (p?: AlertPreset) => channelName(p?.channelId && typeChannels ? p.channelId : a.channelId) ?? t('el canal donde se lance');
   const roles = data.discord.roles;
   const max = data.plan.limits.maxAlertPresets;
   const moreAlerts = upgradeWith(data.plan, (l) => l.maxAlertPresets > max);
@@ -59,6 +87,7 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
 
   const shown: AlertPreset | undefined = a.presets[open ?? 0];
   const shownMention = shown ? mentionText(shown.mention, shown.roleId) : mentionText(a.mention, a.roleId);
+  const shownDest = destOf(shown);
   const panelButtons = a.presetButtons ? a.presets.slice(0, Math.min(PANEL_BUTTONS, max)) : [];
 
   return (
@@ -89,6 +118,36 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
 
       {a.enabled && (
         <>
+          {/* Dónde se publican */}
+          <div className="card stack">
+            <h2 style={{ margin: 0 }}>📢 {t('Dónde se publican')}</h2>
+            <label className="field">
+              {t('Canal general de alertas')}
+              <ChannelSelect value={a.channelId} onChange={(v) => set('channelId', v)} channels={channels} emptyLabel={t('Donde se lance la alerta')} />
+            </label>
+            <span className="muted small">
+              {a.channelId
+                ? t('Todas las alertas salen en {channel}, salvo las guardadas que tengan su propio canal. A quien la lanza le llega en privado el enlace al mensaje.', { channel: channelName(a.channelId) ?? '' })
+                : t('Sin canal general, cada alerta sale en el canal donde se lanza: el del panel de Callers o donde se use /alerta.')}
+            </span>
+            <div className="ar-note">
+              {typeChannels
+                ? `ℹ️ ${t('Cada alerta guardada puede tener su propio canal, que manda sobre el general. Si no tiene, usa el general.')}`
+                : `🔒 ${t('Canal propio por cada alerta guardada desde {plan}.', { plan: featureTier('alertTypeChannels') })}`}
+            </div>
+            {issues.length > 0 && (
+              <div className="notice stack" style={{ gap: 4 }}>
+                <b>⚠️ {t('Revisa los canales de las alertas')}</b>
+                {issues.map((i) => (
+                  <span key={`${i.presetId}-${i.channelId}`}>
+                    <b>{issueLabel(i)}:</b> {issueText(i.problem, channelName(i.channelId) ?? '')}
+                  </span>
+                ))}
+                <span className="muted small">{t('Mientras tanto, esas alertas salen en el siguiente canal que funcione: el general o donde se lancen.')}</span>
+              </div>
+            )}
+          </div>
+
           <div className="cp-grid">
             {/* Editor de alertas guardadas */}
             <div className="card stack">
@@ -126,6 +185,11 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
                             ) : (
                               mention && <span className="ar-tag">{mention}</span>
                             )}
+                            {p.channelId && (
+                              <span className={`ar-tag${typeChannels ? '' : ' danger'}`} title={typeChannels ? t('Canal propio') : t('El canal propio no se usa con tu plan')}>
+                                {channelName(p.channelId)}
+                              </span>
+                            )}
                             {a.presetButtons && i < Math.min(PANEL_BUTTONS, max) && (
                               <span className="ar-tag gold" title={t('Sale como botón en el panel de Callers')}>{t('Botón')}</span>
                             )}
@@ -160,6 +224,21 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
                               <MentionPicker value={p.mention} onChange={(m) => setPreset(i, { mention: m })} />
                             </div>
                             {p.mention === 'role' && <RoleSelect value={p.roleId} onChange={(v) => setPreset(i, { roleId: v })} roles={roles} emptyLabel={t('Elige un rol')} />}
+                            <label className="field">
+                              {t('Canal')}
+                              <ChannelSelect
+                                value={p.channelId ?? null}
+                                onChange={(v) => setPreset(i, { channelId: v })}
+                                channels={channels}
+                                disabled={!typeChannels && !p.channelId}
+                                emptyLabel={a.channelId ? t('Canal general ({channel})', { channel: channelName(a.channelId) ?? '' }) : t('Canal general (donde se lance)')}
+                              />
+                            </label>
+                            {!typeChannels && (
+                              <span className="muted small">
+                                🔒 {t('Canal propio por alerta desde {plan}.', { plan: featureTier('alertTypeChannels') })} <a href={`#/g/${data.guild.id}/plan`}>{t('Ver planes')}</a>
+                              </span>
+                            )}
                             <div className="ar-preset-actions">
                               <button className="btn-sm btn-ghost" disabled={i === 0} onClick={() => move(i, -1)}>↑ {t('Subir')}</button>
                               <button className="btn-sm btn-ghost" disabled={i === a.presets.length - 1} onClick={() => move(i, 1)}>↓ {t('Bajar')}</button>
@@ -216,7 +295,9 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
               )}
               <div className="ar-divider" />
               <div className="muted small">
-                {shown ? t('Al lanzar «{name}» sale en el canal:', { name: shown.label || shown.message || t('Sin nombre') }) : t('Así sale una alerta en el canal:')}
+                {shown
+                  ? t('Al lanzar «{name}» sale en {channel}:', { name: shown.label || shown.message || t('Sin nombre'), channel: shownDest })
+                  : t('Así sale una alerta en {channel}:', { channel: shownDest })}
               </div>
               <div className="ar-msg">
                 <span className="ar-avatar" aria-hidden>M</span>
@@ -321,7 +402,7 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
         <div className="savebar" role="status">
           <span>✏️ {t('Tienes cambios sin guardar')}</span>
           <span className="spacer" />
-          <button className="btn-ghost btn-sm" onClick={() => setA(data.settings.alerts)}>{t('Descartar')}</button>
+          <button className="btn-ghost btn-sm" onClick={() => setA(editable(data.settings.alerts))}>{t('Descartar')}</button>
           <button className="btn-primary btn-sm" onClick={() => void save(() => api.saveSettings(data.guild.id, { alerts: a }))}>{t('Guardar cambios')}</button>
         </div>
       )}
@@ -334,6 +415,29 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
     <button type="button" role="switch" aria-checked={checked} aria-label={label} className={`ar-switch${checked ? ' on' : ''}`} onClick={() => onChange(!checked)}>
       <span />
     </button>
+  );
+}
+
+/** Canales de texto y anuncios; avisa de los que el bot no puede escribir. */
+function ChannelSelect({ value, onChange, channels, emptyLabel, disabled }: {
+  value: string | null;
+  onChange: (v: string | null) => void;
+  channels: GuildData['discord']['channels'];
+  emptyLabel: string;
+  disabled?: boolean;
+}) {
+  const missing = value && !channels.some((c) => c.id === value);
+  return (
+    <select value={value ?? ''} disabled={disabled} onChange={(e) => onChange(e.target.value || null)}>
+      <option value="">{emptyLabel}</option>
+      {missing && <option value={value}>{t('#canal-borrado')}</option>}
+      {channels.map((c) => (
+        <option key={c.id} value={c.id}>
+          #{c.name}
+          {c.botCanSend ? '' : ` (${t('el bot no puede escribir')})`}
+        </option>
+      ))}
+    </select>
   );
 }
 
