@@ -27,6 +27,18 @@ const METHOD_KEY = 'massup-pay-method';
 
 const ALL_TIERS: PlanTier[] = ['free', ...PAID_TIERS];
 
+/** Nivel de tier de Albion que representa cada plan en su insignia. */
+const TIER_LEVEL: Record<PlanTier, string> = { free: 'T3', adept: 'T4', master: 'T6', elder: 'T8' };
+
+/** Insignia inclinada con el tier del plan, en el color del plan. */
+function TierBadge({ tier, big = false }: { tier: PlanTier; big?: boolean }) {
+  return (
+    <span className={`f-tier-badge tier-${tier}${big ? ' pl-badge-big' : ''}`} aria-hidden>
+      <span>{TIER_LEVEL[tier]}</span>
+    </span>
+  );
+}
+
 /** Textos de cada pasarela: botón del selector y nota bajo los paquetes. */
 const METHOD_INFO: Record<PaymentMethod['id'], { tab: string; note: string }> = {
   mercadopago: {
@@ -194,7 +206,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
   return (
     <div className="stack">
       <div className={`card pl-hero${paid ? ' premium' : ''}`}>
-        <div className="pl-hero-icon">{TIER_INFO[plan.tier].emoji}</div>
+        <div className="pl-hero-icon"><TierBadge tier={plan.tier} big /></div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div className="muted small">{t('Tu plan')}</div>
           <h2 style={{ margin: '2px 0 4px' }}>{t(TIER_INFO[plan.tier].name)}</h2>
@@ -291,7 +303,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
               >
                 {tier === 'master' && <span className="pl-ribbon">{t('⭐ Más elegido')}</span>}
                 <div className="pl-tier-head">
-                  <span className="pl-emblem" aria-hidden>{TIER_INFO[tier].emoji}</span>
+                  <TierBadge tier={tier} />
                   <div className="pl-tier-title">
                     <span className="pl-tier-name">{t(TIER_INFO[tier].name)}</span>
                     <span className="pl-tier-sub">
@@ -400,7 +412,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
               const price = tier === 'free' ? t('Gratis') : monthOf(tier as PaidTier);
               return (
                 <span key={tier} role="columnheader" className={`pl-col tier-${tier}${plan.tier === tier ? ' is-current' : ''}`}>
-                  <span className="pl-emblem sm" aria-hidden>{TIER_INFO[tier].emoji}</span>
+                  <TierBadge tier={tier} />
                   <strong>{t(TIER_INFO[tier].name)}</strong>
                   {price && <small>{tier === 'free' ? price : `${price}${t(' /mes')}`}</small>}
                   {plan.tier === tier && <em>{t('tu plan')}</em>}
@@ -419,7 +431,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
                   {values.map((v, i) => {
                     const tier = ALL_TIERS[i];
                     return (
-                      <span key={tier} role="cell" className={`pl-col tier-${tier}${plan.tier === tier ? ' is-current' : ''}`} data-tier={`${TIER_INFO[tier].emoji} ${t(TIER_INFO[tier].name)}`}>
+                      <span key={tier} role="cell" className={`pl-col tier-${tier}${plan.tier === tier ? ' is-current' : ''}`} data-tier={`${TIER_LEVEL[tier]} · ${t(TIER_INFO[tier].name)}`}>
                         {v === '✓' ? (
                           <span className="pl-yes" aria-label={t('Incluido')}>✓</span>
                         ) : v === '—' ? (
