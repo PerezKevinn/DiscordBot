@@ -36,6 +36,7 @@ import {
   getLimits,
   hasActiveSubscription,
   hasTimedPremium,
+  historyDaysFor,
   premiumEndsAt,
   premiumPackages,
   premiumSkuId,
@@ -147,7 +148,7 @@ import { AlbionError, getAllianceInfo, getGuildEvents, getGuildInfo, searchGuild
 import { classifyEvent, killfeedSettings, MAX_LINKED_PLAYERS, postTestEvent } from '../utils/killfeed';
 import { purgeStats } from '../utils/killStats';
 import { eventItemName } from '../utils/killfeedCard';
-import { FREE_REGEAR_HISTORY_DAYS, listRegears, RegearError, regearSettings, regearsCsv } from '../utils/regear';
+import { listRegears, RegearError, regearSettings, regearsCsv } from '../utils/regear';
 import { canPayInSilver, changeRegearStatus, deliverRegearInSilver } from '../handlers/regearHandler';
 import { settleWithdrawal } from '../handlers/bankHandler';
 import {
@@ -173,7 +174,6 @@ import {
   bankTotals,
   deposit as bankDeposit,
   lootMove as bankLoot,
-  FREE_BANK_HISTORY_DAYS,
   listWithdrawals,
   syncLootTax,
   treasuryMove,
@@ -184,7 +184,7 @@ import { albionRoleIssues, MANUAL_SYNC_COOLDOWN_MS, syncNow, unlinkMember } from
 import { approveLink, rejectLink } from '../handlers/albionHandler';
 import { publishTicketPanel, TicketError, ticketPermissionIssues, ticketSettings } from '../handlers/ticketHandler';
 import { openTickets, ticketNumber } from '../utils/tickets';
-import { amountFor, computeSplit, deleteSplit, FREE_HISTORY_DAYS, getSplit, listSplits, LootError, lootSettings, setPaid, splitsCsv, updateLootSettings } from '../utils/loot';
+import { amountFor, computeSplit, deleteSplit, getSplit, listSplits, LootError, lootSettings, setPaid, splitsCsv, updateLootSettings } from '../utils/loot';
 import { refreshLootMessage } from '../handlers/lootHandler';
 import { z } from 'zod';
 
@@ -713,8 +713,12 @@ export async function buildPanel(client: Client) {
     const { guild, config } = await requireGuild(req);
     const body = parse(ticketsSchema, req.body);
     const limits = getLimits(config);
-    if (body.types.length > limits.maxTicketTypes) throw new HttpError(403, `Tu plan permite ${limits.maxTicketTypes} tipos de ticket`);
-    if (body.panels.length > limits.maxTicketPanels) {
+    // Si bajó el plan (o bajaron los límites), lo que ya tenía se conserva y se puede editar, pero no crecer.
+    const current = ticketSettings(config);
+    if (body.types.length > limits.maxTicketTypes && body.types.length > current.types.length) {
+      throw new HttpError(403, `Tu plan permite ${limits.maxTicketTypes} tipos de ticket`);
+    }
+    if (body.panels.length > limits.maxTicketPanels && body.panels.length > current.panels.length) {
       throw new HttpError(403, `Tu plan permite ${limits.maxTicketPanels} panel${limits.maxTicketPanels === 1 ? '' : 'es'} de tickets`);
     }
 
@@ -1149,7 +1153,8 @@ export async function buildPanel(client: Client) {
   const serializeLoot = (guild: Guild, config: GuildConfig) => {
     const pro = getLimits(config).lootPro;
     const nameOf = (id: string | undefined) => (id ? guild.members.cache.get(id)?.displayName ?? null : null);
-    const splits = listSplits(guild.id, pro).slice(0, pro ? 500 : 100);
+    const historyDays = historyDaysFor(config, 'lootPro');
+    const splits = listSplits(guild.id, historyDays).slice(0, pro ? 500 : 100);
     const done = new Set(splits.map((s) => s.id));
     const pending = Object.values(ConfigManager.getActivePings(guild.id))
       .filter((p) => p.status === 'CLOSED' && !done.has(p.id) && !getSplit(guild.id, p.id))
@@ -1158,7 +1163,7 @@ export async function buildPanel(client: Client) {
     return {
       settings: { ...lootSettings(config), managerRoleId: lootSettings(config).managerRoleId ?? null },
       pro,
-      historyDays: pro ? null : FREE_HISTORY_DAYS,
+      historyDays,
       splits: splits.map((s) => {
         const b = computeSplit(s, s.members.length);
         return {
@@ -1224,7 +1229,7 @@ export async function buildPanel(client: Client) {
     if (!getLimits(config).lootPro) throw new HttpError(403, `Exportar el historial está disponible ${fromTier('lootPro')}`);
     reply.header('Content-Type', 'text/csv; charset=utf-8').header('Content-Disposition', 'attachment; filename="loot.csv"');
     // BOM para que Excel lea bien las tildes.
-    return '﻿' + splitsCsv(listSplits(guild.id, true));
+    return '﻿' + splitsCsv(listSplits(guild.id, null));
   });
 
   // ---------- Vínculo de Albion ----------
@@ -1498,7 +1503,8 @@ export async function buildPanel(client: Client) {
   const serializeRegear = (guild: Guild, config: GuildConfig) => {
     const s = regearSettings(config);
     const pro = getLimits(config).regearPro;
-    const since = pro ? 0 : Date.now() - FREE_REGEAR_HISTORY_DAYS * 24 * 60 * 60 * 1000;
+    const historyDays = historyDaysFor(config, 'regearPro');
+    const since = historyDays == null ? 0 : Date.now() - historyDays * 24 * 60 * 60 * 1000;
     const all = listRegears(guild.id);
     const nameOf = (id?: string) => (id ? guild.members.cache.get(id)?.displayName ?? null : null);
     // Las pendientes y aprobadas se ven siempre; el historial cerrado se recorta en gratis.
@@ -1516,7 +1522,7 @@ export async function buildPanel(client: Client) {
     return {
       settings: { ...s, channelId: s.channelId ?? null, managerRoleId: s.managerRoleId ?? null },
       pro,
-      historyDays: pro ? null : FREE_REGEAR_HISTORY_DAYS,
+      historyDays,
       canPaySilver: canPayInSilver(config),
       issues,
       requests: visible.map((r) => ({
@@ -1615,7 +1621,7 @@ export async function buildPanel(client: Client) {
     return {
       settings: { enabled: s.enabled, bankerRoleId: s.bankerRoleId ?? null, channelId: s.channelId ?? null },
       pro,
-      historyDays: pro ? null : FREE_BANK_HISTORY_DAYS,
+      historyDays: historyDaysFor(config, 'bankPro'),
       issues,
       totals: bankTotals(guild.id),
       accounts: bankRanking(guild.id).map((r) => ({ ...r, name: nameOf(r.userId, r.name), avatar: avatarOf(r.userId) })),
@@ -1629,7 +1635,7 @@ export async function buildPanel(client: Client) {
         createdAt: w.createdAt,
         messageUrl: w.message ? `https://discord.com/channels/${guild.id}/${w.message.channelId}/${w.message.messageId}` : null,
       })),
-      history: bankHistory(guild.id, { sinceDays: pro ? null : FREE_BANK_HISTORY_DAYS, limit: pro ? 500 : 200 }).map((t) => ({
+      history: bankHistory(guild.id, { sinceDays: historyDaysFor(config, 'bankPro'), limit: pro ? 500 : 200 }).map((t) => ({
         id: t.id,
         kind: t.kind,
         at: t.at,

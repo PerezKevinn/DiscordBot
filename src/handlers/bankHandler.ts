@@ -40,7 +40,6 @@ import {
   BankError,
   BankTx,
   deposit,
-  FREE_BANK_HISTORY_DAYS,
   getWithdrawal,
   lootMove,
   parseSignedSilver,
@@ -56,7 +55,7 @@ import {
   WithdrawStatus,
 } from '../utils/bank';
 import { formatSilver, parseSilver } from '../utils/loot';
-import { fromTier, getLimits } from '../utils/plans';
+import { fromTier, getLimits, historyDaysFor } from '../utils/plans';
 import { displayNameOf, isGuildManager } from '../utils/permissions';
 import { cleanUserText, releaseCooldown, takeCooldown } from '../utils/security';
 import { baseEmbed, fitEmbed, UI_COLORS } from '../utils/ui';
@@ -255,12 +254,12 @@ export async function handleBankCommand(interaction: ChatInputCommandInteraction
       const user = interaction.options.getUser('jugador');
       if (user && user.id !== interaction.user.id) needBanker();
       const target = user ?? interaction.user;
-      const pro = getLimits(config).bankPro;
-      const list = bankHistory(config.guildId, { userId: target.id, sinceDays: pro ? null : FREE_BANK_HISTORY_DAYS, limit: HISTORY_SIZE });
+      const days = historyDaysFor(config, 'bankPro');
+      const list = bankHistory(config.guildId, { userId: target.id, sinceDays: days, limit: HISTORY_SIZE });
       const embed = baseEmbed(config, 'Banco')
         .setTitle(`📜 Movimientos de ${target.id === interaction.user.id ? me.name : await memberName(interaction, target)}`)
         .setDescription(list.length ? list.map((t) => txLine(t, target.id)).join('\n') : 'Sin movimientos.');
-      if (!pro) embed.setFooter({ text: `Últimos ${FREE_BANK_HISTORY_DAYS} días · el historial completo está disponible ${fromTier('bankPro')}` });
+      if (days != null) embed.setFooter({ text: `Últimos ${days} días · el historial completo está disponible ${fromTier('bankPro')}` });
       await interaction.reply({ embeds: [fitEmbed(embed)], ...ephemeral });
       return;
     }

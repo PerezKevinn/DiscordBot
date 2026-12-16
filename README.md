@@ -89,22 +89,24 @@ Cuatro planes, de menos a más (`PLAN_LIMITS` en `src/utils/plans.ts`). Lo bási
 
 | | 🪵 Aprendiz (gratis) | ⚔️ Adepto | 🛡️ Maestro | 👑 Anciano |
 |---|---|---|---|---|
-| Pings abiertos a la vez | 3 | 8 | 25 | 25 |
-| Tipos de contenido | 12 | 18 | 25 | 25 |
+| Pings abiertos a la vez | 2 | 5 | 15 | 25 |
+| Tipos de contenido | 6 | 12 | 25 | 25 |
 | Marca propia (logo, nombre, siglas, lema, color) | — | ✅ | ✅ | ✅ |
 | Pie "Creado con MassUp" | Sí | No | No | No |
 | Ranking de puntos | Top 10 | Top 15 | Temporadas, ajustes, top 25 | Temporadas, ajustes, top 25 |
-| Paneles / tipos de ticket | 1 / 3 | 2 / 5 | 5 / 10 | 10 / 15 |
+| Paneles / tipos de ticket | 1 / 2 | 2 / 5 | 5 / 10 | 10 / 15 |
 | Gremios anteriores en la ficha y transcripción HTML | — | ✅ | ✅ | ✅ |
 | Loot logger, historial y CSV del loot | — | ✅ | ✅ | ✅ |
-| Reglas de rol de Albion / revisión | 1 / 6 h | 2 / 3 h | 5 / 1 h | 10 / 1 h |
+| Reglas de rol de Albion / revisión | 1 / 24 h | 2 / 6 h | 5 / 1 h | 10 / 1 h |
 | Killboard | 1 gremio | 1 gremio | 3 gremios y extras | 6 gremios y extras |
+| Historial de loot, regear y banco sin su función pro | 7 días | 90 días (el loot, completo) | Completo | Completo |
 | Regear y banco pro (historial, CSV, plata) | — | — | ✅ | ✅ |
-| Panel de Callers con estilo / alertas guardadas | — / 3 | ✅ / 6 | ✅ / 15 | ✅ / 25 |
+| Panel de Callers con estilo / alertas guardadas | — / 2 | ✅ / 5 | ✅ / 15 | ✅ / 25 |
 | Canal de alertas: general / por tipo | ✅ / — | ✅ / ✅ | ✅ / ✅ | ✅ / ✅ |
 
-Precios por defecto (1 mes): Adepto $7.000 COP o US$1.99, Maestro $15.000 o US$4.99, Anciano $30.000 o US$8.99; 3 y
-12 meses salen con ~15 % y ~30 % de descuento. Al cambiar de plan, los días que quedan se convierten por su valor
+Precios por defecto (1 mes): Adepto $9.000 COP o US$2.99, Maestro $18.000 o US$5.99, Anciano $32.000 o US$9.99; 3 y
+12 meses salen con ~15 % y ~25-30 % de descuento. Si un servidor ya tiene más contenidos, tipos de ticket o alertas
+guardadas que su plan (porque bajó de plan o bajaron los límites), conserva lo que tiene y puede editarlo, pero no añadir más (las alertas guardadas de más no se usan hasta subir de plan). Al cambiar de plan, los días que quedan se convierten por su valor
 (precio mensual en USD de cada plan) y luego se suman los comprados; un reembolso descuenta los días de la orden
 convertidos al plan actual. Los servidores con Premium de antes quedan en Maestro (`premiumTier` vacío = Maestro).
 

@@ -185,4 +185,20 @@ export const NOVEDADES: Novedad[] = [
       'Configúralo en el panel → pestaña **Alertas**: https://panel.massup.shop',
     ].join('\n'),
   },
+  {
+    id: '2026-12-16-ajuste-planes',
+    title: '⚖️ Ajuste de planes y precios',
+    body: [
+      'Para mantener MassUp en marcha y seguir mejorándolo, ajustamos los planes. Lo básico sigue siendo gratis.',
+      '',
+      '🪵 **Aprendiz** · gratis: 2 pings a la vez, 6 contenidos, 2 tipos de ticket, 2 alertas guardadas, roles de Albion revisados una vez al día y 7 días de historial de loot, regear y banco',
+      '⚔️ **Adepto** · $9.000 COP o US$2.99 al mes: 5 pings, 12 contenidos, tu marca, 5 alertas y 90 días de historial de regear y banco',
+      '🛡️ **Maestro** · $18.000 COP o US$5.99 al mes: 15 pings, 25 contenidos y todas las herramientas',
+      '👑 **Anciano** · $32.000 COP o US$9.99 al mes: 25 pings y los límites más altos',
+      '',
+      '✅ Si ya tienes más contenidos o tipos de ticket de los que permite tu plan, no pierdes nada: se conservan y los puedes editar. Las alertas guardadas de más quedan guardadas, pero solo se usan las que permite tu plan.',
+      '💳 Los planes ya pagados y los códigos entregados se respetan hasta que venzan.',
+      'Compara los planes en https://www.massup.shop/#planes',
+    ].join('\n'),
+  },
 ];

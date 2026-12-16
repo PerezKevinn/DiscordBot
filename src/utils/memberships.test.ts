@@ -163,19 +163,19 @@ test('cambiar de plan convierte los días que quedan según su valor', () => {
   const g = newGuild();
   M.settleOrder(M.createOrder({ guildId: g.guildId, userId: '42', packageId: '1m', tier: 'master', days: 30, amount: 15000, currency: 'COP', test: true, provider: 'mercadopago' }).invoice, 'paid', { paymentRef: 'T1' });
   const preview = M.tierChangePreview(C.ConfigManager.getConfig(g.guildId), 'elder');
-  assert.ok(preview && preview.from === 'master' && Math.abs(preview.convertedDays - (30 * 4.99) / 8.99) < 0.01);
+  assert.ok(preview && preview.from === 'master' && Math.abs(preview.convertedDays - (30 * 5.99) / 9.99) < 0.01);
 
   const o = M.createOrder({ guildId: g.guildId, userId: '42', packageId: '1m', tier: 'elder', days: 30, amount: 30000, currency: 'COP', test: true, provider: 'mercadopago' });
   M.settleOrder(o.invoice, 'paid', { paymentRef: 'T2' });
   const cfg = C.ConfigManager.getConfig(g.guildId);
   assert.equal(cfg.premiumTier, 'elder');
   const days = (until(g.guildId) - Date.now()) / DAY;
-  assert.ok(Math.abs(days - (30 + (30 * 4.99) / 8.99)) < 0.01, `quedan ${days} días`);
+  assert.ok(Math.abs(days - (30 + (30 * 5.99) / 9.99)) < 0.01, `quedan ${days} días`);
 
   // Reembolsar la orden de Anciano descuenta sus 30 días de Anciano.
   M.settleOrder(o.invoice, 'reversed', { paymentRef: 'T2' });
   const left = (until(g.guildId) - Date.now()) / DAY;
-  assert.ok(Math.abs(left - (30 * 4.99) / 8.99) < 0.01, `quedan ${left} días`);
+  assert.ok(Math.abs(left - (30 * 5.99) / 9.99) < 0.01, `quedan ${left} días`);
 });
 
 test('reembolsar una orden de Maestro con el servidor en Adepto descuenta su valor en días de Adepto', () => {
@@ -186,7 +186,7 @@ test('reembolsar una orden de Maestro con el servidor en Adepto descuenta su val
   const before = (until(g.guildId) - Date.now()) / DAY;
   M.settleOrder(m.invoice, 'reversed', { paymentRef: 'R1' });
   const after = (until(g.guildId) - Date.now()) / DAY;
-  assert.ok(Math.abs(before - after - (30 * 4.99) / 1.99) < 0.01);
+  assert.ok(Math.abs(before - after - (30 * 5.99) / 2.99) < 0.01);
   assert.equal(C.ConfigManager.getConfig(g.guildId).premiumTier, 'adept');
 });
 

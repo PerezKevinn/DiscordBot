@@ -40,7 +40,6 @@ export const MAX_PENDING_PER_USER = 3;
 /** Cantidad máxima de un movimiento: 100 mil millones de plata. */
 export const MAX_AMOUNT = 100_000_000_000;
 /** Días de historial que se ven sin Premium. */
-export const FREE_BANK_HISTORY_DAYS = 30;
 
 /** Ajustes de un servidor que nunca los ha cambiado. */
 export const DEFAULT_BANK: BankSettings = { enabled: true };

@@ -99,7 +99,8 @@ test('espera entre alertas en todo el servidor', () => {
 const preset = (label: string, extra: Record<string, unknown> = {}) => ({ label, message: `${label} msg`, mention: 'everyone' as const, ...extra });
 
 test('alertas guardadas: límite del plan, ids únicos y rol obligatorio', () => {
-  const config = {} as GuildConfig;
+  // Adepto: 5 alertas guardadas.
+  const config = { plan: 'premium', premiumTier: 'adept' } as GuildConfig;
   const s = updateAlertSettings(config, {
     presets: [preset('Gank', { id: 'abcd1234', emoji: '⚔️' }), preset('', { id: 'abcd1234', mention: 'role' }), preset('Zvz', { id: 'MAL!' })],
   });
@@ -109,14 +110,16 @@ test('alertas guardadas: límite del plan, ids únicos y rol obligatorio', () =>
   assert.equal(new Set(s.presets.map((p) => p.id)).size, 3, 'ids repetidos o mal formados se rehacen');
   assert.equal(s.presets[1].label, ' msg'.trim(), 'sin nombre usa el mensaje');
   assert.equal(s.presets[1].mention, 'none', 'rol sin rol no menciona a nadie');
-  assert.throws(() => updateAlertSettings(config, { presets: [1, 2, 3, 4].map((i) => preset(`a${i}`)) }), (e: unknown) => e instanceof AlertSettingsError && e.status === 403);
+  assert.throws(() => updateAlertSettings(config, { presets: [1, 2, 3, 4, 5, 6].map((i) => preset(`a${i}`)) }), (e: unknown) => e instanceof AlertSettingsError && e.status === 403);
+  // Gratis: 2.
+  assert.throws(() => updateAlertSettings({} as GuildConfig, { presets: [1, 2, 3].map((i) => preset(`a${i}`)) }), (e: unknown) => e instanceof AlertSettingsError && e.status === 403);
 
   // Premium vencido: conserva las que tenía (sin usarlas) pero no puede añadir más.
   const pro = { plan: 'premium', premiumUntil: Date.now() + 86_400_000 } as GuildConfig;
   updateAlertSettings(pro, { presets: [1, 2, 3, 4, 5].map((i) => preset(`a${i}`)) });
   assert.equal(usablePresets(pro).length, 5);
   pro.premiumUntil = Date.now() - 1000;
-  assert.equal(usablePresets(pro).length, 3);
+  assert.equal(usablePresets(pro).length, 2);
   assert.equal(updateAlertSettings(pro, { presets: pro.alerts!.presets.slice(0, 4) }).presets.length, 4);
   assert.throws(() => updateAlertSettings(pro, { presets: [1, 2, 3, 4, 5].map((i) => preset(`b${i}`)) }));
 });
