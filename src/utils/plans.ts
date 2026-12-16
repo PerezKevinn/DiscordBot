@@ -59,7 +59,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
   // 🪵 Aprendiz: todo lo básico, sin pagar.
   free: {
     maxActivePings: 2,
-    maxContentTypes: 6,
+    maxContentTypes: 4,
     customBranding: false,
     hideBotFooter: false,
     pointsRankingSize: 10,
@@ -83,7 +83,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
   // ⚔️ Adepto: marca propia sin el pie del bot y algo más de espacio.
   adept: {
     maxActivePings: 5,
-    maxContentTypes: 12,
+    maxContentTypes: 10,
     customBranding: true,
     hideBotFooter: true,
     pointsRankingSize: 15,
@@ -107,7 +107,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
   // 🛡️ Maestro: el Premium de antes, con todas las herramientas.
   master: {
     maxActivePings: 15,
-    maxContentTypes: 25,
+    maxContentTypes: 18,
     customBranding: true,
     hideBotFooter: true,
     pointsRankingSize: 25,

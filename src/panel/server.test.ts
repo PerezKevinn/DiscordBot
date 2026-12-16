@@ -498,10 +498,10 @@ test('contenidos: límite del plan gratis, el último no se borra y uno inexiste
     const bad = await call({ method: 'POST', url: `/api/guilds/${GUILD}/contents`, as: cookie, payload: { name: '' } });
     assert.equal(bad.statusCode, 400, 'datos mal formados');
 
-    config.contentTypes = Array.from({ length: 6 }, (_, i) => ({ ...original[0], id: `c${i}` }));
+    config.contentTypes = Array.from({ length: 4 }, (_, i) => ({ ...original[0], id: `c${i}` }));
     const full = await call({ method: 'POST', url: `/api/guilds/${GUILD}/contents`, as: cookie, payload: {} });
     assert.equal(full.statusCode, 403);
-    assert.match(json(full).error, /Tu plan permite 6 contenidos/);
+    assert.match(json(full).error, /Tu plan permite 4 contenidos/);
 
     const missing = await call({ method: 'PUT', url: `/api/guilds/${GUILD}/contents/no-existe`, as: cookie, payload: {} });
     assert.equal(missing.statusCode, 404);

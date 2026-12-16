@@ -183,7 +183,7 @@ export async function handlePlanCommand(interaction: ChatInputCommandInteraction
         name: head('elder'),
         value: [
           `**Todo lo de Maestro, con los límites más altos:**${monthPrice('elder')}`,
-          `✓ **${elder.maxActivePings}** pings abiertos a la vez`,
+          `✓ **${elder.maxActivePings}** pings y **${elder.maxContentTypes}** contenidos`,
           `✓ Killboard de **${elder.killfeedGuilds}** gremios`,
           `✓ Albion: **${elder.albionRoleRules}** reglas de rol`,
           `✓ Tickets: **${elder.maxTicketPanels}** paneles y **${elder.maxTicketTypes}** tipos`,

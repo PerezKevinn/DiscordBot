@@ -14,7 +14,7 @@ test('plantillas iniciales: caben en el plan gratis y empiezan por las más usad
 });
 
 test('plantillas iniciales: con un plan grande salen todas, y cada copia es independiente', () => {
-  assert.equal(starterContentTypes(PLAN_LIMITS.adept.maxContentTypes).length, DEFAULT_CONTENT_TYPES.length);
+  assert.equal(starterContentTypes(PLAN_LIMITS.master.maxContentTypes).length, DEFAULT_CONTENT_TYPES.length);
   const a = starterContentTypes(25);
   a[0].name = 'cambiado';
   assert.notEqual(starterContentTypes(25)[0].name, 'cambiado');
