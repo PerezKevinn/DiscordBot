@@ -156,22 +156,30 @@ test('el banco del panel pide sesión, Gestionar servidor y el origen del panel'
   assert.equal(ok.json().totals.treasury, 0);
 });
 
-test('depósito, ajuste y tesorería desde el panel', async () => {
+test('depósito, ajuste, loot y tesorería desde el panel', async () => {
   let res = await call('POST', '/bank/moves', { kind: 'deposit', userId: ANA, amount: 1_000_000, note: 'trade' });
   assert.equal(res.statusCode, 200);
   res = await call('POST', '/bank/moves', { kind: 'adjust', userId: ANA, amount: 250_000 });
+  res = await call('POST', '/bank/moves', { kind: 'loot', userId: ANA, amount: 4_000_000, note: 'ZvZ' });
+  assert.equal(res.statusCode, 200);
   res = await call('POST', '/bank/moves', { kind: 'treasury', amount: 3_000_000 });
   const body = res.json();
+  // El loot no toca la tesorería.
   assert.equal(body.totals.treasury, 3_000_000);
+  assert.deepEqual([body.totals.silver, body.totals.loot], [1_250_000, 4_000_000]);
   assert.deepEqual(
-    body.accounts.map((a: { name: string; cash: number; bank: number }) => [a.name, a.cash, a.bank]),
-    [['Ana', 250_000, 1_000_000]]
+    body.accounts.map((a: { name: string; silver: number; loot: number }) => [a.name, a.silver, a.loot]),
+    [['Ana', 1_250_000, 4_000_000]]
   );
+  assert.equal(body.history.find((t: { kind: string }) => t.kind === 'loot').deltas[0].loot, 4_000_000);
+  res = await call('POST', '/bank/moves', { kind: 'loot', userId: ANA, amount: -5_000_000 });
+  assert.equal(res.statusCode, 400);
+  assert.match(res.json().error, /No se puede quitar tanto: tiene 4\.000\.000|No se puede quitar tanto/);
   // Quitar más de lo que tiene: 400 con el mensaje del banco y nada cambia.
   res = await call('POST', '/bank/moves', { kind: 'adjust', userId: ANA, amount: -2_000_000 });
   assert.equal(res.statusCode, 400);
   assert.match(res.json().error, /No se puede quitar/);
-  assert.equal(B.balanceOf(GID, ANA).total, 1_250_000);
+  assert.equal(B.balanceOf(GID, ANA).silver, 1_250_000);
   // Usuarios que no están en el servidor y cantidades fuera de rango.
   res = await call('POST', '/bank/moves', { kind: 'deposit', userId: '700000000000000099', amount: 10 });
   assert.equal(res.statusCode, 400);
@@ -188,7 +196,7 @@ test('no se puede pedir un retiro mayor que el saldo disponible', () => {
   // Lo retenido cuenta: solo quedan 400 disponibles.
   assert.throws(() => B.requestWithdrawal(config, ANA, 'Ana', 401), /tanta plata/);
   B.requestWithdrawal(config, ANA, 'Ana', 400);
-  assert.equal(B.balanceOf(GID, ANA).available, 0);
+  assert.equal(B.balanceOf(GID, ANA).available.silver, 0);
 });
 
 test('pagar un retiro desde el panel: descuenta saldo y tesorería, avisa al miembro y no se paga dos veces', async () => {
@@ -217,6 +225,18 @@ test('pagar un retiro desde el panel: descuenta saldo y tesorería, avisa al mie
   assert.equal(dms.length, 1);
 });
 
+test('pagar un retiro de loot desde el panel: descuenta el loot, no la tesorería, y avisa de los items', async () => {
+  B.lootMove(config, ANA, 'Ana', 2000, ADMIN);
+  const r = B.requestWithdrawal(config, ANA, 'Ana', 1500, Date.now(), 'loot');
+  const list = (await call('GET', '/bank')).json().withdrawals;
+  assert.deepEqual([list.length, list[0].currency], [1, 'loot']);
+  // Sin plata en la tesorería se paga igual: el loot se entrega con items.
+  const res = await withdraw(r.id, 'paid');
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual([B.balanceOf(GID, ANA).loot, B.treasuryOf(GID)], [500, 0]);
+  assert.match(dms[0].content, /de loot \(en items\)/);
+});
+
 test('dos banqueros pagan el mismo retiro a la vez: solo se cobra una vez', async () => {
   B.deposit(config, ANA, 'Ana', 1000, ADMIN);
   B.treasuryMove(config, 5000, ADMIN);
@@ -232,7 +252,7 @@ test('rechazar un retiro desde el panel libera la plata y manda el motivo', asyn
   const r = B.requestWithdrawal(config, ANA, 'Ana', 800);
   const res = await withdraw(r.id, 'rejected', 'primero paga la deuda');
   assert.equal(res.statusCode, 200);
-  assert.deepEqual([B.balanceOf(GID, ANA).total, B.balanceOf(GID, ANA).held], [1000, 0]);
+  assert.deepEqual([B.balanceOf(GID, ANA).total, B.balanceOf(GID, ANA).held.silver], [1000, 0]);
   assert.match(dms[0].content, /Motivo: primero paga la deuda/);
   // Un id que no existe.
   assert.equal((await withdraw('wd-000000000000', 'paid')).statusCode, 400);
@@ -256,7 +276,7 @@ test('el panel no paga un retiro sin plata en la tesorería ni con el banco desa
   // Rechazar sí se puede, para no dejar plata retenida.
   res = await withdraw(r.id, 'rejected');
   assert.equal(res.statusCode, 200);
-  assert.equal(B.balanceOf(GID, ANA).held, 0);
+  assert.equal(B.balanceOf(GID, ANA).held.silver, 0);
 });
 
 function approvedRegear() {
@@ -279,12 +299,12 @@ function approvedRegear() {
   return r;
 }
 
-test('regear en plata desde el panel: abona al efectivo una sola vez y queda entregado', async () => {
+test('regear en plata desde el panel: abona a la plata una sola vez y queda entregado', async () => {
   config.plan = 'premium';
   const r = approvedRegear();
   let res = await call('POST', `/regear/${r.id}/status`, { status: 'delivered', silver: 2_500_000 });
   assert.equal(res.statusCode, 200);
-  assert.equal(B.balanceOf(GID, ANA).cash, 2_500_000);
+  assert.equal(B.balanceOf(GID, ANA).silver, 2_500_000);
   assert.equal(R.getRegear(GID, r.id)?.status, 'delivered');
   assert.equal(R.getRegear(GID, r.id)?.paidSilver, 2_500_000);
   const tx = B.bankHistory(GID)[0];
@@ -293,7 +313,7 @@ test('regear en plata desde el panel: abona al efectivo una sola vez y queda ent
   // Pagarlo otra vez no abona nada más.
   res = await call('POST', `/regear/${r.id}/status`, { status: 'delivered', silver: 2_500_000 });
   assert.equal(res.statusCode, 400);
-  assert.equal(B.balanceOf(GID, ANA).cash, 2_500_000);
+  assert.equal(B.balanceOf(GID, ANA).silver, 2_500_000);
   assert.equal(B.bankHistory(GID).filter((t) => t.kind === 'regear').length, 1);
 });
 
@@ -353,5 +373,6 @@ test('exportar el historial del banco es Premium', async () => {
   config.plan = 'premium';
   const res = await call('GET', '/bank/export.csv');
   assert.equal(res.statusCode, 200);
-  assert.match(res.body, /Depósito;Ana;0;1000/);
+  assert.match(res.body, /Fecha;Tipo;Miembro;Plata;Loot;Tesorería/);
+  assert.match(res.body, /Depósito;Ana;1000;0/);
 });

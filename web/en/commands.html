@@ -91,17 +91,18 @@
       </tbody>
     </table>
     <h2>Guild bank</h2>
-    <p>Every member has a silver balance: cash (what the guild owes them) and bank (what they have saved). Bankers hand out withdrawals in game and keep the treasury. Turn it on in the dashboard.</p>
+    <p>Every member has two balances: 🪙 <strong>silver</strong> (deposits, regears and adjustments; its withdrawals come out of the guild treasury) and 🎒 <strong>loot</strong> (credited by a banker and paid with items in game, without touching the treasury). Bankers hand out withdrawals in game and keep the treasury. Turn it on in the dashboard.</p>
     <table>
       <thead><tr><th>Command</th><th>Who</th><th>What it does</th></tr></thead>
       <tbody>
-        <tr><td><code>/banco saldo [jugador]</code></td><td>Everyone</td><td>Your balance or another player's: cash, bank, total and rank.</td></tr>
+        <tr><td><code>/banco saldo [jugador]</code></td><td>Everyone</td><td>Your balance or another player's: silver, loot, total and rank.</td></tr>
         <tr><td><code>/banco ranking</code></td><td>Everyone</td><td>Members with the most silver in the guild bank.</td></tr>
         <tr><td><code>/banco historial [jugador]</code></td><td>Everyone (another player's: bankers)</td><td>Your latest transactions.</td></tr>
-        <tr><td><code>/banco guardar cantidad</code></td><td>Everyone</td><td>Moves silver from your cash to your bank (or <code>todo</code> for all of it).</td></tr>
-        <tr><td><code>/banco retirar cantidad</code></td><td>Everyone</td><td>Requests a withdrawal: a banker confirms it and hands you the silver in game.</td></tr>
-        <tr><td><code>/banco transferir jugador cantidad [nota]</code></td><td>Everyone</td><td>Sends silver from your balance to another member.</td></tr>
-        <tr><td><code>/banco depositar · ajustar</code></td><td>Bankers</td><td>Records silver a member handed over in game, or adds or removes silver from their balance.</td></tr>
+        <tr><td><code>/banco retirar cantidad [tipo]</code></td><td>Everyone</td><td>Requests a silver or loot withdrawal: a banker confirms it and hands it to you in game. Silver comes out of the treasury; loot is paid with items.</td></tr>
+        <tr><td><code>/banco transferir jugador cantidad [tipo] [nota]</code></td><td>Everyone</td><td>Sends silver or loot from your balance to another member.</td></tr>
+        <tr><td><code>/banco depositar jugador cantidad [nota]</code></td><td>Bankers</td><td>Records silver a member handed over in game: it's added to their silver (not to the treasury).</td></tr>
+        <tr><td><code>/banco loot jugador cantidad [nota]</code></td><td>Bankers</td><td>Adds (<code>+5m</code>) or removes (<code>-1m</code>) loot for a member. Paid with items in game.</td></tr>
+        <tr><td><code>/banco ajustar jugador cantidad [nota]</code></td><td>Bankers</td><td>Adds or removes silver from a member's balance.</td></tr>
         <tr><td><code>/banco tesoreria [cantidad] [nota]</code></td><td>Everyone (recording: bankers)</td><td>The guild's silver; bankers record income (<code>+5m</code>) and expenses (<code>-800k</code>). From Master: the fee on every loot split goes to the treasury and regears can be paid in silver.</td></tr>
       </tbody>
     </table>

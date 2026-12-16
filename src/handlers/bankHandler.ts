@@ -1,9 +1,12 @@
 /**
  * Banco del gremio en Discord: el comando /banco y los botones de las solicitudes de retiro.
  *
- * Miembros: saldo, ranking, historial (el propio), guardar (efectivo → banco), retirar (crea una
- * solicitud que, al pagarse, sale de la tesorería) y transferir. Banqueros (rol de banquero o Gestionar servidor): depositar, ajustar,
- * tesorería, historial de cualquiera y pagar o rechazar retiros.
+ * Dos saldos por miembro: 🪙 Plata (líquida; sus retiros salen de la tesorería) y 🎒 Loot (se paga
+ * con items en el juego; no toca la tesorería).
+ *
+ * Miembros: saldo, ranking, historial (el propio), retirar (crea una solicitud de plata o de loot) y
+ * transferir. Banqueros (rol de banquero o Gestionar servidor): depositar (plata), loot, ajustar
+ * (plata), tesorería, historial de cualquiera y pagar o rechazar retiros.
  *
  * Prefijo de customId: bk_*.
  */
@@ -33,17 +36,18 @@ import {
   bankRanking,
   bankSettings,
   bankTotals,
+  BankCurrency,
   BankError,
   BankTx,
   deposit,
   FREE_BANK_HISTORY_DAYS,
   getWithdrawal,
+  lootMove,
   parseSignedSilver,
   rankOf,
   requestWithdrawal,
   resolveWithdrawal,
   setWithdrawalMessage,
-  storeCash,
   transfer,
   treasuryMove,
   treasuryOf,
@@ -59,6 +63,7 @@ import { baseEmbed, fitEmbed, UI_COLORS } from '../utils/ui';
 import { reportError } from '../utils/alerts';
 
 const COIN = '🪙';
+const BAG = '🎒';
 const RANKING_SIZE = 15;
 const HISTORY_SIZE = 10;
 const ephemeral = { flags: MessageFlags.Ephemeral } as const;
@@ -75,6 +80,15 @@ export function isBanker(interaction: Interaction, config: GuildConfig): boolean
 /** Puesto con su ordinal: 1º, 2º… */
 const ordinal = (n: number) => `${n}º`;
 const silver = (n: number) => `${COIN} ${formatSilver(n)}`;
+const loot = (n: number) => `${BAG} ${formatSilver(n)}`;
+/** Cantidad con el icono de su saldo. */
+const money = (c: BankCurrency, n: number) => (c === 'silver' ? silver(n) : loot(n));
+/** «de plata» / «de loot». */
+const ofCurrency = (c: BankCurrency) => (c === 'silver' ? 'de plata' : 'de loot');
+
+function currencyOption(interaction: ChatInputCommandInteraction): BankCurrency {
+  return interaction.options.getString('tipo') === 'loot' ? 'loot' : 'silver';
+}
 
 function amountOption(interaction: ChatInputCommandInteraction, name = 'cantidad'): number {
   const raw = interaction.options.getString(name, true);
@@ -90,7 +104,7 @@ async function memberName(interaction: ChatInputCommandInteraction, user: User):
 
 // ---------- Mensajes ----------
 
-/** Tarjeta de saldo: efectivo, banco, total y puesto en el ranking. */
+/** Tarjeta de saldo: plata, loot, total y puesto en el ranking. */
 export function balanceEmbed(config: GuildConfig, user: { id: string; name: string; avatarUrl?: string }) {
   const b = balanceOf(config.guildId, user.id);
   const rank = rankOf(config.guildId, user.id);
@@ -98,27 +112,30 @@ export function balanceEmbed(config: GuildConfig, user: { id: string; name: stri
     .setAuthor({ name: user.name.slice(0, 256), iconURL: user.avatarUrl })
     .setDescription(rank ? `Puesto en el ranking: **${ordinal(rank)}**` : 'Aún sin saldo en el banco del gremio.')
     .addFields(
-      { name: 'Efectivo', value: silver(b.cash), inline: true },
-      { name: 'Banco', value: silver(b.bank), inline: true },
-      { name: 'Total', value: silver(b.total), inline: true }
+      { name: `${COIN} Plata`, value: `${formatSilver(b.silver)}\n-# se paga en plata`, inline: true },
+      { name: `${BAG} Loot`, value: `${formatSilver(b.loot)}\n-# se paga con items`, inline: true },
+      { name: 'Total', value: formatSilver(b.total), inline: true }
     );
-  if (b.held) embed.addFields({ name: '⏳ Retiros pendientes', value: `${silver(b.held)} retenidos hasta que un banquero los pague.` });
+  if (b.held.silver || b.held.loot) {
+    const held = [b.held.silver ? silver(b.held.silver) : '', b.held.loot ? loot(b.held.loot) : ''].filter(Boolean).join(' · ');
+    embed.addFields({ name: '⏳ Retiros pendientes', value: `${held} retenidos hasta que un banquero los pague.` });
+  }
   return embed;
 }
 
 function txLine(t: BankTx, userId?: string): string {
   const when = `<t:${Math.floor(t.at / 1000)}:d>`;
   const d = userId ? t.deltas.find((x) => x.userId === userId) : undefined;
+  const signed = (n: number) => `${n >= 0 ? '+' : ''}${formatSilver(n)}`;
+  /** Cambio de un delta con el icono de su saldo (los guardados antiguos no cambian el total). */
+  const change = (x: { silver: number; loot: number }) =>
+    [x.silver ? `${COIN} ${signed(x.silver)}` : '', x.loot ? `${BAG} ${signed(x.loot)}` : ''].filter(Boolean).join(' ') || '0';
   let amount: string;
-  if (d) {
-    const net = d.cash + d.bank;
-    amount = t.kind === 'store' ? formatSilver(d.bank) : `${net >= 0 ? '+' : ''}${formatSilver(net)}`;
-  } else if (t.deltas.length) {
-    amount = t.deltas.map((x) => `${escapeMarkdown(x.name)} ${x.cash + x.bank >= 0 ? '+' : ''}${formatSilver(x.cash + x.bank)}`).join(' · ');
-  } else {
-    amount = `tesorería ${t.treasury >= 0 ? '+' : ''}${formatSilver(t.treasury)}`;
-  }
-  const who = !userId && t.kind === 'transfer' && t.deltas.length === 2 ? `${escapeMarkdown(t.deltas[0].name)} → ${escapeMarkdown(t.deltas[1].name)} ${formatSilver(t.deltas[1].cash)}` : amount;
+  if (d) amount = change(d);
+  else if (t.deltas.length) amount = t.deltas.map((x) => `${escapeMarkdown(x.name)} ${change(x)}`).join(' · ');
+  else amount = `tesorería ${signed(t.treasury)}`;
+  const moved = t.deltas[1] ? (t.deltas[1].loot ? loot(t.deltas[1].loot) : silver(t.deltas[1].silver)) : '';
+  const who = !userId && t.kind === 'transfer' && t.deltas.length === 2 ? `${escapeMarkdown(t.deltas[0].name)} → ${escapeMarkdown(t.deltas[1].name)} ${moved}` : amount;
   return `${when} **${TX_LABEL[t.kind]}** · ${who}${t.note ? ` — ${escapeMarkdown(t.note)}` : ''}`;
 }
 
@@ -128,15 +145,25 @@ const WD_COLOR: Record<WithdrawStatus, number> = { pending: UI_COLORS.brand, pai
 /** Mensaje de una solicitud de retiro con los botones del banquero mientras esté pendiente. */
 export function withdrawalMessage(config: GuildConfig, r: WithdrawRequest) {
   const b = balanceOf(config.guildId, r.userId);
-  const lines = [`<@${r.userId}> pide retirar **${silver(r.amount)}** de plata.`, `Saldo: efectivo ${formatSilver(b.cash)} · banco ${formatSilver(b.bank)}`];
-  if (r.status === 'pending') lines.push(`Tesorería del gremio: ${formatSilver(treasuryOf(config.guildId))}`);
+  const isSilver = r.currency === 'silver';
+  const lines = [
+    `<@${r.userId}> pide retirar **${money(r.currency, r.amount)}** ${ofCurrency(r.currency)}.`,
+    `Saldo: plata ${formatSilver(b.silver)} · loot ${formatSilver(b.loot)}`,
+  ];
+  if (r.status === 'pending' && isSilver) lines.push(`Tesorería del gremio: ${formatSilver(treasuryOf(config.guildId))}`);
   if (r.status === 'paid') lines.push(`✅ Pagado por <@${r.decidedBy}> <t:${Math.floor(r.decidedAt! / 1000)}:R>`);
   if (r.status === 'rejected') lines.push(`✖️ Rechazado por <@${r.decidedBy}> <t:${Math.floor(r.decidedAt! / 1000)}:R>${r.reason ? `: ${escapeMarkdown(r.reason)}` : ''}`);
   if (r.status === 'cancelled') lines.push('Cancelado por el miembro.');
-  if (r.status === 'pending') lines.push('-# Entrégale la plata en el juego y pulsa **Pagado**: se descuenta de su saldo y de la tesorería. Hasta entonces la cantidad queda retenida.');
+  if (r.status === 'pending') {
+    lines.push(
+      isSilver
+        ? '-# Entrégale la plata en el juego y pulsa **Pagado**: se descuenta de su plata y de la tesorería. Hasta entonces la cantidad queda retenida.'
+        : '-# Entrégale items por ese valor en el juego y pulsa **Pagado**: se descuenta de su loot (la tesorería no cambia). Hasta entonces la cantidad queda retenida.'
+    );
+  }
   const embed = baseEmbed(config, 'Banco')
     .setColor(WD_COLOR[r.status])
-    .setTitle(`🏦 Retiro de ${r.name} · ${WD_LABEL[r.status]}`)
+    .setTitle(`${isSilver ? '🏦' : BAG} Retiro ${ofCurrency(r.currency)} de ${r.name} · ${WD_LABEL[r.status]}`)
     .setDescription(lines.join('\n'))
     .setTimestamp(r.createdAt);
   const components =
@@ -168,8 +195,8 @@ export async function settleWithdrawal(client: Client, guild: Guild, config: Gui
   if (status === 'paid' || status === 'rejected') {
     const text =
       status === 'paid'
-        ? `🏦 En **${guild.name}** te pagaron el retiro de ${formatSilver(r.amount)} de plata.`
-        : `🏦 En **${guild.name}** rechazaron tu retiro de ${formatSilver(r.amount)} de plata.${r.reason ? `\nMotivo: ${r.reason}` : ''}`;
+        ? `🏦 En **${guild.name}** te pagaron el retiro de ${formatSilver(r.amount)} ${ofCurrency(r.currency)}${r.currency === 'loot' ? ' (en items)' : ''}.`
+        : `🏦 En **${guild.name}** rechazaron tu retiro de ${formatSilver(r.amount)} ${ofCurrency(r.currency)}.${r.reason ? `\nMotivo: ${r.reason}` : ''}`;
     await client.users.send(r.userId, { content: text }).catch(() => null);
   }
   return r;
@@ -187,7 +214,7 @@ async function postWithdrawal(interaction: ChatInputCommandInteraction, config: 
 
 // ---------- Comando ----------
 
-/** /banco saldo | ranking | historial | guardar | retirar | transferir | depositar | ajustar | tesoreria. */
+/** /banco saldo | ranking | historial | retirar | transferir | depositar | loot | ajustar | tesoreria. */
 export async function handleBankCommand(interaction: ChatInputCommandInteraction, config: GuildConfig) {
   const sub = interaction.options.getSubcommand();
   try {
@@ -208,14 +235,16 @@ export async function handleBankCommand(interaction: ChatInputCommandInteraction
     if (sub === 'ranking') {
       const rows = bankRanking(config.guildId);
       const mine = rows.find((r) => r.userId === interaction.user.id);
-      const lines = rows.slice(0, RANKING_SIZE).map((r) => `**${ordinal(r.rank)}** <@${r.userId}> · ${silver(r.total)}`);
-      if (mine && mine.rank > RANKING_SIZE) lines.push('…', `**${ordinal(mine.rank)}** <@${mine.userId}> · ${silver(mine.total)}`);
+      const row = (r: (typeof rows)[number]) => `**${ordinal(r.rank)}** <@${r.userId}> · ${silver(r.silver)} · ${loot(r.loot)}`;
+      const lines = rows.slice(0, RANKING_SIZE).map(row);
+      if (mine && mine.rank > RANKING_SIZE) lines.push('…', row(mine));
       const totals = bankTotals(config.guildId);
       const embed = baseEmbed(config, 'Banco')
         .setTitle('🏦 Ranking del banco')
         .setDescription(lines.length ? lines.join('\n') : 'Nadie tiene saldo todavía.')
         .addFields(
-          { name: 'Plata de los miembros', value: silver(totals.cash + totals.bank), inline: true },
+          { name: 'Plata de los miembros', value: silver(totals.silver), inline: true },
+          { name: 'Loot de los miembros', value: loot(totals.loot), inline: true },
           { name: 'Tesorería del gremio', value: silver(totals.treasury), inline: true }
         );
       await interaction.reply({ embeds: [fitEmbed(embed)], allowedMentions: { parse: [] } });
@@ -236,22 +265,15 @@ export async function handleBankCommand(interaction: ChatInputCommandInteraction
       return;
     }
 
-    if (sub === 'guardar') {
-      const raw = interaction.options.getString('cantidad', true).trim().toLowerCase();
-      const amount = raw === 'todo' || raw === 'all' ? null : amountOption(interaction);
-      const tx = storeCash(config, me.userId, me.name, amount);
-      await interaction.reply({ content: `🏦 Guardaste **${silver(tx.deltas[0].bank)}** en el banco.`, embeds: [balanceEmbed(config, { id: me.userId, name: me.name, avatarUrl: interaction.user.displayAvatarURL() })], ...ephemeral });
-      return;
-    }
-
     if (sub === 'retirar') {
       const amount = amountOption(interaction);
+      const currency = currencyOption(interaction);
       const key = `bank-wd:${interaction.user.id}`;
       const wait = takeCooldown(key, 10_000);
       if (wait) throw new BankError(`Espera ${wait} s antes de volver a intentarlo.`);
       let r: WithdrawRequest;
       try {
-        r = requestWithdrawal(config, me.userId, me.name, amount);
+        r = requestWithdrawal(config, me.userId, me.name, amount, Date.now(), currency);
       } catch (err) {
         // Una solicitud rechazada (p. ej. por pedir de más) no cuenta para el enfriamiento.
         releaseCooldown(key);
@@ -261,7 +283,7 @@ export async function handleBankCommand(interaction: ChatInputCommandInteraction
       const msg = await postWithdrawal(interaction, config, r);
       const cancel = new ButtonBuilder().setCustomId(`bk_cancel:${r.id}`).setLabel('Cancelar retiro').setStyle(ButtonStyle.Secondary);
       await interaction.editReply({
-        content: `⏳ Pediste retirar **${silver(r.amount)}**. Queda retenido hasta que un banquero te lo entregue en el juego.${msg ? `\n${msg.url}` : '\n⚠️ No pude publicar la solicitud: avisa a un banquero.'}`,
+        content: `⏳ Pediste retirar **${money(r.currency, r.amount)}** ${ofCurrency(r.currency)}. Queda retenido hasta que un banquero te lo entregue en el juego${r.currency === 'loot' ? ' en items' : ''}.${msg ? `\n${msg.url}` : '\n⚠️ No pude publicar la solicitud: avisa a un banquero.'}`,
         components: [new ActionRowBuilder<ButtonBuilder>().addComponents(cancel)],
       });
       return;
@@ -272,12 +294,13 @@ export async function handleBankCommand(interaction: ChatInputCommandInteraction
       if (user.bot) throw new BankError('No puedes transferir a un bot.');
       const note = cleanUserText(interaction.options.getString('nota') ?? '', 120);
       const amount = amountOption(interaction);
-      transfer(config, me, { userId: user.id, name: await memberName(interaction, user) }, amount, note);
-      await interaction.reply({ content: `💸 <@${me.userId}> transfirió **${silver(amount)}** a <@${user.id}>.${note ? `\n> ${escapeMarkdown(note)}` : ''}`, allowedMentions: { users: [user.id] } });
+      const currency = currencyOption(interaction);
+      transfer(config, me, { userId: user.id, name: await memberName(interaction, user) }, amount, note, Date.now(), currency);
+      await interaction.reply({ content: `💸 <@${me.userId}> transfirió **${money(currency, amount)}** ${ofCurrency(currency)} a <@${user.id}>.${note ? `\n> ${escapeMarkdown(note)}` : ''}`, allowedMentions: { users: [user.id] } });
       return;
     }
 
-    if (sub === 'depositar' || sub === 'ajustar') {
+    if (sub === 'depositar' || sub === 'ajustar' || sub === 'loot') {
       needBanker();
       const user = interaction.options.getUser('jugador', true);
       if (user.bot) throw new BankError('Los bots no tienen cuenta en el banco.');
@@ -287,12 +310,18 @@ export async function handleBankCommand(interaction: ChatInputCommandInteraction
       if (sub === 'depositar') {
         const amount = amountOption(interaction);
         deposit(config, user.id, name, amount, me.userId, note);
-        text = `🏦 Depósito de **${silver(amount)}** al banco de <@${user.id}>.`;
+        text = `🏦 Depósito de **${silver(amount)}** a la plata de <@${user.id}>.`;
       } else {
         const amount = parseSignedSilver(interaction.options.getString('cantidad', true));
         if (amount === null || amount === 0) throw new BankError('No entiendo esa cantidad. Usa + o - delante: +500k, -1,5m.');
-        adjust(config, user.id, name, amount, me.userId, note);
-        text = `✏️ Ajuste de **${amount > 0 ? '+' : ''}${formatSilver(amount)}** a <@${user.id}>.`;
+        const shown = `${amount > 0 ? '+' : ''}${formatSilver(amount)}`;
+        if (sub === 'loot') {
+          lootMove(config, user.id, name, amount, me.userId, note);
+          text = `${BAG} Loot de **${shown}** a <@${user.id}>. Se paga con items en el juego.`;
+        } else {
+          adjust(config, user.id, name, amount, me.userId, note);
+          text = `✏️ Ajuste de **${COIN} ${shown}** a la plata de <@${user.id}>.`;
+        }
       }
       await interaction.reply({ content: `${text}${note ? `\n> ${escapeMarkdown(note)}` : ''}`, embeds: [balanceEmbed(config, { id: user.id, name, avatarUrl: user.displayAvatarURL() })], allowedMentions: { parse: [] } });
       return;
@@ -309,16 +338,22 @@ export async function handleBankCommand(interaction: ChatInputCommandInteraction
       }
       const totals = bankTotals(config.guildId);
       const recent = banker ? bankHistory(config.guildId, { limit: 50 }).filter((t) => t.treasury !== 0).slice(0, 5) : [];
-      const owed = totals.cash + totals.bank;
+      const owed = totals.silver;
       const embed = baseEmbed(config, 'Banco')
         .setTitle('🏛️ Tesorería del gremio')
         .setDescription(
-          `${raw ? '💾 Movimiento registrado.\n' : ''}**${silver(totals.treasury)}**\n-# Plata que ingresa al gremio. Con ella se pagan los retiros de los miembros.`
+          `${raw ? '💾 Movimiento registrado.\n' : ''}**${silver(totals.treasury)}**\n-# Plata que ingresa al gremio. Con ella se pagan los retiros de plata; el loot se paga con items.`
         )
         .addFields(
-          { name: 'Saldos de los miembros', value: `${silver(owed)}\n-# efectivo ${formatSilver(totals.cash)} · banco ${formatSilver(totals.bank)}`, inline: true },
-          { name: 'Libre', value: `${silver(totals.treasury - owed)}\n-# tesorería menos saldos`, inline: true },
-          { name: 'Retiros pendientes', value: totals.pendingCount ? `${totals.pendingCount} · ${silver(totals.pendingAmount)}` : 'Ninguno', inline: true }
+          { name: 'Plata de los miembros', value: `${silver(owed)}\n-# se paga de la tesorería`, inline: true },
+          { name: 'Libre', value: `${silver(totals.treasury - owed)}\n-# tesorería menos plata`, inline: true },
+          { name: 'Loot de los miembros', value: `${loot(totals.loot)}\n-# se paga con items`, inline: true },
+          {
+            name: 'Retiros pendientes',
+            value: totals.pendingCount
+              ? `${totals.pendingCount} · ${[totals.pendingSilver ? silver(totals.pendingSilver) : '', totals.pendingLoot ? loot(totals.pendingLoot) : ''].filter(Boolean).join(' · ')}`
+              : 'Ninguno',
+          }
         );
       if (recent.length) embed.addFields({ name: 'Últimos movimientos', value: recent.map((t) => txLine(t)).join('\n').slice(0, 1024) });
       await interaction.reply({ embeds: [embed], ...(raw ? {} : ephemeral), allowedMentions: { parse: [] } });
@@ -348,7 +383,7 @@ export async function handleBankInteraction(interaction: ButtonInteraction | Mod
 
     if (interaction.isButton() && action === 'bk_cancel') {
       await settleWithdrawal(interaction.client, interaction.guild!, config, id, 'cancelled', interaction.user.id);
-      await interaction.update({ content: `↩️ Cancelaste el retiro de ${silver(r.amount)}.`, components: [] });
+      await interaction.update({ content: `↩️ Cancelaste el retiro de ${money(r.currency, r.amount)}.`, components: [] });
       return;
     }
 

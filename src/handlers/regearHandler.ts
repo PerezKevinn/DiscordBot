@@ -320,7 +320,7 @@ export async function changeRegearStatus(client: Client, guild: Guild, config: G
       approved: `✅ En **${guild.name}** aprobaron tu regear de la muerte ante ${r.killerName}.`,
       rejected: `✖️ En **${guild.name}** rechazaron tu regear de la muerte ante ${r.killerName}.${reason ? `\nMotivo: ${reason}` : ''}`,
       delivered: r.paidSilver
-        ? `🪙 En **${guild.name}** te pagaron en plata el regear de la muerte ante ${r.killerName}: ${formatSilver(r.paidSilver)} abonados a tu efectivo del banco (\`/banco saldo\`).`
+        ? `🪙 En **${guild.name}** te pagaron en plata el regear de la muerte ante ${r.killerName}: ${formatSilver(r.paidSilver)} abonados a tu plata del banco (\`/banco saldo\`).`
         : `📦 En **${guild.name}** ya te entregaron el regear de la muerte ante ${r.killerName}.`,
     };
     await client.users.send(r.userId, { content: text[status] }).catch(() => null);
@@ -342,8 +342,8 @@ async function estimateLost(r: RegearRequest, timeoutMs: number): Promise<number
 }
 
 /**
- * Entrega un regear aprobado pagándolo en plata: se abona al efectivo del jugador, sale de la
- * tesorería y el regear queda entregado. La usan el botón y el panel.
+ * Entrega un regear aprobado pagándolo en plata: se abona a la plata del jugador (sale de la
+ * tesorería cuando la retira) y el regear queda entregado. La usan el botón y el panel.
  * @throws RegearError o BankError si no se puede.
  */
 export async function deliverRegearInSilver(client: Client, guild: Guild, config: GuildConfig, id: string, amount: number, by: string) {

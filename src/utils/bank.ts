@@ -2,25 +2,25 @@
  * Banco del gremio: el libro de cuentas de la plata de Albion. La plata de verdad está en el juego;
  * el bot lleva la cuenta de cuánto tiene cada miembro y cuánto tiene el gremio.
  *
- * Cada miembro tiene dos saldos:
- *  - Efectivo: plata que el gremio le debe y que aún no ha cobrado (regears en plata, transferencias
- *    recibidas, ajustes a favor).
- *  - Banco: plata que tiene guardada en el gremio (depósitos y lo que pasa de su efectivo).
- * Total = efectivo + banco, y es lo que ordena el ranking.
+ * Cada miembro tiene dos saldos, que son dos economías distintas:
+ *  - 🪙 Plata (líquida): depósitos, regears pagados en plata, transferencias y ajustes. Sus retiros
+ *    se pagan en plata y salen de la tesorería del gremio.
+ *  - 🎒 Loot: lo que el gremio le debe en loot, que solo un banquero acredita a mano (/banco loot).
+ *    Sus retiros se pagan con items dentro del juego y no tocan la tesorería.
+ * El ranking ordena por plata + loot.
  *
- * La tesorería es la plata que ingresa al gremio, y con ella se pagan los saldos:
+ * La tesorería es la plata que ingresa al gremio, y con ella se pagan los retiros de plata:
  *  - Entra: el recargo de cada reparto de loot (Premium) y los ingresos manuales.
- *  - Sale: los retiros pagados a los miembros y los gastos manuales.
- * Un depósito es plata que se le debe al miembro: se suma a su banco, no a la tesorería. Un regear
- * pagado en plata (Premium) también se abona solo al saldo del jugador. Los dos salen de la
- * tesorería cuando el jugador los retira.
+ *  - Sale: los retiros de plata pagados y los gastos manuales.
+ * Un depósito es plata que se le debe al miembro: se suma a su saldo, no a la tesorería. Un regear
+ * pagado en plata (Premium) también. Los dos salen de la tesorería cuando el jugador los retira.
  *
- * Retiros: el miembro pide sacar plata y la cantidad queda retenida (no la puede guardar, transferir
+ * Retiros: el miembro pide sacar plata o loot y la cantidad queda retenida (no la puede transferir
  * ni pedir dos veces) hasta que un banquero la paga en el juego y lo confirma, o la rechaza.
- * Al pagarla se descuenta del saldo (primero del efectivo y luego del banco) y de la tesorería.
  *
  * Se guarda por servidor en data/bank/<guildId>.json. Los saldos se guardan tal cual (no se
- * recalculan desde el historial), así que el historial se puede recortar sin perder nada.
+ * recalculan desde el historial), así que el historial se puede recortar sin perder nada. Los
+ * archivos antiguos (efectivo + banco) se convierten al cargarlos: los dos pasan a ser plata.
  */
 import crypto from 'crypto';
 import fs from 'fs';
@@ -51,12 +51,18 @@ export class BankError extends Error {}
 /** Cuenta de un miembro. */
 export interface BankAccount {
   name: string;
-  cash: number;
-  bank: number;
+  silver: number;
+  loot: number;
 }
 
+/** Saldo: plata líquida o loot (se paga con items). */
+export type BankCurrency = 'silver' | 'loot';
+
+/** Nombre de cada saldo tal como se muestra. */
+export const CURRENCY_LABEL: Record<BankCurrency, string> = { silver: 'Plata', loot: 'Loot' };
+
 /** Tipo de movimiento. */
-export type BankTxKind = 'deposit' | 'withdraw' | 'adjust' | 'transfer' | 'store' | 'regear' | 'loot_tax' | 'treasury';
+export type BankTxKind = 'deposit' | 'withdraw' | 'adjust' | 'transfer' | 'loot' | 'store' | 'regear' | 'loot_tax' | 'treasury';
 
 /** Nombre de cada tipo tal como se muestra. */
 export const TX_LABEL: Record<BankTxKind, string> = {
@@ -64,6 +70,8 @@ export const TX_LABEL: Record<BankTxKind, string> = {
   withdraw: 'Retiro',
   adjust: 'Ajuste',
   transfer: 'Transferencia',
+  loot: 'Loot',
+  /** Solo en registros antiguos (efectivo → banco). */
   store: 'Guardado en el banco',
   regear: 'Regear en plata',
   loot_tax: 'Recargo de loot',
@@ -74,8 +82,8 @@ export const TX_LABEL: Record<BankTxKind, string> = {
 export interface BankDelta {
   userId: string;
   name: string;
-  cash: number;
-  bank: number;
+  silver: number;
+  loot: number;
 }
 
 /** Movimiento del banco. */
@@ -102,6 +110,8 @@ export interface WithdrawRequest {
   userId: string;
   name: string;
   amount: number;
+  /** Saldo del que sale. Las antiguas, sin valor, son de plata. */
+  currency: BankCurrency;
   status: WithdrawStatus;
   createdAt: number;
   decidedBy?: string;
@@ -134,12 +144,29 @@ function load(guildId: string): GuildBank {
   const file = filePath(guildId);
   if (fs.existsSync(file)) {
     try {
-      data = { ...data, ...(JSON.parse(fs.readFileSync(file, 'utf-8')) as Partial<GuildBank>) };
+      data = migrate({ ...data, ...(JSON.parse(fs.readFileSync(file, 'utf-8')) as Partial<GuildBank>) });
     } catch (err) {
       console.error(`Banco de ${guildId} dañado; se empieza de cero:`, err);
     }
   }
   cache.set(guildId, data);
+  return data;
+}
+
+type Legacy = { cash?: number; bank?: number; silver?: number; loot?: number };
+
+/** Del modelo antiguo (efectivo + banco) al de plata y loot: efectivo + banco pasa a plata. */
+function migrateBalance<T extends Legacy>(x: T): void {
+  if (x.silver === undefined) x.silver = (x.cash ?? 0) + (x.bank ?? 0);
+  if (x.loot === undefined) x.loot = 0;
+  delete x.cash;
+  delete x.bank;
+}
+
+function migrate(data: GuildBank): GuildBank {
+  for (const a of Object.values(data.accounts)) migrateBalance(a as BankAccount & Legacy);
+  for (const t of data.tx) for (const d of t.deltas) migrateBalance(d as BankDelta & Legacy);
+  for (const r of data.requests) r.currency ||= 'silver';
   return data;
 }
 
@@ -219,24 +246,18 @@ function validUser(userId: string) {
 }
 
 function account(data: GuildBank, userId: string, name: string): BankAccount {
-  const a = (data.accounts[userId] ||= { name: name.slice(0, 64), cash: 0, bank: 0 });
+  const a = (data.accounts[userId] ||= { name: name.slice(0, 64), silver: 0, loot: 0 });
   if (name) a.name = name.slice(0, 64);
   return a;
 }
 
-/** Plata retenida por los retiros pendientes de un miembro. */
-function heldOf(data: GuildBank, userId: string): number {
-  return data.requests.filter((r) => r.userId === userId && r.status === 'pending').reduce((n, r) => n + r.amount, 0);
+/** Cantidad retenida de un saldo por los retiros pendientes de un miembro. */
+function heldOf(data: GuildBank, userId: string, currency: BankCurrency): number {
+  return data.requests.filter((r) => r.userId === userId && r.status === 'pending' && r.currency === currency).reduce((n, r) => n + r.amount, 0);
 }
 
-/** Descuenta de una cuenta, primero del efectivo y luego del banco. Devuelve el cambio. */
-function debit(a: BankAccount, amount: number): { cash: number; bank: number } {
-  const fromCash = Math.min(Math.max(a.cash, 0), amount);
-  const fromBank = amount - fromCash;
-  a.cash -= fromCash;
-  a.bank -= fromBank;
-  return { cash: -fromCash, bank: -fromBank };
-}
+/** Cambio de un saldo, en el formato de BankDelta. */
+const deltaOf = (currency: BankCurrency, amount: number) => (currency === 'silver' ? { silver: amount, loot: 0 } : { silver: 0, loot: amount });
 
 function record(data: GuildBank, tx: Omit<BankTx, 'id'>): BankTx {
   const full: BankTx = { id: newId('tx'), ...tx, note: tx.note?.slice(0, 120) || undefined };
@@ -246,30 +267,39 @@ function record(data: GuildBank, tx: Omit<BankTx, 'id'>): BankTx {
 
 // ---------- Consultas ----------
 
-/** Saldo de un miembro, con la plata retenida por retiros pendientes y la disponible. */
+/**
+ * Saldo de un miembro: plata y loot, lo retenido de cada uno por retiros pendientes y lo
+ * disponible.
+ */
 export function balanceOf(guildId: string, userId: string) {
   const data = load(guildId);
-  const a = data.accounts[userId] ?? { name: '', cash: 0, bank: 0 };
-  const held = heldOf(data, userId);
-  const total = a.cash + a.bank;
-  return { name: a.name, cash: a.cash, bank: a.bank, total, held, available: total - held };
+  const a = data.accounts[userId] ?? { name: '', silver: 0, loot: 0 };
+  const held = { silver: heldOf(data, userId, 'silver'), loot: heldOf(data, userId, 'loot') };
+  return {
+    name: a.name,
+    silver: a.silver,
+    loot: a.loot,
+    total: a.silver + a.loot,
+    held,
+    available: { silver: a.silver - held.silver, loot: a.loot - held.loot },
+  };
 }
 
 /** Fila del ranking. */
 export interface BankRankingRow {
   userId: string;
   name: string;
-  cash: number;
-  bank: number;
+  silver: number;
+  loot: number;
   total: number;
   rank: number;
 }
 
-/** Ranking por total (efectivo + banco). Los empates comparten puesto; las cuentas a 0 no salen. */
+/** Ranking por total (plata + loot). Los empates comparten puesto; las cuentas a 0 no salen. */
 export function bankRanking(guildId: string): BankRankingRow[] {
   const rows = Object.entries(load(guildId).accounts)
-    .map(([userId, a]) => ({ userId, name: a.name, cash: a.cash, bank: a.bank, total: a.cash + a.bank, rank: 0 }))
-    .filter((r) => r.cash !== 0 || r.bank !== 0)
+    .map(([userId, a]) => ({ userId, name: a.name, silver: a.silver, loot: a.loot, total: a.silver + a.loot, rank: 0 }))
+    .filter((r) => r.silver !== 0 || r.loot !== 0)
     .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
   rows.forEach((r, i) => {
     r.rank = i > 0 && rows[i - 1].total === r.total ? rows[i - 1].rank : i + 1;
@@ -287,17 +317,25 @@ export function treasuryOf(guildId: string): number {
   return load(guildId).treasury;
 }
 
-/** Totales del banco: tesorería, plata de los miembros (efectivo y banco) y retiros pendientes. */
+/** Totales del banco: tesorería, saldos de los miembros (plata y loot) y retiros pendientes. */
 export function bankTotals(guildId: string) {
   const data = load(guildId);
-  let cash = 0;
-  let bank = 0;
+  let silver = 0;
+  let loot = 0;
   for (const a of Object.values(data.accounts)) {
-    cash += a.cash;
-    bank += a.bank;
+    silver += a.silver;
+    loot += a.loot;
   }
   const pending = data.requests.filter((r) => r.status === 'pending');
-  return { treasury: data.treasury, cash, bank, pendingCount: pending.length, pendingAmount: pending.reduce((n, r) => n + r.amount, 0) };
+  const sum = (c: BankCurrency) => pending.filter((r) => r.currency === c).reduce((n, r) => n + r.amount, 0);
+  return {
+    treasury: data.treasury,
+    silver,
+    loot,
+    pendingCount: pending.length,
+    pendingSilver: sum('silver'),
+    pendingLoot: sum('loot'),
+  };
 }
 
 /**
@@ -331,66 +369,60 @@ export function getWithdrawal(guildId: string, id: string): WithdrawRequest | un
 
 // ---------- Movimientos ----------
 
-/** Depósito (banquero): el miembro entregó plata en el juego; se suma a su banco (no a la tesorería). */
+/** Depósito (banquero): el miembro entregó plata en el juego; se suma a su plata (no a la tesorería). */
 export function deposit(config: GuildConfig, userId: string, name: string, amount: number, by: string, note = '', now = Date.now()): BankTx {
   assertEnabled(config);
   validUser(userId);
   assertAmount(amount);
   const data = load(config.guildId);
   const a = account(data, userId, name);
-  a.bank += amount;
-  const tx = record(data, { kind: 'deposit', at: now, by, deltas: [{ userId, name: a.name, cash: 0, bank: amount }], treasury: 0, note });
+  a.silver += amount;
+  const tx = record(data, { kind: 'deposit', at: now, by, deltas: [{ userId, name: a.name, ...deltaOf('silver', amount) }], treasury: 0, note });
   save(config.guildId, data);
   return tx;
 }
 
-/**
- * Ajuste (banquero): a favor se suma al efectivo; en contra se descuenta del efectivo y luego del
- * banco, sin tocar lo retenido por retiros pendientes.
- */
-export function adjust(config: GuildConfig, userId: string, name: string, amount: number, by: string, note = '', now = Date.now()): BankTx {
+/** Suma o resta (con signo) a un saldo sin tocar lo retenido por retiros pendientes. */
+function signedMove(config: GuildConfig, kind: 'adjust' | 'loot', currency: BankCurrency, userId: string, name: string, amount: number, by: string, note: string, now: number): BankTx {
   assertEnabled(config);
   validUser(userId);
   assertAmount(amount, true);
   const data = load(config.guildId);
   const a = account(data, userId, name);
-  let delta = { cash: amount, bank: 0 };
-  if (amount > 0) a.cash += amount;
-  else {
-    const available = a.cash + a.bank - heldOf(data, userId);
-    if (-amount > available) throw new BankError(`No se puede quitar tanto: tiene ${formatSilver(available)} de plata disponible.`);
-    delta = debit(a, -amount);
+  if (amount < 0) {
+    const available = a[currency] - heldOf(data, userId, currency);
+    if (-amount > available) {
+      throw new BankError(`No se puede quitar tanto: tiene ${formatSilver(Math.max(0, available))} de ${currency === 'silver' ? 'plata' : 'loot'} disponible.`);
+    }
   }
-  const tx = record(data, { kind: 'adjust', at: now, by, deltas: [{ userId, name: a.name, ...delta }], treasury: 0, note });
+  a[currency] += amount;
+  const tx = record(data, { kind, at: now, by, deltas: [{ userId, name: a.name, ...deltaOf(currency, amount) }], treasury: 0, note });
   save(config.guildId, data);
   return tx;
 }
 
-/** Pasa plata del efectivo al banco del propio miembro. amount null = todo el efectivo. */
-export function storeCash(config: GuildConfig, userId: string, name: string, amount: number | null, now = Date.now()): BankTx {
-  assertEnabled(config);
-  validUser(userId);
-  const data = load(config.guildId);
-  const a = account(data, userId, name);
-  const n = amount ?? a.cash;
-  if (amount === null && n <= 0) throw new BankError('No tienes efectivo para guardar.');
-  assertAmount(n);
-  if (n > a.cash) throw new BankError('No tienes tanto efectivo.');
-  a.cash -= n;
-  a.bank += n;
-  const tx = record(data, { kind: 'store', at: now, by: userId, deltas: [{ userId, name: a.name, cash: -n, bank: n }], treasury: 0 });
-  save(config.guildId, data);
-  return tx;
+/** Ajuste de plata (banquero), con signo. No toca la tesorería. */
+export function adjust(config: GuildConfig, userId: string, name: string, amount: number, by: string, note = '', now = Date.now()): BankTx {
+  return signedMove(config, 'adjust', 'silver', userId, name, amount, by, note, now);
 }
 
-/** Transferencia de un miembro a otro: sale de lo disponible del que envía y entra al efectivo del otro. */
+/**
+ * Loot (banquero), con signo: lo que el gremio le debe al miembro en loot. Se paga con items en el
+ * juego, así que no toca la tesorería.
+ */
+export function lootMove(config: GuildConfig, userId: string, name: string, amount: number, by: string, note = '', now = Date.now()): BankTx {
+  return signedMove(config, 'loot', 'loot', userId, name, amount, by, note, now);
+}
+
+/** Transferencia de un miembro a otro, de un saldo al mismo saldo del otro. */
 export function transfer(
   config: GuildConfig,
   from: { userId: string; name: string },
   to: { userId: string; name: string },
   amount: number,
   note = '',
-  now = Date.now()
+  now = Date.now(),
+  currency: BankCurrency = 'silver'
 ): BankTx {
   assertEnabled(config);
   validUser(from.userId);
@@ -399,18 +431,18 @@ export function transfer(
   assertAmount(amount);
   const data = load(config.guildId);
   const src = account(data, from.userId, from.name);
-  const available = src.cash + src.bank - heldOf(data, from.userId);
-  if (amount > available) throw new BankError('No tienes tanta plata disponible.');
-  const out = debit(src, amount);
+  const available = src[currency] - heldOf(data, from.userId, currency);
+  if (amount > available) throw new BankError(currency === 'silver' ? 'No tienes tanta plata disponible.' : 'No tienes tanto loot disponible.');
+  src[currency] -= amount;
   const dst = account(data, to.userId, to.name);
-  dst.cash += amount;
+  dst[currency] += amount;
   const tx = record(data, {
     kind: 'transfer',
     at: now,
     by: from.userId,
     deltas: [
-      { userId: from.userId, name: src.name, ...out },
-      { userId: to.userId, name: dst.name, cash: amount, bank: 0 },
+      { userId: from.userId, name: src.name, ...deltaOf(currency, -amount) },
+      { userId: to.userId, name: dst.name, ...deltaOf(currency, amount) },
     ],
     treasury: 0,
     note,
@@ -460,7 +492,7 @@ export function syncLootTax(config: GuildConfig, split: { id: string; title: str
 }
 
 /**
- * Regear pagado en plata (Premium): se abona al efectivo del jugador. La tesorería no cambia hasta
+ * Regear pagado en plata (Premium): se abona a la plata del jugador. La tesorería no cambia hasta
  * que el jugador lo retira. No cambia el estado del regear: lo hace quien llama.
  */
 export function payRegear(config: GuildConfig, regear: { id: string; userId: string; userName: string; playerName: string }, amount: number, by: string, now = Date.now()): BankTx {
@@ -470,12 +502,12 @@ export function payRegear(config: GuildConfig, regear: { id: string; userId: str
   assertAmount(amount);
   const data = load(config.guildId);
   const a = account(data, regear.userId, regear.userName);
-  a.cash += amount;
+  a.silver += amount;
   const tx = record(data, {
     kind: 'regear',
     at: now,
     by,
-    deltas: [{ userId: regear.userId, name: a.name, cash: amount, bank: 0 }],
+    deltas: [{ userId: regear.userId, name: a.name, ...deltaOf('silver', amount) }],
     treasury: 0,
     note: `Regear de ${regear.playerName}`,
     ref: regear.id,
@@ -493,8 +525,11 @@ export function assertCanPayRegear(config: GuildConfig, amount: number) {
 
 // ---------- Retiros ----------
 
-/** Pide sacar plata: queda retenida hasta que un banquero la paga o la rechaza. */
-export function requestWithdrawal(config: GuildConfig, userId: string, name: string, amount: number, now = Date.now()): WithdrawRequest {
+/**
+ * Pide sacar plata o loot: la cantidad queda retenida hasta que un banquero la paga (en plata o
+ * con items) o la rechaza.
+ */
+export function requestWithdrawal(config: GuildConfig, userId: string, name: string, amount: number, now = Date.now(), currency: BankCurrency = 'silver'): WithdrawRequest {
   assertEnabled(config);
   validUser(userId);
   assertAmount(amount);
@@ -502,9 +537,9 @@ export function requestWithdrawal(config: GuildConfig, userId: string, name: str
   const a = account(data, userId, name);
   const pending = data.requests.filter((r) => r.userId === userId && r.status === 'pending');
   if (pending.length >= MAX_PENDING_PER_USER) throw new BankError(`Ya tienes ${MAX_PENDING_PER_USER} retiros pendientes. Espera a que te paguen o cancela alguno.`);
-  const available = a.cash + a.bank - heldOf(data, userId);
-  if (amount > available) throw new BankError('No tienes tanta plata disponible.');
-  const req: WithdrawRequest = { id: newId('wd'), userId, name: a.name, amount, status: 'pending', createdAt: now };
+  const available = a[currency] - heldOf(data, userId, currency);
+  if (amount > available) throw new BankError(currency === 'silver' ? 'No tienes tanta plata disponible.' : 'No tienes tanto loot disponible.');
+  const req: WithdrawRequest = { id: newId('wd'), userId, name: a.name, amount, currency, status: 'pending', createdAt: now };
   data.requests.push(req);
   save(config.guildId, data);
   return req;
@@ -520,9 +555,9 @@ export function setWithdrawalMessage(guildId: string, id: string, message: { cha
 }
 
 /**
- * Resuelve una solicitud pendiente: 'paid' la descuenta del saldo (primero el efectivo) y de la
- * tesorería, que es con lo que se paga, y la apunta en el historial; 'rejected' y 'cancelled' solo
- * liberan la plata retenida.
+ * Resuelve una solicitud pendiente: 'paid' la descuenta del saldo y la apunta en el historial (si es
+ * de plata también sale de la tesorería, que es con lo que se paga; el loot se paga con items y no
+ * la toca); 'rejected' y 'cancelled' solo liberan lo retenido.
  */
 export function resolveWithdrawal(guildId: string, id: string, status: Exclude<WithdrawStatus, 'pending'>, by: string, reason?: string, now = Date.now()): WithdrawRequest {
   const data = load(guildId);
@@ -532,13 +567,15 @@ export function resolveWithdrawal(guildId: string, id: string, status: Exclude<W
   if (status === 'cancelled' && by !== r.userId) throw new BankError('Solo quien la pidió puede cancelarla.');
   if (status === 'paid') {
     const a = account(data, r.userId, '');
-    if (a.cash + a.bank < r.amount) throw new BankError('El miembro ya no tiene saldo suficiente para este retiro.');
-    if (data.treasury < r.amount) {
+    const silver = r.currency === 'silver';
+    if (a[r.currency] < r.amount) throw new BankError('El miembro ya no tiene saldo suficiente para este retiro.');
+    if (silver && data.treasury < r.amount) {
       throw new BankError(`La tesorería no tiene plata suficiente (${formatSilver(data.treasury)}). Registra un ingreso en la tesorería o rechaza el retiro.`);
     }
-    const delta = debit(a, r.amount);
-    data.treasury -= r.amount;
-    record(data, { kind: 'withdraw', at: now, by, deltas: [{ userId: r.userId, name: a.name, ...delta }], treasury: -r.amount, ref: r.id });
+    a[r.currency] -= r.amount;
+    const treasury = silver ? -r.amount : 0;
+    data.treasury += treasury;
+    record(data, { kind: 'withdraw', at: now, by, deltas: [{ userId: r.userId, name: a.name, ...deltaOf(r.currency, -r.amount) }], treasury, ref: r.id });
   }
   r.status = status;
   r.decidedBy = by;
@@ -556,13 +593,13 @@ export function bankCsv(list: BankTx[]): string {
     const s = String(v);
     return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const rows = [['Fecha', 'Tipo', 'Miembro', 'Efectivo', 'Banco', 'Tesorería', 'Nota', 'Registrado por'].join(';')];
+  const rows = [['Fecha', 'Tipo', 'Miembro', 'Plata', 'Loot', 'Tesorería', 'Nota', 'Registrado por'].join(';')];
   for (const t of [...list].sort((a, b) => a.at - b.at)) {
     const date = new Date(t.at).toISOString().replace('T', ' ').slice(0, 16);
     const lines = t.deltas.length ? t.deltas : [null];
     lines.forEach((d, i) => {
       rows.push(
-        [date, TX_LABEL[t.kind], d?.name ?? '', d?.cash ?? 0, d?.bank ?? 0, i === 0 ? t.treasury : 0, t.note ?? '', t.by].map(esc).join(';')
+        [date, TX_LABEL[t.kind], d?.name ?? '', d?.silver ?? 0, d?.loot ?? 0, i === 0 ? t.treasury : 0, t.note ?? '', t.by].map(esc).join(';')
       );
     });
   }

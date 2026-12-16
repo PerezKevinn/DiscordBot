@@ -736,7 +736,10 @@ export interface BankSettings {
   channelId: string | null;
 }
 
-export type BankTxKind = 'deposit' | 'withdraw' | 'adjust' | 'transfer' | 'store' | 'regear' | 'loot_tax' | 'treasury';
+export type BankTxKind = 'deposit' | 'withdraw' | 'adjust' | 'transfer' | 'loot' | 'store' | 'regear' | 'loot_tax' | 'treasury';
+
+/** Saldo del banco: plata líquida (sale de la tesorería) o loot (se paga con items). */
+export type BankCurrency = 'silver' | 'loot';
 
 /** Respuesta de GET /api/guilds/:id/bank y de las escrituras del banco. */
 export interface BankData {
@@ -745,15 +748,24 @@ export interface BankData {
   /** Días de historial que se muestran; null es todo (Premium). */
   historyDays: number | null;
   issues: string[];
-  totals: { treasury: number; cash: number; bank: number; pendingCount: number; pendingAmount: number };
-  accounts: Array<{ userId: string; name: string; avatar: string | null; cash: number; bank: number; total: number; rank: number }>;
-  withdrawals: Array<{ id: string; userId: string; name: string; avatar: string | null; amount: number; createdAt: number; messageUrl: string | null }>;
+  totals: { treasury: number; silver: number; loot: number; pendingCount: number; pendingSilver: number; pendingLoot: number };
+  accounts: Array<{ userId: string; name: string; avatar: string | null; silver: number; loot: number; total: number; rank: number }>;
+  withdrawals: Array<{
+    id: string;
+    userId: string;
+    name: string;
+    avatar: string | null;
+    amount: number;
+    currency: BankCurrency;
+    createdAt: number;
+    messageUrl: string | null;
+  }>;
   history: Array<{
     id: string;
     kind: BankTxKind;
     at: number;
     byName: string | null;
-    deltas: Array<{ userId: string; name: string; cash: number; bank: number }>;
+    deltas: Array<{ userId: string; name: string; silver: number; loot: number }>;
     treasury: number;
     note: string | null;
   }>;

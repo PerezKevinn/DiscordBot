@@ -91,17 +91,18 @@
       </tbody>
     </table>
     <h2>Banco da guilda</h2>
-    <p>Cada membro tem um saldo em prata: o dinheiro (o que a guilda deve a ele) e o banco (o que ele tem guardado). Os banqueiros entregam os saques no jogo e cuidam da tesouraria. Ative no painel.</p>
+    <p>Cada membro tem dois saldos: 🪙 <strong>prata</strong> (depósitos, regears e ajustes; os saques saem da tesouraria da guilda) e 🎒 <strong>loot</strong> (um banqueiro credita e é pago com itens no jogo, sem mexer na tesouraria). Os banqueiros entregam os saques no jogo e cuidam da tesouraria. Ative no painel.</p>
     <table>
       <thead><tr><th>Comando</th><th>Quem</th><th>O que faz</th></tr></thead>
       <tbody>
-        <tr><td><code>/banco saldo [jugador]</code></td><td>Todos</td><td>O seu saldo ou o de outro jogador: dinheiro, banco, total e posição.</td></tr>
+        <tr><td><code>/banco saldo [jugador]</code></td><td>Todos</td><td>O seu saldo ou o de outro jogador: prata, loot, total e posição.</td></tr>
         <tr><td><code>/banco ranking</code></td><td>Todos</td><td>Membros com mais prata no banco da guilda.</td></tr>
         <tr><td><code>/banco historial [jugador]</code></td><td>Todos (de outro jogador: banqueiros)</td><td>Suas últimas movimentações.</td></tr>
-        <tr><td><code>/banco guardar cantidad</code></td><td>Todos</td><td>Passa prata do seu dinheiro para o seu banco (ou <code>todo</code> para tudo).</td></tr>
-        <tr><td><code>/banco retirar cantidad</code></td><td>Todos</td><td>Pede um saque: um banqueiro confirma o pedido e te entrega a prata no jogo.</td></tr>
-        <tr><td><code>/banco transferir jugador cantidad [nota]</code></td><td>Todos</td><td>Passa prata do seu saldo para outro membro.</td></tr>
-        <tr><td><code>/banco depositar · ajustar</code></td><td>Banqueiros</td><td>Registra a prata que um membro entregou no jogo, ou soma e subtrai prata do saldo dele.</td></tr>
+        <tr><td><code>/banco retirar cantidad [tipo]</code></td><td>Todos</td><td>Pede um saque de prata ou de loot: um banqueiro confirma o pedido e te entrega no jogo. A prata sai da tesouraria; o loot é pago com itens.</td></tr>
+        <tr><td><code>/banco transferir jugador cantidad [tipo] [nota]</code></td><td>Todos</td><td>Passa prata ou loot do seu saldo para outro membro.</td></tr>
+        <tr><td><code>/banco depositar jugador cantidad [nota]</code></td><td>Banqueiros</td><td>Registra a prata que um membro entregou no jogo: soma à prata dele (não à tesouraria).</td></tr>
+        <tr><td><code>/banco loot jugador cantidad [nota]</code></td><td>Banqueiros</td><td>Soma (<code>+5m</code>) ou subtrai (<code>-1m</code>) loot de um membro. É pago com itens no jogo.</td></tr>
+        <tr><td><code>/banco ajustar jugador cantidad [nota]</code></td><td>Banqueiros</td><td>Soma ou subtrai prata do saldo de um membro.</td></tr>
         <tr><td><code>/banco tesoreria [cantidad] [nota]</code></td><td>Todos (registrar: banqueiros)</td><td>Prata da guilda; os banqueiros anotam entradas (<code>+5m</code>) e gastos (<code>-800k</code>). A partir do Mestre: a taxa de cada divisão de loot vai para a tesouraria e os regears podem ser pagos em prata.</td></tr>
       </tbody>
     </table>

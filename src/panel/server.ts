@@ -162,6 +162,7 @@ import {
   bankSettings,
   bankTotals,
   deposit as bankDeposit,
+  lootMove as bankLoot,
   FREE_BANK_HISTORY_DAYS,
   listWithdrawals,
   syncLootTax,
@@ -1561,6 +1562,7 @@ export async function buildPanel(client: Client) {
         name: nameOf(w.userId, w.name),
         avatar: avatarOf(w.userId),
         amount: w.amount,
+        currency: w.currency,
         createdAt: w.createdAt,
         messageUrl: w.message ? `https://discord.com/channels/${guild.id}/${w.message.channelId}/${w.message.messageId}` : null,
       })),
@@ -1630,6 +1632,7 @@ export async function buildPanel(client: Client) {
       if (!member) throw new HttpError(400, 'Ese usuario no está en el servidor');
       if (member.user.bot) throw new HttpError(400, 'Los bots no tienen cuenta en el banco');
       if (body.kind === 'deposit') bankCall(() => bankDeposit(config, member.id, member.displayName, body.amount, session.userId, note));
+      else if (body.kind === 'loot') bankCall(() => bankLoot(config, member.id, member.displayName, body.amount, session.userId, note));
       else bankCall(() => bankAdjust(config, member.id, member.displayName, body.amount, session.userId, note));
     }
     return serializeBank(guild, config);

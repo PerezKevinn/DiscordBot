@@ -65,6 +65,8 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 | `/loot pendientes [jugador]` | Todos | Plata de loot que te deben |
 | `/loot historial` | Todos | Últimos repartos de loot (Premium: todo el historial) |
 | `/loot guia [publicar]` | Todos | Cómo instalar y usar AO Loot Logger |
+| `/banco saldo\|ranking\|historial\|retirar\|transferir\|tesoreria` | Todos | Banco del gremio con dos saldos: 🪙 plata (sus retiros salen de la tesorería) y 🎒 loot (se paga con items en el juego). `retirar` y `transferir` tienen la opción `tipo` (plata o loot) |
+| `/banco depositar\|loot\|ajustar` | Banqueros | Depósito de plata, loot con signo (`+5m`, `-1m`) y ajuste de plata |
 | `/stats personaje [servidor]` | Todos | Ficha de Albion de un jugador |
 | `/vincular personaje [servidor]` | Todos | Vincula tu Discord con tu personaje de Albion (roles automáticos del gremio) |
 | `/desvincular` | Todos | Quita tu vínculo y los roles de Albion |

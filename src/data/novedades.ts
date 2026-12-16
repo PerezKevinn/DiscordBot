@@ -137,4 +137,20 @@ export const NOVEDADES: Novedad[] = [
       'Compáralos en el panel → pestaña **Plan**: https://panel.massup.shop',
     ].join('\n'),
   },
+  {
+    id: '2026-12-16-banco-loot',
+    title: '🏦 El banco ahora tiene dos economías: plata y loot',
+    body: [
+      'Cada miembro tiene ahora dos saldos en `/banco saldo`:',
+      '',
+      '🪙 **Plata**: depósitos, regears pagados en plata y ajustes. Sus retiros salen de la **tesorería** del gremio.',
+      '🎒 **Loot**: lo acredita un banquero con `/banco loot jugador +5m` (o `-1m` para restar). Se paga con **items** en el juego y no toca la tesorería.',
+      '',
+      '📤 `/banco retirar` y `/banco transferir` tienen la opción **tipo**: plata o loot.',
+      '🔄 El efectivo y el banco que ya tenías se juntaron en tu saldo de plata; no se perdió nada.',
+      '🗑️ `/banco guardar` desaparece: ya no hace falta.',
+      '',
+      'Gratis para todos los servidores. Gestiónalo en el panel → pestaña **Banco**: https://panel.massup.shop',
+    ].join('\n'),
+  },
 ];

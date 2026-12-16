@@ -91,17 +91,18 @@
       </tbody>
     </table>
     <h2>Banco del gremio</h2>
-    <p>Cada miembro tiene un saldo en plata: el efectivo (lo que el gremio le debe) y el banco (lo que tiene guardado). Los banqueros entregan los retiros en el juego y llevan la tesorería. Se activa en el panel web.</p>
+    <p>Cada miembro tiene dos saldos: 🪙 <strong>plata</strong> (depósitos, regears y ajustes; sus retiros salen de la tesorería del gremio) y 🎒 <strong>loot</strong> (lo acredita un banquero y se paga con items en el juego, sin tocar la tesorería). Los banqueros entregan los retiros en el juego y llevan la tesorería. Se activa en el panel web.</p>
     <table>
       <thead><tr><th>Comando</th><th>Quién</th><th>Qué hace</th></tr></thead>
       <tbody>
-        <tr><td><code>/banco saldo [jugador]</code></td><td>Todos</td><td>Tu saldo o el de otro jugador: efectivo, banco, total y puesto.</td></tr>
+        <tr><td><code>/banco saldo [jugador]</code></td><td>Todos</td><td>Tu saldo o el de otro jugador: plata, loot, total y puesto.</td></tr>
         <tr><td><code>/banco ranking</code></td><td>Todos</td><td>Miembros con más plata en el banco del gremio.</td></tr>
         <tr><td><code>/banco historial [jugador]</code></td><td>Todos (de otro jugador: banqueros)</td><td>Tus últimos movimientos.</td></tr>
-        <tr><td><code>/banco guardar cantidad</code></td><td>Todos</td><td>Pasa plata de tu efectivo a tu banco (o <code>todo</code>).</td></tr>
-        <tr><td><code>/banco retirar cantidad</code></td><td>Todos</td><td>Pide sacar plata: un banquero confirma la solicitud y te la entrega en el juego.</td></tr>
-        <tr><td><code>/banco transferir jugador cantidad [nota]</code></td><td>Todos</td><td>Pasa plata de tu saldo a otro miembro.</td></tr>
-        <tr><td><code>/banco depositar · ajustar</code></td><td>Banqueros</td><td>Registra la plata que un miembro entregó en el juego, o suma y resta plata a su saldo.</td></tr>
+        <tr><td><code>/banco retirar cantidad [tipo]</code></td><td>Todos</td><td>Pide sacar plata o loot: un banquero confirma la solicitud y te lo entrega en el juego. La plata sale de la tesorería; el loot se paga con items.</td></tr>
+        <tr><td><code>/banco transferir jugador cantidad [tipo] [nota]</code></td><td>Todos</td><td>Pasa plata o loot de tu saldo a otro miembro.</td></tr>
+        <tr><td><code>/banco depositar jugador cantidad [nota]</code></td><td>Banqueros</td><td>Registra la plata que un miembro entregó en el juego: suma a su plata (no a la tesorería).</td></tr>
+        <tr><td><code>/banco loot jugador cantidad [nota]</code></td><td>Banqueros</td><td>Suma (<code>+5m</code>) o resta (<code>-1m</code>) loot a un miembro. Se paga con items en el juego.</td></tr>
+        <tr><td><code>/banco ajustar jugador cantidad [nota]</code></td><td>Banqueros</td><td>Suma o resta plata al saldo de un miembro.</td></tr>
         <tr><td><code>/banco tesoreria [cantidad] [nota]</code></td><td>Todos (registrar: banqueros)</td><td>Plata del gremio; los banqueros anotan ingresos (<code>+5m</code>) y gastos (<code>-800k</code>). Desde Maestro: el recargo de cada reparto de loot va a la tesorería y los regears se pueden pagar en plata.</td></tr>
       </tbody>
     </table>

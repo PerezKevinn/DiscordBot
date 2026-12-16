@@ -501,12 +501,12 @@ export const bankSettingsSchema = z
   .strict();
 
 /**
- * Movimiento manual del banco: depósito al banco de un miembro, ajuste de su saldo (con signo) o
- * ingreso/gasto de la tesorería (con signo). El máximo coincide con MAX_AMOUNT de utils/bank.ts.
+ * Movimiento manual del banco: depósito a la plata de un miembro, ajuste de su plata (con signo),
+ * loot (con signo; se paga con items) o ingreso/gasto de la tesorería (con signo). El máximo coincide con MAX_AMOUNT de utils/bank.ts.
  */
 export const bankMoveSchema = z
   .object({
-    kind: z.enum(['deposit', 'adjust', 'treasury']),
+    kind: z.enum(['deposit', 'adjust', 'loot', 'treasury']),
     userId: snowflake.optional(),
     amount: z.number().int().min(-100_000_000_000).max(100_000_000_000).refine((n) => n !== 0, 'no puede ser 0'),
     note: text(120).optional(),
