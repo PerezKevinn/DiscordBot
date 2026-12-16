@@ -23,7 +23,7 @@ const issueText = (problem: AlertChannelIssue['problem'], channel: string) =>
     view: t('El bot no puede ver {channel}.', { channel }),
     send: t('El bot no puede enviar mensajes en {channel}.', { channel }),
     embed: t('Al bot le falta el permiso Insertar enlaces en {channel}.', { channel }),
-    mention: t('Al bot le falta el permiso Mencionar @everyone en {channel}: las alertas con @everyone, @here o roles no mencionables no saldrían.', { channel }),
+    mention: t('Al bot le falta el permiso Mencionar @everyone en {channel}: las alertas con @everyone, @here o roles no mencionables saldrán en otro canal.', { channel }),
   })[problem];
 
 const EXAMPLES: AlertPreset[] = [

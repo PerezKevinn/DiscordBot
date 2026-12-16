@@ -1427,7 +1427,7 @@ export const en: Record<string, string> = {
   "El bot no puede ver {channel}.": "The bot can't see {channel}.",
   "El bot no puede enviar mensajes en {channel}.": "The bot can't send messages in {channel}.",
   "Al bot le falta el permiso Insertar enlaces en {channel}.": "The bot is missing the Embed Links permission in {channel}.",
-  "Al bot le falta el permiso Mencionar @everyone en {channel}: las alertas con @everyone, @here o roles no mencionables no saldrían.": "The bot is missing the Mention @everyone permission in {channel}: alerts with @everyone, @here or non-mentionable roles wouldn't go out.",
+  "Al bot le falta el permiso Mencionar @everyone en {channel}: las alertas con @everyone, @here o roles no mencionables saldrán en otro canal.": "The bot is missing the Mention @everyone permission in {channel}: alerts with @everyone, @here or non-mentionable roles will be posted in another channel.",
   "#canal-borrado": "#deleted-channel",
   "Alerta «{name}»": "Alert “{name}”",
   "Canal general": "General channel",

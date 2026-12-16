@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ChannelType, PermissionFlagsBits } from 'discord.js';
-import { alertDenied, buildAlert, fallbackHereText, pickAlertChannel, postedElsewhereText } from './alertHandler';
+import { alertDenied, buildAlert, fallbackHereText, handleAlertCommand, pickAlertChannel, postedElsewhereText } from './alertHandler';
 import {
   AlertSettingsError,
   alertChannelChain,
@@ -239,4 +239,53 @@ test('canal de alertas: existe, es de texto o anuncios y el bot tiene los permis
   assert.deepEqual(alertChannelIssues(guild, cfg), [{ presetId: 'a00001', channelId: TYPE_CH, problem: 'send' }]);
   cfg.alerts!.presets.push({ id: 'b00001', label: 'B', message: 'b', mention: 'here' });
   assert.deepEqual(alertChannelIssues(guild, cfg)[0], { presetId: null, channelId: GENERAL, problem: 'mention' });
+});
+
+/** /alerta con una interacción falsa: devuelve lo que respondió y lo que se publicó en otros canales. */
+async function runAlert(channels: Map<string, unknown>, generalId: string | undefined) {
+  resetAlertQuota();
+  const replies: Array<{ content?: string; flags?: unknown }> = [];
+  const followUps: Array<{ content?: string; flags?: unknown }> = [];
+  const config = { guildId: 'g' + Math.random(), plan: 'free', alerts: { ...alertSettings({} as GuildConfig), cooldownSeconds: 0, channelId: generalId } } as GuildConfig;
+  const interaction = {
+    guildId: config.guildId,
+    channelId: HERE,
+    user: { id: '111' },
+    member: null,
+    memberPermissions: { has: () => true },
+    appPermissions: { has: () => true },
+    guild: { members: { me: {} }, channels: { cache: channels }, roles: { cache: new Map() } },
+    options: { getString: (n: string) => (n === 'mensaje' ? 'gente de TG' : null), getRole: () => null },
+    reply: async (x: { content?: string }) => void replies.push(x),
+    followUp: async (x: { content?: string }) => void followUps.push(x),
+  };
+  await handleAlertCommand(interaction as never, config);
+  return { replies, followUps };
+}
+
+test('canal de alertas: publica en el canal general y responde en privado con el enlace', async () => {
+  const sent: unknown[] = [];
+  const general = { id: GENERAL, type: ChannelType.GuildText, permissionsFor: () => ({ has: () => true }), send: async (x: unknown) => (sent.push(x), { url: 'https://discord.com/channels/1/2/3' }) };
+  const { replies } = await runAlert(new Map([[GENERAL, general]]), GENERAL);
+  assert.equal(sent.length, 1);
+  assert.match((sent[0] as { content: string }).content, /@everyone gente de TG\n-# Alerta de <@111>/);
+  assert.equal(replies.length, 1);
+  assert.match(replies[0].content!, /Alerta publicada en .*discord\.com\/channels\/1\/2\/3/);
+  assert.ok(replies[0].flags, 'la respuesta con el enlace es privada');
+});
+
+test('canal de alertas: si el canal no existe, sin permisos o falla el envío, la alerta sale igual donde se lanzó', async () => {
+  const deny = (perm: bigint) => ({ id: GENERAL, type: ChannelType.GuildText, permissionsFor: () => ({ has: (p: bigint) => p !== perm }), send: async () => ({ url: 'x' }) });
+  const broken = { id: GENERAL, type: ChannelType.GuildText, permissionsFor: () => ({ has: () => true }), send: async () => { throw new Error('Unknown Channel'); } };
+  for (const [name, channels] of [
+    ['no existe', new Map()],
+    ['sin Enviar mensajes', new Map([[GENERAL, deny(PermissionFlagsBits.SendMessages)]])],
+    ['sin Mencionar @everyone', new Map([[GENERAL, deny(PermissionFlagsBits.MentionEveryone)]])],
+    ['falla el envío', new Map([[GENERAL, broken]])],
+  ] as const) {
+    const { replies, followUps } = await runAlert(channels as Map<string, unknown>, GENERAL);
+    assert.equal(replies[0]?.content, '🚨 @everyone gente de TG', `${name}: la alerta sale en público donde se lanzó`);
+    assert.equal(replies[0]?.flags, undefined, name);
+    assert.match(followUps[0]?.content ?? '', /No pude publicar en <#840000000000000010> y la alerta salió aquí/, `${name}: se avisa en privado`);
+  }
 });

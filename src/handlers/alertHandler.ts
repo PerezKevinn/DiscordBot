@@ -168,17 +168,20 @@ async function launch(
   const message = cleanUserText(rawMessage, 1500);
   if (!message) return fail('⚠️ Escribe qué pasa.');
 
-  // Canal de publicación: tipo → general → donde se lanza. Los que no sirven se saltan y se avisa.
+  // Canal de publicación: tipo → general → donde se lanza. Un canal que no existe, donde el bot no
+  // puede escribir o donde no puede mencionar a quien pide la alerta se salta: la alerta sale igual
+  // en el siguiente y se avisa a quien la lanzó.
   const guild = interaction.guild;
   const me = guild?.members.me;
+  const needsEveryone = target.kind === 'everyone' || target.kind === 'here' || (target.kind === 'role' && !target.mentionable);
   const { channelId: destId, skipped } = pickAlertChannel(alertChannelChain(config, preset), interaction.channelId, (id) => {
     const ch = guild?.channels.cache.get(id);
-    return Boolean(ch && me && !alertChannelProblem(ch as AlertChannel, me, false));
+    return Boolean(ch && me && !alertChannelProblem(ch as AlertChannel, me, needsEveryone));
   });
   const dest = destId ? (guild!.channels.cache.get(destId) as AlertChannel) : null;
 
   const callerCan = dest ? memberCanMentionEveryone(interaction, dest) : canMentionEveryone(interaction);
-  const botCan = dest ? Boolean(me && dest.permissionsFor(me)?.has(PermissionFlagsBits.MentionEveryone)) : Boolean(interaction.appPermissions?.has(PermissionFlagsBits.MentionEveryone));
+  const botCan = dest ? true : Boolean(interaction.appPermissions?.has(PermissionFlagsBits.MentionEveryone));
   const why = alertDenied(target, callerCan, botCan, dest?.id);
   if (why) return fail(why);
   const wait = pendingWait(config, interaction.user.id, s);
@@ -192,17 +195,19 @@ async function launch(
 
   if (dest) {
     // En otro canal: se publica allí y quien la lanzó recibe el enlace en privado.
-    if (via === 'reply') await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    const answer = (content: string) => (via === 'reply' ? interaction.editReply({ content, allowedMentions: { parse: [] } }) : interaction.followUp(ephemeral(content)));
+    let sent: { url: string } | null = null;
     try {
-      const sent = await dest.send(signed);
-      await answer(postedElsewhereText(dest.id, sent.url, skipped));
+      sent = await dest.send(signed);
     } catch (err) {
-      clearCooldown(key);
-      await answer(`❌ No pude publicar la alerta en <#${dest.id}>. Revisa mis permisos en ese canal.`).catch(() => null);
-      throw err;
+      // El canal desapareció o perdió permisos después de la última revisión: la alerta sale aquí.
+      console.warn(`[Alertas] No se pudo publicar en ${dest.id}; sale donde se lanzó:`, (err as Error).message);
+      skipped.push(dest.id);
     }
-    return;
+    if (sent) {
+      const text = postedElsewhereText(dest.id, sent.url, skipped);
+      await (via === 'reply' ? interaction.reply(ephemeral(text)) : interaction.followUp(ephemeral(text))).catch(() => null);
+      return;
+    }
   }
 
   try {
