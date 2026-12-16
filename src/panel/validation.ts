@@ -16,6 +16,8 @@ import { MAX_PARTY_SIZE, MAX_VOICE_LIMIT } from '../utils/party';
 /** Id de Discord (snowflake). */
 export const snowflake = z.string().regex(/^\d{15,25}$/);
 const optionalSnowflake = snowflake.nullable().optional();
+/** A quién avisa un contenido: un rol, @everyone o @here. */
+const mentionTarget = z.union([snowflake, z.literal('everyone'), z.literal('here')]);
 // Admite el doble del largo antes de limpiar, porque cleanUserText quita caracteres invisibles y
 // reescribe enlaces; el recorte final a `max` lo hace cleanUserText.
 const text = (max: number) => z.string().max(max * 2).transform((s) => cleanUserText(s, max));
@@ -101,8 +103,11 @@ export const contentSchema = z.object({
   createThread: z.boolean().optional().default(true),
   /** Canal donde se publican sus pings; null lo quita (se usa el de por defecto) y sin valor no cambia. */
   channelId: optionalSnowflake,
-  /** Rol que mencionan sus pings (se guarda en config.pingRoles); null usa el aviso por defecto y sin valor no cambia. */
-  pingRoleId: optionalSnowflake,
+  /**
+   * A quién mencionan sus pings: un rol (config.pingRoles), 'everyone' o 'here' (config.pingMentions);
+   * null usa el aviso por defecto y sin valor no cambia.
+   */
+  pingRoleId: mentionTarget.nullable().optional(),
 });
 
 /** Importar una compo compartida (POST /contents/import): código y, si se sustituye, el contenido. */
@@ -191,7 +196,7 @@ export const settingsSchema = z.object({
   defaultPingRoleId: optionalSnowflake,
   pingTargetChannelId: optionalSnowflake,
   voiceCategoryId: optionalSnowflake,
-  pingRoles: z.record(z.string().regex(/^[a-zA-Z0-9_-]{1,60}$/), snowflake.nullable()).optional(),
+  pingRoles: z.record(z.string().regex(/^[a-zA-Z0-9_-]{1,60}$/), mentionTarget.nullable()).optional(),
   alerts: z
     .object({
       enabled: z.boolean().optional(),

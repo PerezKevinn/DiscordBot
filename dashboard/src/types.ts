@@ -76,7 +76,7 @@ export interface Content {
   createThread?: boolean;
   /** Canal donde se publican sus pings; sin valor, el canal de pings por defecto (o donde se use /ping). */
   channelId?: string | null;
-  /** Rol que mencionan sus pings; sin valor, el aviso por defecto del servidor. */
+  /** A quién mencionan sus pings: id de rol, 'everyone' o 'here'; sin valor, el aviso por defecto del servidor. */
   pingRoleId?: string | null;
 }
 
@@ -239,6 +239,7 @@ export interface GuildData {
     defaultPingRoleId: string | null;
     pingTargetChannelId: string | null;
     voiceCategoryId: string | null;
+    /** Aviso de cada contenido: id de rol, 'everyone' o 'here'. */
     pingRoles: Record<string, string>;
     /** Alertas rápidas (/alerta y botón 🚨 de /panel-ping). */
     alerts: AlertSettings;

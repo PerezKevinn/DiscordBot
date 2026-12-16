@@ -138,6 +138,8 @@ export interface GuildConfig {
   callerRoleId?: string;
   /** Rol a mencionar por tipo de contenido: contentTypeId -> roleId. */
   pingRoles: Record<string, string>;
+  /** Contenidos que avisan a @everyone o @here, elegido en el panel (manda sobre pingRoles). */
+  pingMentions?: Record<string, 'everyone' | 'here'>;
   /** Rol a mencionar si el contenido no tiene uno propio. */
   defaultPingRoleId?: string;
   /** Categoría donde se crean los canales de voz temporales. */

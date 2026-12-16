@@ -596,11 +596,34 @@ test('contenidos: rol a mencionar desde el editor del contenido', async () => {
 
     assert.equal((await put(body())).statusCode, 200);
     assert.equal(stored(), ROLE, 'sin pingRoleId en el cuerpo se conserva');
+
+    // @everyone y @here van a pingMentions y quitan el rol.
+    const everyone = await put(body('everyone'));
+    assert.equal(everyone.statusCode, 200);
+    assert.equal(stored(), undefined);
+    assert.equal(C.ConfigManager.getConfig(GUILD).pingMentions?.[first.id], 'everyone');
+    assert.equal(json(everyone).contents.find((c: { id: string }) => c.id === first.id).pingRoleId, 'everyone');
+    assert.equal(json(everyone).settings.pingRoles[first.id], 'everyone');
+    assert.equal((await put(body('here'))).statusCode, 200);
+    assert.equal(C.ConfigManager.getConfig(GUILD).pingMentions?.[first.id], 'here');
+    assert.equal((await put(body(ROLE))).statusCode, 200);
+    assert.equal(stored(), ROLE);
+    assert.equal(C.ConfigManager.getConfig(GUILD).pingMentions?.[first.id], undefined, 'un rol quita el @here');
+    assert.equal((await put(body('todos'))).statusCode, 400);
+
+    // Desde Ajustes también.
+    const s = await call({ method: 'PATCH', url: `/api/guilds/${GUILD}/settings`, as: cookie, payload: { pingRoles: { [first.id]: 'here' } } });
+    assert.equal(s.statusCode, 200);
+    assert.equal(json(s).settings.pingRoles[first.id], 'here');
+    assert.equal(stored(), undefined);
+
     assert.equal((await put(body(null))).statusCode, 200);
     assert.equal(stored(), undefined, 'null lo quita y se usa el aviso por defecto');
+    assert.equal(C.ConfigManager.getConfig(GUILD).pingMentions?.[first.id], undefined);
   } finally {
     config.contentTypes = original;
     delete C.ConfigManager.getConfig(GUILD).pingRoles[first.id];
+    delete C.ConfigManager.getConfig(GUILD).pingMentions?.[first.id];
     C.ConfigManager.saveConfig(config);
   }
 });

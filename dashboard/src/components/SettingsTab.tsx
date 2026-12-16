@@ -26,6 +26,38 @@ export function RoleSelect({ value, onChange, roles, emptyLabel }: {
   );
 }
 
+/** A quién avisa un contenido: el valor es un id de rol, 'everyone', 'here' o null (aviso por defecto). */
+export function MentionSelect({ value, onChange, roles, emptyLabel }: {
+  value: string | null;
+  onChange: (v: string | null) => void;
+  roles: GuildData['discord']['roles'];
+  emptyLabel: string;
+}) {
+  return (
+    <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+      <option value="">{emptyLabel}</option>
+      <option value="everyone">📢 @everyone</option>
+      <option value="here">📣 @here</option>
+      <optgroup label={t('Roles')}>
+        {roles.map((r) => (
+          <option key={r.id} value={r.id}>
+            @{r.name}
+            {r.mentionable ? '' : ` (${t('no mencionable')})`}
+          </option>
+        ))}
+      </optgroup>
+    </select>
+  );
+}
+
+/** Nombre para mostrar de un aviso: "@everyone", "@here" o "@rol" (null si el rol ya no existe). */
+export function mentionLabel(target: string | null | undefined, roles: GuildData['discord']['roles']): string | null {
+  if (!target) return null;
+  if (target === 'everyone' || target === 'here') return `@${target}`;
+  const role = roles.find((r) => r.id === target);
+  return role ? `@${role.name}` : null;
+}
+
 /** Formulario de ajustes del servidor; guarda todo de una vez. */
 export function SettingsTab({ data, save }: { data: GuildData; save: Save }) {
   const [s, setS] = useState<Settings>(data.settings);
@@ -117,7 +149,7 @@ export function SettingsTab({ data, save }: { data: GuildData; save: Save }) {
                   <span className="emoji">{c.emoji}</span>
                   <span className="pt-ellipsis">{c.name}</span>
                 </span>
-                <RoleSelect
+                <MentionSelect
                   value={own}
                   onChange={(v) => {
                     const next = { ...s.pingRoles };

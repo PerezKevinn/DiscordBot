@@ -18,7 +18,7 @@ import {
   usablePresets,
   type AlertGuildLike,
 } from '../utils/guildAlerts';
-import { ALERT_PRESET_PREFIX, buildFixedCallerPanel, mentionChoices, nextMention, effectiveMention } from '../utils/panelBuilder';
+import { ALERT_PRESET_PREFIX, buildFixedCallerPanel, defaultMentionFor, mentionChoices, nextMention, effectiveMention } from '../utils/panelBuilder';
 import type { DraftPingSession, GuildConfig } from '../types/ping';
 
 test('/alerta: el texto menciona solo a quien se eligió', () => {
@@ -47,6 +47,18 @@ test('botón 🔔 del asistente: recorre rol, @everyone, @here y sin aviso', () 
   assert.equal(nextMention('EVERYONE', ['ROLE', 'NONE']), 'ROLE');
   const draft = { contentTypeId: 'otro', mentionType: 'ROLE' } as DraftPingSession;
   assert.equal(effectiveMention(draft, config), 'NONE');
+});
+
+test('aviso @everyone o @here elegido en el panel: empieza así y cualquier Caller lo puede usar', () => {
+  const config = { pingRoles: { gank: '9' }, pingMentions: { zvz: 'everyone', grupal: 'here' }, defaultPingRoleId: '5' } as unknown as GuildConfig;
+  assert.equal(defaultMentionFor(config, 'zvz'), 'EVERYONE');
+  assert.equal(defaultMentionFor(config, 'grupal'), 'HERE');
+  assert.equal(defaultMentionFor(config, 'gank'), 'ROLE');
+  assert.equal(defaultMentionFor({ pingRoles: {} } as unknown as GuildConfig, 'x'), 'NONE');
+  // Sin el permiso en Discord, el Caller tiene el aviso que eligió el admin, pero no el otro.
+  assert.deepEqual(mentionChoices(config, 'zvz', false), ['ROLE', 'EVERYONE', 'NONE']);
+  assert.deepEqual(mentionChoices(config, 'grupal', false), ['ROLE', 'HERE', 'NONE']);
+  assert.deepEqual(mentionChoices(config, 'zvz', true), ['ROLE', 'EVERYONE', 'HERE', 'NONE']);
 });
 
 test('ajustes de alertas: valores por defecto, recorte de números y rol obligatorio', () => {
