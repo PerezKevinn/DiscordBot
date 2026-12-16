@@ -55,15 +55,15 @@ const METHOD_INFO: Record<PaymentMethod['id'], { tab: string; note: string }> = 
 const TIER_PITCH: Record<PlanTier, { tagline: string; points: string[] }> = {
   free: {
     tagline: 'Todo lo básico, para siempre y sin tarjeta.',
-    points: ['2 pings a la vez y 4 tipos de contenido', 'Tickets, puntos, loot, regear y banco', 'Killboard de 1 gremio y alertas'],
+    points: ['2 pings a la vez y 3 tipos de contenido', 'Tickets, puntos, loot, regear y banco', 'Killboard de 1 gremio y alertas'],
   },
   adept: {
     tagline: 'Tu marca, sin el pie de MassUp y más espacio.',
-    points: ['Marca y logo del gremio', 'Sin «Creado con MassUp»', '5 pings y 10 tipos de contenido', 'Log del loot logger y transcripción HTML'],
+    points: ['Marca y logo del gremio', 'Sin «Creado con MassUp»', '5 pings y 8 tipos de contenido', 'Log del loot logger y transcripción HTML'],
   },
   master: {
     tagline: 'Todas las herramientas para tu gremio.',
-    points: ['15 pings y 18 tipos de contenido', 'Temporadas de ranking y top 25', 'Killboard de 3 gremios con batallas', 'Regear en plata e historial completo'],
+    points: ['15 pings y los 16 tipos de contenido de Albion', 'Temporadas de ranking y top 25', 'Killboard de 3 gremios con batallas', 'Regear en plata e historial completo'],
   },
   elder: {
     tagline: 'Los límites más altos, para gremios grandes y alianzas.',
@@ -515,7 +515,7 @@ const COMPARE: Array<{ icon: string; title: string; rows: CompareRow[] }> = [
     title: 'Pings y contenidos',
     rows: [
       ['Pings abiertos a la vez', '2', '5', '15', '25'],
-      ['Tipos de contenido', '4', '10', '18', '25'],
+      ['Tipos de contenido', '3', '8', '16 (todos los de Albion)', '25 (con variantes)'],
       ['Panel de Callers y alertas', '2 alertas guardadas', 'Estilo propio, 5 alertas', 'Estilo propio, 15 alertas', 'Estilo propio, 25 alertas'],
       ['Canal de publicación de las alertas', 'General', 'General y por tipo', 'General y por tipo', 'General y por tipo'],
     ],

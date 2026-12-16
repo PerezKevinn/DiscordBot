@@ -9,7 +9,10 @@ import { GuildConfig, PaidTier, PlanTier } from '../types/ping';
 export interface PlanLimits {
   /** Pings abiertos o en ruta a la vez por servidor. */
   maxActivePings: number;
-  /** Plantillas de contenido por servidor. 25 es el máximo de opciones de un menú de Discord. */
+  /**
+   * Plantillas de contenido por servidor. Albion tiene unos 16 tipos de contenido de grupo (las 16
+   * plantillas por defecto): Maestro los cubre todos y Anciano suma variantes. 25 es el máximo de un menú de Discord.
+   */
   maxContentTypes: number;
   /** Nombre, siglas, lema, color y logo propios en el banner y los embeds. */
   customBranding: boolean;
@@ -59,7 +62,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
   // 🪵 Aprendiz: todo lo básico, sin pagar.
   free: {
     maxActivePings: 2,
-    maxContentTypes: 4,
+    maxContentTypes: 3,
     customBranding: false,
     hideBotFooter: false,
     pointsRankingSize: 10,
@@ -83,7 +86,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
   // ⚔️ Adepto: marca propia sin el pie del bot y algo más de espacio.
   adept: {
     maxActivePings: 5,
-    maxContentTypes: 10,
+    maxContentTypes: 8,
     customBranding: true,
     hideBotFooter: true,
     pointsRankingSize: 15,
@@ -107,7 +110,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
   // 🛡️ Maestro: el Premium de antes, con todas las herramientas.
   master: {
     maxActivePings: 15,
-    maxContentTypes: 18,
+    maxContentTypes: 16,
     customBranding: true,
     hideBotFooter: true,
     pointsRankingSize: 25,

@@ -64,26 +64,10 @@ export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
     ],
   },
   {
-    id: 'azules',
-    name: 'Cofres azules (poco comunes)',
-    emoji: '🔷',
-    subtitle: 'COFRES POCO COMUNES • FARMEAR Y DEFENDER',
-    accentColor: '#3A86FF',
-    defaultGearTier: 'Equivalente T7 / T8',
-    defaultMount: 'Garrapresta + Comida y pociones',
-    defaultZone: 'Tierras Lejanas / Caminos de Avalon',
-    roles: [
-      { id: 'tank_blue', label: 'Tanque (Maza / Maza íncubo)', emoji: '🛡️', maxSlots: 1, description: 'Juntar enemigos e iniciar pelea' },
-      { id: 'healer_blue', label: 'Sanador (Bastón sagrado / Bastón de infortunio)', emoji: '💚', maxSlots: 1, description: 'Curar a la party' },
-      { id: 'support_blue', label: 'Soporte (Invocador oscuro)', emoji: '🔮', maxSlots: 1, description: 'Bajar resistencias' },
-      { id: 'dps_blue', label: 'Daño (Bastón ígneo / Bastón de hielo / Guadaña infernal)', emoji: '🔥', maxSlots: 3, description: 'Limpiar el cofre rápido' },
-    ],
-  },
-  {
-    id: 'dorados',
-    name: 'Cofres dorados (legendarios)',
+    id: 'cofres',
+    name: 'Cofres y mapas de mazmorra',
     emoji: '🏆',
-    subtitle: 'COFRES LEGENDARIOS • FARMEAR Y DEFENDER',
+    subtitle: 'COFRES AZULES Y DORADOS • FARMEAR Y DEFENDER',
     accentColor: '#F4A261',
     defaultGearTier: 'Equivalente T8 + sobrecarga',
     defaultMount: 'Garrapresta + Guiso T8',
@@ -193,6 +177,100 @@ export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
       { id: 'esc_scout', label: 'Explorador', emoji: '👁️', maxSlots: 2, description: 'Vigilar entradas' },
     ],
   },
+  {
+    id: 'small',
+    name: 'Small scale / roaming',
+    emoji: '🏹',
+    subtitle: 'GRUPOS PEQUEÑOS • ROAMING EN ZONA NEGRA',
+    accentColor: '#F72585',
+    defaultGearTier: 'Equivalente T8',
+    defaultMount: 'Garrapresta o Huargo',
+    defaultZone: 'Escondite (HO) / Tierras Lejanas',
+    roles: [
+      { id: 'ss_tank', label: 'Tanque (Maza / Martillo)', emoji: '🛡️', maxSlots: 2, description: 'Iniciar y aguantar la pelea' },
+      { id: 'ss_healer', label: 'Sanador (Bastón sagrado / Bastón de infortunio)', emoji: '💚', maxSlots: 2, description: 'Mantener vivo al grupo' },
+      { id: 'ss_support', label: 'Soporte (Invocador oscuro / Bastón arcano)', emoji: '🔮', maxSlots: 2, description: 'Purgas, escudos y resistencias' },
+      { id: 'ss_dps', label: 'Daño (Sangradora / Ballesta / Bastón de hielo)', emoji: '🗡️', maxSlots: 6, description: 'Daño explosivo' },
+    ],
+  },
+  {
+    id: 'cristal',
+    name: 'Liga de Cristal',
+    emoji: '💎',
+    subtitle: 'ARENA DE CRISTAL • PARTIDAS POR EQUIPOS',
+    accentColor: '#4CC9F0',
+    defaultGearTier: 'Equipo acordado (consultar al Caller)',
+    defaultMount: 'No hace falta',
+    defaultZone: 'Ciudad real',
+    roles: [
+      { id: 'cr_tank', label: 'Tanque', emoji: '🛡️', maxSlots: 1, description: 'Inicia la pelea' },
+      { id: 'cr_healer', label: 'Sanador', emoji: '💚', maxSlots: 1, description: 'Mantener vivo al equipo' },
+      { id: 'cr_support', label: 'Soporte', emoji: '🔮', maxSlots: 1, description: 'Purgas y utilidades' },
+      { id: 'cr_dps', label: 'Daño', emoji: '🗡️', maxSlots: 2, description: 'Daño' },
+    ],
+  },
+  {
+    id: 'profundidades',
+    name: 'Profundidades',
+    emoji: '🕳️',
+    subtitle: 'PROFUNDIDADES • PvPvE EN GRUPO',
+    accentColor: '#7B2CBF',
+    defaultGearTier: 'Equivalente T7 / T8',
+    defaultMount: 'Montura rápida',
+    defaultZone: 'Tierras Lejanas',
+    roles: [
+      { id: 'dp_tank', label: 'Tanque', emoji: '🛡️', maxSlots: 1, description: 'Aguantar enemigos y jugadores' },
+      { id: 'dp_healer', label: 'Sanador', emoji: '💚', maxSlots: 1, description: 'Curar al grupo' },
+      { id: 'dp_dps', label: 'Daño', emoji: '🗡️', maxSlots: 0, description: 'Daño' },
+    ],
+  },
+  {
+    id: 'jefes',
+    name: 'Jefes de mundo',
+    emoji: '🐉',
+    subtitle: 'JEFES DE MUNDO • BOTÍN Y FAMA',
+    accentColor: '#BC4749',
+    defaultGearTier: 'T8 PvE',
+    defaultMount: 'Montura rápida + Comida y pociones',
+    defaultZone: 'Tierras Lejanas',
+    roles: [
+      { id: 'wb_tank', label: 'Tanque principal (Maza íncubo / Martillo)', emoji: '🛡️', maxSlots: 1, description: 'Llevar al jefe' },
+      { id: 'wb_healer', label: 'Sanador (Bastón sagrado / Bastón divino)', emoji: '💚', maxSlots: 2, description: 'Curar al tanque y al grupo' },
+      { id: 'wb_support', label: 'Soporte (Invocador oscuro / Bastón arcano)', emoji: '🔮', maxSlots: 2, description: 'Resistencias y escudos' },
+      { id: 'wb_dps', label: 'Daño (Ballesta / Bastón de hielo / Bastón ígneo)', emoji: '🔥', maxSlots: 0, description: 'Daño al jefe' },
+    ],
+  },
+  {
+    id: 'nucleos',
+    name: 'Núcleos y esferas de poder',
+    emoji: '🔆',
+    subtitle: 'LLEVAR NÚCLEOS Y ESFERAS • ESCOLTA Y DEFENSA',
+    accentColor: '#FFC300',
+    defaultGearTier: 'Equivalente T7 / T8',
+    defaultMount: 'Garrapresta o Huargo',
+    defaultZone: 'Tierras Lejanas / Caminos de Avalon',
+    roles: [
+      { id: 'pc_carrier', label: 'Portador', emoji: '🔆', maxSlots: 1, description: 'Llevar el núcleo o la esfera' },
+      { id: 'pc_tank', label: 'Tanque (Maza / Martillo)', emoji: '🛡️', maxSlots: 2, description: 'Frenar a los perseguidores' },
+      { id: 'pc_healer', label: 'Sanador', emoji: '💚', maxSlots: 2, description: 'Mantener vivo al portador' },
+      { id: 'pc_dps', label: 'Daño', emoji: '🗡️', maxSlots: 0, description: 'Defender al portador' },
+    ],
+  },
+  {
+    id: 'transporte',
+    name: 'Transporte de carga',
+    emoji: '🐂',
+    subtitle: 'TRANSPORTE DE RECURSOS CON ESCOLTA',
+    accentColor: '#A68A64',
+    defaultGearTier: 'Escoltas T7',
+    defaultMount: 'Buey de transporte / Mamut domado + Garrapresta',
+    defaultZone: 'Escondite (HO) / Ciudad real',
+    roles: [
+      { id: 'tp_hauler', label: 'Transportista', emoji: '🐂', maxSlots: 0, description: 'Llevar la carga' },
+      { id: 'tp_guard', label: 'Escolta', emoji: '🛡️', maxSlots: 0, description: 'Proteger la carga' },
+      { id: 'tp_scout', label: 'Explorador', emoji: '👁️', maxSlots: 2, description: 'Ir por delante y avisar' },
+    ],
+  },
 ];
 
 /** Copia profunda de las plantillas por defecto, para que un servidor no modifique las de otro. */
@@ -201,7 +279,11 @@ export function cloneDefaultContentTypes(): ContentTypeConfig[] {
 }
 
 /** Prioridad de las plantillas cuando el plan no deja tenerlas todas: primero las que más usa un gremio. */
-export const STARTER_PRIORITY = ['zvz', 'gankeo', 'grupal', 'ava_dungeon', 'hellgate', 'gank_ava', 'faccion', 'dorados', 'azules', 'rastreo', 'escolta'];
+export const STARTER_PRIORITY = [
+  'zvz', 'gankeo', 'grupal', // Aprendiz
+  'ava_dungeon', 'hellgate', 'gank_ava', 'small', 'cofres', // Adepto
+  'faccion', 'cristal', 'profundidades', 'jefes', 'rastreo', 'nucleos', 'escolta', 'transporte', // Maestro: todos
+];
 
 /**
  * Plantillas con las que arranca un servidor (o vuelve al restablecer): las max más usadas según

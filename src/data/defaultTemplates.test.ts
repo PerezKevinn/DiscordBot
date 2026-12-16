@@ -24,3 +24,10 @@ test('plantillas iniciales: con un plan grande salen todas, y cada copia es inde
 test('la prioridad nombra todas las plantillas por defecto', () => {
   assert.deepEqual([...STARTER_PRIORITY].sort(), DEFAULT_CONTENT_TYPES.map((c) => c.id).sort());
 });
+
+test('Maestro cubre los 16 tipos de contenido de Albion; Anciano deja margen para variantes', () => {
+  assert.equal(DEFAULT_CONTENT_TYPES.length, 16);
+  assert.equal(PLAN_LIMITS.master.maxContentTypes, DEFAULT_CONTENT_TYPES.length);
+  assert.ok(PLAN_LIMITS.elder.maxContentTypes > DEFAULT_CONTENT_TYPES.length);
+  assert.equal(new Set(DEFAULT_CONTENT_TYPES.map((c) => c.id)).size, DEFAULT_CONTENT_TYPES.length, 'ids únicos');
+});
