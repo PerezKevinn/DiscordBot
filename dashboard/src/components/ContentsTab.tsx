@@ -9,6 +9,7 @@ import { BUILD_SLOTS, iconUrl, MAX_SWAPS_PER_ROLE, type BuildSwap, type Content,
 import { useToast } from './Toast';
 import type { Save } from './GuildPanel';
 import { BuildEditor } from './BuildEditor';
+import { RoleSelect } from './SettingsTab';
 import { useCatalog } from './ItemPicker';
 import { ago, clearDraft, readDraft, setReopen, takeReopen, writeDraft, type ContentDraft } from '../drafts';
 import { itemName, t } from '../i18n';
@@ -224,6 +225,16 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
                         <span className={bad ? 'tk-state tk-state-pending' : ''} title={w.own ? t('Canal de publicación') : t('Canal por defecto')}>
                           {bad ? '⚠️' : '📺'} {label}
                           {!w.own && w.id ? ` · ${t('por defecto')}` : ''}
+                        </span>
+                      );
+                    })()}
+                    {(() => {
+                      const roleId = c.pingRoleId || data.settings.defaultPingRoleId;
+                      const name = roleId ? data.discord.roles.find((r) => r.id === roleId)?.name : null;
+                      return (
+                        <span title={c.pingRoleId ? t('Rol a mencionar') : t('Aviso por defecto')}>
+                          🔔 {name ? `@${name}` : t('sin aviso')}
+                          {!c.pingRoleId && name ? ` · ${t('por defecto')}` : ''}
                         </span>
                       );
                     })()}
@@ -449,6 +460,7 @@ function ContentEditor({
       voiceLimit: c.voiceLimit ?? null,
       createThread: c.createThread !== false,
       channelId: c.channelId || null,
+      pingRoleId: c.pingRoleId || null,
     };
     const ok = await save(
       () => (isNew ? api.createContent(data.guild.id, body) : api.saveContent(data.guild.id, id, body)),
@@ -681,6 +693,20 @@ function ContentEditor({
             <span dangerouslySetInnerHTML={{ __html: t('Es lo que usa cada <code>/ping</code> de este contenido: en Discord solo se elige el contenido y la hora.') }} />
           </p>
           <PingChannelField data={data} value={c.channelId ?? null} onChange={(v) => set('channelId', v ?? undefined)} />
+          <label className="field">
+            {t('🔔 Rol a mencionar')}
+            <RoleSelect
+              value={c.pingRoleId ?? null}
+              onChange={(v) => set('pingRoleId', v)}
+              roles={data.discord.roles}
+              emptyLabel={
+                data.settings.defaultPingRoleId
+                  ? t('Por defecto (@{role})', { role: data.discord.roles.find((r) => r.id === data.settings.defaultPingRoleId)?.name ?? t('rol') })
+                  : t('Sin aviso')
+              }
+            />
+            <span className="muted small">{t('Se menciona al publicar el ping. El Caller puede cambiarlo a @everyone, @here o nadie con el botón 🔔 Aviso.')}</span>
+          </label>
           <div className="ce-fields">
             <label className="field">
               {t('IP / build por defecto')}

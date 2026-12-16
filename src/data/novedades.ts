@@ -201,4 +201,15 @@ export const NOVEDADES: Novedad[] = [
       'Compara los planes en https://www.massup.shop/#planes',
     ].join('\n'),
   },
+  {
+    id: '2026-12-16-contenidos-albion',
+    title: '🧩 Plantillas para todo Albion y rol de aviso en cada contenido',
+    body: [
+      '🗺️ **16 plantillas**, una por cada tipo de contenido de grupo de Albion. Nuevas: Small scale / roaming, Liga de Cristal, Profundidades, Jefes de mundo, Núcleos y esferas de poder, y Transporte de carga. Las reciben los servidores nuevos y quien restablece sus plantillas',
+      '🔔 **Rol a mencionar** en el editor de cada contenido: elige a quién avisa cada salida desde el mismo sitio donde armas la compo y las builds',
+      '',
+      'Tipos de contenido por plan: 🪵 Aprendiz 3 · ⚔️ Adepto 8 · 🛡️ Maestro los 16 · 👑 Anciano 25, con variantes. Si ya tienes más, se conservan.',
+      'Configúralo en el panel → **Contenidos y builds**: https://panel.massup.shop',
+    ].join('\n'),
+  },
 ];

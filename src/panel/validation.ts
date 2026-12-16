@@ -101,6 +101,8 @@ export const contentSchema = z.object({
   createThread: z.boolean().optional().default(true),
   /** Canal donde se publican sus pings; null lo quita (se usa el de por defecto) y sin valor no cambia. */
   channelId: optionalSnowflake,
+  /** Rol que mencionan sus pings (se guarda en config.pingRoles); null usa el aviso por defecto y sin valor no cambia. */
+  pingRoleId: optionalSnowflake,
 });
 
 /** Importar una compo compartida (POST /contents/import): código y, si se sustituye, el contenido. */

@@ -1062,6 +1062,8 @@ export const pt: Record<string, string> = {
   "Un rol": "Um cargo",
   "Nadie (solo el mensaje)": "Ninguém (só a mensagem)",
   "Rol a mencionar": "Cargo a mencionar",
+  "🔔 Rol a mencionar": "🔔 Cargo a mencionar",
+  "Se menciona al publicar el ping. El Caller puede cambiarlo a @everyone, @here o nadie con el botón 🔔 Aviso.": "É mencionado ao publicar o ping. O Caller pode trocar para @everyone, @here ou ninguém com o botão 🔔 Aviso.",
   "Elige un rol": "Escolha um cargo",
   "No es mencionable: solo lo podrán usar quienes tengan «Mencionar @everyone».": "Não é mencionável: só quem tem “Mencionar @everyone” poderá usar.",
   "Quién puede lanzarlas": "Quem pode enviar",

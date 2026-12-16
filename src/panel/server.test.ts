@@ -565,6 +565,45 @@ test('contenidos: canal de publicación validado (existe, es de texto y el bot p
   }
 });
 
+test('contenidos: rol a mencionar desde el editor del contenido', async () => {
+  const cookie = login(ADMIN).cookie;
+  const config = C.ConfigManager.getConfig(GUILD);
+  const original = structuredClone(config.contentTypes);
+  const first = original[0];
+  const body = (pingRoleId?: string | null) => ({
+    name: first.name,
+    emoji: first.emoji,
+    subtitle: first.subtitle,
+    accentColor: first.accentColor,
+    defaultGearTier: first.defaultGearTier,
+    defaultMount: first.defaultMount,
+    defaultZone: first.defaultZone,
+    roles: first.roles.map((r) => ({ id: r.id, name: r.label.slice(0, 60), emoji: r.emoji, maxSlots: r.maxSlots })),
+    ...(pingRoleId !== undefined ? { pingRoleId } : {}),
+  });
+  const put = (payload: unknown) => call({ method: 'PUT', url: `/api/guilds/${GUILD}/contents/${first.id}`, as: cookie, payload: payload as never });
+  const stored = () => C.ConfigManager.getConfig(GUILD).pingRoles[first.id];
+  try {
+    assert.equal((await put(body(GUILD))).statusCode, 400, '@everyone no vale como rol');
+    assert.equal((await put(body('840000000000000099'))).statusCode, 400, 'un rol que no existe tampoco');
+    assert.equal(stored(), undefined);
+
+    const ok = await put(body(ROLE));
+    assert.equal(ok.statusCode, 200);
+    assert.equal(stored(), ROLE);
+    assert.equal(json(ok).contents.find((c: { id: string }) => c.id === first.id).pingRoleId, ROLE);
+    assert.equal(json(ok).settings.pingRoles[first.id], ROLE, 'se ve también en Ajustes');
+
+    assert.equal((await put(body())).statusCode, 200);
+    assert.equal(stored(), ROLE, 'sin pingRoleId en el cuerpo se conserva');
+    assert.equal((await put(body(null))).statusCode, 200);
+    assert.equal(stored(), undefined, 'null lo quita y se usa el aviso por defecto');
+  } finally {
+    config.contentTypes = original;
+    delete C.ConfigManager.getConfig(GUILD).pingRoles[first.id];
+    C.ConfigManager.saveConfig(config);
+  }
+});
 test('contenidos: restablecer conserva el canal de los contenidos que siguen existiendo', async () => {
   const cookie = login(ADMIN).cookie;
   const config = C.ConfigManager.getConfig(GUILD);
