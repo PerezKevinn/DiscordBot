@@ -231,7 +231,7 @@ Cada bloque cabe en un mensaje de Discord (menos de 2000 caracteres).
 **3. Invitaciones solo en #busco-gremio.** Ahí puedes reclutar o buscar gremio. En el resto del servidor no se comparten invitaciones.
 **4. Sin compraventa.** Prohibido vender o comprar silver, oro, cuentas o servicios de Albion (RMT). Va contra las reglas del juego y suele ser estafa.
 **5. Cada cosa en su canal.** Las dudas van a #ayuda, los errores a #reportar-bug y las ideas a #sugerencias. Antes de preguntar, busca: quizá ya está resuelto.
-**6. Tus datos son tuyos.** No publiques correos, comprobantes de pago ni datos personales. Para pagos y Premium usa #soporte-privado.
+**6. Tus datos son tuyos.** No publiques correos, comprobantes de pago ni datos personales. Para pagos y planes usa #soporte-privado.
 **7. El staff nunca te pedirá tu contraseña** ni que escanees un QR. Si alguien lo hace, avísanos.
 **8. Nada de contenido NSFW, gore ni ilegal.**
 **9. Nombres y avatares apropiados.** Sin suplantar al staff ni a MassUp.
