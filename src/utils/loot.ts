@@ -29,8 +29,6 @@ export const MAX_TOTAL = 100_000_000_000;
 export const MAX_DEDUCTION_PCT = 90;
 /** Unidades de redondeo permitidas. */
 export const ROUND_OPTIONS = [1, 100, 1_000, 10_000, 100_000] as const;
-/** Días de historial que se ven sin Premium. */
-export const FREE_HISTORY_DAYS = 30;
 /** Jugadores máximos en un reparto. */
 export const MAX_LOOT_MEMBERS = 100;
 
@@ -345,9 +343,9 @@ export function deleteSplit(guildId: string, id: string): LootSplit {
   return removed;
 }
 
-/** Repartos del más reciente al más antiguo; sin Premium, solo los de los últimos 30 días. */
-export function listSplits(guildId: string, full: boolean, now = Date.now()): LootSplit[] {
-  const from = full ? 0 : now - FREE_HISTORY_DAYS * DAY_MS;
+/** Repartos del más reciente al más antiguo; con days, solo los de esos últimos días (null: todos). */
+export function listSplits(guildId: string, days: number | null, now = Date.now()): LootSplit[] {
+  const from = days == null ? 0 : now - days * DAY_MS;
   return load(guildId)
     .splits.filter((s) => s.at >= from)
     .sort((a, b) => b.at - a.at);

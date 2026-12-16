@@ -55,10 +55,9 @@ import {
   saveSplit,
   setPaid,
   shortSilver,
-  FREE_HISTORY_DAYS,
 } from '../utils/loot';
 import { MAX_LOG_BYTES, normName, parseLootLog, partyGuild, summarizeLog } from '../utils/lootLog';
-import { featureTier, fromTier, getLimits, PREMIUM_UPSELL, tierLabel } from '../utils/plans';
+import { featureTier, fromTier, getLimits, historyDaysFor, PREMIUM_UPSELL, tierLabel } from '../utils/plans';
 import { baseEmbed, fitEmbed } from '../utils/ui';
 
 const LOOT_LOGGER_URL = 'https://github.com/matheussampaio/ao-loot-logger/releases/latest';
@@ -760,8 +759,8 @@ export async function handleLootCommand(interaction: ChatInputCommandInteraction
   }
 
   if (sub === 'historial') {
-    const pro = getLimits(config).lootPro;
-    const splits = listSplits(config.guildId, pro).slice(0, 15);
+    const days = historyDaysFor(config, 'lootPro');
+    const splits = listSplits(config.guildId, days).slice(0, 15);
     const embed = baseEmbed(config, 'Reparto de loot').setTitle('📜 Últimos repartos de loot');
     if (!splits.length) embed.setDescription('Todavía no hay repartos. Se hacen al terminar una salida: **GG** en el Mando → **💰 Repartir loot**.');
     else {
@@ -775,7 +774,7 @@ export async function handleLootCommand(interaction: ChatInputCommandInteraction
           .join('\n')
       );
     }
-    if (!pro) embed.addFields({ name: '​', value: `-# Últimos ${FREE_HISTORY_DAYS} días. 💎 ${tierLabel(featureTier('lootPro'))} guarda todo el historial y lo exporta a CSV desde el panel.` });
+    if (days != null) embed.addFields({ name: '​', value: `-# Últimos ${days} días. 💎 ${tierLabel(featureTier('lootPro'))} guarda todo el historial y lo exporta a CSV desde el panel.` });
     await interaction.reply({ embeds: [fitEmbed(embed)], ...ephemeral });
   }
 }
@@ -800,7 +799,7 @@ export async function handleLootAutocomplete(interaction: AutocompleteInteractio
     seen.add(p.id);
     choices.push({ name: `${done ? '✏️' : '💰'} ${p.title} · ${ago(p.closedAt ?? p.createdAt)}`.slice(0, 100), value: p.id });
   }
-  for (const s of listSplits(config.guildId, true).slice(0, 50)) {
+  for (const s of listSplits(config.guildId, null).slice(0, 50)) {
     if (seen.has(s.id) || !can(s.callerId)) continue;
     choices.push({ name: `✏️ ${s.title} · ${ago(s.at)}`.slice(0, 100), value: s.id });
   }

@@ -55,19 +55,19 @@ const METHOD_INFO: Record<PaymentMethod['id'], { tab: string; note: string }> = 
 const TIER_PITCH: Record<PlanTier, { tagline: string; points: string[] }> = {
   free: {
     tagline: 'Todo lo básico, para siempre y sin tarjeta.',
-    points: ['3 pings a la vez y 12 tipos de contenido', 'Tickets, puntos, loot, regear y banco', 'Killboard de 1 gremio y alertas'],
+    points: ['2 pings a la vez y 6 tipos de contenido', 'Tickets, puntos, loot, regear y banco', 'Killboard de 1 gremio y alertas'],
   },
   adept: {
     tagline: 'Tu marca, sin el pie de MassUp y más espacio.',
-    points: ['Marca y logo del gremio', 'Sin «Creado con MassUp»', '8 pings y 18 tipos de contenido', 'Log del loot logger y transcripción HTML'],
+    points: ['Marca y logo del gremio', 'Sin «Creado con MassUp»', '5 pings y 12 tipos de contenido', 'Log del loot logger y transcripción HTML'],
   },
   master: {
     tagline: 'Todas las herramientas para tu gremio.',
-    points: ['25 pings y 25 tipos de contenido', 'Temporadas de ranking y top 25', 'Killboard de 3 gremios con batallas', 'Regear en plata e historial completo'],
+    points: ['15 pings y 25 tipos de contenido', 'Temporadas de ranking y top 25', 'Killboard de 3 gremios con batallas', 'Regear en plata e historial completo'],
   },
   elder: {
     tagline: 'Los límites más altos, para gremios grandes y alianzas.',
-    points: ['Todo lo de Maestro', 'Killboard de 6 gremios', '10 reglas de roles de Albion', '10 paneles y 15 tipos de ticket'],
+    points: ['Todo lo de Maestro', '25 pings a la vez', 'Killboard de 6 gremios', '10 reglas de roles de Albion', '10 paneles y 15 tipos de ticket'],
   },
 };
 
@@ -514,9 +514,9 @@ const COMPARE: Array<{ icon: string; title: string; rows: CompareRow[] }> = [
     icon: '📣',
     title: 'Pings y contenidos',
     rows: [
-      ['Pings abiertos a la vez', '3', '8', '25', '25'],
-      ['Tipos de contenido', '12', '18', '25', '25'],
-      ['Panel de Callers y alertas', '3 alertas guardadas', 'Estilo propio, 6 alertas', 'Estilo propio, 15 alertas', 'Estilo propio, 25 alertas'],
+      ['Pings abiertos a la vez', '2', '5', '15', '25'],
+      ['Tipos de contenido', '6', '12', '25', '25'],
+      ['Panel de Callers y alertas', '2 alertas guardadas', 'Estilo propio, 5 alertas', 'Estilo propio, 15 alertas', 'Estilo propio, 25 alertas'],
       ['Canal de publicación de las alertas', 'General', 'General y por tipo', 'General y por tipo', 'General y por tipo'],
     ],
   },
@@ -533,8 +533,8 @@ const COMPARE: Array<{ icon: string; title: string; rows: CompareRow[] }> = [
     title: 'Gremio',
     rows: [
       ['Ranking de puntos', 'Top 10', 'Top 15', 'Top 25, temporadas y ajustes', 'Top 25, temporadas y ajustes'],
-      ['Tickets', '1 panel, 3 tipos', '2 paneles, 5 tipos, HTML', '5 paneles, 10 tipos, HTML', '10 paneles, 15 tipos, HTML'],
-      ['Roles por gremio o alianza', '1 regla, cada 6 h', '2 reglas, cada 3 h', '5 reglas, cada hora', '10 reglas, cada hora'],
+      ['Tickets', '1 panel, 2 tipos', '2 paneles, 5 tipos, HTML', '5 paneles, 10 tipos, HTML', '10 paneles, 15 tipos, HTML'],
+      ['Roles por gremio o alianza', '1 regla, una vez al día', '2 reglas, cada 6 h', '5 reglas, cada hora', '10 reglas, cada hora'],
       ['Ficha de Albion con gremios anteriores', '—', '✓', '✓', '✓'],
     ],
   },
@@ -542,9 +542,9 @@ const COMPARE: Array<{ icon: string; title: string; rows: CompareRow[] }> = [
     icon: '💰',
     title: 'Economía',
     rows: [
-      ['Reparto de loot', 'A partes iguales', '+ loot logger, historial y CSV', '+ loot logger, historial y CSV', '+ loot logger, historial y CSV'],
-      ['Regear', '30 días de historial', '30 días de historial', 'Historial completo, CSV y avisos', 'Historial completo, CSV y avisos'],
-      ['Banco del gremio', '30 días de historial', '30 días de historial', '+ regear en plata, historial y CSV', '+ regear en plata, historial y CSV'],
+      ['Reparto de loot', 'A partes iguales, 7 días de historial', '+ loot logger, historial y CSV', '+ loot logger, historial y CSV', '+ loot logger, historial y CSV'],
+      ['Regear', '7 días de historial', '90 días de historial', 'Historial completo, CSV y avisos', 'Historial completo, CSV y avisos'],
+      ['Banco del gremio', '7 días de historial', '90 días de historial', '+ regear en plata, historial y CSV', '+ regear en plata, historial y CSV'],
     ],
   },
   {

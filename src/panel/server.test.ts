@@ -370,9 +370,9 @@ test('ajustes: alertas guardadas se validan y respetan el límite del plan', asy
   assert.equal(a.presets[1].roleId, ROLE);
   assert.match(a.presets[0].id, /^[a-z0-9]+$/);
 
-  r = await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { presets: [1, 2, 3, 4].map((i) => p(`a${i}`)) } } });
+  r = await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { presets: [1, 2, 3].map((i) => p(`a${i}`)) } } });
   assert.equal(r.statusCode, 403);
-  assert.match(json(r).error, /Tu plan permite 3 alertas/);
+  assert.match(json(r).error, /Tu plan permite 2 alertas/);
   for (const presets of [[p('x', { emoji: 'hola' })], [p('x', { mention: 'role', roleId: GUILD })], [p('x', { message: '  ' })], [{ label: 'x' }]]) {
     const bad = await call({ method: 'PATCH', url, as: cookie, payload: { alerts: { presets } } });
     assert.equal(bad.statusCode, 400, JSON.stringify(presets));
@@ -494,13 +494,14 @@ test('contenidos: límite del plan gratis, el último no se borra y uno inexiste
   const config = C.ConfigManager.getConfig(GUILD);
   const original = config.contentTypes;
   try {
+    config.contentTypes = [original[0]];
     const bad = await call({ method: 'POST', url: `/api/guilds/${GUILD}/contents`, as: cookie, payload: { name: '' } });
     assert.equal(bad.statusCode, 400, 'datos mal formados');
 
-    config.contentTypes = Array.from({ length: 12 }, (_, i) => ({ ...original[0], id: `c${i}` }));
+    config.contentTypes = Array.from({ length: 6 }, (_, i) => ({ ...original[0], id: `c${i}` }));
     const full = await call({ method: 'POST', url: `/api/guilds/${GUILD}/contents`, as: cookie, payload: {} });
     assert.equal(full.statusCode, 403);
-    assert.match(json(full).error, /Tu plan permite 12 contenidos/);
+    assert.match(json(full).error, /Tu plan permite 6 contenidos/);
 
     const missing = await call({ method: 'PUT', url: `/api/guilds/${GUILD}/contents/no-existe`, as: cookie, payload: {} });
     assert.equal(missing.statusCode, 404);

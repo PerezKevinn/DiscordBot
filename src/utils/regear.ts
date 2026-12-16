@@ -21,7 +21,6 @@ const REGEAR_DIR = path.join(process.cwd(), 'data', 'regears');
 const MAX_REQUESTS = 2000;
 const KEEP_DAYS = 180;
 /** Días de historial que ve el plan gratis en el panel. */
-export const FREE_REGEAR_HISTORY_DAYS = 30;
 /** Margen antes de la hora de salida y después del GG en el que una muerte cuenta para la salida. */
 export const PING_MARGIN_MS = 30 * 60 * 1000;
 

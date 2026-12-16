@@ -1,7 +1,7 @@
 /** Tests del plan efectivo combinando suscripción y Premium por tiempo, y de los precios de los paquetes. */
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PLAN_LIMITS, convertDuration, getEffectiveTier, hasActiveSubscription, hasTimedPremium, premiumEndsAt, premiumPackages, tierRank } from './plans';
+import { PLAN_LIMITS, convertDuration, getEffectiveTier, hasActiveSubscription, hasTimedPremium, historyDaysFor, premiumEndsAt, premiumPackages, tierRank } from './plans';
 import type { GuildConfig } from '../types/ping';
 
 const NOW = 1_800_000_000_000;
@@ -63,25 +63,25 @@ test('paquetes: precios por defecto y personalizados', () => {
   assert.deepEqual(
     premiumPackages().map((p) => [p.id, p.days, p.priceCop]),
     [
-      ['1m', 30, 15000],
-      ['3m', 90, 38000],
-      ['12m', 365, 126000],
+      ['1m', 30, 18000],
+      ['3m', 90, 46000],
+      ['12m', 365, 159000],
     ]
   );
   process.env.PREMIUM_PRICE_1M = '20000';
   process.env.PREMIUM_PRICE_3M = '12.5'; // no entero: se ignora
   process.env.PREMIUM_PRICE_12M = '500'; // menos de 1000: se ignora
-  assert.deepEqual(premiumPackages().map((p) => p.priceCop), [20000, 38000, 126000]);
+  assert.deepEqual(premiumPackages().map((p) => p.priceCop), [20000, 46000, 159000]);
   for (const k of ['PREMIUM_PRICE_1M', 'PREMIUM_PRICE_3M', 'PREMIUM_PRICE_12M']) delete process.env[k];
 });
 
 test('paquetes: precios en dólares por defecto y personalizados', () => {
   for (const k of ['PREMIUM_PRICE_USD_1M', 'PREMIUM_PRICE_USD_3M', 'PREMIUM_PRICE_USD_12M']) delete process.env[k];
-  assert.deepEqual(premiumPackages().map((p) => p.priceUsd), [4.99, 12.99, 41.99]);
+  assert.deepEqual(premiumPackages().map((p) => p.priceUsd), [5.99, 14.99, 49.99]);
   process.env.PREMIUM_PRICE_USD_1M = '5.5';
   process.env.PREMIUM_PRICE_USD_3M = '12.999'; // más de dos decimales: se ignora
   process.env.PREMIUM_PRICE_USD_12M = '0.5'; // menos de 1: se ignora
-  assert.deepEqual(premiumPackages().map((p) => p.priceUsd), [5.5, 12.99, 41.99]);
+  assert.deepEqual(premiumPackages().map((p) => p.priceUsd), [5.5, 14.99, 49.99]);
   for (const k of ['PREMIUM_PRICE_USD_1M', 'PREMIUM_PRICE_USD_3M', 'PREMIUM_PRICE_USD_12M']) delete process.env[k];
 });
 
@@ -100,26 +100,41 @@ test('suscripción de Discord da Maestro, pero no baja un Anciano por tiempo', (
 test('los límites crecen con cada plan y lo básico sigue siendo gratis', () => {
   assert.ok(tierRank('free') < tierRank('adept') && tierRank('adept') < tierRank('master') && tierRank('master') < tierRank('elder'));
   const numeric = Object.keys(PLAN_LIMITS.free).filter((k) => typeof PLAN_LIMITS.free[k as keyof typeof PLAN_LIMITS.free] === 'number') as (keyof typeof PLAN_LIMITS.free)[];
-  for (const k of numeric.filter((k) => k !== 'albionSyncHours')) {
+  for (const k of numeric.filter((k) => k !== 'albionSyncHours' && k !== 'historyDays')) {
     const [f, a, m, e] = (['free', 'adept', 'master', 'elder'] as const).map((t) => PLAN_LIMITS[t][k] as number);
     assert.ok(f <= a && a <= m && m <= e, `${String(k)}: ${f} ${a} ${m} ${e}`);
   }
   assert.ok(PLAN_LIMITS.free.albionSyncHours >= PLAN_LIMITS.adept.albionSyncHours && PLAN_LIMITS.adept.albionSyncHours >= PLAN_LIMITS.master.albionSyncHours);
   assert.ok(PLAN_LIMITS.free.maxActivePings > 0 && PLAN_LIMITS.free.maxContentTypes > 0);
+  // Historial: gratis 7 días, Adepto 90 y desde Maestro todo (null).
+  assert.deepEqual((['free', 'adept', 'master', 'elder'] as const).map((t) => PLAN_LIMITS[t].historyDays), [7, 90, null, null]);
+});
+
+test('historial de loot, regear y banco según el plan', () => {
+  const free = cfg({});
+  const adept = cfg({ plan: 'premium', premiumTier: 'adept' });
+  const master = cfg({ plan: 'premium', premiumTier: 'master' });
+  assert.equal(historyDaysFor(free, 'lootPro'), 7);
+  assert.equal(historyDaysFor(free, 'bankPro'), 7);
+  assert.equal(historyDaysFor(adept, 'lootPro'), null); // Adepto ya tiene el loot completo
+  assert.equal(historyDaysFor(adept, 'regearPro'), 90);
+  assert.equal(historyDaysFor(adept, 'bankPro'), 90);
+  assert.equal(historyDaysFor(master, 'regearPro'), null);
+  assert.equal(historyDaysFor(master, 'bankPro'), null);
 });
 
 test('paquetes por plan y conversión de días por valor', () => {
   for (const k of Object.keys(process.env).filter((k) => /^(ADEPT|PREMIUM|ELDER)_PRICE/.test(k))) delete process.env[k];
-  assert.deepEqual(premiumPackages('adept').map((p) => [p.priceCop, p.priceUsd]), [[7000, 1.99], [18000, 4.99], [59000, 16.99]]);
-  assert.deepEqual(premiumPackages('elder').map((p) => [p.priceCop, p.priceUsd]), [[30000, 8.99], [76000, 22.99], [249000, 74.99]]);
+  assert.deepEqual(premiumPackages('adept').map((p) => [p.priceCop, p.priceUsd]), [[9000, 2.99], [23000, 7.49], [79000, 24.99]]);
+  assert.deepEqual(premiumPackages('elder').map((p) => [p.priceCop, p.priceUsd]), [[32000, 9.99], [82000, 24.99], [279000, 84.99]]);
   assert.ok(premiumPackages('adept').every((p) => p.tier === 'adept'));
   assert.equal(convertDuration(30, 'master', 'master'), 30);
-  assert.equal(Math.round(convertDuration(30, 'master', 'adept')), Math.round((30 * 4.99) / 1.99));
-  assert.equal(Math.round(convertDuration(30, 'master', 'elder')), Math.round((30 * 4.99) / 8.99));
-  process.env.ADEPT_PRICE_1M = '9000';
-  process.env.ELDER_PRICE_USD_1M = '9.99';
-  assert.equal(premiumPackages('adept')[0].priceCop, 9000);
-  assert.equal(premiumPackages('elder')[0].priceUsd, 9.99);
+  assert.equal(Math.round(convertDuration(30, 'master', 'adept')), Math.round((30 * 5.99) / 2.99));
+  assert.equal(Math.round(convertDuration(30, 'master', 'elder')), Math.round((30 * 5.99) / 9.99));
+  process.env.ADEPT_PRICE_1M = '10000';
+  process.env.ELDER_PRICE_USD_1M = '10.99';
+  assert.equal(premiumPackages('adept')[0].priceCop, 10000);
+  assert.equal(premiumPackages('elder')[0].priceUsd, 10.99);
   delete process.env.ADEPT_PRICE_1M;
   delete process.env.ELDER_PRICE_USD_1M;
 });

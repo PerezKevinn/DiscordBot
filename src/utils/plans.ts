@@ -50,37 +50,40 @@ export interface PlanLimits {
   maxAlertPresets: number;
   /** Canal propio por tipo de alerta, que manda sobre el canal general de alertas (este es gratis). */
   alertTypeChannels: boolean;
+  /** Días de historial de loot, regear y banco cuando el plan no tiene la función Pro del módulo (null: todo). */
+  historyDays: number | null;
 }
 
 /** Límites de cada plan. Lo básico es gratis; los planes de pago dan comodidad, escala e imagen. */
 export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
   // 🪵 Aprendiz: todo lo básico, sin pagar.
   free: {
-    maxActivePings: 3,
-    maxContentTypes: 12,
+    maxActivePings: 2,
+    maxContentTypes: 6,
     customBranding: false,
     hideBotFooter: false,
     pointsRankingSize: 10,
     pointsPro: false,
     maxTicketPanels: 1,
-    maxTicketTypes: 3,
+    maxTicketTypes: 2,
     albionGuildHistory: false,
     htmlTranscripts: false,
     lootPro: false,
     albionRoleRules: 1,
-    albionSyncHours: 6,
+    albionSyncHours: 24,
     killfeedGuilds: 1,
     killfeedPro: false,
     regearPro: false,
     bankPro: false,
     callerPanelPro: false,
-    maxAlertPresets: 3,
+    maxAlertPresets: 2,
     alertTypeChannels: false,
+    historyDays: 7,
   },
   // ⚔️ Adepto: marca propia sin el pie del bot y algo más de espacio.
   adept: {
-    maxActivePings: 8,
-    maxContentTypes: 18,
+    maxActivePings: 5,
+    maxContentTypes: 12,
     customBranding: true,
     hideBotFooter: true,
     pointsRankingSize: 15,
@@ -91,18 +94,19 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     htmlTranscripts: true,
     lootPro: true,
     albionRoleRules: 2,
-    albionSyncHours: 3,
+    albionSyncHours: 6,
     killfeedGuilds: 1,
     killfeedPro: false,
     regearPro: false,
     bankPro: false,
     callerPanelPro: true,
-    maxAlertPresets: 6,
+    maxAlertPresets: 5,
     alertTypeChannels: true,
+    historyDays: 90,
   },
   // 🛡️ Maestro: el Premium de antes, con todas las herramientas.
   master: {
-    maxActivePings: 25,
+    maxActivePings: 15,
     maxContentTypes: 25,
     customBranding: true,
     hideBotFooter: true,
@@ -122,6 +126,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     callerPanelPro: true,
     maxAlertPresets: 15,
     alertTypeChannels: true,
+    historyDays: null,
   },
   // 👑 Anciano: los límites más altos, para gremios grandes y alianzas.
   elder: {
@@ -145,6 +150,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     callerPanelPro: true,
     maxAlertPresets: 25,
     alertTypeChannels: true,
+    historyDays: null,
   },
 };
 
@@ -235,11 +241,11 @@ export interface PremiumPackage {
   priceUsd: number;
 }
 
-/** Precios por defecto: 3 meses con ~15 % de descuento y 12 meses con ~30 %. */
+/** Precios por defecto: 3 meses con ~15 % de descuento y 12 meses con ~25-30 %. */
 const DEFAULT_PRICES: Record<PaidTier, Record<PremiumPackage['id'], { cop: number; usd: number }>> = {
-  adept: { '1m': { cop: 7000, usd: 1.99 }, '3m': { cop: 18000, usd: 4.99 }, '12m': { cop: 59000, usd: 16.99 } },
-  master: { '1m': { cop: 15000, usd: 4.99 }, '3m': { cop: 38000, usd: 12.99 }, '12m': { cop: 126000, usd: 41.99 } },
-  elder: { '1m': { cop: 30000, usd: 8.99 }, '3m': { cop: 76000, usd: 22.99 }, '12m': { cop: 249000, usd: 74.99 } },
+  adept: { '1m': { cop: 9000, usd: 2.99 }, '3m': { cop: 23000, usd: 7.49 }, '12m': { cop: 79000, usd: 24.99 } },
+  master: { '1m': { cop: 18000, usd: 5.99 }, '3m': { cop: 46000, usd: 14.99 }, '12m': { cop: 159000, usd: 49.99 } },
+  elder: { '1m': { cop: 32000, usd: 9.99 }, '3m': { cop: 82000, usd: 24.99 }, '12m': { cop: 279000, usd: 84.99 } },
 };
 
 /** Prefijo de las variables de precio de cada plan en el .env (Maestro conserva el de antes). */
@@ -293,6 +299,15 @@ export function convertDuration(amount: number, from: PaidTier, to: PaidTier): n
 export function premiumSkuId(): string | null {
   const sku = process.env.PREMIUM_SKU_ID;
   return sku && /^\d{15,25}$/.test(sku) ? sku : null;
+}
+
+/**
+ * Días de historial que ve el servidor en loot, regear o banco: todo (null) si su plan tiene la
+ * función Pro del módulo; si no, los historyDays de su plan.
+ */
+export function historyDaysFor(config: GuildConfig, pro: 'lootPro' | 'regearPro' | 'bankPro'): number | null {
+  const limits = getLimits(config);
+  return limits[pro] ? null : limits.historyDays;
 }
 
 /** Límites del plan efectivo del servidor. */
