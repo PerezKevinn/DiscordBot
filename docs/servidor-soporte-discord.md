@@ -63,12 +63,13 @@ que se sincronicen. Leyenda: ✅ permitir · ❌ denegar · (vacío) heredar.
 
 **📘 GUÍAS**: `@everyone`: Enviar mensajes ❌ · Crear publicaciones ❌ · Enviar mensajes en hilos ❌ · `@Staff`: todo eso ✅
 - `#empieza-aquí` (texto)
-- `#guías` (**foro**). Etiquetas: Pings · Mando · Puntos y ranking · Tickets · Panel web · Premium. Vista: lista.
+- `#guías` (**foro**). Etiquetas: Pings · Mando · Alertas · Puntos y ranking · Tickets · Killboard · Banco y loot · Panel web · Planes. Vista: lista.
 - `#preguntas-frecuentes` (texto)
 
 **🛟 SOPORTE**: `@Soporte`: Gestionar hilos ✅ · Gestionar mensajes ✅
 - `#ayuda` (**foro**)
-  - Etiquetas: Pings · Mando · Puntos y ranking · Tickets · Panel web · Premium/Pagos · Otro, más las de
+  - Etiquetas: Pings · Mando · Alertas · Puntos y ranking · Tickets · Killboard · Banco y loot · Panel web ·
+    Planes y pagos · Otro, más las de
     estado Pendiente · ✅ Resuelto · Esperando respuesta. Las de estado se marcan como **"Solo
     moderadores"** para que solo el staff pueda ponerlas.
   - **Requerir etiqueta**: activado.
@@ -77,7 +78,8 @@ que se sincronicen. Leyenda: ✅ permitir · ❌ denegar · (vacío) heredar.
     (en soporte hacen falta las capturas).
   - Pautas: texto **B2** de abajo.
 - `#reportar-bug` (**foro**), con los mismos permisos que `#ayuda`.
-  - Etiquetas: Pings · Mando · Puntos · Tickets · Panel web · Pagos · Otro, más En revisión · Confirmado ·
+  - Etiquetas: Pings · Mando · Alertas · Puntos · Tickets · Killboard · Banco y loot · Panel web · Pagos ·
+    Otro, más En revisión · Confirmado ·
     Arreglado · No reproducible (estas cuatro, solo moderadores).
   - Requerir etiqueta. Pautas: texto **B3**.
 - `#sugerencias` (**foro**)
@@ -180,15 +182,24 @@ Envía todas las alertas a `#registro-mod`. Exime a `@Staff` en todas las reglas
    - Permisos de canales: **"Todos los canales" ❌**, y permitidos solo `#probar-bot` y `#club-premium`.
    - `/canjear`, `/panel`, `/panel-ping` y `/plan-admin` ya piden Gestionar servidor, Gestionar
      mensajes o Administrador, así que nadie más los ve. No hace falta tocarlos.
-5. En el **panel web** (`/panel` en `#probar-bot`), configura este servidor:
-   - **Rol de Caller:** `@Verificado`, para que cualquiera pueda probar `/ping`.
-   - **Canal:** `#probar-bot`.
+   - `/alerta` con `@everyone`, `@here` o un rol no mencionable solo funciona para quien ya tiene
+     *Mencionar @everyone* en el canal, así que en `#probar-bot` solo se pueden probar alertas sin
+     mención. Está bien así: deja los roles del servidor como **no mencionables**.
+5. En el **panel web** (`/panel` en `#probar-bot`), configura este servidor (la guía de
+   **Primeros pasos** del panel te lleva por casi todo):
+   - **Ajustes → Rol de Caller:** `@Verificado`, para que cualquiera pueda probar `/ping`.
+   - **Ajustes → Canal de pings por defecto:** `#probar-bot`. `/ping` ya no pide canal: si un
+     contenido tiene canal propio en **Contenidos → Opciones del ping**, sale ahí. Deja todos los
+     contenidos sin canal propio (o con `#probar-bot`) para que nada se publique en otro sitio.
+   - **Contenidos → rol a mencionar:** ninguno, o como mucho `@Verificado`. Nunca `@everyone` ni `@here`.
+   - **Alertas:** sin canal general de alertas (o `#probar-bot`).
    - **Categoría de voz:** 🔊 VOCES DE PRUEBA.
-6. Opcional: dale Premium a este servidor con `/plan-admin` desde tu servidor, para enseñar el logo
-   y la marca propia. Ojo: con Premium caben 25 pings abiertos en lugar de 3. El modo lento de 30 s
-   lo frena, pero vigila el canal la primera semana.
+6. Opcional: dale un plan de pago a este servidor con `/plan-admin` desde tu servidor, para enseñar
+   el logo y la marca propia. **⚔️ Adepto basta** para la marca y deja 5 pings abiertos (Aprendiz,
+   2; Maestro, 15; Anciano, 25). Si le das Maestro o Anciano, el modo lento de 30 s frena los
+   pings, pero vigila el canal la primera semana.
 7. Haz una prueba completa con una cuenta secundaria o *Ver servidor como rol → Verificado*:
-   `/ping`, apuntarse, `/mando`, la voz temporal, `/puntos` y `/ranking`.
+   `/ping`, apuntarse, `/mando`, la voz temporal, `/puntos`, `/ranking` y `/banco saldo`.
 
 ### 10. Invitación permanente
 - Botón derecho en `#bienvenida` → Invitar → editar: **No caduca nunca**, usos ilimitados, sin
@@ -249,7 +260,7 @@ Sigue las Condiciones y las Normas de la comunidad de Discord.
 ```
 ⚔️ **¡Bienvenido a MassUp · Soporte y Comunidad!**
 
-MassUp es el bot de Discord para gremios de **Albion Online**: pings de contenido con roster, roles y builds con swaps, voz e hilo temporales, Mando del Caller, puntos de actividad con ranking y tickets de reclutamiento con la ficha de Albion del aspirante. Todo en español.
+MassUp es el bot de Discord para gremios de **Albion Online**: pings de contenido con roster, roles y builds con swaps, voz e hilo temporales, Mando del Caller, alertas rápidas, puntos con ranking, killboard, regear, banco del gremio y tickets de reclutamiento con la ficha de Albion del aspirante. Lo básico, gratis para siempre.
 
 **Empieza por aquí**
 📜 Lee #reglas
@@ -260,7 +271,7 @@ MassUp es el bot de Discord para gremios de **Albion Online**: pings de contenid
 ❓ Dudas → #ayuda
 🐞 Errores → #reportar-bug
 💡 Ideas → #sugerencias
-🔒 Pagos y Premium → #soporte-privado
+🔒 Pagos y planes → #soporte-privado
 
 **Enlaces**
 🌐 Web: https://www.massup.shop
@@ -279,30 +290,40 @@ MassUp es el bot de Discord para gremios de **Albion Online**: pings de contenid
 Desde https://www.massup.shop pulsa **Añadir a Discord**. No pide Administrador: solo lo justo para publicar pings, crear el hilo y la voz temporal.
 
 **2. Configúralo en el panel**
-Escribe `/panel` (necesitas *Gestionar servidor*) y entra en https://panel.massup.shop. Ahí eliges:
-• el **rol de Caller** (quién puede hacer pings),
-• el **canal** de pings y la **categoría** de las voces temporales,
-• los **contenidos** con su compo y builds por rol,
-• los avisos por contenido y la marca (Premium),
+Escribe `/panel` (necesitas *Gestionar servidor*) y entra en https://panel.massup.shop. La guía de **Primeros pasos** te deja lo básico listo en 5 misiones. Ahí eliges:
+• el **rol de Caller** (quién puede hacer pings) y el canal de pings por defecto,
+• los **contenidos** con su compo, builds por rol, canal propio y rol a mencionar,
+• las **alertas** guardadas y su canal,
 • los **tickets**: tipos (reclutamiento, soporte…), staff, preguntas y el panel con los botones,
-• el **killboard**: gremios que sigues, canal y filtros; en Premium, destacados, batallas y resumen semanal,
-• el **regear** y **Vincular personaje** (roles automáticos por gremio o alianza).
+• el **killboard**: gremios que sigues, canal y filtros,
+• el **regear**, el **banco** del gremio y **Vincular personaje** (roles automáticos por gremio o alianza),
+• tu marca y tu logo (desde ⚔️ Adepto).
+
+```
+
+Segundo mensaje (Discord corta en 2000 caracteres):
+
+```
+🚀 **Guía rápida de MassUp · Comandos**
 
 **3. Comandos**
-`/ping`: el Caller arma un ping (contenido, hora, roster con roles y builds).
+`/ping`: el Caller elige contenido y hora, y se publica con su roster, roles y builds.
 `/mando`: Mando del Caller privado: En ruta, ¡A voz!, GG, Cancelar, puntos y loot.
-`/panel-ping`: deja en un canal un panel fijo para que los Callers abran pings con un botón.
-`/plan`: plan del servidor (Gratis o Premium) y qué incluye.
+`/alerta`: alerta rápida (defensa, gank…) con @everyone, @here o un rol.
+`/panel-ping`: deja en un canal un panel fijo para que los Callers abran pings y alertas con un botón.
+`/plan`: plan del servidor y qué incluye cada plan.
 `/ranking`: ranking de puntos de la temporada (o de una anterior).
 `/puntos`: tus puntos o los de otro jugador.
 `/loot`: reparte el loot de una salida a partes iguales, mira lo que te deben y la guía del loot logger.
 `/stats`: ficha de Albion de un jugador (PvP, PvE, recolección y gremios).
 `/vincular` y `/desvincular`: vincula tu personaje de Albion para recibir los roles de tu gremio.
 `/regear`: pide el regear de una muerte de una salida (también con el botón 🩹 del ping).
+`/banco`: saldo de plata y de loot, retiros y transferencias del banco del gremio.
 `/compo`: comparte una compo con sus builds con un código (`MU-XXXX-XXXX`) o importa la de otro gremio.
 `/ruta`: registra portales de Avalon y calcula rutas al HO, al continente real, a una ciudad o a cualquier zona.
 `/ticket`: añade o quita gente, renombra o cierra el ticket del canal.
-`/canjear`: canjea un código de Premium (necesitas *Gestionar servidor*).
+`/canjear`: canjea un código de un plan de pago (necesitas *Gestionar servidor*).
+`/votar`: vota por MassUp en los directorios de bots.
 
 **4. Pruébalo aquí**
 En #probar-bot puedes usar `/ping` y `/mando` sin miedo: es una zona de pruebas.
@@ -363,7 +384,7 @@ El staff irá marcando: 🔍 En estudio · 📅 Planeado · ✅ Hecho · ❌ Des
 ```
 🔒 **Soporte privado**
 
-Úsalo para **pagos, Premium, códigos o cualquier tema con datos personales**.
+Úsalo para **pagos, planes, códigos o cualquier tema con datos personales**.
 
 **Cómo abrir un caso:**
 1. Pulsa el botón **#** (Hilos) de arriba a la derecha → **Crear hilo**.
@@ -371,9 +392,9 @@ El staff irá marcando: 🔍 En estudio · 📅 Planeado · ✅ Hecho · ❌ Des
 3. Escribe tu caso. Solo tú y el staff podréis verlo.
 
 Para pagos, incluye:
-• el **ID del servidor** donde querías el Premium,
-• la **fecha** y el **plan** (1, 3 o 12 meses),
-• el **número de operación** de Mercado Pago (nunca la tarjeta ni la contraseña).
+• el **ID del servidor** donde querías el plan,
+• la **fecha**, el **plan** (Adepto, Maestro o Anciano) y la duración (1, 3 o 12 meses),
+• el **número de operación** de Mercado Pago o, si pagaste en dólares, el **número de pedido** del correo de recibo (nunca la tarjeta ni la contraseña).
 
 ⏰ Respondemos lo antes posible. No hace falta mencionar al staff.
 ```
@@ -398,7 +419,7 @@ Un post por gremio o jugador; actualízalo en lugar de abrir otro. Modo lento: 1
 ❓ **Preguntas frecuentes**
 
 **¿MassUp es gratis?**
-Sí. El plan Gratis incluye pings con roster, builds, voz e hilo temporales, Mando del Caller, puntos y tickets con ficha de Albion. Premium amplía los límites y añade marca propia, gremios anteriores en la ficha y transcripciones con formato (mira #premium).
+Sí. El plan 🪵 Aprendiz es gratis para siempre: pings con roster y builds, voz e hilo temporales, Mando del Caller, alertas, puntos, loot, regear, banco, killboard y tickets con ficha de Albion. Los planes de pago (⚔️ Adepto, 🛡️ Maestro y 👑 Anciano) suben los límites y añaden marca propia y herramientas avanzadas (mira #premium).
 
 **El bot no crea los tickets.**
 Necesita *Gestionar canales* y *Gestionar roles* (o *Crear hilos privados* si el ticket es en hilo). Si añadiste MassUp antes de que existieran los tickets, dale esos permisos a su rol o vuelve a invitarlo. La pestaña Tickets del panel avisa de lo que falta.
@@ -412,11 +433,30 @@ El bot necesita *Gestionar canales* en la categoría de voz elegida en el panel.
 **¿Por qué no puedo usar @here o @everyone en el ping?**
 MassUp solo lo permite si tú ya tienes ese permiso en Discord, en ese canal.
 
-**¿El Premium es por usuario o por servidor?**
+**¿Por qué el ping no sale en el canal donde lo hice?**
+Cada contenido puede tener su canal en el panel → Contenidos → Opciones del ping. Si no tiene, sale en el canal de pings por defecto (Ajustes) y, si tampoco hay, donde usaste `/ping`.
+
+```
+
+Segundo mensaje: planes y pagos.
+
+```
+❓ **Preguntas frecuentes · Planes y pagos**
+
+**¿Los planes son por usuario o por servidor?**
 Por servidor. Lo activa quien lo paga o canjea el código en el servidor del gremio.
 
-**Pagué y no se activó el Premium.**
-Abre un hilo en #soporte-privado con el ID del servidor y el número de operación.
+**¿Puedo pagar desde fuera de Colombia?**
+Sí: en dólares con tarjeta de débito o crédito. En Colombia se paga en pesos con Mercado Pago (tarjeta, PSE o Efecty). Es pago único, sin renovación automática.
+
+**¿Y si cambio de plan?**
+Los días que te queden se convierten según el valor de cada plan. No pierdes nada.
+
+**Bajé de plan y tengo más contenidos de los que permite.**
+Se conservan y los puedes editar, pero no crear más hasta estar por debajo del límite.
+
+**Pagué y no se activó el plan.**
+Abre un hilo en #soporte-privado con el ID del servidor y el número de operación o de pedido.
 
 **¿Necesita permisos de Administrador?**
 No, y no se los des. Pide solo lo necesario.
@@ -432,6 +472,7 @@ Aquí puedes probar MassUp sin miedo:
 • `/mando` para abrir el Mando del Caller de tus pings.
 • `/puntos` y `/ranking` para ver los puntos.
 • `/stats` con el nombre de tu personaje para ver tu ficha de Albion.
+• `/banco saldo` para ver tu saldo de plata y de loot.
 
 Las voces temporales aparecen en 🔊 VOCES DE PRUEBA y se borran solas.
 Hay modo lento de 30 s y como mucho unos pocos pings abiertos a la vez: ciérralos cuando acabes con `/mando` → Cancelar.
@@ -442,46 +483,44 @@ Hay modo lento de 30 s y como mucho unos pocos pings abiertos a la vez: ciérral
 ### B9 · `#premium`
 
 ```
-⭐ **MassUp Premium**
+⭐ **Planes de MassUp**
 
-Premium es **por servidor**: lo activas una vez y lo aprovecha todo tu gremio.
+Los planes son **por servidor**: lo activas una vez y lo aprovecha todo tu gremio. Lo básico es gratis para siempre.
 
-| | Gratis | Premium |
-|---|---|---|
-| Pings abiertos a la vez | 3 | 25 |
-| Tipos de contenido | 12 | 25 |
-| Temporadas de ranking con su historial | — | ✅ |
-| Logo propio en el banner | — | ✅ |
-| Marca propia (nombre, siglas, lema, color) | — | ✅ |
-| Sin el pie "Creado con MassUp" | — | ✅ |
-| Gremios en el killboard | 1 | 3 |
-| Kills grandes destacadas con mención a un rol | — | ✅ |
-| Resúmenes de batalla y resumen semanal | — | ✅ |
-| Regear con historial completo, CSV y avisos por privado | — | ✅ |
+🪵 **Aprendiz** · gratis
+2 pings a la vez · 3 contenidos · 2 tipos de ticket · 2 alertas guardadas · killboard de 1 gremio · roles de Albion revisados una vez al día · 7 días de historial de loot, regear y banco
 
-**Precios** (Colombia, COP, con Mercado Pago)
-• 1 mes: **$15.000**
-• 3 meses: **$40.000**
-• 12 meses: **$150.000**
+⚔️ **Adepto** · $9.000 COP o US$2.99 al mes
+5 pings · 8 contenidos · **tu marca y tu logo**, sin «Creado con MassUp» · loot logger y transcripciones HTML · canal por tipo de alerta · 5 alertas · 90 días de historial
+
+🛡️ **Maestro** · $18.000 COP o US$5.99 al mes
+15 pings · los **16 tipos de contenido** de Albion · temporadas de ranking · killboard de 3 gremios con destacados, batallas y resumen semanal · regear y banco completos · historial sin límite
+
+👑 **Anciano** · $32.000 COP o US$9.99 al mes
+25 pings · 25 contenidos con variantes · killboard de 6 gremios · 10 reglas de roles de Albion · 15 tipos de ticket · 25 alertas
+
+💸 **3 y 12 meses, con descuento** (COP)
+⚔️ $23.000 / $79.000 · 🛡️ $46.000 / $159.000 · 👑 $82.000 / $279.000
+En dólares: ⚔️ US$7.49 / 24.99 · 🛡️ US$14.99 / 49.99 · 👑 US$24.99 / 84.99
 
 **Cómo conseguirlo**
-🎁 **Prueba 7 días gratis:** estando en este servidor, usa `/plan` en el tuyo y pulsa **Probar Premium 7 días**.
-💳 En https://www.massup.shop/#planes, pagando con Mercado Pago.
+🎁 **Prueba 🛡️ Maestro 7 días gratis:** estando en este servidor, usa `/plan` en el tuyo y pulsa **Probar Maestro 7 días**.
+💳 En el panel → pestaña **Plan**, o en https://www.massup.shop/#planes. Mercado Pago (tarjeta, PSE o Efecty) en Colombia; tarjeta en dólares desde cualquier país. Pago único, sin renovación automática.
 🎟️ Con un código: `/canjear` en tu servidor (necesitas *Gestionar servidor*).
-💜 Con la suscripción de Discord, desde el perfil del bot.
+💜 Con la suscripción de Discord, desde el perfil del bot (da 🛡️ Maestro).
 
-Con `/plan` ves el plan actual de tu servidor.
+🔄 ¿Cambias de plan? Los días que te queden se convierten según su valor.
 ¿Dudas con un pago? Ve a #soporte-privado.
-Si tienes Premium, pide el rol @Premium en #soporte-privado y entra en #club-premium ✨
+Si tienes un plan de pago, pide el rol @Premium en #soporte-privado y entra en #club-premium ✨
 ```
-> Discord no dibuja tablas: si la ves descuadrada, cámbiala por una lista. Publica este mensaje
-> **cuando los pagos salgan del modo prueba**. Hasta entonces, cambia la línea de Mercado Pago por
-> "💳 Pago con Mercado Pago: muy pronto".
+> Precios por defecto de `src/utils/plans.ts`. Si los cambias en el `.env` (`ADEPT_PRICE_*`,
+> `PREMIUM_PRICE_*`, `ELDER_PRICE_*`), cambia también este mensaje. Si la suscripción de Discord no
+> está activa (sin `PREMIUM_SKU_ID`), quita esa línea.
 
 ### C1 · Descripción del servidor (Comunidad / Descubrimiento)
 
 ```
-Servidor oficial de MassUp, el bot en español para gremios de Albion Online: pings con roster y builds, Mando del Caller, voz temporal, puntos de actividad y tickets de reclutamiento. Soporte, guías, novedades y comunidad.
+Servidor oficial de MassUp, el bot en español para gremios de Albion Online: pings con roster y builds, Mando del Caller, alertas, killboard, regear, banco, puntos y tickets de reclutamiento. Soporte, guías, novedades y comunidad.
 ```
 
 ### C2 · Mensaje de bienvenida del onboarding
@@ -574,4 +613,7 @@ Actívalo en el panel → pestaña **Killboard**: https://panel.massup.shop
 ```
 > No hace falta publicarlo a mano: con `NEWS_CHANNEL_ID` apuntando a `#novedades`, el bot lo publica
 > automáticamente tras el despliegue (es la entrada `2026-12-02-killboard` de `src/data/novedades.ts`).
-> Las siguientes novedades se añaden en ese archivo (ver `CONTRIBUTING.md`).
+> Las siguientes novedades se añaden en ese archivo (ver `CONTRIBUTING.md`). Las de los planes
+> (`2026-12-15-planes` y `2026-12-16-ajuste-planes`), el banco, los canales por contenido y las
+> alertas también salen solas. Después de un cambio de planes o precios, **edita a mano el mensaje
+> B9 de `#premium`** y la FAQ (B7), que no se actualizan solos.
