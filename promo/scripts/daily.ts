@@ -94,6 +94,8 @@ const silent = path.join(dir, 'video-sin-audio.mp4');
 const withAudio = path.join(dir, 'video-con-audio.mp4');
 const audio = path.join(dir, 'audio.wav');
 
+// iconos de Albion de las ruletas y versus (public/items)
+if (reto) run('node', ['../node_modules/tsx/dist/cli.mjs', 'scripts/itemIcons.ts', q(propsFile)]);
 run('npx', ['remotion', 'render', comp, q(silent), `--props=${q(propsFile)}`, '--log=error']);
 renderCover(dir, idea.cover, reto ? { chat: idea.coverChat ?? [] } : (idea.props as ShortProps).hook);
 run('node', ['scripts/synthAudio.js', 'short', q(timingFile), q(audio)]);

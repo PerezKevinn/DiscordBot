@@ -26,7 +26,17 @@ export type RetoSeg =
   /** Escena real del bot; `skip` salta fotogramas del principio y `dur` la recorta */
   | { type: 'escena'; key: PayoffKey; skip?: number; dur?: number }
   /** Respuesta revelada */
-  | { type: 'respuesta'; kicker?: string; title: string; sub?: string };
+  | { type: 'respuesta'; kicker?: string; title: string; sub?: string }
+  /**
+   * «Haz pausa»: las opciones pasan muy rápido y quien pausa el video se queda con la que salga
+   * («esa es tu build del próximo ZvZ»). Se vuelve a ver para pausar en otra y se comenta qué tocó.
+   * `icon`: id de ítem de Albion (2H_CLAYMORE…); `scripts/itemIcons.ts` baja el icono a public/items.
+   */
+  | { type: 'ruleta'; kicker?: string; title: string; items: RuletaItem[]; secs?: number }
+  /** ¿Qué prefieres?: pantalla partida roja / azul con «VS»; se comenta 🔴 o 🔵 */
+  | { type: 'versus'; kicker?: string; title: string; a: RuletaItem; b: RuletaItem; countdown?: number };
+
+export type RuletaItem = { name: string; icon?: string; emoji?: string };
 
 export type RetoProps = {
   segs: RetoSeg[];
@@ -34,6 +44,10 @@ export type RetoProps = {
   chips: string[];
   /** Llamada a comentar en el cierre, p. ej. «¿1, 2 o 3? Comenta 👇» */
   ask: string;
+  /** Video de respuesta: pegatina «Respuesta a @usuario» con su comentario durante el primer segmento */
+  replyTo?: { user: string; text: string };
+  /** Serie: etiqueta «Parte N» arriba durante todo el video */
+  parte?: number;
 };
 
 export const Q_ITEM_START = 14;
@@ -42,6 +56,25 @@ export const Q_CHAT_STEP = 12;
 export const RANK_START = 16;
 export const RANK_STEP = 26;
 export const ANSWER_DUR = 62;
+/** Ruleta: fotogramas que dura cada opción (3 → 10 por segundo: hay que tener suerte para pausar) */
+export const SPIN_STEP = 3;
+export const SPIN_INTRO = 4;
+export const VERSUS_BODY = 70;
+
+/** Orden de la ruleta: barajado fijo para que no se vea la lista en orden */
+export const spinOrder = (n: number, count: number) => {
+  const out: number[] = [];
+  let prev = -1;
+  let x = 7;
+  for (let k = 0; k < count; k++) {
+    x = (x * 1103515245 + 12345) % 2147483648;
+    let i = x % n;
+    if (i === prev) i = (i + 1) % n;
+    out.push(i);
+    prev = i;
+  }
+  return out;
+};
 
 /** Momentos (relativos al segmento) en que entra cada mensaje del chat y luego cada opción */
 export const questionItems = (s: Extract<RetoSeg, { type: 'pregunta' }>) => {
@@ -71,6 +104,10 @@ export const segDur = (s: RetoSeg): number => {
       return s.dur ?? PAYOFF_DUR[s.key] - (s.skip ?? 0);
     case 'respuesta':
       return ANSWER_DUR;
+    case 'ruleta':
+      return SPIN_INTRO + (s.secs ?? 5) * 30;
+    case 'versus':
+      return VERSUS_BODY + (s.countdown ?? 0) * 30;
   }
 };
 
@@ -88,6 +125,7 @@ export function retoTimeline(p: Pick<RetoProps, 'segs'>) {
   const ticks: number[] = [];
   const reveals: number[] = [];
   const scenes: number[] = [];
+  const spins: number[] = [];
   let turn = -1;
   for (const { seg: s, from } of segs) {
     if (s.type === 'pregunta') {
@@ -101,10 +139,16 @@ export function retoTimeline(p: Pick<RetoProps, 'segs'>) {
       else scenes.push(from);
     } else if (s.type === 'respuesta') {
       reveals.push(from);
+    } else if (s.type === 'ruleta') {
+      const d = segDur(s);
+      for (let k = SPIN_INTRO; k < d; k += SPIN_STEP) spins.push(from + k);
+    } else if (s.type === 'versus') {
+      reveals.push(from + 8);
+      for (let k = 0; k < (s.countdown ?? 0); k++) ticks.push(from + VERSUS_BODY + k * 30);
     } else scenes.push(from);
   }
   if (turn < 0) turn = segs[1]?.from ?? 0;
-  return { segs, outro, total, audio: { total, chat, ticks, reveals, turn, turnDur: TURN_DUR, scenes, outro } };
+  return { segs, outro, total, audio: { total, chat, ticks, reveals, spins, turn, turnDur: TURN_DUR, scenes, outro } };
 }
 
 export { LOOP_DUR };
