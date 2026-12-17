@@ -142,18 +142,29 @@ async function refreshActivePingMessage(interaction: Interaction, config: GuildC
 
   const payload = await buildPingMessagePayload(ping, contentConfig, config);
 
+  // Si el mensaje ya no existe (lo borró alguien a mano, o la caché devolvió una copia de un mensaje
+  // borrado), Discord responde 10008 Unknown Message: se marca como borrado para no reintentarlo.
+  const onEditError = (err: unknown) => {
+    if ((err as { code?: number })?.code === 10008) {
+      ping.messageDeleted = true;
+      ConfigManager.savePing(config.guildId, ping);
+      return;
+    }
+    throw err;
+  };
+
   if (fromPingMessage && interaction.isMessageComponent()) {
     // Tras deferUpdate, editReply edita el mensaje del ping (el token dura 15 min).
     // Si ya se había respondido de otra forma, se edita el mensaje directamente.
-    if (deferredHere) await interaction.editReply(payload);
-    else await interaction.message.edit(payload);
+    if (deferredHere) await interaction.editReply(payload).catch(onEditError);
+    else await interaction.message.edit(payload).catch(onEditError);
     return;
   }
   if (interaction.guild) {
     const channel = await interaction.guild.channels.fetch(ping.channelId).catch(() => null);
     if (channel && channel.isTextBased()) {
       const msg = await (channel as TextChannel).messages.fetch(ping.messageId).catch(() => null);
-      if (msg) await msg.edit(payload);
+      if (msg) await msg.edit(payload).catch(onEditError);
     }
   }
 }
