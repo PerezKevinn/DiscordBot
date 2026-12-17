@@ -128,5 +128,15 @@
     "date": "2026-12-14",
     "id": "espia-en-el-server",
     "dir": "out/diario/2026-12-14-espia-en-el-server"
+  },
+  {
+    "date": "2026-12-15",
+    "id": "llegan-cinco-mas",
+    "dir": "out/diario/2026-12-15-llegan-cinco-mas"
+  },
+  {
+    "date": "2026-12-16",
+    "id": "caller-por-dm",
+    "dir": "out/diario/2026-12-16-caller-por-dm"
   }
 ]
