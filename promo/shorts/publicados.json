@@ -39,5 +39,19 @@
     "dir": "out/diario/2026-12-14-espia-en-el-server",
     "publishedAt": "2026-12-14T20:24",
     "note": "En revisión al publicar (Browser 1 elegido a mano)"
+  },
+  {
+    "date": "2026-12-15",
+    "id": "llegan-cinco-mas",
+    "dir": "out/diario/2026-12-15-llegan-cinco-mas",
+    "publishedAt": "2026-12-15T20:12",
+    "note": "En revisión al publicar"
+  },
+  {
+    "date": "2026-12-16",
+    "id": "caller-por-dm",
+    "dir": "out/diario/2026-12-16-caller-por-dm",
+    "publishedAt": "2026-12-16T20:16",
+    "note": "En revisión al publicar"
   }
 ]
