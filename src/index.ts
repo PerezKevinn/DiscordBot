@@ -110,7 +110,7 @@ async function main() {
     startStatusBoard(readyClient);
     startRoutes(readyClient);
     startNetwork(readyClient);
-    startBotLists(readyClient);
+    startBotLists(readyClient, publicCommands);
     startPanel(readyClient).catch((err) => void reportError('No se pudo arrancar el panel web', err));
     try {
       await registerSlashCommands(token, clientId, ownerGuildId);
