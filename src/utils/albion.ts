@@ -492,19 +492,26 @@ export function toKillEvent(server: AlbionServer, e: ApiEvent): KillEvent | null
 /**
  * Kills recientes de un gremio, de la más nueva a la más antigua. La API da como mucho
  * 51 por página y un desplazamiento de 1000. Cada evento pesa unos 20 KB, así que se piden pocos y
- * nunca se guardan en la caché.
+ * nunca se guardan en la caché. Por defecto van por la cola en segundo plano (sondeos del killboard);
+ * una consulta de un usuario (/rival) pasa background: false.
  *
  * Ojo: la API solo devuelve los eventos en los que el gremio mata (asesino o participantes), no
  * las muertes de sus miembros. Las muertes se sacan de /players/{id}/deaths (ver killfeed.ts).
  */
-export async function getGuildEvents(server: AlbionServer, guildId: string, offset = 0, limit = 10): Promise<KillEvent[]> {
+export async function getGuildEvents(
+  server: AlbionServer,
+  guildId: string,
+  offset = 0,
+  limit = 10,
+  opts: { background?: boolean } = {}
+): Promise<KillEvent[]> {
   if (!ALBION_ID_RE.test(guildId)) throw new AlbionError('Gremio no válido.');
   const lim = Math.min(Math.max(1, Math.trunc(limit)), 51);
   const off = Math.min(Math.max(0, Math.trunc(offset)), 1000);
   const list = await getJson<ApiEvent[] | null>(server, `/events?guildId=${guildId}&limit=${lim}&offset=${off}`, {
     fresh: true,
     noStore: true,
-    background: true,
+    background: opts.background ?? true,
     timeoutMs: 30_000,
   });
   return (list ?? []).map((e) => toKillEvent(server, e)).filter((e): e is KillEvent => e !== null);

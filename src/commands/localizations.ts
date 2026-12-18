@@ -35,6 +35,11 @@ export const COMMAND_TEXTS: Record<string, Pair> = {
   'Nombre del personaje, tal cual sale en el juego': ['Character name, exactly as it appears in game', 'Nome do personagem, exatamente como aparece no jogo'],
   'Servidor de Albion (vacío = el del gremio)': ["Albion server (empty = the guild's)", 'Servidor do Albion (vazio = o da guilda)'],
   'América': ['Americas', 'Américas'],
+  'Informe de un gremio rival: cuándo sale, qué armas usa, quién es peligroso y cómo nos va': [
+    'Rival guild report: when they play, their weapons, their most dangerous players and our record',
+    'Relatório de uma guilda rival: quando joga, armas, jogadores perigosos e nosso histórico',
+  ],
+  'Nombre del gremio, tal cual sale en el juego': ['Guild name, exactly as it appears in game', 'Nome da guilda, exatamente como aparece no jogo'],
   'Europa': ['Europe', 'Europa'],
   'Asia': ['Asia', 'Ásia'],
   'Vincula tu cuenta de Discord con tu personaje de Albion (roles automáticos del gremio)': ['Link your Discord account to your Albion character (automatic guild roles)', 'Vincula sua conta do Discord ao seu personagem do Albion (cargos automáticos da guilda)'],

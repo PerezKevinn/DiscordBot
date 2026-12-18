@@ -18,6 +18,7 @@ import { movedToPanelReply } from '../utils/panelLink';
 import { handlePointsCommand, handlePointsInteraction, handleRankingAutocomplete, handleRankingCommand } from './pointsHandler';
 import { handleLootAutocomplete, handleLootCommand, handleLootInteraction } from './lootHandler';
 import { handleStatsCommand, handleTicketCommand, handleTicketInteraction } from './ticketHandler';
+import { handleRivalCommand, handleRivalInteraction, RIVAL_PREFIX } from './rivalHandler';
 import { handleAlbionInteraction, handleLinkCommand, handleUnlinkCommand } from './albionHandler';
 import { handleRegearAutocomplete, handleRegearCommand, handleRegearInteraction } from './regearHandler';
 import { handleBankCommand, handleBankInteraction } from './bankHandler';
@@ -100,6 +101,12 @@ export async function handleInteraction(interaction: Interaction) {
       return;
     }
 
+    // Gremios rivales: menú para elegir el gremio de /rival, con prefijo rv_.
+    if (interaction.isStringSelectMenu() && interaction.customId.startsWith(RIVAL_PREFIX)) {
+      await handleRivalInteraction(interaction, config);
+      return;
+    }
+
     // Compos compartidas: botón «Importar» de la vista previa, con prefijo cs_.
     if (interaction.isButton() && interaction.customId.startsWith(COMPO_SHARE_PREFIX)) {
       await handleCompoShareButton(interaction, config);
@@ -146,6 +153,7 @@ export async function handleInteraction(interaction: Interaction) {
       if (commandName === 'mando') return handleMandoCommand(interaction, config);
       if (commandName === 'ticket') return handleTicketCommand(interaction, config);
       if (commandName === 'stats') return handleStatsCommand(interaction, config);
+      if (commandName === 'rival') return handleRivalCommand(interaction, config);
       if (commandName === 'vincular') return handleLinkCommand(interaction, config);
       if (commandName === 'desvincular') return handleUnlinkCommand(interaction, config);
       if (commandName === 'regear') return handleRegearCommand(interaction, config);
