@@ -6,7 +6,7 @@
  * recalcula en el cliente: si pone "hace 20 minutos", el bot no está funcionando. Al recibir
  * SIGINT o SIGTERM (pm2 restart, despliegues) lo pone en "Reiniciando" antes de salir.
  *
- * Estado en data/status-message.json: { channelId, messageId }. Si el mensaje se borra, se publica
+ * Estado en SQLite (documento 'status-message' de docStore): { channelId, messageId }. Si el mensaje se borra, se publica
  * uno nuevo.
  */
 import fs from 'fs';
@@ -17,8 +17,8 @@ import { albionHealth, AlbionServer, SERVER_LABEL } from './albion';
 import { killfeedLastTick } from './killfeed';
 import { botBrandName } from './plans';
 import { UI_COLORS } from './ui';
+import { readDoc, SINGLE, writeDoc } from './docStore';
 
-const STATE_FILE = path.join(process.cwd(), 'data', 'status-message.json');
 const UPDATE_MS = 60 * 1000;
 /** Sin una vuelta del killboard en este tiempo, se marca como atascado (cada vuelta es de 3 min). */
 const KILLFEED_STALE_MS = 10 * 60 * 1000;
@@ -110,7 +110,7 @@ interface State {
 
 function loadState(): State | null {
   try {
-    return fs.existsSync(STATE_FILE) ? (JSON.parse(fs.readFileSync(STATE_FILE, 'utf-8')) as State) : null;
+    return readDoc<State>('status-message');
   } catch {
     return null;
   }
@@ -118,9 +118,7 @@ function loadState(): State | null {
 
 function saveState(s: State) {
   try {
-    fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
-    fs.writeFileSync(`${STATE_FILE}.tmp`, JSON.stringify(s), 'utf-8');
-    fs.renameSync(`${STATE_FILE}.tmp`, STATE_FILE);
+    writeDoc('status-message', SINGLE, s);
   } catch (err) {
     console.error('No se pudo guardar el mensaje de estado:', err);
   }

@@ -1,14 +1,12 @@
 /**
- * Almacenamiento de los tickets de cada servidor en data/tickets/<guildId>.json: el contador para
+ * Almacenamiento de los tickets de cada servidor en SQLite (documento 'tickets' de docStore): el contador para
  * numerarlos y los tickets abiertos y cerrados. Los cerrados se borran pasados CLOSED_TICKET_TTL_MS;
  * su transcripción queda en el canal de registro, no en disco.
  */
-import fs from 'fs';
-import path from 'path';
 import { AlbionServer } from './albion';
 import { TicketSettings } from '../types/ping';
+import { deleteDoc, readDocText, writeDoc } from './docStore';
 
-const TICKETS_DIR = path.join(process.cwd(), 'data', 'tickets');
 /** Tiempo que se guardan los tickets cerrados (para reabrirlos o borrarlos). */
 export const CLOSED_TICKET_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -47,19 +45,20 @@ interface GuildTickets {
 
 const cache = new Map<string, GuildTickets>();
 
-function filePath(guildId: string) {
+// Clave del documento del servidor en la base (tabla documents, espacio 'tickets').
+function docKey(guildId: string) {
   if (!/^\d{5,25}$/.test(guildId)) throw new Error(`guildId inválido: ${guildId}`);
-  return path.join(TICKETS_DIR, `${guildId}.json`);
+  return guildId;
 }
 
 function load(guildId: string): GuildTickets {
   const hit = cache.get(guildId);
   if (hit) return hit;
   let data: GuildTickets = { counter: 0, tickets: {} };
-  const file = filePath(guildId);
-  if (fs.existsSync(file)) {
+  const raw = readDocText('tickets', docKey(guildId));
+  if (raw !== null) {
     try {
-      data = JSON.parse(fs.readFileSync(file, 'utf-8')) as GuildTickets;
+      data = JSON.parse(raw) as GuildTickets;
       data.tickets ||= {};
       data.counter ||= 0;
     } catch (err) {
@@ -73,11 +72,7 @@ function load(guildId: string): GuildTickets {
 
 function save(guildId: string, data: GuildTickets) {
   prune(data);
-  fs.mkdirSync(TICKETS_DIR, { recursive: true });
-  const file = filePath(guildId);
-  const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(data), 'utf-8');
-  fs.renameSync(tmp, file);
+  writeDoc('tickets', docKey(guildId), data);
 }
 
 function prune(data: GuildTickets, now = Date.now()) {
@@ -155,6 +150,5 @@ export function evictTickets(guildId: string): void {
 /** Borra los tickets de un servidor (retención de datos). */
 export function purgeTickets(guildId: string): void {
   cache.delete(guildId);
-  const file = filePath(guildId);
-  if (fs.existsSync(file)) fs.unlinkSync(file);
+  deleteDoc('tickets', docKey(guildId));
 }

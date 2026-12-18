@@ -10,6 +10,7 @@ import { Client, Events, GatewayIntentBits, OAuth2Scopes, PermissionFlagsBits, R
 import { ownerCommands, publicCommands } from './commands/definitions';
 import { handleInteraction } from './handlers/interactionHandler';
 import { ConfigManager } from './utils/configManager';
+import { importLegacyJson } from './utils/docStore';
 import { botBrandName } from './utils/plans';
 import { startPingSweeper } from './utils/pingSweeper';
 import { startDataRetention } from './utils/dataRetention';
@@ -81,6 +82,8 @@ async function main() {
 
   // Migra data/config.json de la versión de un solo servidor, si todavía existe.
   ConfigManager.migrateLegacy(ownerGuildId);
+  // Pasa a SQLite los JSON que queden del resto de módulos (puntos, banco, tickets…), una sola vez.
+  importLegacyJson();
 
   console.log(`⚔️ Iniciando ${botBrandName()}...`);
 

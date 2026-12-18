@@ -8,10 +8,9 @@
  *
  * La API no da el historial de gremios. Se reconstruye con dos fuentes:
  *  - los últimos kills y muertes del jugador, que guardan el gremio que tenía en ese momento;
- *  - lo que el propio bot ha visto en consultas anteriores (data/albion/players.json).
+ *  - lo que el propio bot ha visto en consultas anteriores (documento 'albion-players' de docStore, en SQLite).
  */
-import fs from 'fs';
-import path from 'path';
+import { readDoc, SINGLE, writeDoc } from './docStore';
 
 /** Servidores de Albion. */
 export type AlbionServer = 'americas' | 'europe' | 'asia';
@@ -671,7 +670,6 @@ export function profileLinks(server: AlbionServer, id: string, name: string): Ar
 
 // ---------- Historial propio de gremios ----------
 
-const HISTORY_FILE = path.join(process.cwd(), 'data', 'albion', 'players.json');
 /** Jugadores guardados como máximo; al pasarse se borran los consultados hace más tiempo. */
 const MAX_PLAYERS = 20_000;
 const MAX_STINTS = 15;
@@ -688,7 +686,7 @@ let saveTimer: NodeJS.Timeout | null = null;
 function loadHistory(): Record<string, StoredPlayer> {
   if (history) return history;
   try {
-    history = fs.existsSync(HISTORY_FILE) ? (JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf-8')) as Record<string, StoredPlayer>) : {};
+    history = readDoc<Record<string, StoredPlayer>>('albion-players') ?? {};
   } catch (err) {
     console.error('Historial de jugadores de Albion dañado; se empieza de cero:', err);
     history = {};
@@ -696,7 +694,7 @@ function loadHistory(): Record<string, StoredPlayer> {
   return history;
 }
 
-// Se guarda como mucho una vez cada 5 s: varias consultas seguidas no reescriben el archivo cada vez.
+// Se guarda como mucho una vez cada 5 s: varias consultas seguidas no reescriben el historial cada vez.
 function scheduleSave() {
   if (saveTimer) return;
   saveTimer = setTimeout(() => {
@@ -708,10 +706,7 @@ function scheduleSave() {
       for (const k of keys.slice(0, keys.length - MAX_PLAYERS)) delete data[k];
     }
     try {
-      fs.mkdirSync(path.dirname(HISTORY_FILE), { recursive: true });
-      const tmp = `${HISTORY_FILE}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify(data), 'utf-8');
-      fs.renameSync(tmp, HISTORY_FILE);
+      writeDoc('albion-players', SINGLE, data);
     } catch (err) {
       console.error('No se pudo guardar el historial de jugadores de Albion:', err);
     }

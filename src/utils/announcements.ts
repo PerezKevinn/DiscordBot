@@ -7,19 +7,17 @@
  *   NEWS_CHANNEL_ID  canal donde se publican (vacío = desactivado)
  *   NEWS_ROLE_ID     rol al que se menciona en cada novedad (opcional)
  *
- * Estado en data/novedades-publicadas.json: { ids: [...] }. La primera vez (sin estado) solo se
+ * Estado en SQLite (documento 'novedades' de docStore): { ids: [...] }. La primera vez (sin estado) solo se
  * publican las entradas de los últimos FIRST_RUN_DAYS días según la fecha de su id (o la más
  * reciente si ninguna es tan nueva), y las anteriores se dan por publicadas, para no inundar el canal.
  */
-import fs from 'fs';
-import path from 'path';
 import { ChannelType, Client, EmbedBuilder, PermissionFlagsBits } from 'discord.js';
 import { Novedad, NOVEDADES } from '../data/novedades';
 import { botBrandName } from './plans';
 import { reportError, reportInfo } from './alerts';
 import { UI_COLORS } from './ui';
+import { readDoc, SINGLE, writeDoc } from './docStore';
 
-const STATE_FILE = path.join(process.cwd(), 'data', 'novedades-publicadas.json');
 /** Novedades que se publican como mucho en un arranque; el resto, en el siguiente. */
 const MAX_PER_START = 3;
 const SNOWFLAKE_RE = /^\d{15,25}$/;
@@ -60,8 +58,8 @@ export function validateNovedades(all: Novedad[]): string[] {
 
 function loadAnnounced(): string[] | null {
   try {
-    if (!fs.existsSync(STATE_FILE)) return null;
-    const data = JSON.parse(fs.readFileSync(STATE_FILE, 'utf-8')) as { ids?: string[] };
+    const data = readDoc<{ ids?: string[] }>('novedades');
+    if (!data) return null;
     return Array.isArray(data.ids) ? data.ids : [];
   } catch (err) {
     // Estado dañado: mejor no publicar nada que repetir anuncios.
@@ -72,9 +70,7 @@ function loadAnnounced(): string[] | null {
 
 function saveAnnounced(ids: string[]) {
   try {
-    fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
-    fs.writeFileSync(`${STATE_FILE}.tmp`, JSON.stringify({ ids }), 'utf-8');
-    fs.renameSync(`${STATE_FILE}.tmp`, STATE_FILE);
+    writeDoc('novedades', SINGLE, { ids });
   } catch (err) {
     console.error('No se pudo guardar el estado de las novedades:', err);
   }

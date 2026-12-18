@@ -16,7 +16,7 @@
  *  - Los vinculados sueltos se consultan por turnos (sus 10 últimos kills y muertes), como mucho
  *    PLAYERS_PER_TICK por vuelta.
  *
- * Estado en data/albion/killfeed.json:
+ * Estado en SQLite (documento 'killfeed' de docStore):
  *   { cursors: { "<guildId>|<fuente>": últimoId }, posted: { <guildId>: [ids recientes] },
  *     battles: { <guildId>: { <battleId>: BattleRecord } } }
  * posted evita publicar dos veces un evento que llega por dos fuentes (p. ej. una pelea entre dos
@@ -30,8 +30,6 @@
  * apuntan en killStats y el resumen sale los lunes a las 12:00 UTC. Destacados con mención,
  * batallas y resumen semanal son Premium; en Gratis se ignoran esos ajustes.
  */
-import fs from 'fs';
-import path from 'path';
 import { AttachmentBuilder, ChannelType, Client, PermissionFlagsBits } from 'discord.js';
 import { GuildConfig, KillfeedSettings } from '../types/ping';
 import { AlbionServer, getGuildEvents, getGuildMembers, getPlayerEvents, KillEvent, PlayerStatus } from './albion';
@@ -42,8 +40,8 @@ import { reportError } from './alerts';
 import { estimateEventValue, EventValue } from './marketPrices';
 import { dueWeekly, isOurs, markWeekly, purgeStats, recordStats, StatEvent, statsBetween, toStatEvent, Tracked } from './killStats';
 import { buildBattleEmbed, buildKillEmbed, buildWeeklyEmbed, generateKillCard } from './killfeedCard';
+import { readDoc, SINGLE, writeDoc } from './docStore';
 
-const STATE_FILE = path.join(process.cwd(), 'data', 'albion', 'killfeed.json');
 const TICK_MS = 3 * 60 * 1000;
 const FIRST_TICK_MS = 60 * 1000;
 /** Eventos que se publican como mucho por fuente y vuelta; si hay más, se publican los más nuevos. */
@@ -214,7 +212,7 @@ let state: State | null = null;
 function loadState(): State {
   if (state) return state;
   try {
-    state = fs.existsSync(STATE_FILE) ? (JSON.parse(fs.readFileSync(STATE_FILE, 'utf-8')) as State) : { cursors: {}, posted: {}, battles: {} };
+    state = readDoc<State>('killfeed') ?? { cursors: {}, posted: {}, battles: {} };
     state.cursors ||= {};
     state.posted ||= {};
     state.battles ||= {};
@@ -228,10 +226,7 @@ function loadState(): State {
 function saveState() {
   const s = loadState();
   try {
-    fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
-    const tmp = `${STATE_FILE}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(s), 'utf-8');
-    fs.renameSync(tmp, STATE_FILE);
+    writeDoc('killfeed', SINGLE, s);
   } catch (err) {
     console.error('No se pudo guardar el estado del killboard:', err);
   }

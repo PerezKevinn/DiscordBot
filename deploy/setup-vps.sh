@@ -13,7 +13,7 @@ echo "==> Actualizando el sistema"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y && apt-get upgrade -y
 apt-get install -y git curl ufw fail2ban unattended-upgrades debian-keyring debian-archive-keyring apt-transport-https \
-  fonts-dejavu-core fonts-noto-core
+  fonts-dejavu-core fonts-noto-core sqlite3
 
 echo "==> Actualizaciones de seguridad automáticas"
 dpkg-reconfigure -f noninteractive unattended-upgrades

@@ -2,19 +2,17 @@
  * Vínculos entre usuarios de Discord y personajes de Albion, por servidor de Discord, y el cálculo
  * de qué roles le tocan a cada vinculado según su gremio y su alianza.
  *
- * Se guarda en data/albion/links/<guildId>.json:
+ * Se guarda por servidor en SQLite (documento 'albion-links' de docStore):
  *   { links: { <userId>: AlbionLink }, sync: { lastAt, last, guildCounts } }
  * guildCounts guarda cuántos miembros tenía cada gremio en la última revisión, para detectar una
  * lista sospechosamente corta (la API a veces devuelve datos a medias) y no quitar roles por ella.
  *
  * La parte de Discord (dar y quitar roles, la revisión periódica) está en albionSync.ts.
  */
-import fs from 'fs';
-import path from 'path';
 import { AlbionRoleRule, AlbionSettings, GuildConfig } from '../types/ping';
 import type { AlbionServer } from './albion';
+import { deleteDoc, readDocText, writeDoc } from './docStore';
 
-const LINKS_DIR = path.join(process.cwd(), 'data', 'albion', 'links');
 
 /** Revisiones seguidas sin el jugador en el gremio o la alianza antes de quitarle el rol. */
 export const MISSES_TO_REMOVE = 2;
@@ -84,19 +82,20 @@ export function albionSettings(config: GuildConfig): AlbionSettings {
 
 const cache = new Map<string, GuildLinks>();
 
-function filePath(guildId: string) {
+// Clave del documento del servidor en la base (tabla documents, espacio 'albion-links').
+function docKey(guildId: string) {
   if (!/^\d{5,25}$/.test(guildId)) throw new Error(`guildId inválido: ${guildId}`);
-  return path.join(LINKS_DIR, `${guildId}.json`);
+  return guildId;
 }
 
 function load(guildId: string): GuildLinks {
   const hit = cache.get(guildId);
   if (hit) return hit;
   let data: GuildLinks = { links: {}, sync: { guildCounts: {} } };
-  const file = filePath(guildId);
-  if (fs.existsSync(file)) {
+  const raw = readDocText('albion-links', docKey(guildId));
+  if (raw !== null) {
     try {
-      data = JSON.parse(fs.readFileSync(file, 'utf-8')) as GuildLinks;
+      data = JSON.parse(raw) as GuildLinks;
       data.links ||= {};
       data.sync ||= { guildCounts: {} };
       data.sync.guildCounts ||= {};
@@ -110,11 +109,7 @@ function load(guildId: string): GuildLinks {
 
 function save(guildId: string) {
   const data = load(guildId);
-  fs.mkdirSync(LINKS_DIR, { recursive: true });
-  const file = filePath(guildId);
-  const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(data), 'utf-8');
-  fs.renameSync(tmp, file);
+  writeDoc('albion-links', docKey(guildId), data);
 }
 
 /** Vínculos del servidor, verificados primero y luego por nombre de personaje. */
@@ -177,8 +172,7 @@ export function evictLinks(guildId: string): void {
 /** Borra los vínculos de un servidor (retención de datos). */
 export function purgeLinks(guildId: string): void {
   cache.delete(guildId);
-  const file = filePath(guildId);
-  if (fs.existsSync(file)) fs.unlinkSync(file);
+  deleteDoc('albion-links', docKey(guildId));
 }
 
 // ---------- Cálculo de roles ----------
