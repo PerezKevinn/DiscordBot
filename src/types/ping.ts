@@ -178,6 +178,8 @@ export interface GuildConfig {
   albion?: AlbionSettings;
   /** Feed de kills y muertes del killboard (ver utils/killfeed.ts). Sin valor, desactivado. */
   killfeed?: KillfeedSettings;
+  /** Red de gremios MassUp (ver utils/network.ts). Sin canal, el servidor no participa. */
+  network?: NetworkSettings;
   /** Solicitudes de regear (ver utils/regear.ts). Sin valor, desactivado. */
   regear?: RegearSettings;
   /** Banco del gremio (ver utils/bank.ts). Sin valor se usan los valores por defecto. */
@@ -468,6 +470,17 @@ export interface KillfeedSettings {
   linkedOnly: boolean;
   /** Seguir también a los vinculados que no están en esos gremios (Premium). */
   includeLinked: boolean;
+}
+
+/** Tipos de anuncio de la red de gremios. */
+export type NetworkKind = 'mercs_wanted' | 'mercs_offer' | 'alliance' | 'recruit';
+
+/** Ajustes de la red de gremios de un servidor. Sin canal, el servidor no participa. */
+export interface NetworkSettings {
+  /** Canal donde llegan los anuncios de los demás servidores. */
+  channelId?: string;
+  /** Tipos de anuncio que recibe; vacío o sin valor = todos. */
+  kinds?: NetworkKind[];
 }
 
 /** Ajustes de las rutas de un servidor. */

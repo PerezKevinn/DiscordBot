@@ -21,6 +21,7 @@ import { startKillfeed } from './utils/killfeed';
 import { announceNovedades } from './utils/announcements';
 import { startStatusBoard } from './utils/statusBoard';
 import { startRoutes } from './handlers/routeHandler';
+import { startNetwork } from './handlers/networkHandler';
 import { startBotLists } from './utils/botLists';
 import { sendWelcome } from './utils/community';
 import { panelUrl } from './utils/panelLink';
@@ -107,6 +108,7 @@ async function main() {
     void announceNovedades(readyClient).catch((err) => reportError('Novedades', err));
     startStatusBoard(readyClient);
     startRoutes(readyClient);
+    startNetwork(readyClient);
     startBotLists(readyClient);
     startPanel(readyClient).catch((err) => void reportError('No se pudo arrancar el panel web', err));
     try {

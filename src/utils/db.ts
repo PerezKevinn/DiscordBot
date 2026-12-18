@@ -40,6 +40,46 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (namespace, key)
   );
   `,
+  // 3: red de gremios (ver network.ts).
+  `
+  CREATE TABLE network_posts (
+    id         TEXT PRIMARY KEY,
+    guild_id   TEXT NOT NULL,
+    status     TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    data       TEXT NOT NULL
+  );
+  CREATE INDEX network_posts_guild ON network_posts (guild_id, status);
+  CREATE INDEX network_posts_status ON network_posts (status, expires_at);
+  CREATE TABLE network_deliveries (
+    post_id    TEXT NOT NULL,
+    guild_id   TEXT NOT NULL,
+    channel_id TEXT NOT NULL,
+    message_id TEXT NOT NULL,
+    PRIMARY KEY (post_id, guild_id)
+  );
+  CREATE INDEX network_deliveries_guild ON network_deliveries (guild_id);
+  CREATE TABLE network_reports (
+    post_id  TEXT NOT NULL,
+    user_id  TEXT NOT NULL,
+    guild_id TEXT NOT NULL,
+    at       INTEGER NOT NULL,
+    PRIMARY KEY (post_id, user_id)
+  );
+  CREATE TABLE network_interest (
+    post_id  TEXT NOT NULL,
+    user_id  TEXT NOT NULL,
+    guild_id TEXT NOT NULL,
+    at       INTEGER NOT NULL,
+    PRIMARY KEY (post_id, user_id)
+  );
+  CREATE TABLE network_bans (
+    guild_id TEXT PRIMARY KEY,
+    reason   TEXT NOT NULL,
+    at       INTEGER NOT NULL
+  );
+  `,
 ];
 
 let db: DatabaseSync | null = null;

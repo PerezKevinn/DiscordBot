@@ -19,6 +19,7 @@ import { handlePointsCommand, handlePointsInteraction, handleRankingAutocomplete
 import { handleLootAutocomplete, handleLootCommand, handleLootInteraction } from './lootHandler';
 import { handleStatsCommand, handleTicketCommand, handleTicketInteraction } from './ticketHandler';
 import { handleRivalCommand, handleRivalInteraction, RIVAL_PREFIX } from './rivalHandler';
+import { handleNetworkAdminCommand, handleNetworkAutocomplete, handleNetworkCommand, handleNetworkInteraction, NETWORK_PREFIX } from './networkHandler';
 import { handleAlbionInteraction, handleLinkCommand, handleUnlinkCommand } from './albionHandler';
 import { handleRegearAutocomplete, handleRegearCommand, handleRegearInteraction } from './regearHandler';
 import { handleBankCommand, handleBankInteraction } from './bankHandler';
@@ -47,6 +48,7 @@ export async function handleInteraction(interaction: Interaction) {
       if (interaction.commandName === 'loot' && interaction.inGuild()) await handleLootAutocomplete(interaction);
       else if (interaction.commandName === 'regear' && interaction.inGuild()) await handleRegearAutocomplete(interaction);
       else if (interaction.commandName === 'ruta' && interaction.inGuild()) await handleRouteAutocomplete(interaction);
+      else if (interaction.commandName === 'red' && interaction.inGuild()) await handleNetworkAutocomplete(interaction);
       else if (interaction.commandName === 'compo' && interaction.inGuild()) await handleCompoAutocomplete(interaction);
       else if (interaction.commandName === 'ranking' && interaction.inGuild()) await handleRankingAutocomplete(interaction);
       else if (interaction.commandName === 'alerta' && interaction.inGuild()) await handleAlertAutocomplete(interaction, ConfigManager.getConfig(interaction.guildId));
@@ -98,6 +100,12 @@ export async function handleInteraction(interaction: Interaction) {
     // Vínculo de Albion: botones y menús con prefijo al_.
     if ((interaction.isButton() || interaction.isStringSelectMenu()) && interaction.customId.startsWith('al_')) {
       await handleAlbionInteraction(interaction, config);
+      return;
+    }
+
+    // Red de gremios: botones de los anuncios y menú de tipos, con prefijo net_.
+    if ((interaction.isButton() || interaction.isStringSelectMenu()) && interaction.customId.startsWith(NETWORK_PREFIX)) {
+      await handleNetworkInteraction(interaction, config);
       return;
     }
 
@@ -154,6 +162,8 @@ export async function handleInteraction(interaction: Interaction) {
       if (commandName === 'ticket') return handleTicketCommand(interaction, config);
       if (commandName === 'stats') return handleStatsCommand(interaction, config);
       if (commandName === 'rival') return handleRivalCommand(interaction, config);
+      if (commandName === 'red') return handleNetworkCommand(interaction, config);
+      if (commandName === 'red-admin') return handleNetworkAdminCommand(interaction);
       if (commandName === 'vincular') return handleLinkCommand(interaction, config);
       if (commandName === 'desvincular') return handleUnlinkCommand(interaction, config);
       if (commandName === 'regear') return handleRegearCommand(interaction, config);

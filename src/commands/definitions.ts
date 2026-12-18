@@ -188,6 +188,46 @@ export const publicCommands = [
     ),
 
   new SlashCommandBuilder()
+    .setName('red')
+    .setDescription('Red de gremios MassUp: busca mercenarios, alianzas o gente entre los servidores con el bot')
+    .setDMPermission(false)
+    .addSubcommand((s) =>
+      s
+        .setName('publicar')
+        .setDescription('Publica un anuncio en la red durante 24 h')
+        .addStringOption((o) =>
+          o
+            .setName('tipo')
+            .setDescription('Qué buscas u ofreces')
+            .setRequired(true)
+            .addChoices(
+              { name: 'Busco mercenarios', value: 'mercs_wanted' },
+              { name: 'Ofrezco mercenarios', value: 'mercs_offer' },
+              { name: 'Alianza o NAP', value: 'alliance' },
+              { name: 'Reclutamiento', value: 'recruit' }
+            )
+        )
+        .addStringOption((o) => o.setName('mensaje').setDescription('El anuncio: contenido, qué necesitas, requisitos...').setRequired(true).setMinLength(10).setMaxLength(1000))
+        .addStringOption((o) => o.setName('hora').setDescription('Cuándo: «hoy 20:00 UTC», «sábados»...').setMaxLength(60))
+        .addIntegerOption((o) => o.setName('ip_minima').setDescription('IP mínima').setMinValue(400).setMaxValue(2000))
+        .addIntegerOption((o) => o.setName('plazas').setDescription('Cuántos jugadores').setMinValue(1).setMaxValue(300))
+        .addStringOption((o) => o.setName('pago').setDescription('Pago o reparto: «2m por cabeza», «loot a partes iguales»...').setMaxLength(60))
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('cerrar')
+        .setDescription('Cierra antes de tiempo un anuncio de tu servidor')
+        .addStringOption((o) => o.setName('anuncio').setDescription('Anuncio abierto de tu servidor').setRequired(true).setAutocomplete(true))
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('configurar')
+        .setDescription('Canal donde llegan los anuncios y qué tipos recibes (Gestionar servidor)')
+        .addChannelOption((o) => o.setName('canal').setDescription('Canal de la red').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement))
+        .addBooleanOption((o) => o.setName('desactivar').setDescription('Dejar de recibir anuncios de la red'))
+    ),
+
+  new SlashCommandBuilder()
     .setName('vincular')
     .setDescription('Vincula tu cuenta de Discord con tu personaje de Albion (roles automáticos del gremio)')
     .setDMPermission(false)
@@ -319,6 +359,30 @@ localizeCommands(publicCommands);
 
 /** Comandos del dueño del bot; solo se registran en su servidor (GUILD_ID). */
 export const ownerCommands = [
+  new SlashCommandBuilder()
+    .setName('red-admin')
+    .setDescription('[Dueño del bot] Modera la red de gremios')
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .setDMPermission(false)
+    .addSubcommand((s) =>
+      s
+        .setName('vetar')
+        .setDescription('Saca a un servidor de la red y retira sus anuncios')
+        .addStringOption((o) => o.setName('servidor').setDescription('ID del servidor').setRequired(true))
+        .addStringOption((o) => o.setName('motivo').setDescription('Motivo (solo para ti)').setMaxLength(200))
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('permitir')
+        .setDescription('Quita el veto a un servidor')
+        .addStringOption((o) => o.setName('servidor').setDescription('ID del servidor').setRequired(true))
+    )
+    .addSubcommand((s) =>
+      s
+        .setName('quitar')
+        .setDescription('Retira un anuncio de la red')
+        .addStringOption((o) => o.setName('anuncio').setDescription('Id del anuncio (R-XXXXXX)').setRequired(true))
+    ),
   new SlashCommandBuilder()
     .setName('plan-admin')
     .setDescription('[Dueño del bot] Cambia el plan de un servidor')
