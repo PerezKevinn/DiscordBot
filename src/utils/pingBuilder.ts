@@ -2,6 +2,7 @@
  * Mensaje público de un ping: banner, embed con los datos y el roster, menú de roles y botones.
  * Se regenera entero en cada cambio del roster.
  */
+import { ggCardButton } from './ggCard';
 import {
   ActionRowBuilder,
   AttachmentBuilder,
@@ -206,6 +207,9 @@ export async function buildPingMessagePayload(
   if (hasAnyBuild(ping.roles)) rowButtons.addComponents(btnBuilds);
   const btnRegear = regearButton(rawConfig, ping);
   if (btnRegear) rowButtons.addComponents(btnRegear);
+  // Tras el GG, cualquiera que fue puede publicar la tarjeta de la salida para compartirla.
+  const btnCard = ggCardButton(ping);
+  if (btnCard) rowButtons.addComponents(btnCard);
 
   return {
     embeds: [fitEmbed(embed)],
