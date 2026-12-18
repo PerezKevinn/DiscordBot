@@ -23,7 +23,6 @@ import { displayNameOf } from '../../utils/permissions';
 import { formatUtc, nextUtcStartUnix } from '../../utils/pingTime';
 import { pointsButton } from '../pointsHandler';
 import { lootButton } from '../lootHandler';
-import { ggCardButton } from '../ggCardHandler';
 import { partyJoined, partyMax } from '../../utils/party';
 import { isPingFinished, refreshActivePingMessage } from './shared';
 import { Lang, langOf, t } from '../../utils/i18n';
@@ -43,12 +42,6 @@ export function finishedButtons(config: GuildConfig, ping: ActivePing): ButtonBu
   return [pointsButton(config, ping), lootButton(config, ping)].filter((b): b is ButtonBuilder => b !== null);
 }
 
-// Botones que se muestran al terminar: los de reparto y la tarjeta del GG para compartir.
-function finishedRowButtons(config: GuildConfig, ping: ActivePing): ButtonBuilder[] {
-  const card = ggCardButton(ping, langOf(config));
-  return card ? [...finishedButtons(config, ping), card] : finishedButtons(config, ping);
-}
-
 // Controles del Caller para un ping (mensaje efímero). `notice` es el resultado de la última acción.
 export function callerPanel(config: GuildConfig, ping: ActivePing, notice?: string) {
   const lang = langOf(config);
@@ -57,11 +50,10 @@ export function callerPanel(config: GuildConfig, ping: ActivePing, notice?: stri
 
   // Salida terminada: lo único que queda por hacer es repartir los puntos y el loot.
   if (isPingFinished(ping)) {
-    const hasSplits = finishedButtons(config, ping).length > 0;
-    const btns = finishedRowButtons(config, ping);
+    const btns = finishedButtons(config, ping);
     const head = notice ? `${notice}\n` : '';
     return {
-      content: hasSplits
+      content: btns.length
         ? t(
             lang,
             `${head}🔒 **${ping.title}** ya terminó (${joined} anotados · ${ping.bench.length} en banca). Reparte o corrige los puntos y el loot:`,
@@ -395,8 +387,7 @@ export async function handleCallerStatusAction(interaction: ButtonInteraction, c
 
     ConfigManager.savePing(config.guildId, ping);
     console.log(`🔒 [${config.guildId}] Ping ${ping.id} "${ping.title}": ${reason}`);
-    const hasSplits = finishedButtons(config, ping).length > 0;
-    const btns = finishedRowButtons(config, ping);
+    const btns = finishedButtons(config, ping);
     // Se responde antes de borrar la voz y el hilo: si el Mando se abrió dentro de alguno de los
     // dos, su mensaje desaparece con él y editarlo después daría "Unknown Message".
     await interaction.update({
@@ -404,8 +395,8 @@ export async function handleCallerStatusAction(interaction: ButtonInteraction, c
         subAction === 'close'
           ? t(
               lang,
-              `🔒 **¡GG!** Salida terminada; borré la voz y el hilo.${hasSplits ? '\nAhora reparte los puntos y el loot de los que fueron, y comparte la tarjeta del GG:' : '\nComparte la tarjeta del GG con tu gremio:'}`,
-              `🔒 **GG!** Saída encerrada; apaguei a voz e o tópico.${hasSplits ? '\nAgora distribua os pontos e o loot de quem foi, e compartilhe o card do GG:' : '\nCompartilhe o card do GG com sua guilda:'}`
+              `🔒 **¡GG!** Salida terminada; borré la voz y el hilo.${btns.length ? '\nAhora reparte los puntos y el loot de los que fueron:' : ''}`,
+              `🔒 **GG!** Saída encerrada; apaguei a voz e o tópico.${btns.length ? '\nAgora distribua os pontos e o loot de quem foi:' : ''}`
             )
           : t(lang, '🔴 Salida cancelada (F); borré el ping, la voz y el hilo.', '🔴 Saída cancelada (F); apaguei o ping, a voz e o tópico.'),
       embeds: [],

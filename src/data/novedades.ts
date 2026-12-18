@@ -239,19 +239,6 @@ export const NOVEDADES: Novedad[] = [
     ].join('\n'),
   },
   {
-    id: '2026-12-18-tarjeta-gg',
-    title: '📸 Nuevo: la tarjeta del GG',
-    body: [
-      'Al dar **GG**, el mensaje del ping y el Mando muestran el botón **📸 Tarjeta del GG**. Publica en el canal del ping una imagen de la salida lista para compartir:',
-      '⚔️ El nombre de la salida, el Caller, cuántos fueron y cuánto duró',
-      '💀 Kills, muertes y fama ganada, si tienes el killboard activo',
-      '👑 El MVP: quien más kills hizo o, sin killboard, quien más puntos ganó',
-      '🛡️ La party por rol, con el logo de tu gremio',
-      '',
-      'La pueden pedir el Caller, los oficiales y cualquiera que fue a la salida. Descárgala y súbela a tus redes o a tu servidor. 🔥',
-    ].join('\n'),
-  },
-  {
     id: '2026-12-18-portugues',
     title: '🇧🇷 MassUp ahora habla portugués',
     body: [

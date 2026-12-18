@@ -185,8 +185,3 @@ export async function handleTrialButton(interaction: ButtonInteraction): Promise
     throw err;
   }
 }
-
-/** Invitación para añadir el bot a otro servidor, con los mismos permisos que la del panel. */
-export function botInviteUrl(clientId: string): string {
-  return `https://discord.com/oauth2/authorize?client_id=${clientId}&permissions=395539893264&integration_type=0&scope=bot+applications.commands`;
-}

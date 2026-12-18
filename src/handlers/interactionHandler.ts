@@ -8,7 +8,6 @@
  * pts_* (puntos), loot_* (reparto de loot), bk_* (banco), tk_* (tickets). Los de versiones anteriores (tpl_*, compo_*, config…) se
  * siguen atendiendo para redirigir al panel web cuando alguien pulsa un mensaje antiguo.
  */
-import { GG_CARD_PREFIX, handleGgCardButton } from './ggCardHandler';
 import { Interaction, PermissionFlagsBits, MessageFlags } from 'discord.js';
 import { ConfigManager } from '../utils/configManager';
 import { buildFixedCallerPanel, buildWizardStepMessage } from '../utils/panelBuilder';
@@ -217,10 +216,6 @@ export async function handleInteraction(interaction: Interaction) {
       }
       if (customId.startsWith('pts_')) {
         await handlePointsInteraction(interaction, config);
-        return;
-      }
-      if (customId.startsWith(GG_CARD_PREFIX)) {
-        await handleGgCardButton(interaction, config);
         return;
       }
 
