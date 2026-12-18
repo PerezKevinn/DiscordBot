@@ -397,6 +397,102 @@
     "comment": "Etiqueta al MVP de tu gremio 👇"
   },
   {
+    "id": "pausa-tu-build-zvz",
+    "formato": "reto",
+    "cover": "Pausa el video: esa es tu *build del ZvZ* ⏸️",
+    "coverChat": [
+      {
+        "who": "Caller",
+        "text": "ZvZ a las 21 h, ¿qué build llevo?"
+      },
+      {
+        "who": "Bruno",
+        "text": "pausa el video y ya 😂"
+      }
+    ],
+    "props": {
+      "parte": 1,
+      "segs": [
+        {
+          "type": "ruleta",
+          "title": "Pausa: esa es tu *build* del próximo ZvZ",
+          "secs": 5,
+          "items": [
+            {
+              "name": "Claymore",
+              "icon": "2H_CLAYMORE"
+            },
+            {
+              "name": "Bastón maldito",
+              "icon": "MAIN_CURSEDSTAFF"
+            },
+            {
+              "name": "Gran bastón sagrado",
+              "icon": "2H_HOLYSTAFF"
+            },
+            {
+              "name": "Guja",
+              "icon": "2H_GLAIVE"
+            },
+            {
+              "name": "Bastón oculto",
+              "icon": "2H_ARCANESTAFF_HELL"
+            },
+            {
+              "name": "Gran martillo",
+              "icon": "2H_HAMMER"
+            },
+            {
+              "name": "Guadaña infernal",
+              "icon": "2H_SCYTHE_HELL"
+            },
+            {
+              "name": "Bastón de carámbanos",
+              "icon": "2H_ICEGAUNTLETS_HELL"
+            },
+            {
+              "name": "Llamacarroña",
+              "icon": "2H_HALBERD_MORGANA"
+            },
+            {
+              "name": "Daga doble",
+              "icon": "2H_DAGGERPAIR"
+            },
+            {
+              "name": "Bastón de toque de vida",
+              "icon": "MAIN_HOLYSTAFF_MORGANA"
+            },
+            {
+              "name": "Ballesta pesada",
+              "icon": "2H_CROSSBOWLARGE"
+            }
+          ]
+        },
+        {
+          "type": "giro",
+          "text": "¿Y la compo? Pásala con un *código*"
+        },
+        {
+          "type": "escena",
+          "key": "compos",
+          "dur": 100
+        }
+      ],
+      "tagline": "Compos del gremio, *en un código*.",
+      "chips": [
+        "Gratis",
+        "En español"
+      ],
+      "ask": "¿Qué te tocó? 👇 «2» para healers"
+    },
+    "caption": "Pausa el video y esa es tu build del próximo ZvZ ⏸️😂 Sin trampa: la primera que te salga.\n\nCon MassUp el Caller arma la compo y la comparte con un código: el gremio la importa con un clic.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": [
+      "#ZvZ",
+      "#BuildAlbion"
+    ],
+    "comment": "¿Qué te tocó? 👇 Si llega a 50 comentarios, sale la parte 2 con healers"
+  },
+  {
     "id": "llegan-cinco-mas",
     "cover": "Party llena… y llegan 5 más 😅",
     "props": {
@@ -414,6 +510,61 @@
     "caption": "El drama de decirle «no cabes» a un amigo 😅\n\nCon MassUp, cuando se llenan los cupos de un rol, los que llegan entran a la banca automáticamente. Si alguien se baja, sube el siguiente.\n\nGratis y en español 👉 busca massup.shop",
     "hashtags": ["#Gremio", "#Gankeo"],
     "comment": "¿Eres de los que llegan tarde o de los que esperan? 👇"
+  },
+  {
+    "id": "versus-que-es-peor",
+    "formato": "reto",
+    "cover": "¿Qué es *peor* en un gremio? 🔴🔵",
+    "coverChat": [
+      {
+        "who": "Nyx",
+        "text": "el tesorero no me pagó 😤"
+      },
+      {
+        "who": "Lyra",
+        "text": "peor el @everyone a las 3 am"
+      }
+    ],
+    "props": {
+      "segs": [
+        {
+          "type": "versus",
+          "kicker": "¿Qué es peor?",
+          "title": "Elige *uno* 👇",
+          "countdown": 3,
+          "a": {
+            "name": "El Caller que tira @everyone a las 3 AM",
+            "emoji": "📢"
+          },
+          "b": {
+            "name": "El tesorero que nunca paga el loot",
+            "emoji": "💰"
+          }
+        },
+        {
+          "type": "giro",
+          "text": "Con *MassUp* no hay ninguno"
+        },
+        {
+          "type": "escena",
+          "key": "roster",
+          "skip": 60,
+          "dur": 110
+        }
+      ],
+      "tagline": "Ping al rol y loot *repartido*.",
+      "chips": [
+        "Gratis",
+        "En español"
+      ],
+      "ask": "¿🔴 o 🔵? Comenta 👇"
+    },
+    "caption": "Todos tenemos uno en el gremio 💀 ¿Cuál es peor?\n\nCon MassUp cada ping avisa solo a su rol y el loot se reparte con un botón: cada uno ve lo que le toca.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": [
+      "#Gremio",
+      "#Loot"
+    ],
+    "comment": "🔴 o 🔵 y etiqueta al de tu gremio 👇"
   },
   {
     "id": "caller-por-dm",
@@ -435,6 +586,94 @@
     "comment": "¿Qué tipo de Caller tiene tu gremio? Etiquétalo 👇"
   },
   {
+    "id": "pausa-tu-excusa",
+    "formato": "reto",
+    "cover": "Pausa: esa es tu *excusa* del gank ⏸️",
+    "coverChat": [
+      {
+        "who": "Caller",
+        "text": "¿dónde estabas? 😡"
+      },
+      {
+        "who": "Kael",
+        "text": "no vi el ping 👀"
+      }
+    ],
+    "props": {
+      "segs": [
+        {
+          "type": "ruleta",
+          "title": "Pausa: esa es tu *excusa* por faltar al gank",
+          "secs": 5,
+          "items": [
+            {
+              "name": "Se me fue el internet",
+              "emoji": "📡"
+            },
+            {
+              "name": "Estaba en el baño",
+              "emoji": "🚽"
+            },
+            {
+              "name": "Mi mamá me llamó a comer",
+              "emoji": "🍽️"
+            },
+            {
+              "name": "No vi el ping",
+              "emoji": "👀"
+            },
+            {
+              "name": "Estaba refinando",
+              "emoji": "⚒️"
+            },
+            {
+              "name": "Me quedé dormido",
+              "emoji": "😴"
+            },
+            {
+              "name": "Lag de Albion",
+              "emoji": "🐌"
+            },
+            {
+              "name": "Pensé que era mañana",
+              "emoji": "📅"
+            },
+            {
+              "name": "Se me cayó el PC",
+              "emoji": "💻"
+            },
+            {
+              "name": "Estaba en otra party",
+              "emoji": "🫣"
+            }
+          ]
+        },
+        {
+          "type": "giro",
+          "text": "Con *MassUp* el ping no se pierde"
+        },
+        {
+          "type": "escena",
+          "key": "roster",
+          "skip": 40,
+          "dur": 130
+        }
+      ],
+      "tagline": "El ping avisa *a tu rol*.",
+      "chips": [
+        "Gratis",
+        "En español"
+      ],
+      "ask": "¿Qué excusa te tocó? 👇"
+    },
+    "caption": "Pausa el video y esa es tu excusa por faltar al gank ⏸️😂\n\nCon MassUp el ping avisa solo a tu rol, te anotas con un clic y si cambia la hora te enteras.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": [
+      "#Gankeo",
+      "#Gremio"
+    ],
+    "comment": "¿Qué excusa te tocó? Etiqueta al que siempre la usa 👇"
+  },
+  {
     "id": "voy-de-que",
     "cover": "«Voy» … ¿pero DE QUÉ? 😤",
     "props": {
@@ -452,6 +691,61 @@
     "caption": "5 «voy» y ningún healer 💀\n\nCon MassUp cada uno se anota en su rol desde el ping, con cupos por rol. El Caller ve la compo completa de un vistazo.\n\nGratis y en español 👉 busca massup.shop",
     "hashtags": ["#Gremio", "#Gankeo"],
     "comment": "¿Qué rol es el que siempre falta en tu gremio? 👇"
+  },
+  {
+    "id": "versus-claymore-o-carambanos",
+    "formato": "reto",
+    "cover": "¿Con cuál vas al *ZvZ*? 🔴🔵",
+    "coverChat": [
+      {
+        "who": "Bruno",
+        "text": "claymore o nada 🗡️"
+      },
+      {
+        "who": "Lyra",
+        "text": "carámbanos > todo ❄️"
+      }
+    ],
+    "props": {
+      "segs": [
+        {
+          "type": "versus",
+          "kicker": "Solo uno",
+          "title": "¿Con cuál vas al *ZvZ*?",
+          "countdown": 3,
+          "a": {
+            "name": "Claymore",
+            "icon": "2H_CLAYMORE"
+          },
+          "b": {
+            "name": "Bastón de carámbanos",
+            "icon": "2H_ICEGAUNTLETS_HELL"
+          }
+        },
+        {
+          "type": "giro",
+          "text": "Elijas la que elijas, *a tu rol*"
+        },
+        {
+          "type": "escena",
+          "key": "roster",
+          "skip": 60,
+          "dur": 130
+        }
+      ],
+      "tagline": "Cada uno en *su rol*.",
+      "chips": [
+        "Gratis",
+        "En español"
+      ],
+      "ask": "¿🔴 o 🔵? Comenta 👇"
+    },
+    "caption": "Solo puedes llevar una al próximo ZvZ ⚔️❄️ ¿Cuál?\n\nCon MassUp el Caller publica el ping y cada uno se anota en su rol; si se llena, a la banca.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": [
+      "#ZvZ",
+      "#BuildAlbion"
+    ],
+    "comment": "🔴 o 🔵 y por qué 👇 Los mejores argumentos salen en el próximo video"
   },
   {
     "id": "sesion-caducada",

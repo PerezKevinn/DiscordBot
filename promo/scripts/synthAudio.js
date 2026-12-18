@@ -371,6 +371,11 @@ const VIDEOS = {
       add(f(fr), 0.12, sin(last ? 1320 : 990), expEnv(0.001, 0.04), 0.3, 0);
       add(f(fr) + 0.5, 0.08, sin(last ? 1180 : 740), expEnv(0.001, 0.03), 0.18, 0);
     });
+    // ruleta «haz pausa»: clic seco en cada cambio, como una ruleta de feria
+    (S.spins || []).forEach((fr, i) => {
+      add(f(fr), 0.03, noise(0.9), expEnv(0.0003, 0.008), 0.2, i % 2 ? 0.25 : -0.25);
+      add(f(fr), 0.04, sin(i % 2 ? 1500 : 1250), expEnv(0.0005, 0.012), 0.08, 0);
+    });
     (S.reveals || []).forEach((fr) => {
       kick(f(fr), 0.6);
       chime(f(fr) + 0.02, [783.99, 1174.66, 1567.98], 0.12, 0.04);

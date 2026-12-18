@@ -69,6 +69,10 @@ Las ideas con `"formato": "reto"` usan la composición `Reto`, que le pide al p�
 | Encuentra el error | `pregunta` con `chat` y `countdown` → `respuesta` | `reto-error-del-tesorero` |
 | Top 5 | `ranking` (`items[0]` es el n.º 1; se revelan del 5 al 1) | `reto-top-excusas` |
 | Tú decides | `pregunta` con `chat`, opciones `✅ Aprobar` / `✖️ Rechazar` y `countdown` → `respuesta` | `reto-apruebas-el-regear` |
+| Haz pausa | `ruleta`: las opciones cambian 10 veces por segundo y quien pausa se queda con la que salga → `giro` → escenas | `pausa-tu-build-zvz` |
+| ¿Qué prefieres? | `versus`: rojo contra azul con «VS» y `countdown`; se comenta 🔴 o 🔵 → `giro` → escenas | `versus-que-es-peor` |
+
+**Haz pausa** es el que más vueltas da: para pausar en otra opción hay que volver a verlo, y cada uno comenta lo que le tocó. Que sean 8–12 opciones reconocibles al instante (armas, excusas, roles) y de 5–6 s. **¿Qué prefieres?** funciona mejor si las dos opciones son igual de discutibles: si una gana claro, nadie comenta.
 
 Segmentos de `props.segs`:
 
@@ -77,6 +81,15 @@ Segmentos de `props.segs`:
 - `giro`: `text`. El primero marca el golpe del audio.
 - `escena`: `key` de la tabla de escenas; `skip` salta fotogramas del principio y `dur` la recorta.
 - `respuesta`: `kicker`, `title`, `sub`.
+- `ruleta`: `kicker` (por defecto «⏸️ Haz pausa»), `title`, `items` y `secs` (por defecto 5). Cada ítem lleva `name` e `icon` (id de arma de Albion sin tier, como `2H_CLAYMORE`; sale en T8) o `emoji`.
+- `versus`: `kicker`, `title`, `a` y `b` (como los ítems de la ruleta) y `countdown`.
+
+Los iconos se bajan solos a `public/items/` al generar el video (`scripts/itemIcons.ts`, del mismo servicio de render que usa el bot). Usa los ids de `src/data/itemCatalog.json`; si alguno da 404, cámbialo por otro.
+
+Propiedades extra de los retos:
+
+- `parte`: etiqueta «Parte N» arriba a la derecha. Úsala para series: termina con `ask` del estilo ««2» para la parte 2» y súbela cuando el comentario fijado llegue a la meta que pusiste.
+- `replyTo`: `{ "user": "…", "text": "…" }` pone la pegatina «Respuesta a @usuario» con su comentario durante la pregunta. **Solo con comentarios reales** de tus videos, copiados tal cual. Desde la app también puedes responder con «Responder con video» y TikTok le avisa a quien comentó.
 
 En vez de `hook`, `turn` y `payoff`, los retos llevan `ask` (la pregunta del cierre, en lugar de «Busca massup.shop»), además de `tagline` y `chips`. La portada usa `coverChat`, con dos mensajes.
 
@@ -85,7 +98,7 @@ Reglas de los retos:
 - La respuesta tiene que ser **discutible o fácil de acertar**: lo que se busca es que la gente comente.
 - La cuenta atrás, de 3 o 4 s. Así da tiempo a pensar sin que se vayan.
 - El `comment` fijado vuelve a hacer la pregunta («¿Acertaste? A, B o C 👇») o pide etiquetar a alguien.
-- Responde con un video a los comentarios más votados: es otro corto gratis y anima a comentar.
+- Responde con un video a los comentarios más votados: es otro corto gratis y anima a comentar. Copia la idea del reto, añade `replyTo` con el comentario y cambia la pregunta.
 
 ## Reglas para escribir ideas nuevas
 
