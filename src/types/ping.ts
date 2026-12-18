@@ -1,3 +1,4 @@
+import type { Lang } from '../utils/i18n';
 /**
  * Tipos compartidos del bot: config de cada servidor, plantillas de contenido, pings y borradores.
  * Se guardan tal cual en data/ como JSON, así que un campo obligatorio nuevo obliga a migrar los
@@ -191,6 +192,8 @@ export interface GuildConfig {
   /** Rutas: canal fijo, rol que registra portales y HO del gremio (ver utils/routes.ts). */
   routes?: RouteSettings;
   contentTypes: ContentTypeConfig[];
+  /** Idioma de las respuestas del bot (ver utils/i18n.ts). Sin valor, español. */
+  language?: Lang;
   /** Versión de la corrección a nombres oficiales del juego ya aplicada (ver data/gameNames.ts). */
   namesVersion?: number;
   createdAt: number;

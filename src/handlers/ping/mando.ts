@@ -26,6 +26,9 @@ import { lootButton } from '../lootHandler';
 import { ggCardButton } from '../ggCardHandler';
 import { partyJoined, partyMax } from '../../utils/party';
 import { isPingFinished, refreshActivePingMessage } from './shared';
+import { Lang, langOf, t } from '../../utils/i18n';
+
+const notCaller = (lang: Lang) => t(lang, '⛔ No eres el Caller de esta salida.', '⛔ Você não é o Caller desta saída.');
 
 // Puede usar el Mando el Caller del ping o un oficial con Gestionar canales.
 export function canCommandPing(
@@ -42,12 +45,13 @@ export function finishedButtons(config: GuildConfig, ping: ActivePing): ButtonBu
 
 // Botones que se muestran al terminar: los de reparto y la tarjeta del GG para compartir.
 function finishedRowButtons(config: GuildConfig, ping: ActivePing): ButtonBuilder[] {
-  const card = ggCardButton(ping);
+  const card = ggCardButton(ping, langOf(config));
   return card ? [...finishedButtons(config, ping), card] : finishedButtons(config, ping);
 }
 
 // Controles del Caller para un ping (mensaje efímero). `notice` es el resultado de la última acción.
 export function callerPanel(config: GuildConfig, ping: ActivePing, notice?: string) {
+  const lang = langOf(config);
   const joined = partyJoined(ping);
   const max = partyMax(ping.roles, ping.partySize);
 
@@ -58,45 +62,63 @@ export function callerPanel(config: GuildConfig, ping: ActivePing, notice?: stri
     const head = notice ? `${notice}\n` : '';
     return {
       content: hasSplits
-        ? `${head}🔒 **${ping.title}** ya terminó (${joined} anotados · ${ping.bench.length} en banca). Reparte o corrige los puntos y el loot:`
-        : `${head}🔒 **${ping.title}** ya terminó.`,
+        ? t(
+            lang,
+            `${head}🔒 **${ping.title}** ya terminó (${joined} anotados · ${ping.bench.length} en banca). Reparte o corrige los puntos y el loot:`,
+            `${head}🔒 **${ping.title}** já terminou (${joined} inscritos · ${ping.bench.length} na reserva). Distribua ou corrija os pontos e o loot:`
+          )
+        : t(lang, `${head}🔒 **${ping.title}** ya terminó.`, `${head}🔒 **${ping.title}** já terminou.`),
       embeds: [],
       components: btns.length ? [new ActionRowBuilder<ButtonBuilder>().addComponents(btns)] : [],
     };
   }
 
-  const embed = baseEmbed(config, 'Mando del Caller')
+  const embed = baseEmbed(config, t(lang, 'Mando del Caller', 'Controle do Caller'))
     .setTitle(`👑 ${ping.title}`.slice(0, 256))
     .setDescription(
-      [
-        `📍 <#${ping.channelId}> · ${ping.status === 'IN_PROGRESS' ? '⚔️ **En ruta**' : '🟢 Abierto'}`,
-        `👥 **${joined}${max ? `/${max}` : ''}** anotados · ${ping.bench.length} en banca`,
-        `⏰ Salida <t:${ping.startTimeUnix}:R>`,
-        '',
-        '**En ruta:** marca que ya salieron',
-        '**¡A voz!:** menciona a todos los anotados en el hilo del ping',
-        '**Cambiar hora:** mueve la salida sin cerrar el ping',
-        '**GG / Cancelar:** cierra el ping y borra voz e hilo',
-        '',
-        '-# Solo tú ves esto. Si lo cierras, vuelve a abrirlo con `/mando`.',
-      ].join('\n')
+      (lang === 'pt'
+        ? [
+            `📍 <#${ping.channelId}> · ${ping.status === 'IN_PROGRESS' ? '⚔️ **A caminho**' : '🟢 Aberto'}`,
+            `👥 **${joined}${max ? `/${max}` : ''}** inscritos · ${ping.bench.length} na reserva`,
+            `⏰ Saída <t:${ping.startTimeUnix}:R>`,
+            '',
+            '**A caminho:** marca que já saíram',
+            '**Pra voz!:** menciona todos os inscritos no tópico do ping',
+            '**Mudar hora:** muda a saída sem fechar o ping',
+            '**GG / Cancelar:** fecha o ping e apaga a voz e o tópico',
+            '',
+            '-# Só você vê isto. Se fechar, abra de novo com `/mando`.',
+          ]
+        : [
+            `📍 <#${ping.channelId}> · ${ping.status === 'IN_PROGRESS' ? '⚔️ **En ruta**' : '🟢 Abierto'}`,
+            `👥 **${joined}${max ? `/${max}` : ''}** anotados · ${ping.bench.length} en banca`,
+            `⏰ Salida <t:${ping.startTimeUnix}:R>`,
+            '',
+            '**En ruta:** marca que ya salieron',
+            '**¡A voz!:** menciona a todos los anotados en el hilo del ping',
+            '**Cambiar hora:** mueve la salida sin cerrar el ping',
+            '**GG / Cancelar:** cierra el ping y borra voz e hilo',
+            '',
+            '-# Solo tú ves esto. Si lo cierras, vuelve a abrirlo con `/mando`.',
+          ]
+      ).join('\n')
     );
   const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder()
       .setCustomId(`caller_action:in_progress:${ping.id}`)
-      .setLabel('En ruta')
+      .setLabel(t(lang, 'En ruta', 'A caminho'))
       .setEmoji('⚔️')
       .setStyle(ButtonStyle.Primary)
       .setDisabled(ping.status === 'IN_PROGRESS'),
-    new ButtonBuilder().setCustomId(`caller_action:notify_voice:${ping.id}`).setLabel('¡A voz!').setEmoji('📢').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId(`caller_action:notify_voice:${ping.id}`).setLabel(t(lang, '¡A voz!', 'Pra voz!')).setEmoji('📢').setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId(`caller_action:close:${ping.id}`).setLabel('GG').setEmoji('🔒').setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId(`caller_action:cancel:${ping.id}`).setLabel('Cancelar').setEmoji('🗑️').setStyle(ButtonStyle.Danger)
+    new ButtonBuilder().setCustomId(`caller_action:cancel:${ping.id}`).setLabel(t(lang, 'Cancelar', 'Cancelar')).setEmoji('🗑️').setStyle(ButtonStyle.Danger)
   );
   // Fila aparte: Discord admite como máximo 5 botones por fila
   const timeRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder()
       .setCustomId(`caller_time:open:${ping.id}`)
-      .setLabel('Cambiar hora')
+      .setLabel(t(lang, 'Cambiar hora', 'Mudar hora'))
       .setEmoji('⏰')
       .setStyle(ButtonStyle.Secondary)
       .setDisabled(ping.status !== 'OPEN')
@@ -115,25 +137,30 @@ export function callerPanel(config: GuildConfig, ping: ActivePing, notice?: stri
  */
 function callerTimePanel(config: GuildConfig, ping: ActivePing, slot: { hour: number; minute: number }) {
   const start = nextUtcStartUnix(slot);
-  const embed = baseEmbed(config, 'Mando del Caller')
-    .setTitle(`⏰ Cambiar hora · ${ping.title}`.slice(0, 256))
+  const lang = langOf(config);
+  const embed = baseEmbed(config, t(lang, 'Mando del Caller', 'Controle do Caller'))
+    .setTitle(`⏰ ${t(lang, 'Cambiar hora', 'Mudar hora')} · ${ping.title}`.slice(0, 256))
     .setDescription(
       [
-        `Ahora: **${ping.timeLabel || formatUtc(draftSlotFromUnix(ping.startTimeUnix))}** · <t:${ping.startTimeUnix}:t> (<t:${ping.startTimeUnix}:R>)`,
-        `Nueva: **${formatUtc(slot)}** · <t:${start}:t> (<t:${start}:R>)`,
+        `${t(lang, 'Ahora', 'Agora')}: **${ping.timeLabel || formatUtc(draftSlotFromUnix(ping.startTimeUnix))}** · <t:${ping.startTimeUnix}:t> (<t:${ping.startTimeUnix}:R>)`,
+        `${t(lang, 'Nueva', 'Nova')}: **${formatUtc(slot)}** · <t:${start}:t> (<t:${start}:R>)`,
         '',
-        '-# Si la hora elegida ya pasó hoy, la salida queda para mañana. Los anotados se mantienen y se avisa en el hilo.',
+        t(
+          lang,
+          '-# Si la hora elegida ya pasó hoy, la salida queda para mañana. Los anotados se mantienen y se avisa en el hilo.',
+          '-# Se a hora escolhida já passou hoje, a saída fica para amanhã. Os inscritos continuam e o tópico é avisado.'
+        ),
       ].join('\n')
     );
-  const [hourRow, minuteRow] = utcTimeSelects(`caller_time:h:${ping.id}:${slot.minute}`, `caller_time:m:${ping.id}:${slot.hour}`, slot);
+  const [hourRow, minuteRow] = utcTimeSelects(`caller_time:h:${ping.id}:${slot.minute}`, `caller_time:m:${ping.id}:${slot.hour}`, slot, lang);
   const buttons = new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder()
       .setCustomId(`caller_time:ok:${ping.id}:${slot.hour}:${slot.minute}`)
-      .setLabel(`Guardar ${formatUtc(slot)}`)
+      .setLabel(`${t(lang, 'Guardar', 'Salvar')} ${formatUtc(slot)}`)
       .setEmoji('✅')
       .setStyle(ButtonStyle.Success)
       .setDisabled(start === ping.startTimeUnix),
-    new ButtonBuilder().setCustomId(`caller_time:back:${ping.id}`).setLabel('Volver').setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId(`caller_time:back:${ping.id}`).setLabel(t(lang, 'Volver', 'Voltar')).setStyle(ButtonStyle.Secondary)
   );
   return { content: '', embeds: [fitEmbed(embed)], components: [hourRow, minuteRow, buttons] };
 }
@@ -148,12 +175,13 @@ function draftSlotFromUnix(unix: number) {
 export async function handleCallerTime(interaction: ButtonInteraction | StringSelectMenuInteraction, config: GuildConfig) {
   const [, step, pingId, a, b] = interaction.customId.split(':');
   const ping = ConfigManager.getPing(config.guildId, pingId);
+  const lang = langOf(config);
   if (!ping) {
-    await interaction.update({ content: '⚠️ Esa salida ya no está guardada.', embeds: [], components: [] });
+    await interaction.update({ content: t(lang, '⚠️ Esa salida ya no está guardada.', '⚠️ Essa saída não está mais salva.'), embeds: [], components: [] });
     return;
   }
   if (!canCommandPing(interaction, ping)) {
-    await interaction.reply({ content: '⛔ No eres el Caller de esta salida.', flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: notCaller(lang), flags: MessageFlags.Ephemeral });
     return;
   }
   if (step === 'back') {
@@ -162,7 +190,7 @@ export async function handleCallerTime(interaction: ButtonInteraction | StringSe
   }
   // Solo antes de salir: en ruta o terminada ya no tiene sentido mover la hora
   if (ping.status !== 'OPEN') {
-    await interaction.update({ ...callerPanel(config, ping, '⚠️ La hora solo se puede cambiar mientras el ping está abierto.'), allowedMentions: { parse: [] } });
+    await interaction.update({ ...callerPanel(config, ping, t(lang, '⚠️ La hora solo se puede cambiar mientras el ping está abierto.', '⚠️ A hora só pode ser mudada enquanto o ping está aberto.')), allowedMentions: { parse: [] } });
     return;
   }
 
@@ -194,7 +222,7 @@ export async function handleCallerTime(interaction: ButtonInteraction | StringSe
 
   // Primero se responde (Discord da 3 s) y después se rehace el mensaje del ping, que tarda más
   await interaction.update({
-    ...callerPanel(config, ping, `✅ Salida movida a **${ping.timeLabel}** (<t:${ping.startTimeUnix}:R>).`),
+    ...callerPanel(config, ping, t(lang, `✅ Salida movida a **${ping.timeLabel}** (<t:${ping.startTimeUnix}:R>).`, `✅ Saída mudada para **${ping.timeLabel}** (<t:${ping.startTimeUnix}:R>).`)),
     allowedMentions: { parse: [] },
   });
   await refreshActivePingMessage(interaction, config, ping);
@@ -206,7 +234,11 @@ export async function handleCallerTime(interaction: ButtonInteraction | StringSe
       if (thread.archived) await thread.setArchived(false).catch(() => null);
       await thread
         .send({
-          content: `⏰ El Caller cambió la hora de salida: **${ping.timeLabel}** · <t:${ping.startTimeUnix}:t> (<t:${ping.startTimeUnix}:R>). Antes era <t:${before}:t>.`,
+          content: t(
+            lang,
+            `⏰ El Caller cambió la hora de salida: **${ping.timeLabel}** · <t:${ping.startTimeUnix}:t> (<t:${ping.startTimeUnix}:R>). Antes era <t:${before}:t>.`,
+            `⏰ O Caller mudou a hora de saída: **${ping.timeLabel}** · <t:${ping.startTimeUnix}:t> (<t:${ping.startTimeUnix}:R>). Antes era <t:${before}:t>.`
+          ),
           allowedMentions: { parse: [] },
         })
         .catch(() => null);
@@ -227,18 +259,20 @@ function commandablePings(interaction: ChatInputCommandInteraction, config: Guil
 // /mando: abre el Mando del Caller, o un selector si tiene varios pings.
 export async function handleMandoCommand(interaction: ChatInputCommandInteraction, config: GuildConfig) {
   const pings = commandablePings(interaction, config);
+  const lang = langOf(config);
   if (pings.length === 0) {
-    await interaction.reply({ content: 'No tienes pings abiertos ni puntos o loot por repartir.', flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: t(lang, 'No tienes pings abiertos ni puntos o loot por repartir.', 'Você não tem pings abertos nem pontos ou loot para distribuir.'), flags: MessageFlags.Ephemeral });
     return;
   }
   if (pings.length === 1) {
     await interaction.reply({ ...callerPanel(config, pings[0]), flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
     return;
   }
-  const status = (p: ActivePing) => (p.status === 'CLOSED' ? 'Terminado · puntos' : p.status === 'IN_PROGRESS' ? 'En ruta' : 'Abierto');
+  const status = (p: ActivePing) =>
+    p.status === 'CLOSED' ? t(lang, 'Terminado · puntos', 'Encerrado · pontos') : p.status === 'IN_PROGRESS' ? t(lang, 'En ruta', 'A caminho') : t(lang, 'Abierto', 'Aberto');
   const select = new StringSelectMenuBuilder()
     .setCustomId('mando_select')
-    .setPlaceholder('Elige la salida')
+    .setPlaceholder(t(lang, 'Elige la salida', 'Escolha a saída'))
     .addOptions(
       pings.map((p) => ({
         label: p.title.slice(0, 100),
@@ -247,7 +281,7 @@ export async function handleMandoCommand(interaction: ChatInputCommandInteractio
       }))
     );
   await interaction.reply({
-    content: '👑 ¿Qué salida quieres mandar?',
+    content: t(lang, '👑 ¿Qué salida quieres mandar?', '👑 Qual saída você quer comandar?'),
     components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(select)],
     flags: MessageFlags.Ephemeral,
   });
@@ -257,9 +291,10 @@ export async function handleMandoCommand(interaction: ChatInputCommandInteractio
 export async function handleCallerStatusAction(interaction: ButtonInteraction, config: GuildConfig) {
   const [, subAction, pingId] = interaction.customId.split(':');
   const ping = ConfigManager.getPing(config.guildId, pingId);
+  const lang = langOf(config);
 
   if (!ping) {
-    await interaction.update({ content: '⚠️ Ping no encontrado.', components: [] });
+    await interaction.update({ content: t(lang, '⚠️ Ping no encontrado.', '⚠️ Ping não encontrado.'), components: [] });
     return;
   }
 
@@ -267,7 +302,7 @@ export async function handleCallerStatusAction(interaction: ButtonInteraction, c
   const isCaller = interaction.user.id === ping.callerId;
   const isOfficer = interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
   if (!isCaller && !isOfficer) {
-    await interaction.reply({ content: '⛔ No eres el Caller de esta salida.', flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: notCaller(lang), flags: MessageFlags.Ephemeral });
     return;
   }
 
@@ -278,7 +313,7 @@ export async function handleCallerStatusAction(interaction: ButtonInteraction, c
     }
     const wait = takeCooldown(`notify:${ping.id}`, COOLDOWNS.notifyVoice);
     if (wait > 0) {
-      await interaction.update({ ...callerPanel(config, ping, `⏳ Ya llamaste a voz hace poco. Espera ${wait} s.`), allowedMentions: { parse: [] } });
+      await interaction.update({ ...callerPanel(config, ping, t(lang, `⏳ Ya llamaste a voz hace poco. Espera ${wait} s.`, `⏳ Você já chamou pra voz há pouco. Espere ${wait} s.`)), allowedMentions: { parse: [] } });
       return;
     }
     const allUserIds = new Set<string>();
@@ -286,7 +321,7 @@ export async function handleCallerStatusAction(interaction: ButtonInteraction, c
     for (const u of ping.bench) allUserIds.add(u.userId);
 
     if (allUserIds.size === 0) {
-      await interaction.update({ ...callerPanel(config, ping, '⚠️ Todavía no se anotó nadie para taggear.'), allowedMentions: { parse: [] } });
+      await interaction.update({ ...callerPanel(config, ping, t(lang, '⚠️ Todavía no se anotó nadie para taggear.', '⚠️ Ninguém se inscreveu ainda para marcar.')), allowedMentions: { parse: [] } });
       return;
     }
 
@@ -297,9 +332,13 @@ export async function handleCallerStatusAction(interaction: ButtonInteraction, c
     // En el hilo del ping para no saturar el canal; si no hay hilo o falla, en el canal del ping.
     // Nunca en interaction.channel: el Mando es privado y puede estar abierto en otro canal (/mando).
     const ids = Array.from(allUserIds);
-    const voiceText = ping.voiceChannelId ? ` al canal de voz <#${ping.voiceChannelId}>` : ' a voz';
+    const voiceText = ping.voiceChannelId ? t(lang, ` al canal de voz <#${ping.voiceChannelId}>`, ` no canal de voz <#${ping.voiceChannelId}>`) : t(lang, ' a voz', ' na voz');
     const message = {
-      content: `🎺 **¡A VOZ TODO EL MUNDO — ${ping.title.toUpperCase()}!**\nEl Caller <@${ping.callerId}> los quiere YA en${voiceText} y montados en \`${ping.departureLocation}\`:\n${ids.map((id) => `<@${id}>`).join(' ')}`,
+      content: t(
+        lang,
+        `🎺 **¡A VOZ TODO EL MUNDO — ${ping.title.toUpperCase()}!**\nEl Caller <@${ping.callerId}> los quiere YA en${voiceText} y montados en \`${ping.departureLocation}\`:\n${ids.map((id) => `<@${id}>`).join(' ')}`,
+        `🎺 **TODO MUNDO PRA VOZ — ${ping.title.toUpperCase()}!**\nO Caller <@${ping.callerId}> quer vocês JÁ${voiceText} e montados em \`${ping.departureLocation}\`:\n${ids.map((id) => `<@${id}>`).join(' ')}`
+      ),
       allowedMentions: { users: ids.slice(0, 100) },
     };
     const sendTo = async (channelId: string | undefined) => {
@@ -318,7 +357,9 @@ export async function handleCallerStatusAction(interaction: ButtonInteraction, c
       ...callerPanel(
         config,
         ping,
-        where ? `✅ Taggeé a toda la party en <#${where}> para que entren a voz.` : `❌ No pude escribir en <#${ping.channelId}>.`
+        where
+          ? t(lang, `✅ Taggeé a toda la party en <#${where}> para que entren a voz.`, `✅ Marquei a party toda em <#${where}> para entrarem na voz.`)
+          : t(lang, `❌ No pude escribir en <#${ping.channelId}>.`, `❌ Não consegui escrever em <#${ping.channelId}>.`)
       ),
       allowedMentions: { parse: [] },
     });
@@ -330,7 +371,7 @@ export async function handleCallerStatusAction(interaction: ButtonInteraction, c
       ping.status = 'IN_PROGRESS';
       ConfigManager.savePing(config.guildId, ping);
     }
-    await interaction.update({ ...callerPanel(config, ping, isPingFinished(ping) ? undefined : '⚔️ Party marcada como **EN RUTA**.'), allowedMentions: { parse: [] } });
+    await interaction.update({ ...callerPanel(config, ping, isPingFinished(ping) ? undefined : t(lang, '⚔️ Party marcada como **EN RUTA**.', '⚔️ Party marcada como **A CAMINHO**.')), allowedMentions: { parse: [] } });
     await refreshActivePingMessage(interaction, config, ping);
     return;
   }
@@ -361,8 +402,12 @@ export async function handleCallerStatusAction(interaction: ButtonInteraction, c
     await interaction.update({
       content:
         subAction === 'close'
-          ? `🔒 **¡GG!** Salida terminada; borré la voz y el hilo.${hasSplits ? '\nAhora reparte los puntos y el loot de los que fueron, y comparte la tarjeta del GG:' : '\nComparte la tarjeta del GG con tu gremio:'}`
-          : '🔴 Salida cancelada (F); borré el ping, la voz y el hilo.',
+          ? t(
+              lang,
+              `🔒 **¡GG!** Salida terminada; borré la voz y el hilo.${hasSplits ? '\nAhora reparte los puntos y el loot de los que fueron, y comparte la tarjeta del GG:' : '\nComparte la tarjeta del GG con tu gremio:'}`,
+              `🔒 **GG!** Saída encerrada; apaguei a voz e o tópico.${hasSplits ? '\nAgora distribua os pontos e o loot de quem foi, e compartilhe o card do GG:' : '\nCompartilhe o card do GG com sua guilda:'}`
+            )
+          : t(lang, '🔴 Salida cancelada (F); borré el ping, la voz y el hilo.', '🔴 Saída cancelada (F); apaguei o ping, a voz e o tópico.'),
       embeds: [],
       components: btns.length ? [new ActionRowBuilder<ButtonBuilder>().addComponents(btns)] : [],
     });

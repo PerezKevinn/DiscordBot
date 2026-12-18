@@ -21,22 +21,27 @@ import { cleanPlayerText, COOLDOWNS, takeCooldown } from '../../utils/security';
 import { canCreatePings } from '../../utils/permissions';
 import { movedToPanelReply } from '../../utils/panelLink';
 import { joinGoesToBench } from '../../utils/party';
-import { NO_CALLER_PERMS, getOrInitDraft, isPingFinished, refreshActivePingMessage, removeUserFromPing } from './shared';
+import { noCallerPerms, getOrInitDraft, isPingFinished, refreshActivePingMessage, removeUserFromPing } from './shared';
 import { callerPanel, canCommandPing } from './mando';
+import { Lang, langOf, t } from '../../utils/i18n';
+
+const notActive = (lang: Lang) => t(lang, '⚠️ Este ping ya no está activo.', '⚠️ Este ping não está mais ativo.');
+const slowDown = (lang: Lang) => t(lang, '⏳ Despacio, vuelve a intentarlo en un segundo.', '⏳ Calma, tente de novo em um segundo.');
 
 // Botones del ping publicado: Arma/IP, Bajarme, Builds y, en pings antiguos, el Mando.
 export async function handlePingActionButtons(interaction: ButtonInteraction, config: GuildConfig, displayName: string) {
   const [action, pingId] = interaction.customId.split(':');
   const ping = ConfigManager.getPing(config.guildId, pingId);
+  const lang = langOf(config);
 
   if (!ping) {
-    await interaction.reply({ content: '⚠️ Este ping ya no está activo.', flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: notActive(lang), flags: MessageFlags.Ephemeral });
     return;
   }
 
   if (action === 'ping_btn_builds') {
     if (takeCooldown(`builds:${interaction.user.id}`, 3000) > 0) {
-      await interaction.reply({ content: '⏳ Un momento…', flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: t(lang, '⏳ Un momento…', '⏳ Um momento…'), flags: MessageFlags.Ephemeral });
       return;
     }
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -44,7 +49,7 @@ export async function handlePingActionButtons(interaction: ButtonInteraction, co
     await interaction.editReply(
       card
         ? { files: [new AttachmentBuilder(card, { name: 'builds.png' })] }
-        : { content: 'Esta salida no tiene builds definidas.' }
+        : { content: t(lang, 'Esta salida no tiene builds definidas.', 'Esta saída não tem builds definidas.') }
     );
     return;
   }
@@ -53,7 +58,7 @@ export async function handlePingActionButtons(interaction: ButtonInteraction, co
   if (action === 'ping_btn_caller') {
     if (!canCommandPing(interaction, ping)) {
       await interaction.reply({
-        content: `⛔ Solo el Caller (<@${ping.callerId}>) o un Oficial puede tocar esto.`,
+        content: t(lang, `⛔ Solo el Caller (<@${ping.callerId}>) o un Oficial puede tocar esto.`, `⛔ Só o Caller (<@${ping.callerId}>) ou um Oficial pode mexer nisso.`),
         flags: MessageFlags.Ephemeral,
         allowedMentions: { parse: [] },
       });
@@ -64,12 +69,12 @@ export async function handlePingActionButtons(interaction: ButtonInteraction, co
   }
 
   if (isPingFinished(ping)) {
-    await interaction.reply({ content: '🔒 Esta salida ya terminó.', flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: t(lang, '🔒 Esta salida ya terminó.', '🔒 Esta saída já terminou.'), flags: MessageFlags.Ephemeral });
     return;
   }
 
   if ((action === 'ping_btn_flex' || action === 'ping_btn_leave') && takeCooldown(`roster:${interaction.user.id}`, COOLDOWNS.rosterAction) > 0) {
-    await interaction.reply({ content: '⏳ Despacio, vuelve a intentarlo en un segundo.', flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: slowDown(lang), flags: MessageFlags.Ephemeral });
     return;
   }
 
@@ -80,7 +85,7 @@ export async function handlePingActionButtons(interaction: ButtonInteraction, co
       username: interaction.user.username,
       displayName,
       joinedAt: Date.now(),
-      customWeapon: prevWeapon || 'Flex / Cualquier Rol',
+      customWeapon: prevWeapon || t(lang, 'Flex / Cualquier Rol', 'Flex / Qualquer Função'),
     });
     ConfigManager.savePing(config.guildId, ping);
     await refreshActivePingMessage(interaction, config, ping);
@@ -101,14 +106,14 @@ export async function handlePingActionButtons(interaction: ButtonInteraction, co
   }
 
   if (action === 'ping_btn_weapon') {
-    const modal = new ModalBuilder().setCustomId(`ping_modal_weapon:${ping.id}`).setTitle('Arma e IP');
+    const modal = new ModalBuilder().setCustomId(`ping_modal_weapon:${ping.id}`).setTitle(t(lang, 'Arma e IP', 'Arma e IP'));
     modal.addComponents(
       new ActionRowBuilder<TextInputBuilder>().addComponents(
         new TextInputBuilder()
           .setCustomId('input_weapon_note')
-          .setLabel('¿Qué arma e IP llevas?')
+          .setLabel(t(lang, '¿Qué arma e IP llevas?', 'Qual arma e IP você leva?'))
           .setStyle(TextInputStyle.Short)
-          .setPlaceholder('Ej: Maza íncubo 1500 IP / Santificador 8.2')
+          .setPlaceholder(t(lang, 'Ej: Maza íncubo 1500 IP / Santificador 8.2', 'Ex: Maça Íncubo 1500 IP / Santificador 8.2'))
           .setMaxLength(45)
           .setRequired(true)
       )
@@ -120,20 +125,21 @@ export async function handlePingActionButtons(interaction: ButtonInteraction, co
 /** Menú ping_role_select:<ping> del ping publicado: el jugador elige su rol (o va a la banca si está lleno). */
 export async function handlePingRoleSelect(interaction: StringSelectMenuInteraction, config: GuildConfig, displayName: string) {
   const { customId, values } = interaction;
+  const lang = langOf(config);
   if (takeCooldown(`roster:${interaction.user.id}`, COOLDOWNS.rosterAction) > 0) {
-    await interaction.reply({ content: '⏳ Despacio, vuelve a intentarlo en un segundo.', flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: slowDown(lang), flags: MessageFlags.Ephemeral });
     return;
   }
   const pingId = customId.split(':')[1];
   const ping = ConfigManager.getPing(config.guildId, pingId);
   if (!ping || isPingFinished(ping)) {
-    await interaction.reply({ content: '⚠️ Este ping ya no está activo.', flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: notActive(lang), flags: MessageFlags.Ephemeral });
     return;
   }
   const selectedRoleId = values[0];
   const roleObj = ping.roles.find((r) => r.id === selectedRoleId);
   if (!roleObj) {
-    await interaction.reply({ content: '⚠️ Rol inválido.', flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: t(lang, '⚠️ Rol inválido.', '⚠️ Função inválida.'), flags: MessageFlags.Ephemeral });
     return;
   }
 
@@ -152,7 +158,7 @@ export async function handlePingRoleSelect(interaction: StringSelectMenuInteract
     // Rol lleno o party completa: va a la banca, con el rol que quería como nota.
     ping.bench.push({
       ...entry,
-      customWeapon: prevWeapon ? `${prevWeapon} (Cola: ${roleObj.label})` : `Cola: ${roleObj.label}`,
+      customWeapon: prevWeapon ? `${prevWeapon} (${t(lang, 'Cola', 'Fila')}: ${roleObj.label})` : `${t(lang, 'Cola', 'Fila')}: ${roleObj.label}`,
     });
   } else {
     currentList.push({ ...entry, customWeapon: prevWeapon });
@@ -166,6 +172,7 @@ export async function handlePingRoleSelect(interaction: StringSelectMenuInteract
 // Formularios: detalles del asistente, roles personalizados, Arma/IP y los de versiones anteriores.
 export async function handleModalSubmissions(interaction: ModalSubmitInteraction, config: GuildConfig, displayName: string) {
   const { customId } = interaction;
+  const lang = langOf(config);
 
   if (customId.startsWith('compo_')) {
     await interaction.reply({ ...movedToPanelReply(config.guildId), flags: MessageFlags.Ephemeral });
@@ -181,7 +188,7 @@ export async function handleModalSubmissions(interaction: ModalSubmitInteraction
   // en el panel web, así que no se aplica nada y se muestra el asistente actual.
   if (customId === 'wizard_modal_details' || customId === 'wizard_modal_custom_roles') {
     if (!canCreatePings(interaction, config)) {
-      await interaction.reply({ content: NO_CALLER_PERMS, flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: noCallerPerms(config), flags: MessageFlags.Ephemeral });
       return;
     }
     await replyWizard(getOrInitDraft(config, interaction.user.id, displayName));
@@ -199,13 +206,13 @@ export async function handleModalSubmissions(interaction: ModalSubmitInteraction
     const pingId = customId.split(':')[1];
     const weaponNote = cleanPlayerText(interaction.fields.getTextInputValue('input_weapon_note'), 45);
     if (!weaponNote) {
-      await interaction.reply({ content: '❌ Escribe tu arma o IP.', flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: t(lang, '❌ Escribe tu arma o IP.', '❌ Escreva sua arma ou IP.'), flags: MessageFlags.Ephemeral });
       return;
     }
     const ping = ConfigManager.getPing(config.guildId, pingId);
 
     if (!ping || isPingFinished(ping)) {
-      await interaction.reply({ content: '⚠️ Este ping ya no está activo.', flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: notActive(lang), flags: MessageFlags.Ephemeral });
       return;
     }
 
@@ -238,8 +245,8 @@ export async function handleModalSubmissions(interaction: ModalSubmitInteraction
     await refreshActivePingMessage(interaction, config, ping);
     await interaction.editReply({
       content: found
-        ? `🗡️ Tu arma/IP (**${weaponNote}**) quedó registrada en el roster.`
-        : `🗡️ Te anoté en **Banca** con **${weaponNote}**. Elige rol en el menú si quieres un puesto fijo.`,
+        ? t(lang, `🗡️ Tu arma/IP (**${weaponNote}**) quedó registrada en el roster.`, `🗡️ Sua arma/IP (**${weaponNote}**) ficou registrada no roster.`)
+        : t(lang, `🗡️ Te anoté en **Banca** con **${weaponNote}**. Elige rol en el menú si quieres un puesto fijo.`, `🗡️ Coloquei você na **Reserva** com **${weaponNote}**. Escolha uma função no menu se quiser uma vaga fixa.`),
     });
   }
 }

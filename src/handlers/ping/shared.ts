@@ -8,9 +8,14 @@ import { ConfigManager } from '../../utils/configManager';
 import { defaultMentionFor } from '../../utils/panelBuilder';
 import { buildPingMessagePayload } from '../../utils/pingBuilder';
 import { defaultUtcSlot, formatUtc, nextUtcStartUnix } from '../../utils/pingTime';
+import { langOf, t } from '../../utils/i18n';
 
-export const NO_CALLER_PERMS = '⛔ Solo los Callers (o admins) pueden tirar pings en este servidor.';
-export const NO_ADMIN_PERMS = '⛔ Necesitas el permiso **Gestionar servidor** para hacer esto.';
+export function noCallerPerms(config: GuildConfig): string {
+  return t(langOf(config), '⛔ Solo los Callers (o admins) pueden tirar pings en este servidor.', '⛔ Só os Callers (ou admins) podem soltar pings neste servidor.');
+}
+export function noAdminPerms(config: GuildConfig): string {
+  return t(langOf(config), '⛔ Necesitas el permiso **Gestionar servidor** para hacer esto.', '⛔ Você precisa da permissão **Gerenciar servidor** para fazer isso.');
+}
 
 // Devuelve el borrador del Caller en este servidor o crea uno con el primer contenido.
 export function getOrInitDraft(

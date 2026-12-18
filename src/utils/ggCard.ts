@@ -16,14 +16,15 @@ import { StatEvent, summarize } from './killStats';
 import { getGuildLogo } from './logo';
 import { PointsAward, participantsOf } from './points';
 import { PING_MARGIN_MS } from './regear';
+import { Lang, t } from './i18n';
 
 /** customId del botón de la tarjeta: ggc:<pingId>. */
 export const GG_CARD_PREFIX = 'ggc:';
 
 /** Botón de la tarjeta para una salida terminada con GG, o null si no lo está. */
-export function ggCardButton(ping: ActivePing): ButtonBuilder | null {
+export function ggCardButton(ping: ActivePing, lang: Lang = 'es'): ButtonBuilder | null {
   if (ping.status !== 'CLOSED') return null;
-  return new ButtonBuilder().setCustomId(`${GG_CARD_PREFIX}${ping.id}`).setLabel('Tarjeta del GG').setEmoji('📸').setStyle(ButtonStyle.Secondary);
+  return new ButtonBuilder().setCustomId(`${GG_CARD_PREFIX}${ping.id}`).setLabel(t(lang, 'Tarjeta del GG', 'Card do GG')).setEmoji('📸').setStyle(ButtonStyle.Secondary);
 }
 
 export const GG_CARD_WIDTH = 1200;
@@ -47,6 +48,7 @@ export interface GgCardData {
   roster: Array<{ role: string; names: string[] }>;
   brand: string;
   site: string;
+  lang: Lang;
 }
 
 /** Ventana de la salida para el killboard: la misma que usan los regears. */
@@ -74,7 +76,7 @@ export function durationMinutes(ping: ActivePing): number | null {
 }
 
 /** "1 h 25 min", "40 min". */
-export function durationLabel(minutes: number | null): string {
+export function durationLabel(minutes: number | null, _lang: Lang = 'es'): string {
   if (minutes === null) return '—';
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
@@ -89,7 +91,8 @@ export function ggCardData(
   events: StatEvent[],
   award: PointsAward | undefined,
   brand: string,
-  site = 'massup.shop'
+  site = 'massup.shop',
+  lang: Lang = 'es'
 ): GgCardData {
   const participants = participantsOf(ping);
   const s = events.length ? summarize(events, 1) : null;
@@ -102,7 +105,7 @@ export function ggCardData(
     const best = [...award.entries].sort((a, b) => b.points - a.points)[0];
     const tied = award.entries.filter((e) => e.points === best.points).length;
     // Si todos tienen lo mismo no hay MVP por puntos.
-    if (best.points > 0 && tied === 1) mvp = { name: best.name, reason: `${best.points} puntos` };
+    if (best.points > 0 && tied === 1) mvp = { name: best.name, reason: `${best.points} ${t(lang, 'puntos', 'pontos')}` };
   }
 
   const roster: GgCardData['roster'] = [];
@@ -110,7 +113,7 @@ export function ggCardData(
     const names = (ping.roster[role.id] ?? []).map((u) => u.displayName || u.username);
     if (names.length) roster.push({ role: role.label, names });
   }
-  if (ping.bench.length) roster.push({ role: 'Banca', names: ping.bench.map((u) => u.displayName || u.username) });
+  if (ping.bench.length) roster.push({ role: t(lang, 'Banca', 'Reserva'), names: ping.bench.map((u) => u.displayName || u.username) });
 
   return {
     guildName: config.guildName,
@@ -124,11 +127,12 @@ export function ggCardData(
     roster,
     brand,
     site,
+    lang,
   };
 }
 
 /** Líneas de la columna de la party: "Rol" seguido de sus nombres, recortado a `max` líneas. */
-export function rosterLines(roster: GgCardData['roster'], max = MAX_ROSTER_LINES): Array<{ text: string; head: boolean }> {
+export function rosterLines(roster: GgCardData['roster'], max = MAX_ROSTER_LINES, lang: Lang = 'es'): Array<{ text: string; head: boolean }> {
   const lines: Array<{ text: string; head: boolean }> = [];
   const total = roster.reduce((n, r) => n + r.names.length, 0);
   let shown = 0;
@@ -141,7 +145,7 @@ export function rosterLines(roster: GgCardData['roster'], max = MAX_ROSTER_LINES
       shown++;
     }
   }
-  if (shown < total) lines.push({ text: `y ${total - shown} más`, head: true });
+  if (shown < total) lines.push({ text: t(lang, `y ${total - shown} más`, `e mais ${total - shown}`), head: true });
   return lines;
 }
 
@@ -168,6 +172,7 @@ function statBox(ctx: SKRSContext2D, x: number, y: number, w: number, label: str
 
 /** Dibuja la tarjeta. Recibe la config ya filtrada por plan (brandForRender) para el logo. */
 export async function generateGgCard(data: GgCardData, config: GuildConfig): Promise<Buffer> {
+  const L = (es: string, pt: string) => t(data.lang, es, pt);
   const W = GG_CARD_WIDTH;
   const H = GG_CARD_HEIGHT;
   const canvas = createCanvas(W, H);
@@ -223,8 +228,9 @@ export async function generateGgCard(data: GgCardData, config: GuildConfig): Pro
 
   ctx.font = `bold 64px ${FONT_STACK}`;
   ctx.fillStyle = '#FFE57F';
-  ctx.fillText('¡GG!', left, 144);
-  const ggWidth = ctx.measureText('¡GG! ').width;
+  const gg = L('¡GG!', 'GG!');
+  ctx.fillText(gg, left, 144);
+  const ggWidth = ctx.measureText(`${gg} `).width;
   let size = 34;
   ctx.font = `bold ${size}px ${FONT_STACK}`;
   const title = data.title.toUpperCase();
@@ -241,13 +247,13 @@ export async function generateGgCard(data: GgCardData, config: GuildConfig): Pro
 
   // Cifras: party y duración siempre; kills, muertes y fama si hay datos del killboard.
   const boxes: Array<[string, string, string?]> = [
-    ['Jugadores', String(data.players)],
-    ['Duración', durationLabel(data.minutes)],
+    [L('Jugadores', 'Jogadores'), String(data.players)],
+    [L('Duración', 'Duração'), durationLabel(data.minutes)],
   ];
   if (data.combat) {
     boxes.push(['Kills', String(data.combat.kills), '#7CFC9A']);
-    boxes.push(['Muertes', String(data.combat.deaths), '#FF8A8A']);
-    boxes.push(['Fama', shortNumber(data.combat.fame), '#FFE57F']);
+    boxes.push([L('Muertes', 'Mortes'), String(data.combat.deaths), '#FF8A8A']);
+    boxes.push([L('Fama', 'Fama'), shortNumber(data.combat.fame), '#FFE57F']);
   }
   const areaX = 52;
   const areaW = 760;
@@ -268,7 +274,7 @@ export async function generateGgCard(data: GgCardData, config: GuildConfig): Pro
   ctx.textAlign = 'left';
   ctx.font = `bold 16px ${FONT_STACK}`;
   ctx.fillStyle = '#D4AF37';
-  ctx.fillText(data.mvp ? 'MVP DE LA SALIDA' : 'CALLER', areaX + 30, 392);
+  ctx.fillText(data.mvp ? L('MVP DE LA SALIDA', 'MVP DA SAÍDA') : 'CALLER', areaX + 30, 392);
   ctx.font = `bold 44px ${FONT_STACK}`;
   ctx.fillStyle = '#FFFFFF';
   const mvpName = data.mvp ? data.mvp.name : data.callerName;
@@ -292,13 +298,13 @@ export async function generateGgCard(data: GgCardData, config: GuildConfig): Pro
   ctx.textAlign = 'left';
   ctx.font = `bold 16px ${FONT_STACK}`;
   ctx.fillStyle = '#D4AF37';
-  ctx.fillText('LA PARTY', colX + 24, 96);
+  ctx.fillText(L('LA PARTY', 'A PARTY'), colX + 24, 96);
   let y = 130;
-  const lines = rosterLines(data.roster);
+  const lines = rosterLines(data.roster, MAX_ROSTER_LINES, data.lang);
   if (!lines.length) {
     ctx.font = `16px ${FONT_STACK}`;
     ctx.fillStyle = '#B8B8C8';
-    ctx.fillText('Nadie se anotó', colX + 24, y);
+    ctx.fillText(L('Nadie se anotó', 'Ninguém se inscreveu'), colX + 24, y);
   }
   for (const line of lines) {
     ctx.font = line.head ? `bold 15px ${FONT_STACK}` : `17px ${FONT_STACK}`;
@@ -311,10 +317,10 @@ export async function generateGgCard(data: GgCardData, config: GuildConfig): Pro
   ctx.textAlign = 'center';
   ctx.font = `bold 20px ${FONT_STACK}`;
   ctx.fillStyle = '#FFE57F';
-  ctx.fillText(`Organizado con ${data.brand}`, W / 2, H - 82);
+  ctx.fillText(`${L('Organizado con', 'Organizado com')} ${data.brand}`, W / 2, H - 82);
   ctx.font = `16px ${FONT_STACK}`;
   ctx.fillStyle = 'rgba(255, 229, 127, 0.7)';
-  ctx.fillText(`El bot de gremios de Albion Online  •  ${data.site}`, W / 2, H - 54);
+  ctx.fillText(`${L('El bot de gremios de Albion Online', 'O bot de guildas de Albion Online')}  •  ${data.site}`, W / 2, H - 54);
 
   return canvas.toBuffer('image/png');
 }

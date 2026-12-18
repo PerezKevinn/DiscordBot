@@ -7,8 +7,9 @@ import { ConfigManager } from '../../utils/configManager';
 import { buildWizardStepMessage, effectiveMention, mentionChoices, nextMention, defaultMentionFor } from '../../utils/panelBuilder';
 import { canCreatePings, canMentionEveryone } from '../../utils/permissions';
 import { draftSlot, formatUtc, nextUtcStartUnix } from '../../utils/pingTime';
-import { NO_CALLER_PERMS, getOrInitDraft } from './shared';
+import { noCallerPerms, getOrInitDraft } from './shared';
 import { launchOfficialPing } from './launch';
+import { langOf, t } from '../../utils/i18n';
 
 /**
  * Botones del asistente de creación (wizard_* y panel_start_ping_wizard). Recibe también los botones
@@ -19,7 +20,7 @@ export async function handleWizardButton(interaction: ButtonInteraction, config:
 
   if (customId.startsWith('wizard_') || customId === 'panel_start_ping_wizard') {
     if (!canCreatePings(interaction, config)) {
-      await interaction.reply({ content: NO_CALLER_PERMS, flags: MessageFlags.Ephemeral });
+      await interaction.reply({ content: noCallerPerms(config), flags: MessageFlags.Ephemeral });
       return;
     }
   }
@@ -47,7 +48,7 @@ export async function handleWizardButton(interaction: ButtonInteraction, config:
 
   if (customId === 'wizard_btn_cancel') {
     ConfigManager.clearDraft(config.guildId, interaction.user.id);
-    await interaction.update({ content: '❌ Creación de ping cancelada.', embeds: [], components: [] });
+    await interaction.update({ content: t(langOf(config), '❌ Creación de ping cancelada.', '❌ Criação de ping cancelada.'), embeds: [], components: [] });
     return;
   }
 
@@ -61,7 +62,7 @@ export async function handleWizardButton(interaction: ButtonInteraction, config:
 export async function handleWizardSelect(interaction: StringSelectMenuInteraction, config: GuildConfig, displayName: string) {
   const { customId, values } = interaction;
   if (!canCreatePings(interaction, config)) {
-    await interaction.reply({ content: NO_CALLER_PERMS, flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: noCallerPerms(config), flags: MessageFlags.Ephemeral });
     return;
   }
   const draft = getOrInitDraft(config, interaction.user.id, displayName);

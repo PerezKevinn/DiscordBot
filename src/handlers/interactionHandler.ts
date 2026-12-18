@@ -13,7 +13,7 @@ import { Interaction, PermissionFlagsBits, MessageFlags } from 'discord.js';
 import { ConfigManager } from '../utils/configManager';
 import { buildFixedCallerPanel, buildWizardStepMessage } from '../utils/panelBuilder';
 import { canCreatePings, displayNameOf, isGuildManager } from '../utils/permissions';
-import { handlePanelCommand, handlePlanAdminCommand, handlePlanCommand, handleRedeemCommand, handleVoteCommand } from './configCommands';
+import { handlePanelCommand, handlePlanAdminCommand, handlePlanCommand, handleRedeemCommand, handleVoteCommand, handleLanguageCommand } from './configCommands';
 import { applyEntitlement } from '../utils/memberships';
 import { movedToPanelReply } from '../utils/panelLink';
 import { handlePointsCommand, handlePointsInteraction, handleRankingAutocomplete, handleRankingCommand } from './pointsHandler';
@@ -31,7 +31,7 @@ import { reportError } from '../utils/alerts';
 import { trackCallerPanel } from '../utils/callerPanel';
 import { handleAlertAutocomplete, handleAlertCommand, handleAlertInteraction, isAlertInteraction } from './alertHandler';
 import { describeExpired, isExpiredInteractionError, maxEventLoopBlockMs } from '../utils/interactionTiming';
-import { NO_ADMIN_PERMS, NO_CALLER_PERMS, getOrInitDraft } from './ping/shared';
+import { noAdminPerms, noCallerPerms, getOrInitDraft } from './ping/shared';
 import { callerPanel, canCommandPing, handleCallerStatusAction, handleCallerTime, handleMandoCommand } from './ping/mando';
 import { handleModalSubmissions, handlePingActionButtons, handlePingRoleSelect } from './ping/roster';
 import { handleWizardButton, handleWizardSelect } from './ping/wizard';
@@ -152,6 +152,7 @@ export async function handleInteraction(interaction: Interaction) {
       }
       if (commandName === 'plan') return handlePlanCommand(interaction, config);
       if (commandName === 'votar') return handleVoteCommand(interaction);
+      if (commandName === 'idioma') return handleLanguageCommand(interaction, config);
       if (commandName === 'plan-admin') return handlePlanAdminCommand(interaction);
       if (commandName === 'canjear') return handleRedeemCommand(interaction, config);
       if (commandName === 'ranking') return handleRankingCommand(interaction, config);
@@ -173,7 +174,7 @@ export async function handleInteraction(interaction: Interaction) {
 
       if (commandName === 'panel-ping') {
         if (!isGuildManager(interaction) && !interaction.memberPermissions?.has(PermissionFlagsBits.ManageMessages)) {
-          await interaction.reply({ content: NO_ADMIN_PERMS, flags: MessageFlags.Ephemeral });
+          await interaction.reply({ content: noAdminPerms(config), flags: MessageFlags.Ephemeral });
           return;
         }
         await interaction.reply({ content: '✅ **Panel de Callers desplegado en este canal.**', flags: MessageFlags.Ephemeral });
@@ -188,7 +189,7 @@ export async function handleInteraction(interaction: Interaction) {
 
       if (commandName === 'ping') {
         if (!canCreatePings(interaction, config)) {
-          await interaction.reply({ content: NO_CALLER_PERMS, flags: MessageFlags.Ephemeral });
+          await interaction.reply({ content: noCallerPerms(config), flags: MessageFlags.Ephemeral });
           return;
         }
         const draft = getOrInitDraft(config, interaction.user.id, displayName, interaction.user.displayAvatarURL());
@@ -305,7 +306,7 @@ export async function handleInteraction(interaction: Interaction) {
     // que solo se vuelve a mostrar el asistente actual.
     if (interaction.isChannelSelectMenu() && interaction.customId === 'wizard_select_channel') {
       if (!canCreatePings(interaction, config)) {
-        await interaction.reply({ content: NO_CALLER_PERMS, flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: noCallerPerms(config), flags: MessageFlags.Ephemeral });
         return;
       }
       const draft = getOrInitDraft(config, interaction.user.id, displayName);

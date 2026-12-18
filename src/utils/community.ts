@@ -23,6 +23,7 @@ import { ConfigManager } from './configManager';
 import { MembershipError, startTrial, TRIAL_DAYS, TRIAL_TIER, trialBlocker } from './memberships';
 import { botBrandName, TIER_INFO, tierLabel } from './plans';
 import { UI_COLORS } from './ui';
+import { Lang, t } from './i18n';
 
 const DEFAULT_SUPPORT_INVITE = 'https://discord.gg/PwePmR8gak';
 /** customId del botón que activa la prueba de Premium. */
@@ -46,8 +47,12 @@ export function supportButton(label = 'Servidor de soporte'): ButtonBuilder {
 }
 
 /** Botón que activa la prueba de Premium de 7 días. */
-export function trialButton(): ButtonBuilder {
-  return new ButtonBuilder().setCustomId(TRIAL_BUTTON).setStyle(ButtonStyle.Success).setLabel(`Probar ${TIER_INFO[TRIAL_TIER].name} ${TRIAL_DAYS} días`).setEmoji('🎁');
+export function trialButton(lang: Lang = 'es'): ButtonBuilder {
+  return new ButtonBuilder()
+    .setCustomId(TRIAL_BUTTON)
+    .setStyle(ButtonStyle.Success)
+    .setLabel(t(lang, `Probar ${TIER_INFO[TRIAL_TIER].name} ${TRIAL_DAYS} días`, `Testar ${TIER_INFO[TRIAL_TIER].name} ${TRIAL_DAYS} dias`))
+    .setEmoji('🎁');
 }
 
 /** Texto corto para los errores: dónde pedir ayuda. */
@@ -70,8 +75,27 @@ export async function isSupportMember(client: Client, userId: string): Promise<b
 // ---------- Bienvenida ----------
 
 /** Embed de bienvenida al añadir el bot a un servidor. */
-export function welcomeEmbed(panelUrl: string | null): EmbedBuilder {
+export function welcomeEmbed(panelUrl: string | null, lang: Lang = 'es'): EmbedBuilder {
   const name = botBrandName();
+  if (lang === 'pt') {
+    return new EmbedBuilder()
+      .setColor(UI_COLORS.brand)
+      .setTitle(`👋 Valeu por adicionar o ${name}!`)
+      .setDescription(
+        [
+          'Deixe tudo pronto em poucos minutos:',
+          '',
+          `**1.** ${panelUrl ? 'Clique em **Abrir o painel** ou escreva \`/panel\`' : 'Escreva \`/panel\`'} (precisa de *Gerenciar servidor*): o guia de **Primeiros passos** deixa Callers, canal e avisos prontos em 5 missões rápidas.`,
+          '**2.** Teste um ping com `/ping`: sua galera entra na função direto pela mensagem.',
+          '**3.** Ative o que servir: killboard, regear, tickets, vínculos do Albion ou rotas com `/ruta`.',
+          '',
+          '🇧🇷 O bot já responde em **português** neste servidor. Para mudar, use `/idioma`.',
+          `💬 **Dúvidas?** No servidor de suporte a gente te ajuda, e as novidades saem lá primeiro.`,
+          `🎁 **Teste ${tierLabel(TRIAL_TIER)} por ${TRIAL_DAYS} dias grátis:** entre no servidor de suporte e clique no botão abaixo.`,
+        ].join('\n')
+      )
+      .setFooter({ text: `${name} · use /plan para ver o que cada plano inclui` });
+  }
   return new EmbedBuilder()
     .setColor(UI_COLORS.brand)
     .setTitle(`👋 ¡Gracias por añadir ${name}!`)
@@ -86,16 +110,17 @@ export function welcomeEmbed(panelUrl: string | null): EmbedBuilder {
         `💬 **¿Dudas?** En el servidor de soporte te ayudamos, y ahí salen las novedades antes que en ningún sitio.`,
         `📣 **Novedades en tu servidor:** en el servidor de soporte, entra en \`#novedades\` y pulsa **Seguir**. Cada novedad llegará sola a un canal tuyo.`,
         `🎁 **Prueba ${tierLabel(TRIAL_TIER)} ${TRIAL_DAYS} días gratis:** únete al servidor de soporte y pulsa el botón de abajo.`,
+        '-# 🇧🇷 Bot também em português: `/idioma`',
       ].join('\n')
     )
     .setFooter({ text: `${name} · usa /plan para ver qué incluye cada plan` });
 }
 
 /** Botones de la bienvenida: panel, soporte y prueba de Premium. */
-export function welcomeButtons(panelUrl: string | null) {
+export function welcomeButtons(panelUrl: string | null, lang: Lang = 'es') {
   const row = new ActionRowBuilder<ButtonBuilder>();
-  if (panelUrl) row.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(panelUrl).setLabel('Abrir el panel').setEmoji('🖥️'));
-  row.addComponents(supportButton(), trialButton());
+  if (panelUrl) row.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(panelUrl).setLabel(t(lang, 'Abrir el panel', 'Abrir o painel')).setEmoji('🖥️'));
+  row.addComponents(supportButton(t(lang, 'Servidor de soporte', 'Servidor de suporte')), trialButton(lang));
   return [row];
 }
 
@@ -103,8 +128,8 @@ export function welcomeButtons(panelUrl: string | null) {
  * Envía la bienvenida al añadir el bot: en el canal de sistema del servidor si el bot puede
  * escribir ahí y, si no, por privado al dueño. Si nada funciona, no hace nada.
  */
-export async function sendWelcome(guild: Guild, panelUrl: string | null): Promise<void> {
-  const payload = { embeds: [welcomeEmbed(panelUrl)], components: welcomeButtons(panelUrl), allowedMentions: { parse: [] as [] } };
+export async function sendWelcome(guild: Guild, panelUrl: string | null, lang: Lang = 'es'): Promise<void> {
+  const payload = { embeds: [welcomeEmbed(panelUrl, lang)], components: welcomeButtons(panelUrl, lang), allowedMentions: { parse: [] as [] } };
   const me = guild.members.me;
   const system = guild.systemChannel;
   if (system && system.type === ChannelType.GuildText && me && system.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {

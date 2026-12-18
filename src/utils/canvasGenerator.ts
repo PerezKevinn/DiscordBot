@@ -8,6 +8,7 @@ import { FONT_STACK } from './fonts';
 import { getGuildLogo } from './logo';
 import { ActivePing, ContentTypeConfig, GuildConfig } from '../types/ping';
 import { partyJoined, partyMax } from './party';
+import type { Lang } from './i18n';
 
 // Traza (sin pintar) un rectángulo con las esquinas cortadas en diagonal.
 export function drawBeveledRect(
@@ -145,6 +146,17 @@ export const PING_BANNER_LABELS_ES: PingBannerLabels = {
   inParty: 'EN LA PARTY',
   status: { OPEN: 'MASS UP ABIERTO', IN_PROGRESS: 'EN RUTA / ROAMING', CLOSED: 'GG / TERMINADO', CANCELLED: 'SE CANCELA' },
 };
+
+export const PING_BANNER_LABELS_PT: PingBannerLabels = {
+  forming: 'MONTANDO PARTY / MASS UP',
+  inParty: 'NA PARTY',
+  status: { OPEN: 'MASS UP ABERTO', IN_PROGRESS: 'A CAMINHO / ROAMING', CLOSED: 'GG / ENCERRADO', CANCELLED: 'CANCELADO' },
+};
+
+/** Textos de la cabecera en el idioma del servidor. */
+export function pingBannerLabels(lang: Lang): PingBannerLabels {
+  return lang === 'pt' ? PING_BANNER_LABELS_PT : PING_BANNER_LABELS_ES;
+}
 
 export async function generatePingBanner(
   ping: ActivePing,
@@ -292,7 +304,7 @@ export async function generatePingBanner(
   ctx.font = `bold 12px ${FONT_STACK}`;
   ctx.fillStyle = 'rgba(255, 229, 127, 0.75)';
   ctx.fillText(
-    guildConfig.motto || 'ANÓTATE EN TU ROL CON EL MENÚ DE ABAJO',
+    guildConfig.motto || (labels === PING_BANNER_LABELS_PT ? 'ENTRE NA SUA FUNÇÃO NO MENU ABAIXO' : 'ANÓTATE EN TU ROL CON EL MENÚ DE ABAJO'),
     width / 2,
     height - 30
   );
