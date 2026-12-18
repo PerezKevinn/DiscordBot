@@ -116,7 +116,7 @@ export interface GuildSubscription {
 }
 
 /**
- * Configuración de un servidor de Discord, guardada en data/guilds/<guildId>.json.
+ * Configuración de un servidor de Discord, guardada en SQLite (tabla guild_configs de data/massup.db).
  */
 export interface GuildConfig {
   guildId: string;

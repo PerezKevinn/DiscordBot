@@ -1,10 +1,14 @@
 /**
- * Almacenamiento de la config y los pings de cada servidor en data/ (un JSON por servidor), con
- * caché en memoria. Es el único módulo que lee y escribe esos archivos: si algún día se pasa a una
- * base de datos, el cambio queda aquí. También guarda en memoria los borradores del asistente de pings.
+ * Almacenamiento de la config y los pings de cada servidor en SQLite (data/massup.db, tablas
+ * guild_configs y pings), con caché en memoria. Es el único módulo que lee y escribe esas tablas.
+ * También guarda en memoria los borradores del asistente de pings.
+ *
+ * Hasta dic. 2026 todo esto vivía en data/guilds/*.json y data/pings/*.json. Al primer uso se
+ * importan esos archivos a la base y las carpetas se mueven a data/json-migrado/ (ver importJsonFiles).
  */
 import fs from 'fs';
 import path from 'path';
+import { getDb, transaction } from './db';
 import { cloneDefaultContentTypes, starterContentTypes } from '../data/defaultTemplates';
 import { getLimits, PLAN_LIMITS } from './plans';
 import { applyGameNames, NAMES_VERSION } from '../data/gameNames';
@@ -19,8 +23,10 @@ import { purgeRoutes } from './routes';
 import { evictRegears, purgeRegears } from './regear';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
+// Carpetas de JSON de antes de SQLite: se importan una vez y se archivan en MIGRATED_DIR.
 const GUILDS_DIR = path.join(DATA_DIR, 'guilds');
 const PINGS_DIR = path.join(DATA_DIR, 'pings');
+const MIGRATED_DIR = path.join(DATA_DIR, 'json-migrado');
 
 // Archivos de la versión anterior (un solo servidor). Se migran al primer arranque.
 const LEGACY_CONFIG_PATH = path.join(DATA_DIR, 'config.json');
@@ -51,32 +57,70 @@ setInterval(() => {
 const configCache = new Map<string, GuildConfig>();
 const pingsCache = new Map<string, Record<string, ActivePing>>();
 
-function ensureDirs() {
-  for (const dir of [DATA_DIR, GUILDS_DIR, PINGS_DIR]) {
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  }
-}
-
-// Escritura atómica: escribe a un .tmp y renombra, para no dejar un JSON corrupto si el proceso muere.
-function writeJsonAtomic(filePath: string, data: unknown) {
-  const tmp = `${filePath}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf-8');
-  fs.renameSync(tmp, filePath);
-}
-
-// El id acaba en una ruta de archivo: validarlo evita path traversal con ids manipulados.
+// Los ids de servidor son snowflakes de Discord. Se validan igual que cuando eran nombres de archivo
+// para no guardar basura con ids manipulados (y porque logos/ sigue usándolos como nombre).
 function isValidGuildId(guildId: string): boolean {
   return /^\d{5,25}$/.test(guildId);
 }
 
-function guildPath(guildId: string) {
+function checkGuildId(guildId: string): string {
   if (!isValidGuildId(guildId)) throw new Error(`guildId inválido: ${guildId}`);
-  return path.join(GUILDS_DIR, `${guildId}.json`);
+  return guildId;
 }
 
-function pingsPath(guildId: string) {
-  if (!isValidGuildId(guildId)) throw new Error(`guildId inválido: ${guildId}`);
-  return path.join(PINGS_DIR, `${guildId}.json`);
+// --- Acceso a SQLite ---
+
+let jsonImportChecked = false;
+
+/** Conexión a la base. La primera vez importa los JSON antiguos, si quedan. */
+function store() {
+  const db = getDb();
+  if (!jsonImportChecked) {
+    jsonImportChecked = true;
+    ConfigManager.importJsonFiles();
+  }
+  return db;
+}
+
+function readConfigRow(guildId: string): GuildConfig | null {
+  const row = store().prepare('SELECT data FROM guild_configs WHERE guild_id = ?').get(checkGuildId(guildId)) as { data: string } | undefined;
+  return row ? (JSON.parse(row.data) as GuildConfig) : null;
+}
+
+function writeConfigRow(config: GuildConfig) {
+  store()
+    .prepare(
+      `INSERT INTO guild_configs (guild_id, data, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT (guild_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`
+    )
+    .run(checkGuildId(config.guildId), JSON.stringify(config), Date.now());
+}
+
+function writePingRow(guildId: string, ping: ActivePing, ifMissing = false) {
+  store()
+    .prepare(
+      `INSERT INTO pings (guild_id, ping_id, status, created_at, closed_at, data, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (guild_id, ping_id) DO ${ifMissing ? 'NOTHING' : `UPDATE SET status = excluded.status, created_at = excluded.created_at,
+         closed_at = excluded.closed_at, data = excluded.data, updated_at = excluded.updated_at`}`
+    )
+    .run(checkGuildId(guildId), ping.id, ping.status ?? null, ping.createdAt ?? null, ping.closedAt ?? null, JSON.stringify(ping), Date.now());
+}
+
+function readJsonFile<T>(file: string): T | null {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf-8')) as T;
+  } catch (err) {
+    console.warn(`⚠️ No se pudo leer ${path.relative(process.cwd(), file)}; se archiva sin importar:`, err);
+    return null;
+  }
+}
+
+// Mueve una carpeta de JSON ya importada a data/json-migrado/, sin pisar una archivada antes.
+function archiveDir(dir: string) {
+  fs.mkdirSync(MIGRATED_DIR, { recursive: true });
+  let dest = path.join(MIGRATED_DIR, path.basename(dir));
+  if (fs.existsSync(dest)) dest = `${dest}-${Date.now()}`;
+  fs.renameSync(dir, dest);
 }
 
 function buildDefaultConfig(guildId: string, guildName: string): GuildConfig {
@@ -102,13 +146,13 @@ export class ConfigManager {
    * (GUILD_ID del .env). No hace nada si ya se migró o si ese servidor ya tiene config.
    */
   public static migrateLegacy(targetGuildId: string | undefined): void {
-    ensureDirs();
+    store(); // Importa antes los JSON por servidor, por si ese servidor ya tenía config.
     if (!fs.existsSync(LEGACY_CONFIG_PATH)) return;
     if (!targetGuildId || !isValidGuildId(targetGuildId)) {
       console.warn('⚠️ Hay un data/config.json antiguo pero no hay GUILD_ID válido en .env para migrarlo.');
       return;
     }
-    if (fs.existsSync(guildPath(targetGuildId))) return;
+    if (readConfigRow(targetGuildId)) return;
 
     const legacy = JSON.parse(fs.readFileSync(LEGACY_CONFIG_PATH, 'utf-8'));
     const migrated: GuildConfig = {
@@ -124,20 +168,81 @@ export class ConfigManager {
       // El servidor original del dueño ya tenía marca propia; se le da Premium para conservarla.
       plan: 'premium',
     };
-    writeJsonAtomic(guildPath(targetGuildId), migrated);
+    writeConfigRow(migrated);
 
     if (fs.existsSync(LEGACY_PINGS_PATH)) {
       try {
         const pings = JSON.parse(fs.readFileSync(LEGACY_PINGS_PATH, 'utf-8')) as Record<string, ActivePing>;
-        for (const p of Object.values(pings)) p.guildId = targetGuildId;
-        writeJsonAtomic(pingsPath(targetGuildId), pings);
+        transaction(() => {
+          for (const p of Object.values(pings)) {
+            p.guildId = targetGuildId;
+            writePingRow(targetGuildId, p);
+          }
+        });
         fs.renameSync(LEGACY_PINGS_PATH, `${LEGACY_PINGS_PATH}.migrated`);
       } catch (err) {
         console.warn('No se pudieron migrar los pings antiguos:', err);
       }
     }
     fs.renameSync(LEGACY_CONFIG_PATH, `${LEGACY_CONFIG_PATH}.migrated`);
-    console.log(`📦 Config antigua migrada al servidor ${targetGuildId} (data/guilds/${targetGuildId}.json).`);
+    console.log(`📦 Config antigua migrada al servidor ${targetGuildId}.`);
+  }
+
+  /**
+   * Importa a SQLite los JSON de antes (data/guilds/*.json y data/pings/*.json) y mueve esas
+   * carpetas a data/json-migrado/. Lo que ya esté en la base no se pisa, así que repetirlo es seguro.
+   * Se ejecuta solo al primer uso; también a mano con `npm run db:migrate`.
+   */
+  public static importJsonFiles(): { configs: number; pings: number; skipped: string[] } {
+    jsonImportChecked = true; // Lo que sigue usa store(): que no vuelva a entrar aquí.
+    const result = { configs: 0, pings: 0, skipped: [] as string[] };
+    const filesIn = (dir: string) =>
+      fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.json')) : [];
+    const guildFiles = filesIn(GUILDS_DIR);
+    const pingFiles = filesIn(PINGS_DIR);
+    if (!fs.existsSync(GUILDS_DIR) && !fs.existsSync(PINGS_DIR)) return result;
+
+    const db = getDb();
+    transaction(() => {
+      for (const f of guildFiles) {
+        const guildId = f.replace(/\.json$/, '');
+        const config = isValidGuildId(guildId) ? readJsonFile<GuildConfig>(path.join(GUILDS_DIR, f)) : null;
+        if (!config) {
+          result.skipped.push(`guilds/${f}`);
+          continue;
+        }
+        config.guildId = guildId;
+        const inserted = db
+          .prepare('INSERT INTO guild_configs (guild_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT (guild_id) DO NOTHING')
+          .run(guildId, JSON.stringify(config), Date.now());
+        result.configs += Number(inserted.changes);
+      }
+      for (const f of pingFiles) {
+        const guildId = f.replace(/\.json$/, '');
+        const pings = isValidGuildId(guildId) ? readJsonFile<Record<string, ActivePing>>(path.join(PINGS_DIR, f)) : null;
+        if (!pings || typeof pings !== 'object') {
+          result.skipped.push(`pings/${f}`);
+          continue;
+        }
+        for (const [id, ping] of Object.entries(pings)) {
+          if (!ping || typeof ping !== 'object') continue;
+          ping.id ||= id;
+          ping.guildId = guildId;
+          const before = db.prepare('SELECT 1 FROM pings WHERE guild_id = ? AND ping_id = ?').get(guildId, ping.id);
+          writePingRow(guildId, ping, true);
+          if (!before) result.pings++;
+        }
+      }
+    }, db);
+
+    // Solo se archivan cuando la transacción terminó bien: si algo falla, los JSON siguen donde estaban.
+    for (const dir of [GUILDS_DIR, PINGS_DIR]) if (fs.existsSync(dir)) archiveDir(dir);
+    console.log(
+      `📦 JSON importados a SQLite: ${result.configs} configs y ${result.pings} pings.` +
+        (result.skipped.length ? ` Sin importar (dañados): ${result.skipped.join(', ')}.` : '') +
+        ' Los originales quedan en data/json-migrado/.'
+    );
+    return result;
   }
 
   // --- Config por servidor ---
@@ -151,11 +256,8 @@ export class ConfigManager {
     const cached = configCache.get(guildId);
     if (cached) return cached;
 
-    ensureDirs();
-    const file = guildPath(guildId);
-    let config: GuildConfig;
-    if (fs.existsSync(file)) {
-      config = JSON.parse(fs.readFileSync(file, 'utf-8')) as GuildConfig;
+    let config = readConfigRow(guildId);
+    if (config) {
       config.pingRoles ||= {};
       config.plan ||= 'free';
       config.colors = { ...DEFAULT_COLORS, ...(config.colors || {}) };
@@ -163,11 +265,11 @@ export class ConfigManager {
       if ((config.namesVersion ?? 0) < NAMES_VERSION) {
         config.contentTypes = applyGameNames(config.contentTypes);
         config.namesVersion = NAMES_VERSION;
-        writeJsonAtomic(file, config);
+        writeConfigRow(config);
       }
     } else {
-      config = buildDefaultConfig(guildId, guildNameHint);
-      writeJsonAtomic(file, config);
+      config = buildDefaultConfig(checkGuildId(guildId), guildNameHint);
+      writeConfigRow(config);
     }
     configCache.set(guildId, config);
     return config;
@@ -182,10 +284,10 @@ export class ConfigManager {
     }
   }
 
-  /** Actualiza la caché y escribe la config en disco. */
+  /** Actualiza la caché y guarda la config en la base. */
   public static saveConfig(config: GuildConfig): void {
     configCache.set(config.guildId, config);
-    writeJsonAtomic(guildPath(config.guildId), config);
+    writeConfigRow(config);
   }
 
   public static getContentType(guildId: string, id: string): ContentTypeConfig | undefined {
@@ -246,14 +348,14 @@ export class ConfigManager {
     const cached = pingsCache.get(guildId);
     if (cached) return cached;
 
-    ensureDirs();
-    const file = pingsPath(guildId);
-    let pings: Record<string, ActivePing> = {};
-    if (fs.existsSync(file)) {
+    const rows = store().prepare('SELECT ping_id, data FROM pings WHERE guild_id = ?').all(checkGuildId(guildId)) as { ping_id: string; data: string }[];
+    const pings: Record<string, ActivePing> = {};
+    for (const row of rows) {
       try {
-        pings = JSON.parse(fs.readFileSync(file, 'utf-8'));
+        pings[row.ping_id] = JSON.parse(row.data) as ActivePing;
       } catch {
-        pings = {}; // Archivo dañado: se empieza de cero en vez de tumbar el bot.
+        // Fila dañada: se ignora ese ping en vez de tumbar el bot.
+        console.warn(`⚠️ Ping ${row.ping_id} de ${guildId} dañado en la base; se ignora.`);
       }
     }
     pingsCache.set(guildId, pings);
@@ -262,22 +364,24 @@ export class ConfigManager {
   }
 
   /**
-   * Borra de memoria y disco los pings cerrados hace más de CLOSED_PING_TTL_MS.
+   * Borra de memoria y de la base los pings cerrados hace más de CLOSED_PING_TTL_MS.
    * Se llama al cargar y periódicamente desde la limpieza automática. Devuelve cuántos borró.
    */
   public static pruneClosedPings(guildId: string, now = Date.now()): number {
     const pings = pingsCache.get(guildId);
     if (!pings) return 0;
-    let removed = 0;
+    const expired: string[] = [];
     for (const [id, p] of Object.entries(pings)) {
       const done = p.status === 'CLOSED' || p.status === 'CANCELLED';
-      if (done && now - (p.closedAt || p.createdAt) > CLOSED_PING_TTL_MS) {
-        delete pings[id];
-        removed++;
-      }
+      if (done && now - (p.closedAt || p.createdAt) > CLOSED_PING_TTL_MS) expired.push(id);
     }
-    if (removed > 0) writeJsonAtomic(pingsPath(guildId), pings);
-    return removed;
+    if (expired.length === 0) return 0;
+    const del = store().prepare('DELETE FROM pings WHERE guild_id = ? AND ping_id = ?');
+    transaction(() => {
+      for (const id of expired) del.run(guildId, id);
+    });
+    for (const id of expired) delete pings[id];
+    return expired.length;
   }
 
   /** Pings abiertos o en ruta; es lo que cuenta para el límite del plan. */
@@ -291,12 +395,12 @@ export class ConfigManager {
     return this.getActivePings(guildId)[pingId];
   }
 
-  /** Guarda el ping en la caché y reescribe el archivo de pings del servidor. */
+  /** Guarda el ping en la caché y su fila en la base. */
   public static savePing(guildId: string, ping: ActivePing): void {
     const pings = this.getActivePings(guildId);
     ping.guildId = guildId;
+    writePingRow(guildId, ping);
     pings[ping.id] = ping;
-    writeJsonAtomic(pingsPath(guildId), pings);
   }
 
   // --- Borradores del asistente paso a paso, separados por servidor ---
@@ -320,7 +424,7 @@ export class ConfigManager {
     draftSessions.delete(`${guildId}:${callerId}`);
   }
 
-  /** Libera la caché de un servidor (p. ej. cuando expulsan al bot). Los archivos se conservan. */
+  /** Libera la caché de un servidor (p. ej. cuando expulsan al bot). Los datos guardados se conservan. */
   public static evictGuild(guildId: string): void {
     configCache.delete(guildId);
     pingsCache.delete(guildId);
@@ -336,19 +440,14 @@ export class ConfigManager {
 
   /** IDs de todos los servidores con datos guardados. */
   public static listStoredGuildIds(): string[] {
-    ensureDirs();
-    return fs
-      .readdirSync(GUILDS_DIR)
-      .filter((f) => /^\d{5,25}\.json$/.test(f))
-      .map((f) => f.replace('.json', ''));
+    const rows = store().prepare('SELECT guild_id FROM guild_configs ORDER BY guild_id').all() as { guild_id: string }[];
+    return rows.map((r) => r.guild_id);
   }
 
-  /** Lee la config del disco sin crearla ni cachearla (null si no existe o está dañada). */
+  /** Lee la config de la base sin crearla ni cachearla (null si no existe o está dañada). */
   public static peekConfig(guildId: string): GuildConfig | null {
-    const file = guildPath(guildId);
-    if (!fs.existsSync(file)) return null;
     try {
-      return JSON.parse(fs.readFileSync(file, 'utf-8')) as GuildConfig;
+      return readConfigRow(guildId);
     } catch {
       return null;
     }
@@ -359,7 +458,7 @@ export class ConfigManager {
     const config = configCache.get(guildId) ?? this.peekConfig(guildId);
     if (config && !config.leftAt) {
       config.leftAt = at;
-      writeJsonAtomic(guildPath(guildId), config);
+      writeConfigRow(config);
     }
     this.evictGuild(guildId);
   }
@@ -369,7 +468,7 @@ export class ConfigManager {
     const config = this.peekConfig(guildId);
     if (config?.leftAt) {
       delete config.leftAt;
-      writeJsonAtomic(guildPath(guildId), config);
+      writeConfigRow(config);
       this.evictGuild(guildId);
     }
   }
@@ -377,9 +476,14 @@ export class ConfigManager {
   /** Borra todos los datos de un servidor: config, pings, logo, borradores, puntos, loot y tickets. El historial de Premium se conserva. */
   public static purgeGuild(guildId: string): void {
     this.evictGuild(guildId);
-    for (const file of [guildPath(guildId), pingsPath(guildId), path.join(DATA_DIR, 'logos', `${guildId}.png`)]) {
-      if (fs.existsSync(file)) fs.unlinkSync(file);
-    }
+    checkGuildId(guildId);
+    const db = store();
+    transaction(() => {
+      db.prepare('DELETE FROM pings WHERE guild_id = ?').run(guildId);
+      db.prepare('DELETE FROM guild_configs WHERE guild_id = ?').run(guildId);
+    });
+    const logo = path.join(DATA_DIR, 'logos', `${guildId}.png`);
+    if (fs.existsSync(logo)) fs.unlinkSync(logo);
     for (const key of [...draftSessions.keys()]) if (key.startsWith(`${guildId}:`)) draftSessions.delete(key);
     purgePoints(guildId);
     purgeLoot(guildId);

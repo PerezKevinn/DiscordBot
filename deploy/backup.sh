@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copia de seguridad diaria de data/ (configuraciones, pings, puntos, logos y membresías/órdenes de Premium).
+# Copia de seguridad diaria de data/ (base SQLite con configuraciones y pings, puntos, logos y membresías/órdenes de Premium).
 # Ejecutar como el usuario "massup". Programarla con cron (crontab -e):
 #   30 4 * * * bash /home/massup/massup/deploy/backup.sh >> /home/massup/backups/backup.log 2>&1
 #
@@ -19,8 +19,24 @@ FILE="$BACKUP_DIR/massup-data-$STAMP.tar.gz"
 mkdir -p "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR"
 
+# La base SQLite no se copia tal cual (el bot puede estar escribiendo y parte de lo último está en
+# massup.db-wal): se saca antes una copia consistente con VACUUM INTO y esa es la que va al archivo.
+SNAP_DIR="$(mktemp -d)"
+trap 'rm -rf "$SNAP_DIR"' EXIT
+DB_ARGS=()
+if [ -f "$APP_DIR/data/massup.db" ]; then
+  node --no-warnings -e '
+    const { DatabaseSync } = require("node:sqlite");
+    const db = new DatabaseSync(process.argv[1]);
+    db.exec("PRAGMA busy_timeout = 10000");
+    db.prepare("VACUUM INTO ?").run(process.argv[2]);
+    db.close();
+  ' "$APP_DIR/data/massup.db" "$SNAP_DIR/massup.db"
+  DB_ARGS=(-C "$SNAP_DIR" --transform 's,^massup\.db$,data/massup.db,' massup.db)
+fi
+
 # data/cache se regenera sola: no hace falta copiarla.
-tar -czf "$FILE" -C "$APP_DIR" --exclude='data/cache' data
+tar -czf "$FILE" -C "$APP_DIR" --exclude='data/cache' --exclude='data/massup.db*' data "${DB_ARGS[@]}"
 chmod 600 "$FILE"
 tar -tzf "$FILE" > /dev/null # Comprueba que el archivo se puede leer.
 echo "$(date -Is) Copia creada: $FILE ($(du -h "$FILE" | cut -f1))"

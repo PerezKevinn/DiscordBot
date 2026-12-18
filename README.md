@@ -147,8 +147,7 @@ Opcionales en el `.env` (ver `deploy/README-despliegue.md`): `ALERT_WEBHOOK_URL`
 
 ## Datos
 
-- `data/guilds/<id>.json`: config de cada servidor (se crea sola al entrar el bot).
-- `data/pings/<id>.json`: pings de cada servidor. Los cerrados se limpian a los 3 días.
+- `data/massup.db` (SQLite, con sus archivos `-wal` y `-shm`): config de cada servidor (tabla `guild_configs`, se crea sola al entrar el bot) y sus pings (tabla `pings`; los cerrados se limpian a los 3 días). Antes eran `data/guilds/<id>.json` y `data/pings/<id>.json`: al arrancar se importan solos y los originales quedan en `data/json-migrado/`. También a mano: `npm run db:migrate`.
 - `data/logos/<id>.png`: logo propio del servidor (Premium).
 - `data/points/<id>.json`: puntos de actividad de cada servidor y las temporadas terminadas (nombre, fechas y la clasificación final, hasta 100 jugadores; se guardan las 50 últimas).
 - `data/regears/<id>.json`: solicitudes de regear con la muerte, el equipo perdido y la salida copiados. Se guardan 2000 como máximo y las cerradas se borran a los 180 días.
