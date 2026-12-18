@@ -12,7 +12,8 @@ import {
   StringSelectMenuOptionBuilder,
 } from 'discord.js';
 import { ActivePing, ContentTypeConfig, GuildConfig, RoleTemplate, RosterSlotUser } from '../types/ping';
-import { generatePingBanner } from './canvasGenerator';
+import { generatePingBanner, pingBannerLabels } from './canvasGenerator';
+import { Lang, langOf, t } from './i18n';
 import { botBrandName, brandForRender, getLimits } from './plans';
 import { fitEmbed, splitRoleLabel } from './ui';
 import { isPartyFull, joinGoesToBench, partyJoined, partyMax } from './party';
@@ -32,7 +33,7 @@ function formatPlayer(u: RosterSlotUser, idx: number): string {
   return `\`${idx + 1}.\` <@${u.userId}>${u.customWeapon ? ` · *${u.customWeapon}*` : ''}`;
 }
 
-function buildRoleField(role: RoleTemplate, signed: RosterSlotUser[], partyFull = false) {
+function buildRoleField(role: RoleTemplate, signed: RosterSlotUser[], partyFull = false, lang: Lang = 'es') {
   const { name, weapons: labelWeapons } = splitRoleLabel(role.label);
   // Si el nombre del rol no trae armas pero el rol tiene build, se muestra el arma de la build.
   const buildWeapon = getItem(role.build?.weapon)?.name;
@@ -47,14 +48,18 @@ function buildRoleField(role: RoleTemplate, signed: RosterSlotUser[], partyFull 
   lines.push(...signed.map(formatPlayer));
   if (partyFull) {
     if (signed.length === 0) lines.push('*—*'); // La party ya está completa: nadie más entra en este rol.
-  } else if (signed.length === 0) lines.push(role.maxSlots > 0 ? `*${role.maxSlots} libre${role.maxSlots > 1 ? 's' : ''}*` : '*Libre*');
-  else if (free > 0) lines.push(`*+${free} libre${free > 1 ? 's' : ''}*`);
+  } else if (signed.length === 0) lines.push(role.maxSlots > 0 ? `*${role.maxSlots} ${freeWord(lang, role.maxSlots)}*` : `*${t(lang, 'Libre', 'Livre')}*`);
+  else if (free > 0) lines.push(`*+${free} ${freeWord(lang, free)}*`);
 
   return {
     name: `${role.emoji} ${name} · ${count}${isFull ? ' 🔒' : ''}`.slice(0, 256),
     value: lines.join('\n').slice(0, 1024),
     inline: true,
   };
+}
+
+function freeWord(lang: Lang, n: number): string {
+  return n > 1 ? t(lang, 'libres', 'livres') : t(lang, 'libre', 'livre');
 }
 
 /**
@@ -72,7 +77,8 @@ export async function buildPingMessagePayload(
 ) {
   const guildConfig = brandForRender(rawConfig);
   const limits = getLimits(rawConfig);
-  const bannerBuffer = await generatePingBanner(ping, contentConfig, guildConfig);
+  const lang = langOf(rawConfig);
+  const bannerBuffer = await generatePingBanner(ping, contentConfig, guildConfig, pingBannerLabels(lang));
   const attachmentName = `ping-${ping.id}.png`;
   const attachment = new AttachmentBuilder(bannerBuffer, { name: attachmentName });
 
@@ -83,18 +89,20 @@ export async function buildPingMessagePayload(
   const departed = Date.now() / 1000 >= ping.startTimeUnix;
 
   const statusText: Record<ActivePing['status'], string> = {
-    OPEN: departed ? '🟠 **Saliendo** — si llegas tarde, pide inv al Caller' : '🟢 **Abierto** — ¡anótate en tu rol!',
-    IN_PROGRESS: '⚔️ **En ruta** — pide inv al Caller si llegas',
-    CLOSED: '🔒 **GG** — contenido terminado',
-    CANCELLED: '🔴 **Cancelado**',
+    OPEN: departed
+      ? t(lang, '🟠 **Saliendo** — si llegas tarde, pide inv al Caller', '🟠 **Saindo** — se chegar atrasado, peça inv ao Caller')
+      : t(lang, '🟢 **Abierto** — ¡anótate en tu rol!', '🟢 **Aberto** — entre na sua função!'),
+    IN_PROGRESS: t(lang, '⚔️ **En ruta** — pide inv al Caller si llegas', '⚔️ **A caminho** — peça inv ao Caller se chegar'),
+    CLOSED: t(lang, '🔒 **GG** — contenido terminado', '🔒 **GG** — conteúdo encerrado'),
+    CANCELLED: t(lang, '🔴 **Cancelado**', '🔴 **Cancelado**'),
   };
   // Quién lo cerró. Las menciones dentro de un embed no notifican a nadie.
   const closedByText = !isClosed
     ? ''
     : ping.closedBy
-      ? ` · por <@${ping.closedBy}>${ping.closedVia === 'panel' ? ' (panel web)' : ''}`
+      ? ` · ${t(lang, 'por', 'por')} <@${ping.closedBy}>${ping.closedVia === 'panel' ? t(lang, ' (panel web)', ' (painel web)') : ''}`
       : ping.closedVia === 'auto'
-        ? ' · cierre automático'
+        ? t(lang, ' · cierre automático', ' · encerramento automático')
         : '';
 
   const extras = [
@@ -105,15 +113,15 @@ export async function buildPingMessagePayload(
   const description = [
     statusText[ping.status] + closedByText,
     '',
-    `⏰ **Salida:** ${ping.timeLabel?.endsWith('UTC') ? `**${ping.timeLabel}** · ` : ''}<t:${ping.startTimeUnix}:t> · <t:${ping.startTimeUnix}:R>`,
-    `📍 **Masa en:** ${ping.departureLocation}`,
+    `⏰ **${t(lang, 'Salida', 'Saída')}:** ${ping.timeLabel?.endsWith('UTC') ? `**${ping.timeLabel}** · ` : ''}<t:${ping.startTimeUnix}:t> · <t:${ping.startTimeUnix}:R>`,
+    `📍 **${t(lang, 'Masa en', 'Mass em')}:** ${ping.departureLocation}`,
     `🛡️ **IP / Build:** ${ping.gearTier}`,
-    `🐎 **Montura:** ${ping.mountRequired}`,
+    `🐎 **${t(lang, 'Montura', 'Montaria')}:** ${ping.mountRequired}`,
     `👑 **Caller:** <@${ping.callerId}>`,
     extras.length ? extras.join('  ·  ') : '',
-    ping.notes ? `\n📜 **Notas del Caller**\n${ping.notes.split('\n').map((l) => `> ${l}`).join('\n')}` : '',
+    ping.notes ? `\n📜 **${t(lang, 'Notas del Caller', 'Notas do Caller')}**\n${ping.notes.split('\n').map((l) => `> ${l}`).join('\n')}` : '',
     '',
-    `👥 **Party:** ${totalJoined}${totalMax > 0 ? `/${totalMax}` : ''}  ${buildProgressBar(totalJoined, totalMax)}${partyFull ? '  · completa 🔒' : ''}`,
+    `👥 **Party:** ${totalJoined}${totalMax > 0 ? `/${totalMax}` : ''}  ${buildProgressBar(totalJoined, totalMax)}${partyFull ? t(lang, '  · completa 🔒', '  · completa 🔒') : ''}`,
   ]
     .filter((l, i, arr) => l !== '' || (arr[i - 1] !== '' && i > 0)) // Sin líneas vacías seguidas ni al principio.
     .join('\n');
@@ -127,18 +135,18 @@ export async function buildPingMessagePayload(
     .setDescription(description.slice(0, 4096))
     .setImage(`attachment://${attachmentName}`)
     .setFooter({
-      text: `ID ${ping.id}${limits.hideBotFooter ? '' : ` • Creado con ${botBrandName()}`}`,
+      text: `ID ${ping.id}${limits.hideBotFooter ? '' : ` • ${t(lang, 'Creado con', 'Criado com')} ${botBrandName()}`}`,
     })
     .setTimestamp(new Date(ping.createdAt));
 
   // 22 campos de rol como mucho: Discord admite 25 y quedan los de banca y ausentes.
   for (const role of ping.roles.slice(0, 22)) {
-    embed.addFields(buildRoleField(role, ping.roster[role.id] || [], partyFull));
+    embed.addFields(buildRoleField(role, ping.roster[role.id] || [], partyFull, lang));
   }
 
   if (ping.bench.length > 0) {
     embed.addFields({
-      name: `🔄 Banca · ${ping.bench.length}`,
+      name: `🔄 ${t(lang, 'Banca', 'Reserva')} · ${ping.bench.length}`,
       value: ping.bench.map(formatPlayer).join('\n').slice(0, 1024),
       inline: false,
     });
@@ -146,7 +154,7 @@ export async function buildPingMessagePayload(
 
   if (ping.absent.length > 0) {
     embed.addFields({
-      name: `❌ No van · ${ping.absent.length}`,
+      name: `❌ ${t(lang, 'No van', 'Não vão')} · ${ping.absent.length}`,
       value: ping.absent.map((u) => `<@${u.userId}>`).join(', ').slice(0, 1024),
       inline: false,
     });
@@ -156,7 +164,7 @@ export async function buildPingMessagePayload(
   const roleSelect = new StringSelectMenuBuilder()
     .setCustomId(`ping_role_select:${ping.id}`)
     .setPlaceholder(
-      isClosed ? '🔒 Esta salida ya terminó' : '⚔️ ¿De qué vas? Elige tu rol...'
+      isClosed ? t(lang, '🔒 Esta salida ya terminó', '🔒 Esta saída já terminou') : t(lang, '⚔️ ¿De qué vas? Elige tu rol...', '⚔️ Vai de quê? Escolha sua função...')
     )
     .setDisabled(isClosed);
 
@@ -166,10 +174,10 @@ export async function buildPingMessagePayload(
     const slotText = role.maxSlots > 0 ? `[${signedCount}/${role.maxSlots}]` : `[${signedCount}]`;
 
     const option = new StringSelectMenuOptionBuilder()
-      .setLabel(`${splitRoleLabel(role.label).name} ${slotText}${isFull ? (partyFull ? ' · party llena → Banca' : ' · lleno → Banca') : ''}`.slice(0, 100))
+      .setLabel(`${splitRoleLabel(role.label).name} ${slotText}${isFull ? (partyFull ? t(lang, ' · party llena → Banca', ' · party cheia → Reserva') : t(lang, ' · lleno → Banca', ' · cheio → Reserva')) : ''}`.slice(0, 100))
       .setValue(role.id)
       .setDescription(
-        (splitRoleLabel(role.label).weapons || role.description || 'Meterme con este rol').slice(0, 100)
+        (splitRoleLabel(role.label).weapons || role.description || t(lang, 'Meterme con este rol', 'Entrar nesta função')).slice(0, 100)
       );
 
     const emoji = componentEmoji(role.emoji);
@@ -182,14 +190,14 @@ export async function buildPingMessagePayload(
   // Fila 2: botones para los jugadores.
   const btnNote = new ButtonBuilder()
     .setCustomId(`ping_btn_weapon:${ping.id}`)
-    .setLabel('Poner mi Arma / IP')
+    .setLabel(t(lang, 'Poner mi Arma / IP', 'Minha Arma / IP'))
     .setEmoji('🗡️')
     .setStyle(ButtonStyle.Primary)
     .setDisabled(isClosed);
 
   const btnLeave = new ButtonBuilder()
     .setCustomId(`ping_btn_leave:${ping.id}`)
-    .setLabel('Bajarme')
+    .setLabel(t(lang, 'Bajarme', 'Sair'))
     .setEmoji('❌')
     .setStyle(ButtonStyle.Danger)
     .setDisabled(isClosed);

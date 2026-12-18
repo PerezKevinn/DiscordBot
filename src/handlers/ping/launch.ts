@@ -25,6 +25,7 @@ import { canMentionEveryone } from '../../utils/permissions';
 import { draftSlot, formatUtc, nextUtcStartUnix } from '../../utils/pingTime';
 import { cleanPartySize, voiceUserLimit } from '../../utils/party';
 import { getOrInitDraft } from './shared';
+import { langOf, t } from '../../utils/i18n';
 import { callerPanel } from './mando';
 
 // Texto de la mención y allowedMentions correspondiente, para que Discord no notifique a nadie más.
@@ -39,16 +40,18 @@ function buildMention(
   // @everyone y @here: si el Caller tiene el permiso o si un admin lo eligió para este contenido en el panel.
   const fixed = config.pingMentions?.[draft.contentTypeId];
   const may = (m: 'everyone' | 'here') => callerCanMentionEveryone || fixed === m;
+  const lang = langOf(config);
+  const call = t(lang, `¡SALE ${upperTitle}! ANÓTENSE ABAJO Y VAYAN EQUIPÁNDOSE`, `VAI SAIR ${upperTitle}! ENTREM ABAIXO E JÁ VÃO SE EQUIPANDO`);
 
   if (draft.mentionType === 'ROLE' && roleId) {
     return {
-      content: `<@&${roleId}> — **¡SALE ${upperTitle}! ANÓTENSE ABAJO Y VAYAN EQUIPÁNDOSE**`,
+      content: `<@&${roleId}> — **${call}**`,
       allowedMentions: { roles: [roleId] },
     };
   }
   if (draft.mentionType === 'HERE' && may('here')) {
     return {
-      content: `🔔 @here — **¡SALE ${upperTitle}! ANÓTENSE ABAJO Y VAYAN EQUIPÁNDOSE**`,
+      content: `🔔 @here — **${call}**`,
       allowedMentions: { parse: ['everyone'] },
     };
   }
@@ -58,7 +61,7 @@ function buildMention(
       allowedMentions: { parse: ['everyone'] },
     };
   }
-  return { content: `⚔️ **¡ARMANDO PARTY: ${upperTitle}!** ⚔️`, allowedMentions: { parse: [] } };
+  return { content: `⚔️ **${t(lang, `¡ARMANDO PARTY: ${upperTitle}!`, `MONTANDO PARTY: ${upperTitle}!`)}** ⚔️`, allowedMentions: { parse: [] } };
 }
 
 // Publica el ping: mensaje con banner y embed, voz temporal, hilo de builds y Mando del Caller.
@@ -87,9 +90,14 @@ async function pickVoiceParent(
 
 export async function launchOfficialPing(interaction: ButtonInteraction, config: GuildConfig, callerDisplayName: string) {
   const limits = getLimits(config);
+  const lang = langOf(config);
   if (ConfigManager.countOpenPings(config.guildId) >= limits.maxActivePings) {
     await interaction.reply({
-      content: `⚠️ Ya hay **${limits.maxActivePings} pings abiertos** en este servidor (límite de tu plan). Cierra alguno con \`/mando\` → **GG** antes de tirar otro.\n${PREMIUM_UPSELL}`,
+      content: t(
+        lang,
+        `⚠️ Ya hay **${limits.maxActivePings} pings abiertos** en este servidor (límite de tu plan). Cierra alguno con \`/mando\` → **GG** antes de tirar otro.\n${PREMIUM_UPSELL}`,
+        `⚠️ Já há **${limits.maxActivePings} pings abertos** neste servidor (limite do seu plano). Feche algum com \`/mando\` → **GG** antes de soltar outro.\n${PREMIUM_UPSELL}`
+      ),
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -97,7 +105,7 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
 
   const wait = takeCooldown(`publish:${config.guildId}:${interaction.user.id}`, COOLDOWNS.publishPing);
   if (wait > 0) {
-    await interaction.reply({ content: `⏳ Espera **${wait} s** antes de publicar otro ping.`, flags: MessageFlags.Ephemeral });
+    await interaction.reply({ content: t(lang, `⏳ Espera **${wait} s** antes de publicar otro ping.`, `⏳ Espere **${wait} s** antes de publicar outro ping.`), flags: MessageFlags.Ephemeral });
     return;
   }
 
@@ -161,7 +169,7 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
     await interaction.editReply({ content, embeds: [], components: [] });
   };
   if (!interaction.guild) {
-    await fail('❌ Los pings solo se pueden publicar dentro de un servidor.');
+    await fail(t(lang, '❌ Los pings solo se pueden publicar dentro de un servidor.', '❌ Os pings só podem ser publicados dentro de um servidor.'));
     return;
   }
   let targetChannel: TextChannel | null = null;
@@ -177,12 +185,26 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
     if (candidate.source !== 'here' && !channelWarning) {
       channelWarning =
         candidate.source === 'content'
-          ? `⚠️ El canal configurado para **${contentConfig.name}** ya no existe o no es de texto. Pide a un admin que elija otro en el panel web (Contenidos).`
-          : '⚠️ El canal de pings por defecto ya no existe o no es de texto. Pide a un admin que elija otro en el panel web (Ajustes).';
+          ? t(
+              lang,
+              `⚠️ El canal configurado para **${contentConfig.name}** ya no existe o no es de texto. Pide a un admin que elija otro en el panel web (Contenidos).`,
+              `⚠️ O canal configurado para **${contentConfig.name}** não existe mais ou não é de texto. Peça a um admin para escolher outro no painel web (Conteúdos).`
+            )
+          : t(
+              lang,
+              '⚠️ El canal de pings por defecto ya no existe o no es de texto. Pide a un admin que elija otro en el panel web (Ajustes).',
+              '⚠️ O canal de pings padrão não existe mais ou não é de texto. Peça a um admin para escolher outro no painel web (Ajustes).'
+            );
     }
   }
   if (!targetChannel) {
-    await fail('❌ No hay un canal válido para este ping. Usa `/ping` en un canal de texto o pide a un admin que elija el canal del contenido en el panel web.');
+    await fail(
+      t(
+        lang,
+        '❌ No hay un canal válido para este ping. Usa `/ping` en un canal de texto o pide a un admin que elija el canal del contenido en el panel web.',
+        '❌ Não há um canal válido para este ping. Use `/ping` em um canal de texto ou peça a um admin para escolher o canal do conteúdo no painel web.'
+      )
+    );
     return;
   }
   newPing.channelId = targetChannel.id;
@@ -196,8 +218,8 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
   if (!callerPerms?.has(callerNeeds)) {
     await fail(
       source === 'here'
-        ? `⛔ No tienes permiso para escribir en <#${targetChannel.id}>, así que no puedo publicar ahí por ti.`
-        : `⛔ No puedes ver <#${targetChannel.id}>, el canal de pings de este contenido.`
+        ? t(lang, `⛔ No tienes permiso para escribir en <#${targetChannel.id}>, así que no puedo publicar ahí por ti.`, `⛔ Você não tem permissão para escrever em <#${targetChannel.id}>, então não posso publicar lá por você.`)
+        : t(lang, `⛔ No puedes ver <#${targetChannel.id}>, el canal de pings de este contenido.`, `⛔ Você não pode ver <#${targetChannel.id}>, o canal de pings deste conteúdo.`)
     );
     return;
   }
@@ -205,7 +227,13 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
   const botPerms = me ? targetChannel.permissionsFor(me) : null;
   const missing = missingPingPermissions(targetChannel, me);
   if (missing.length) {
-    await fail(`❌ Me faltan permisos en <#${targetChannel.id}>: ${missing.join(', ')}. Pide a un admin que me los dé o que cambie el canal en el panel web.`);
+    await fail(
+      t(
+        lang,
+        `❌ Me faltan permisos en <#${targetChannel.id}>: ${missing.join(', ')}. Pide a un admin que me los dé o que cambie el canal en el panel web.`,
+        `❌ Me faltam permissões em <#${targetChannel.id}>: ${missing.join(', ')}. Peça a um admin para dá-las ou mudar o canal no painel web.`
+      )
+    );
     return;
   }
 
@@ -215,8 +243,8 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
     const parentId = await pickVoiceParent(interaction.guild, config.voiceCategoryId, targetChannel.parentId);
     if (parentId === undefined) {
       voiceWarning = config.voiceCategoryId
-        ? '⚠️ No pude crear la voz temporal: me falta **Gestionar canales** en la categoría de voz elegida en el panel.'
-        : '⚠️ No pude crear la voz temporal: elige en el panel una **categoría de voz** donde tenga **Gestionar canales**.';
+        ? t(lang, '⚠️ No pude crear la voz temporal: me falta **Gestionar canales** en la categoría de voz elegida en el panel.', '⚠️ Não consegui criar a voz temporária: me falta **Gerenciar canais** na categoria de voz escolhida no painel.')
+        : t(lang, '⚠️ No pude crear la voz temporal: elige en el panel una **categoría de voz** donde tenga **Gestionar canales**.', '⚠️ Não consegui criar a voz temporária: escolha no painel uma **categoria de voz** onde eu tenha **Gerenciar canais**.');
     } else {
       try {
         const voiceChannel = await interaction.guild.channels.create({
@@ -229,7 +257,7 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
         });
         newPing.voiceChannelId = voiceChannel.id;
       } catch (err) {
-        voiceWarning = '⚠️ No pude crear la voz temporal. Revisa mis permisos en la categoría de voz del panel.';
+        voiceWarning = t(lang, '⚠️ No pude crear la voz temporal. Revisa mis permisos en la categoría de voz del panel.', '⚠️ Não consegui criar a voz temporária. Confira minhas permissões na categoria de voz do painel.');
         console.warn(`[${config.guildId}] No se pudo crear la voz temporal:`, (err as Error).message);
       }
     }
@@ -241,7 +269,11 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
   // Sin "Mencionar @everyone" en el canal, Discord muestra el texto pero no avisa a nadie.
   const mentionWarning =
     mention.allowedMentions.parse?.includes('everyone') && !botPerms?.has(PermissionFlagsBits.MentionEveryone)
-      ? `⚠️ El ping salió, pero no tengo el permiso **Mencionar @everyone, @here y todos los roles** en <#${targetChannel.id}>: Discord no avisó a nadie.`
+      ? t(
+          lang,
+          `⚠️ El ping salió, pero no tengo el permiso **Mencionar @everyone, @here y todos los roles** en <#${targetChannel.id}>: Discord no avisó a nadie.`,
+          `⚠️ O ping saiu, mas não tenho a permissão **Mencionar @everyone, @here e todos os cargos** em <#${targetChannel.id}>: o Discord não avisou ninguém.`
+        )
       : '';
 
   const sentMsg = await targetChannel.send({
@@ -265,17 +297,17 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
       await thread.send({
         files: buildCard ? [new AttachmentBuilder(buildCard, { name: 'builds.png' })] : [],
         embeds: [
-          baseEmbed(config, 'Hilo de la party')
+          baseEmbed(config, t(lang, 'Hilo de la party', 'Tópico da party'))
             .setColor(hexToInt(contentConfig.accentColor))
-            .setTitle(`💬 Builds y swaps · ${newPing.title}`.slice(0, 256))
+            .setTitle(`💬 ${t(lang, 'Builds y swaps', 'Builds e swaps')} · ${newPing.title}`.slice(0, 256))
             .setDescription(
               [
                 `👑 Caller: <@${newPing.callerId}>`,
-                `📍 Masa en **${newPing.departureLocation}** · <t:${newPing.startTimeUnix}:R>`,
-                newPing.voiceChannelId ? `🔊 Voz: <#${newPing.voiceChannelId}>` : '',
+                `📍 ${t(lang, 'Masa en', 'Mass em')} **${newPing.departureLocation}** · <t:${newPing.startTimeUnix}:R>`,
+                newPing.voiceChannelId ? `🔊 ${t(lang, 'Voz', 'Voz')}: <#${newPing.voiceChannelId}>` : '',
                 '',
-                'Pasa tu build si tienes dudas, avisa qué swaps llevas y coordina con el Caller.',
-                '-# Este hilo se borra solo cuando termina la actividad.',
+                t(lang, 'Pasa tu build si tienes dudas, avisa qué swaps llevas y coordina con el Caller.', 'Mande sua build se tiver dúvidas, avise quais swaps leva e combine com o Caller.'),
+                t(lang, '-# Este hilo se borra solo cuando termina la actividad.', '-# Este tópico se apaga sozinho quando a atividade termina.'),
               ]
                 .filter((l) => l !== null)
                 .join('\n')
@@ -299,11 +331,11 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
   await interaction.editReply({
     content: '',
     embeds: [
-      baseEmbed(config, 'Nuevo ping')
+      baseEmbed(config, t(lang, 'Nuevo ping', 'Novo ping'))
         .setColor(UI_COLORS.success)
-        .setTitle('✅ Ping publicado')
+        .setTitle(t(lang, '✅ Ping publicado', '✅ Ping publicado'))
         .setDescription(
-          `${contentConfig.emoji} **${newPing.title}** en <#${newPing.channelId}>\n[Ir al ping](${sentMsg.url})` +
+          `${contentConfig.emoji} **${newPing.title}** ${t(lang, 'en', 'em')} <#${newPing.channelId}>\n[${t(lang, 'Ir al ping', 'Ir para o ping')}](${sentMsg.url})` +
             (channelWarning ? `\n\n${channelWarning}` : '') +
             (voiceWarning ? `\n\n${voiceWarning}` : '') +
             (mentionWarning ? `\n\n${mentionWarning}` : '')

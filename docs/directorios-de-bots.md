@@ -43,7 +43,7 @@ Más adelante, con unos 75 servidores, verifica el bot en el Developer Portal y 
 
 ### Descripción corta (máx. ~200 caracteres)
 
-> Bot para gremios de Albion Online: pings de contenido con roster por roles, killboard con valor de cada kill, regear comprobado, rutas por Avalon, loot, puntos y tickets. En español y gratis.
+> Bot para gremios de Albion Online: pings de contenido con roster por roles, killboard con valor de cada kill, regear comprobado, rutas por Avalon, loot, puntos y tickets. En español y portugués, y gratis.
 
 ### Descripción larga (Markdown)
 
@@ -52,7 +52,7 @@ Más adelante, con unos 75 servidores, verifica el bot en el Developer Portal y 
 
 **MassUp** organiza la vida de tu gremio en Discord: tira pings de contenido en segundos, tu gente se anota en su rol, el bot avisa al rol correcto, abre voz e hilo de builds y lo limpia todo al terminar.
 
-🇪🇸 En español · 🆓 Gratis · 🛡️ Sin permisos de administrador · ⚙️ Todo se configura en un [panel web](https://panel.massup.shop)
+🇪🇸 En español · 🇧🇷 Em português (`/idioma`) · 🆓 Gratis · 🛡️ Sin permisos de administrador · ⚙️ Todo se configura en un [panel web](https://panel.massup.shop)
 
 ## 📣 Pings de contenido
 Gankeo en Tierras Lejanas y en los Caminos de Avalon, Grupales, Cofres azules y dorados, Mazmorras avalonianas, Facciones, **ZvZ / CTA**, Hellgate 5v5, Rastreo y Recolección (y los contenidos que tú crees).
@@ -80,6 +80,9 @@ Canal privado con el aspirante y tu staff, con su **ficha de Albion** (PvP, PvE,
 ## 🔗 Cuenta de Albion vinculada
 Cada miembro vincula su personaje con `/vincular` y recibe los roles de su gremio o alianza; se le quitan si se va.
 
+## 🛡️ Inteligencia y red de gremios
+`/rival` arma el informe de un gremio enemigo: cuándo sale, qué armas usa y quién es peligroso. `/red` conecta a todos los servidores con MassUp para buscar mercenarios, alianzas o gente.
+
 ## 🚀 Empieza en 3 pasos
 1. Añade MassUp a tu servidor
 2. Configúralo en [panel.massup.shop](https://panel.massup.shop)
@@ -92,7 +95,115 @@ Cada miembro vincula su personaje con `/vincular` y recibe los roles de su gremi
 -# MassUp es un proyecto independiente y no está afiliado a Sandbox Interactive GmbH ni a Discord Inc.
 ```
 
-## 5. Promoción, además de los directorios
+## 5. Fichas en portugués e inglés
+
+Muchos directorios solo muestran una descripción. Usa la **inglesa** en top.gg, discord.bots.gg y discordbotlist.com (la leen jugadores de todas partes) y menciona que el bot habla español y portugués. En los directorios que dejan elegir idioma o tienen versión brasileña, usa la **portuguesa**.
+
+### Descripción corta en inglés (máx. ~200 caracteres)
+
+> Albion Online guild bot: content pings with a role roster, killboard with the silver value of every kill, verified regears, Avalon routes, loot splits, points and tickets. Spanish & Portuguese.
+
+### Descripción corta en portugués (máx. ~200 caracteres)
+
+> Bot para guildas de Albion Online: pings de conteúdo com roster por função, killboard com o valor de cada kill, regear conferido, rotas por Avalon, loot, pontos e tickets. Em português e grátis.
+
+### Descripción larga en inglés (Markdown)
+
+```markdown
+# ⚔️ MassUp · The command center for your Albion Online guild
+
+**MassUp** runs your guild's day on Discord: post a content ping in seconds, your members join their role, the bot pings the right role, opens a voice channel and a builds thread, and cleans everything up when you're done.
+
+🇪🇸 Spanish · 🇧🇷 Portuguese (`/idioma`) · 🆓 Free · 🛡️ No admin permission needed · ⚙️ Everything is set up in a [web dashboard](https://panel.massup.shop) (English, Spanish and Portuguese)
+
+## 📣 Content pings
+Ganking in the Outlands and the Roads of Avalon, group dungeons, chests, Avalonian dungeons, Factions, **ZvZ / CTA**, Hellgate 5v5, Tracking and Gathering (plus any content you create).
+- Role roster with slots and an automatic **bench**
+- Notifies each activity's role (no @everyone spam)
+- **Temporary voice and builds thread** that delete themselves
+- **Caller controls**: On the way, Everyone to voice!, GG and Cancel
+- Your own comps and builds, and **share them** with other guilds with a code
+
+## 💀 Live killboard
+Every kill and death of your guild with a card: both sides' gear, the **estimated silver value**, the inventory and top damage and healing. Battle summaries for ZvZ and a weekly recap.
+
+## 🩹 Verified regears
+Players request their regear from the ping; MassUp finds their death on the killboard, checks it against their role's build and officers approve it with one click.
+
+## 🗺️ Roads of Avalon routes
+Log your guild's Avalon portals and get the shortest route to any zone, your HO or a royal city, avoiding red and black zones.
+
+## 💰 Loot and points
+Split each run's loot equally (with the AO Loot Logger log) and reward activity with a **seasonal leaderboard**.
+
+## 📬 Recruitment tickets
+A private channel with the applicant and your staff, with their **Albion player card** (PvP, PvE, gathering and previous guilds). Accepting gives them their roles and character name.
+
+## 🛡️ Rival intel and guild network
+`/rival` builds a report on an enemy guild: when they play, what they use and who is dangerous. `/red` connects every server running MassUp to find mercenaries, alliances or players.
+
+## 🚀 Get started in 3 steps
+1. Add MassUp to your server
+2. Set it up at [panel.massup.shop](https://panel.massup.shop)
+3. Type `/ping`
+
+🌐 [Website](https://www.massup.shop/en/) · 💬 [Support server](https://discord.gg/PwePmR8gak)
+
+💎 **Premium**: your guild's logo and branding, killboard for 3 guilds, ranking seasons, more tickets and more. Try it **free for 7 days** by joining the support server.
+
+-# MassUp is an independent project, not affiliated with Sandbox Interactive GmbH or Discord Inc.
+```
+
+### Descripción larga en portugués (Markdown)
+
+```markdown
+# ⚔️ MassUp · A central de comando da sua guilda de Albion Online
+
+O **MassUp** organiza o dia a dia da sua guilda no Discord: solte um ping de conteúdo em segundos, a galera entra na sua função, o bot avisa o cargo certo, abre voz e tópico de builds e limpa tudo no final.
+
+🇧🇷 Em português · 🆓 Grátis · 🛡️ Sem permissão de administrador · ⚙️ Tudo se configura num [painel web](https://panel.massup.shop) em português
+
+## 📣 Pings de conteúdo
+Gank nas Terras Distantes e nas Estradas de Avalon, dungeons em grupo, baús, dungeons avalonianas, Facções, **ZvZ / CTA**, Hellgate 5v5, Rastreamento e Coleta (e os conteúdos que você criar).
+- Roster por função com vagas e **reserva** automática
+- Aviso ao cargo de cada atividade (sem @everyone)
+- **Voz temporária e tópico de builds** que se apagam sozinhos
+- **Controle do Caller**: A caminho, Pra voz!, GG e Cancelar
+- Comps e builds do seu jeito, e **compartilhe** com outras guildas por código
+
+## 💀 Killboard ao vivo
+Cada kill e morte da sua guilda com um card: o equipamento dos dois lados, o **valor estimado em prata**, o inventário e quem deu mais dano e cura. Resumos de batalha nas ZvZ e resumo semanal.
+
+## 🩹 Regear conferido
+O jogador pede o regear pelo ping; o MassUp acha a morte no killboard, compara com a build da função e os oficiais aprovam com um botão.
+
+## 🗺️ Rotas pelas Estradas de Avalon
+Registre os portais de Avalon da sua guilda e calcule a rota mais curta até qualquer zona, a HO ou a cidade real, evitando zonas vermelhas e pretas.
+
+## 💰 Loot e pontos
+Divida o loot de cada saída em partes iguais (com o log do AO Loot Logger) e premie a atividade com um **ranking por temporadas**.
+
+## 📬 Tickets de recrutamento
+Canal privado com o candidato e sua staff, com a **ficha do Albion** (PvP, PvE, coleta e guildas anteriores). Aceitar dá os cargos e coloca o nome do personagem.
+
+## 🛡️ Inteligência e rede de guildas
+`/rival` monta o relatório de uma guilda inimiga: quando joga, que armas usa e quem é perigoso. `/red` conecta todos os servidores com MassUp para achar mercenários, alianças ou jogadores.
+
+## 🚀 Comece em 3 passos
+1. Adicione o MassUp ao seu servidor
+2. Configure em [panel.massup.shop](https://panel.massup.shop)
+3. Escreva `/ping`
+
+🌐 [Site](https://www.massup.shop/pt/) · 💬 [Servidor de suporte](https://discord.gg/PwePmR8gak)
+
+💎 **Premium**: logo e marca da sua guilda, killboard de 3 guildas, temporadas de ranking, mais tickets e mais. Teste **7 dias grátis** entrando no servidor de suporte.
+
+-# O MassUp é um projeto independente, sem vínculo com a Sandbox Interactive GmbH nem com a Discord Inc.
+```
+
+> Si el servidor de Discord tiene el idioma de la comunidad en portugués de Brasil, el bot responde en portugués desde que lo añaden. Si no, un admin usa `/idioma`.
+
+## 6. Promoción, además de los directorios
 
 - **r/albiononline** y los foros oficiales de Albion: un post de «hice un bot para gremios» con un GIF del ping. Lee antes las normas del subreddit sobre autopromoción.
 - **Servidores de Discord hispanos de Albion** y de reclutamiento de gremios: pide permiso a los admins antes de publicar.

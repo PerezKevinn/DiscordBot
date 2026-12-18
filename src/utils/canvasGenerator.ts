@@ -8,9 +8,10 @@ import { FONT_STACK } from './fonts';
 import { getGuildLogo } from './logo';
 import { ActivePing, ContentTypeConfig, GuildConfig } from '../types/ping';
 import { partyJoined, partyMax } from './party';
+import type { Lang } from './i18n';
 
 // Traza (sin pintar) un rectángulo con las esquinas cortadas en diagonal.
-function drawBeveledRect(
+export function drawBeveledRect(
   ctx: SKRSContext2D,
   x: number,
   y: number,
@@ -31,7 +32,7 @@ function drawBeveledRect(
 }
 
 // Escudo con corona y siglas; se usa cuando el servidor no tiene icono ni logo propio.
-function drawKingdomEmblem(ctx: SKRSContext2D, cx: number, cy: number, radius: number, initials: string) {
+export function drawKingdomEmblem(ctx: SKRSContext2D, cx: number, cy: number, radius: number, initials: string) {
   ctx.save();
 
   // Resplandor exterior.
@@ -120,7 +121,7 @@ function drawKingdomEmblem(ctx: SKRSContext2D, cx: number, cy: number, radius: n
 }
 
 // Recorta el texto con "..." si supera el ancho máximo en píxeles.
-function truncateText(ctx: SKRSContext2D, text: string, maxWidth: number): string {
+export function truncateText(ctx: SKRSContext2D, text: string, maxWidth: number): string {
   if (ctx.measureText(text).width <= maxWidth) return text;
   let truncated = text;
   while (truncated.length > 0 && ctx.measureText(truncated + '...').width > maxWidth) {
@@ -145,6 +146,17 @@ export const PING_BANNER_LABELS_ES: PingBannerLabels = {
   inParty: 'EN LA PARTY',
   status: { OPEN: 'MASS UP ABIERTO', IN_PROGRESS: 'EN RUTA / ROAMING', CLOSED: 'GG / TERMINADO', CANCELLED: 'SE CANCELA' },
 };
+
+export const PING_BANNER_LABELS_PT: PingBannerLabels = {
+  forming: 'MONTANDO PARTY / MASS UP',
+  inParty: 'NA PARTY',
+  status: { OPEN: 'MASS UP ABERTO', IN_PROGRESS: 'A CAMINHO / ROAMING', CLOSED: 'GG / ENCERRADO', CANCELLED: 'CANCELADO' },
+};
+
+/** Textos de la cabecera en el idioma del servidor. */
+export function pingBannerLabels(lang: Lang): PingBannerLabels {
+  return lang === 'pt' ? PING_BANNER_LABELS_PT : PING_BANNER_LABELS_ES;
+}
 
 export async function generatePingBanner(
   ping: ActivePing,
@@ -292,7 +304,7 @@ export async function generatePingBanner(
   ctx.font = `bold 12px ${FONT_STACK}`;
   ctx.fillStyle = 'rgba(255, 229, 127, 0.75)';
   ctx.fillText(
-    guildConfig.motto || 'ANÓTATE EN TU ROL CON EL MENÚ DE ABAJO',
+    guildConfig.motto || (labels === PING_BANNER_LABELS_PT ? 'ENTRE NA SUA FUNÇÃO NO MENU ABAIXO' : 'ANÓTATE EN TU ROL CON EL MENÚ DE ABAJO'),
     width / 2,
     height - 30
   );
@@ -302,7 +314,7 @@ export async function generatePingBanner(
 
 
 // Siglas para el escudo: las del tag ([KOS] -> KOS) o, si no hay, las iniciales del nombre.
-function getInitials(guildConfig: GuildConfig): string {
+export function getInitials(guildConfig: GuildConfig): string {
   const fromTag = guildConfig.guildTag.replace(/[^\p{L}\p{N}]/gu, '').toUpperCase();
   if (fromTag) return fromTag.slice(0, 4);
   const words = guildConfig.guildName.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
@@ -311,7 +323,7 @@ function getInitials(guildConfig: GuildConfig): string {
 }
 
 // Logo del gremio (icono del servidor o logo propio) recortado en círculo con aro dorado.
-function drawGuildLogo(ctx: SKRSContext2D, img: Image, cx: number, cy: number, radius: number) {
+export function drawGuildLogo(ctx: SKRSContext2D, img: Image, cx: number, cy: number, radius: number) {
   ctx.save();
   const glow = ctx.createRadialGradient(cx, cy, radius * 0.4, cx, cy, radius * 1.45);
   glow.addColorStop(0, 'rgba(212, 175, 55, 0.30)');

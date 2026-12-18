@@ -238,4 +238,17 @@ export const NOVEDADES: Novedad[] = [
       'Anuncios abiertos a la vez: 🪵 Aprendiz 1 · ⚔️ Adepto 2 · 🛡️ Maestro 3 · 👑 Anciano 5.',
     ].join('\n'),
   },
+  {
+    id: '2026-12-18-portugues',
+    title: '🇧🇷 MassUp ahora habla portugués',
+    body: [
+      'Un admin escribe `/idioma` y elige **Português**, y el bot responde en portugués en ese servidor:',
+      '📣 El mensaje del ping, el banner, el menú de roles y los botones',
+      '👑 El Mando del Caller y el asistente de `/ping`',
+      '🖥️ El panel fijo de Callers y la bienvenida',
+      '',
+      'Los servidores nuevos con Discord en portugués de Brasil ya empiezan en portugués. Los contenidos y roles que creaste en el panel no cambian.',
+      '¿Conoces un gremio brasileño? Pásales el bot. 🙌',
+    ].join('\n'),
+  },
 ];

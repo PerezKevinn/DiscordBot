@@ -59,6 +59,19 @@ export const publicCommands = [
     .setDMPermission(false),
 
   new SlashCommandBuilder()
+    .setName('idioma')
+    .setDescription('Idioma en el que responde el bot en este servidor')
+    .setDMPermission(false)
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .addStringOption((o) =>
+      o
+        .setName('idioma')
+        .setDescription('Idioma del bot')
+        .setRequired(true)
+        .addChoices({ name: 'Español', value: 'es' }, { name: 'Português', value: 'pt' })
+    ),
+
+  new SlashCommandBuilder()
     .setName('votar')
     .setDescription('Vota por el bot en top.gg y otros directorios (cada 12 h) para ayudarle a crecer')
     .setDMPermission(false),

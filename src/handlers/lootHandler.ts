@@ -7,6 +7,7 @@
  * efímero y trabaja sobre un borrador en memoria; al publicar se guarda y se publica (o se edita) un
  * mensaje en el canal del ping.
  */
+import { langOf, t } from '../utils/i18n';
 import {
   ActionRowBuilder,
   AttachmentBuilder,
@@ -112,7 +113,7 @@ export function lootButton(config: GuildConfig, ping: ActivePing): ButtonBuilder
   const done = Boolean(getSplit(config.guildId, ping.id));
   return new ButtonBuilder()
     .setCustomId(`loot_open:${ping.id}`)
-    .setLabel(done ? 'Editar loot' : 'Repartir loot')
+    .setLabel(done ? t(langOf(config), 'Editar loot', 'Editar loot') : t(langOf(config), 'Repartir loot', 'Distribuir loot'))
     .setEmoji('💰')
     .setStyle(done ? ButtonStyle.Secondary : ButtonStyle.Success);
 }

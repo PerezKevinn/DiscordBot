@@ -30,8 +30,31 @@ export const MAX_TRACKED_PANELS = 10;
 /** Campos que solo se aplican con Premium. */
 export const PREMIUM_PANEL_FIELDS = ['color', 'imageUrl', 'createEmoji', 'alertEmoji'] as const;
 
+export const DEFAULT_CALLER_PANEL_PT: Pick<CallerPanelSettings, 'title' | 'description' | 'createLabel' | 'alertLabel'> = {
+  title: '⚔️ O que sai hoje?',
+  description: [
+    'Monte um ping com roster por função, aviso ao cargo do conteúdo, voz temporária e tópico de builds.',
+    '',
+    '**1.** Clique em **Criar ping**',
+    '**2.** Escolha o conteúdo, a hora de saída (UTC) e o canal',
+    '**3.** Clique em **Publicar** e a galera entra na sua função',
+  ].join('\n'),
+  createLabel: 'Criar ping',
+  alertLabel: 'Alerta',
+};
+
 export function callerPanelSettings(config: GuildConfig): CallerPanelSettings {
   return { ...DEFAULT_CALLER_PANEL, ...config.callerPanel };
+}
+
+/** Textos con los que se dibuja: en portugués, los que siguen siendo los de por defecto se traducen. */
+function localizedPanel(config: GuildConfig, s: CallerPanelSettings): CallerPanelSettings {
+  if (config.language !== 'pt') return s;
+  const out = { ...s };
+  for (const k of ['title', 'description', 'createLabel', 'alertLabel'] as const) {
+    if (out[k] === DEFAULT_CALLER_PANEL[k]) out[k] = DEFAULT_CALLER_PANEL_PT[k];
+  }
+  return out;
 }
 
 /**
@@ -39,7 +62,7 @@ export function callerPanelSettings(config: GuildConfig): CallerPanelSettings {
  * guardan aunque venza el plan, para que vuelvan solos si se renueva.
  */
 export function effectiveCallerPanel(config: GuildConfig): CallerPanelSettings {
-  const s = callerPanelSettings(config);
+  const s = localizedPanel(config, callerPanelSettings(config));
   if (getLimits(config).callerPanelPro) return s;
   const out = { ...s };
   for (const k of PREMIUM_PANEL_FIELDS) delete out[k];

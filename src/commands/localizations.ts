@@ -9,6 +9,10 @@ import type { RESTPostAPIApplicationCommandsJSONBody } from 'discord.js';
 type Pair = [en: string, pt: string];
 
 export const COMMAND_TEXTS: Record<string, Pair> = {
+  'Idioma en el que responde el bot en este servidor': ['Language the bot replies in on this server', 'Idioma em que o bot responde neste servidor'],
+  'Idioma del bot': ["The bot's language", 'Idioma do bot'],
+  'Español': ['Spanish', 'Espanhol'],
+  'Português': ['Portuguese', 'Português'],
   'Arma un ping de contenido (Gankeo, Grupal, Azules, Facciones, ZvZ...)': ['Set up a content ping (ganking, group, blue zones, factions, ZvZ...)', 'Monta um ping de conteúdo (gank, grupo, zonas azuis, facções, ZvZ...)'],
   'Abre el Mando del Caller de tus pings (En ruta, ¡A voz!, GG, Cancelar, puntos y loot)': ['Open the Caller controls for your pings (on the way, to voice, GG, cancel, points, loot)', 'Abre o controle do Caller dos seus pings (a caminho, para a voz, GG, cancelar, pontos, loot)'],
   'Alerta rápida en este canal mencionando a @everyone, @here o un rol': ['Quick alert in this channel mentioning @everyone, @here or a role', 'Alerta rápido neste canal mencionando @everyone, @here ou um cargo'],

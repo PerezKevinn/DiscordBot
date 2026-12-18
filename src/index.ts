@@ -2,6 +2,7 @@
  * Punto de entrada del bot: carga el .env, registra los comandos, arranca las tareas periódicas
  * (limpieza de pings, retención de datos, membresías) y el panel web, y conecta los eventos de Discord.
  */
+import { langFromLocale, langOf } from './utils/i18n';
 import dotenv from 'dotenv';
 // Antes que el resto de imports: algunos módulos leen process.env al cargarse.
 dotenv.config({ quiet: true });
@@ -109,7 +110,7 @@ async function main() {
     startStatusBoard(readyClient);
     startRoutes(readyClient);
     startNetwork(readyClient);
-    startBotLists(readyClient);
+    startBotLists(readyClient, publicCommands);
     startPanel(readyClient).catch((err) => void reportError('No se pudo arrancar el panel web', err));
     try {
       await registerSlashCommands(token, clientId, ownerGuildId);
@@ -124,9 +125,15 @@ async function main() {
     // Si el bot vuelve antes de que venza el plazo de retención, se conservan sus datos.
     ConfigManager.clearGuildLeft(guild.id);
     // getConfig crea la config por defecto si el servidor es nuevo.
-    ConfigManager.syncGuildIcon(ConfigManager.getConfig(guild.id, guild.name), guild);
+    const config = ConfigManager.getConfig(guild.id, guild.name);
+    // Servidor nuevo con Discord en portugués: el bot responde en portugués desde el principio.
+    if (isNew && !config.language && langFromLocale(guild.preferredLocale) === 'pt') {
+      config.language = 'pt';
+      ConfigManager.saveConfig(config);
+    }
+    ConfigManager.syncGuildIcon(config, guild);
     console.log(`🎉 Añadido a ${guild.name} (${guild.id}). Total: ${client.guilds.cache.size}`);
-    if (isNew) void sendWelcome(guild, panelUrl(guild.id, 'inicio')).catch((err) => console.warn('No se pudo enviar la bienvenida:', (err as Error).message));
+    if (isNew) void sendWelcome(guild, panelUrl(guild.id, 'inicio'), langOf(config)).catch((err) => console.warn('No se pudo enviar la bienvenida:', (err as Error).message));
   });
 
   client.on(Events.GuildUpdate, (_old, guild) => {
