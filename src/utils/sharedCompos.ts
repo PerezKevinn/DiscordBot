@@ -5,17 +5,15 @@
  * Al importar, la compo pasa por la misma validación que el panel (contentSchema): ítems del
  * catálogo en su hueco, textos limpios y límites de roles y cupos.
  *
- * Estado en data/compos-compartidas.json: { codes: { <código>: SharedCompo } }. La misma compo
+ * Estado en SQLite (documento 'compos-compartidas' de docStore): { codes: { <código>: SharedCompo } }. La misma compo
  * compartida dos veces devuelve el mismo código. Los códigos sin usar en UNUSED_TTL_MS se borran.
  */
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
 import { ContentTypeConfig, GuildConfig } from '../types/ping';
 import { ContentInput, contentSchema, firstIssue, newContentId, toContentType } from '../panel/validation';
 import { splitRoleLabel } from './ui';
+import { readDoc, SINGLE, writeDoc } from './docStore';
 
-const STORE = path.join(process.cwd(), 'data', 'compos-compartidas.json');
 const UNUSED_TTL_MS = 180 * 24 * 60 * 60 * 1000;
 const MAX_CODES = 20_000;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Sin 0/O ni 1/I, que se confunden al copiarlos.
@@ -99,7 +97,7 @@ let store: Store | null = null;
 function load(): Store {
   if (store) return store;
   try {
-    store = fs.existsSync(STORE) ? (JSON.parse(fs.readFileSync(STORE, 'utf-8')) as Store) : { codes: {} };
+    store = readDoc<Store>('compos-compartidas') ?? { codes: {} };
     store.codes ||= {};
   } catch (err) {
     console.error('Compos compartidas dañadas; se empieza de cero:', err);
@@ -117,9 +115,7 @@ function persist(now = Date.now()) {
     for (const c of all.sort((a, b) => a.lastUsedAt - b.lastUsedAt).slice(0, all.length - MAX_CODES)) delete s.codes[c.code];
   }
   try {
-    fs.mkdirSync(path.dirname(STORE), { recursive: true });
-    fs.writeFileSync(`${STORE}.tmp`, JSON.stringify(s), 'utf-8');
-    fs.renameSync(`${STORE}.tmp`, STORE);
+    writeDoc('compos-compartidas', SINGLE, s);
   } catch (err) {
     console.error('No se pudieron guardar las compos compartidas:', err);
   }

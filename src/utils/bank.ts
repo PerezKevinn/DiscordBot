@@ -18,19 +18,17 @@
  * Retiros: el miembro pide sacar plata o loot y la cantidad queda retenida (no la puede transferir
  * ni pedir dos veces) hasta que un banquero la paga en el juego y lo confirma, o la rechaza.
  *
- * Se guarda por servidor en data/bank/<guildId>.json. Los saldos se guardan tal cual (no se
+ * Se guarda por servidor en SQLite (documento 'bank' de docStore). Los saldos se guardan tal cual (no se
  * recalculan desde el historial), así que el historial se puede recortar sin perder nada. Los
  * archivos antiguos (efectivo + banco) se convierten al cargarlos: los dos pasan a ser plata.
  */
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
 import { BankSettings, GuildConfig } from '../types/ping';
 import { formatSilver, parseSilver } from './loot';
 import { fromTier, getLimits } from './plans';
+import { deleteDoc, readDocText, writeDoc } from './docStore';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const BANK_DIR = path.join(process.cwd(), 'data', 'bank');
 /** Movimientos guardados por servidor; los más antiguos se descartan. */
 const MAX_TX = 5000;
 /** Solicitudes de retiro guardadas (las resueltas más antiguas se descartan). */
@@ -131,19 +129,20 @@ interface GuildBank {
 
 const cache = new Map<string, GuildBank>();
 
-function filePath(guildId: string) {
+// Clave del documento del servidor en la base (tabla documents, espacio 'bank').
+function docKey(guildId: string) {
   if (!/^\d{5,25}$/.test(guildId)) throw new Error(`guildId inválido: ${guildId}`);
-  return path.join(BANK_DIR, `${guildId}.json`);
+  return guildId;
 }
 
 function load(guildId: string): GuildBank {
   const hit = cache.get(guildId);
   if (hit) return hit;
   let data: GuildBank = { accounts: {}, treasury: 0, tx: [], requests: [], lootTax: {} };
-  const file = filePath(guildId);
-  if (fs.existsSync(file)) {
+  const raw = readDocText('bank', docKey(guildId));
+  if (raw !== null) {
     try {
-      data = migrate({ ...data, ...(JSON.parse(fs.readFileSync(file, 'utf-8')) as Partial<GuildBank>) });
+      data = migrate({ ...data, ...(JSON.parse(raw) as Partial<GuildBank>) });
     } catch (err) {
       console.error(`Banco de ${guildId} dañado; se empieza de cero:`, err);
     }
@@ -178,21 +177,16 @@ function save(guildId: string, data: GuildBank) {
     const done = resolved.slice(Math.max(0, resolved.length - Math.max(0, MAX_REQUESTS - pending.length)));
     data.requests = [...done, ...pending].sort((a, b) => a.createdAt - b.createdAt);
   }
-  if (!fs.existsSync(BANK_DIR)) fs.mkdirSync(BANK_DIR, { recursive: true });
-  const file = filePath(guildId);
-  const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(data), 'utf-8');
-  fs.renameSync(tmp, file);
+  writeDoc('bank', docKey(guildId), data);
 }
 
 /** Borra el banco de un servidor (retención de datos). */
 export function purgeBank(guildId: string) {
   cache.delete(guildId);
-  const file = filePath(guildId);
-  if (fs.existsSync(file)) fs.unlinkSync(file);
+  deleteDoc('bank', docKey(guildId));
 }
 
-/** Libera la caché de un servidor sin tocar el archivo. */
+/** Libera la caché de un servidor sin tocar lo guardado. */
 export function evictBank(guildId: string) {
   cache.delete(guildId);
 }

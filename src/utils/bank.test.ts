@@ -8,6 +8,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import type { GuildConfig } from '../types/ping';
+import { readDoc, writeDoc } from './docStore';
 
 const originalCwd = process.cwd();
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'massup-bank-'));
@@ -154,17 +155,17 @@ test('transferencia de loot: pasa al loot del otro', () => {
 
 test('migración: efectivo + banco de los archivos antiguos pasan a plata, también en el historial y los retiros', () => {
   const g = guild();
-  const file = path.join(tmp, 'data', 'bank', `${g.guildId}.json`);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(
-    file,
-    JSON.stringify({
+  // Documento en el formato antiguo, tal como lo dejaban los archivos de antes.
+  writeDoc(
+    'bank',
+    g.guildId,
+    {
       accounts: { [A]: { name: 'Ana', cash: 300, bank: 700 } },
       treasury: 5000,
       tx: [{ id: 'tx-1', kind: 'store', at: 1, by: A, deltas: [{ userId: A, name: 'Ana', cash: -100, bank: 100 }], treasury: 0 }],
       requests: [{ id: 'wd-1', userId: A, name: 'Ana', amount: 400, status: 'pending', createdAt: 1 }],
       lootTax: {},
-    })
+    }
   );
   B.evictBank(g.guildId);
   const bal = B.balanceOf(g.guildId, A);
@@ -176,7 +177,7 @@ test('migración: efectivo + banco de los archivos antiguos pasan a plata, tambi
   B.resolveWithdrawal(g.guildId, 'wd-1', 'paid', BANKER);
   assert.deepEqual([B.balanceOf(g.guildId, A).silver, B.treasuryOf(g.guildId)], [600, 4600]);
   // Se guarda ya en el formato nuevo.
-  const saved = JSON.parse(fs.readFileSync(file, 'utf-8'));
+  const saved = readDoc<{ accounts: Record<string, unknown> }>('bank', g.guildId)!;
   assert.deepEqual(saved.accounts[A], { name: 'Ana', silver: 600, loot: 0 });
 });
 

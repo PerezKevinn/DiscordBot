@@ -6,20 +6,18 @@
  *   El número de servidores se envía al arrancar y cada 30 min, solo si ha cambiado (o cada 6 h aunque no).
  * - Votos: top.gg y discordbotlist.com llaman a <PANEL_URL>/webhooks/topgg y /webhooks/dbl con la clave
  *   que pongas en su web (TOPGG_WEBHOOK_SECRET, DBL_WEBHOOK_SECRET) en la cabecera Authorization.
- *   Se guarda la fecha del último voto de cada usuario en data/votes.json para /votar.
+ *   Se guarda la fecha del último voto de cada usuario en SQLite (documento 'votes' de docStore) para /votar.
  */
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
 import { Client } from 'discord.js';
 import { reportError } from './alerts';
+import { readDoc, SINGLE, writeDoc } from './docStore';
 
 const POST_EVERY_MS = 30 * 60 * 1000;
 const FORCE_POST_MS = 6 * 60 * 60 * 1000;
 /** En top.gg y discordbotlist.com se puede votar cada 12 h. */
 export const VOTE_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 const MAX_VOTERS = 50_000;
-const STORE = path.join(process.cwd(), 'data', 'votes.json');
 
 export type VoteSite = 'topgg' | 'dbl';
 
@@ -99,7 +97,7 @@ let cache: VoteStore | null = null;
 function load(): VoteStore {
   if (cache) return cache;
   try {
-    cache = JSON.parse(fs.readFileSync(STORE, 'utf-8')) as VoteStore;
+    cache = (readDoc<VoteStore>('votes') ?? { voters: {}, totals: {} }) as VoteStore;
   } catch {
     cache = { voters: {}, totals: {} };
   }
@@ -109,10 +107,7 @@ function load(): VoteStore {
 }
 
 function save(store: VoteStore): void {
-  fs.mkdirSync(path.dirname(STORE), { recursive: true });
-  const tmp = `${STORE}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(store), 'utf-8');
-  fs.renameSync(tmp, STORE);
+  writeDoc('votes', SINGLE, store);
 }
 
 /** Secreto del webhook de votos de cada directorio (vacío = webhook desactivado). */

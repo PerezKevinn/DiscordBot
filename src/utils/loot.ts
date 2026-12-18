@@ -11,16 +11,14 @@
  *   5. cada jugador = neto / jugadores, redondeado hacia abajo a la unidad del servidor
  *   6. lo que sobra del redondeo va al gremio, así la suma cuadra siempre
  *
- * Se guarda por servidor en data/loot/<guildId>.json. El id de cada reparto es el del ping, así que
+ * Se guarda por servidor en SQLite (documento 'loot' de docStore). El id de cada reparto es el del ping, así que
  * hay como mucho un reparto por salida y se puede corregir.
  */
-import fs from 'fs';
-import path from 'path';
 import { ActivePing, GuildConfig, LootSettings } from '../types/ping';
 import { participantsOf } from './points';
+import { deleteDoc, readDocText, writeDoc } from './docStore';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const LOOT_DIR = path.join(process.cwd(), 'data', 'loot');
 /** Repartos guardados por servidor; los más antiguos se descartan. */
 const MAX_SPLITS = 1000;
 /** Total máximo de un reparto: 100 mil millones de plata (de sobra para cualquier salida). */
@@ -244,19 +242,20 @@ interface GuildLoot {
 
 const cache = new Map<string, GuildLoot>();
 
-function filePath(guildId: string) {
+// Clave del documento del servidor en la base (tabla documents, espacio 'loot').
+function docKey(guildId: string) {
   if (!/^\d{5,25}$/.test(guildId)) throw new Error(`guildId inválido: ${guildId}`);
-  return path.join(LOOT_DIR, `${guildId}.json`);
+  return guildId;
 }
 
 function load(guildId: string): GuildLoot {
   const hit = cache.get(guildId);
   if (hit) return hit;
   let data: GuildLoot = { splits: [] };
-  const file = filePath(guildId);
-  if (fs.existsSync(file)) {
+  const raw = readDocText('loot', docKey(guildId));
+  if (raw !== null) {
     try {
-      data = JSON.parse(fs.readFileSync(file, 'utf-8')) as GuildLoot;
+      data = JSON.parse(raw) as GuildLoot;
       data.splits ||= [];
     } catch (err) {
       console.error(`Loot de ${guildId} dañado; se empieza de cero:`, err);
@@ -271,21 +270,16 @@ function save(guildId: string, data: GuildLoot) {
     data.splits.sort((a, b) => a.at - b.at);
     data.splits.splice(0, data.splits.length - MAX_SPLITS);
   }
-  if (!fs.existsSync(LOOT_DIR)) fs.mkdirSync(LOOT_DIR, { recursive: true });
-  const file = filePath(guildId);
-  const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(data), 'utf-8');
-  fs.renameSync(tmp, file);
+  writeDoc('loot', docKey(guildId), data);
 }
 
 /** Borra los repartos de un servidor (retención de datos). */
 export function purgeLoot(guildId: string) {
   cache.delete(guildId);
-  const file = filePath(guildId);
-  if (fs.existsSync(file)) fs.unlinkSync(file);
+  deleteDoc('loot', docKey(guildId));
 }
 
-/** Libera la caché de un servidor sin tocar el archivo. */
+/** Libera la caché de un servidor sin tocar lo guardado. */
 export function evictLoot(guildId: string) {
   cache.delete(guildId);
 }

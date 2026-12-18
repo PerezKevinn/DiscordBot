@@ -2,7 +2,7 @@
  * Solicitudes de regear: un jugador vinculado pide que le repongan el equipo de una muerte, el bot
  * la comprueba en el killboard y un oficial la aprueba o rechaza y la marca como entregada.
  *
- * Se guarda en data/regears/<guildId>.json: { requests: { <id>: RegearRequest } }. Cada solicitud
+ * Se guarda por servidor en SQLite (documento 'regears' de docStore): { requests: { <id>: RegearRequest } }. Cada solicitud
  * copia lo que necesita de la muerte y de la salida (los pings se borran a los 3 días). Se guardan
  * como mucho MAX_REQUESTS y las de más de KEEP_DAYS días se borran.
  *
@@ -10,14 +10,12 @@
  */
 import crypto from 'crypto';
 import { ButtonBuilder, ButtonStyle } from 'discord.js';
-import fs from 'fs';
-import path from 'path';
 import { ItemSlot, itemFromApiType, getItem } from '../data/items';
 import { ActivePing, BuildEnchant, GuildConfig, RegearSettings, RoleBuild, RoleTemplate } from '../types/ping';
 import { AlbionServer, EventItem, EventSlot, KillEvent } from './albion';
 import { splitRoleLabel } from './ui';
+import { deleteDoc, readDocText, writeDoc } from './docStore';
 
-const REGEAR_DIR = path.join(process.cwd(), 'data', 'regears');
 const MAX_REQUESTS = 2000;
 const KEEP_DAYS = 180;
 /** Días de historial que ve el plan gratis en el panel. */
@@ -240,19 +238,20 @@ export function eventSnapshot(e: KillEvent) {
 
 const cache = new Map<string, Record<string, RegearRequest>>();
 
-function filePath(guildId: string) {
+// Clave del documento del servidor en la base (tabla documents, espacio 'regears').
+function docKey(guildId: string) {
   if (!/^\d{5,25}$/.test(guildId)) throw new Error(`guildId inválido: ${guildId}`);
-  return path.join(REGEAR_DIR, `${guildId}.json`);
+  return guildId;
 }
 
 function load(guildId: string): Record<string, RegearRequest> {
   const hit = cache.get(guildId);
   if (hit) return hit;
   let data: Record<string, RegearRequest> = {};
-  const file = filePath(guildId);
-  if (fs.existsSync(file)) {
+  const raw = readDocText('regears', docKey(guildId));
+  if (raw !== null) {
     try {
-      data = (JSON.parse(fs.readFileSync(file, 'utf-8')) as { requests?: Record<string, RegearRequest> }).requests ?? {};
+      data = (JSON.parse(raw) as { requests?: Record<string, RegearRequest> }).requests ?? {};
     } catch (err) {
       console.error(`Regears de ${guildId} dañados; se empieza de cero:`, err);
     }
@@ -270,11 +269,7 @@ function save(guildId: string) {
     ids.sort((a, b) => data[a].createdAt - data[b].createdAt);
     for (const id of ids.slice(0, ids.length - MAX_REQUESTS)) delete data[id];
   }
-  fs.mkdirSync(REGEAR_DIR, { recursive: true });
-  const file = filePath(guildId);
-  const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify({ requests: data }), 'utf-8');
-  fs.renameSync(tmp, file);
+  writeDoc('regears', docKey(guildId), { requests: data });
 }
 
 /** Solicitudes del servidor, de la más nueva a la más antigua. */
@@ -344,8 +339,7 @@ export function evictRegears(guildId: string): void {
 /** Borra las solicitudes de un servidor (retención de datos). */
 export function purgeRegears(guildId: string): void {
   cache.delete(guildId);
-  const file = filePath(guildId);
-  if (fs.existsSync(file)) fs.unlinkSync(file);
+  deleteDoc('regears', docKey(guildId));
 }
 
 /** CSV del historial (separador ;, para Excel en español). */

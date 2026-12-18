@@ -2,16 +2,14 @@
  * Estadísticas del killboard: lo mínimo de cada kill y muerte de los nuestros para los resúmenes
  * de batalla y el resumen semanal, y el cálculo de esos resúmenes.
  *
- * Histórico por servidor en data/albion/killstats/<guildId>.json:
+ * Histórico por servidor en SQLite (documento 'killstats' de docStore):
  *   { events: StatEvent[], lastWeeklyAt?: ms }
  * Se guardan KEEP_MS (algo más de un mes) y como mucho MAX_EVENTS. Se apuntan todas las kills y
  * muertes de los gremios seguidos, pasen o no los filtros del canal, para que el resumen sea completo.
  */
-import fs from 'fs';
-import path from 'path';
 import { KillEvent } from './albion';
+import { deleteDoc, readDocText, writeDoc } from './docStore';
 
-const DIR = path.join(process.cwd(), 'data', 'albion', 'killstats');
 const KEEP_MS = 35 * 24 * 60 * 60 * 1000;
 const MAX_EVENTS = 20_000;
 
@@ -134,8 +132,9 @@ interface StatsFile {
 
 const files = new Map<string, StatsFile>();
 
-function fileFor(guildId: string) {
-  return path.join(DIR, `${guildId.replace(/\D/g, '')}.json`);
+// Clave del documento del servidor en la base (tabla documents, espacio 'killstats').
+function docKey(guildId: string) {
+  return guildId.replace(/\D/g, '');
 }
 
 function load(guildId: string): StatsFile {
@@ -143,8 +142,8 @@ function load(guildId: string): StatsFile {
   if (hit) return hit;
   let data: StatsFile = { events: [] };
   try {
-    const f = fileFor(guildId);
-    if (fs.existsSync(f)) data = JSON.parse(fs.readFileSync(f, 'utf-8')) as StatsFile;
+    const raw = readDocText('killstats', docKey(guildId));
+    if (raw !== null) data = JSON.parse(raw) as StatsFile;
     data.events ||= [];
   } catch (err) {
     console.error(`Estadísticas del killboard de ${guildId} dañadas; se empieza de cero:`, err);
@@ -157,10 +156,7 @@ function load(guildId: string): StatsFile {
 function save(guildId: string) {
   const data = load(guildId);
   try {
-    fs.mkdirSync(DIR, { recursive: true });
-    const f = fileFor(guildId);
-    fs.writeFileSync(`${f}.tmp`, JSON.stringify(data), 'utf-8');
-    fs.renameSync(`${f}.tmp`, f);
+    writeDoc('killstats', docKey(guildId), data);
   } catch (err) {
     console.error('No se pudieron guardar las estadísticas del killboard:', err);
   }
@@ -185,7 +181,7 @@ export function statsBetween(guildId: string, from: number, to: number): StatEve
 export function purgeStats(guildId: string): void {
   files.delete(guildId);
   try {
-    fs.rmSync(fileFor(guildId), { force: true });
+    deleteDoc('killstats', docKey(guildId));
   } catch {
     /* nada que borrar */
   }
