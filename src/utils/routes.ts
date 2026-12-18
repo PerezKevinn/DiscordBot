@@ -4,15 +4,13 @@
  * cuando se cierra el portal. Calcula la ruta con menos saltos entre dos zonas o hacia un destino
  * especial (el HO del gremio, el continente real, una ciudad real o Tierras Lejanas).
  *
- * Estado por servidor en data/routes/<guildId>.json:
+ * Estado por servidor en SQLite (documento 'routes' de docStore):
  *   { conns: Connection[], board?: { channelId, messageId }, published: PublishedRoute[] }
  * Las conexiones caducadas se borran al leer.
  */
-import fs from 'fs';
-import path from 'path';
 import { ROYAL_CITIES, searchZones, STATIC_LINKS, Zone, zoneById, zoneByName } from '../data/zones';
+import { deleteDoc, listDocKeys, readDocText, writeDoc } from './docStore';
 
-const DIR = path.join(process.cwd(), 'data', 'routes');
 /** Conexiones activas como mucho por servidor. */
 export const MAX_CONNECTIONS = 300;
 /** Duración máxima de un portal registrado (los de Avalon duran como mucho un día). */
@@ -245,8 +243,9 @@ function buildRoute(end: string, prev: Map<string, { from: string; conn?: Connec
 
 const files = new Map<string, RoutesFile>();
 
-function fileFor(guildId: string) {
-  return path.join(DIR, `${guildId.replace(/\D/g, '')}.json`);
+// Clave del documento del servidor en la base (tabla documents, espacio 'routes').
+function docKey(guildId: string) {
+  return guildId.replace(/\D/g, '');
 }
 
 function load(guildId: string): RoutesFile {
@@ -254,8 +253,8 @@ function load(guildId: string): RoutesFile {
   if (!data) {
     data = { conns: [], published: [] };
     try {
-      const f = fileFor(guildId);
-      if (fs.existsSync(f)) data = { ...data, ...(JSON.parse(fs.readFileSync(f, 'utf-8')) as RoutesFile) };
+      const raw = readDocText('routes', docKey(guildId));
+      if (raw !== null) data = { ...data, ...(JSON.parse(raw) as RoutesFile) };
     } catch (err) {
       console.error(`Rutas de ${guildId} dañadas; se empieza de cero:`, err);
     }
@@ -267,10 +266,7 @@ function load(guildId: string): RoutesFile {
 function save(guildId: string) {
   const data = load(guildId);
   try {
-    fs.mkdirSync(DIR, { recursive: true });
-    const f = fileFor(guildId);
-    fs.writeFileSync(`${f}.tmp`, JSON.stringify(data), 'utf-8');
-    fs.renameSync(`${f}.tmp`, f);
+    writeDoc('routes', docKey(guildId), data);
   } catch (err) {
     console.error('No se pudieron guardar las rutas:', err);
   }
@@ -346,7 +342,7 @@ export function takeExpiredPublished(guildId: string, now = Date.now()): Publish
 /** Servidores con rutas guardadas (para el repaso periódico del tablero). */
 export function guildsWithRoutes(): string[] {
   try {
-    return fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)) : [];
+    return listDocKeys('routes');
   } catch {
     return [];
   }
@@ -356,7 +352,7 @@ export function guildsWithRoutes(): string[] {
 export function purgeRoutes(guildId: string): void {
   files.delete(guildId);
   try {
-    fs.rmSync(fileFor(guildId), { force: true });
+    deleteDoc('routes', docKey(guildId));
   } catch {
     /* nada que borrar */
   }

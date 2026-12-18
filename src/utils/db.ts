@@ -30,6 +30,16 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (guild_id, ping_id)
   );
   `,
+  // 2: el resto de almacenes, como documentos JSON por espacio y clave (ver docStore.ts).
+  `
+  CREATE TABLE documents (
+    namespace  TEXT NOT NULL,
+    key        TEXT NOT NULL,
+    data       TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (namespace, key)
+  );
+  `,
 ];
 
 let db: DatabaseSync | null = null;

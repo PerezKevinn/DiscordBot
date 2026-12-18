@@ -147,18 +147,33 @@ Opcionales en el `.env` (ver `deploy/README-despliegue.md`): `ALERT_WEBHOOK_URL`
 
 ## Datos
 
-- `data/massup.db` (SQLite, con sus archivos `-wal` y `-shm`): config de cada servidor (tabla `guild_configs`, se crea sola al entrar el bot) y sus pings (tabla `pings`; los cerrados se limpian a los 3 días). Antes eran `data/guilds/<id>.json` y `data/pings/<id>.json`: al arrancar se importan solos y los originales quedan en `data/json-migrado/`. También a mano: `npm run db:migrate`.
-- `data/logos/<id>.png`: logo propio del servidor (Premium).
-- `data/points/<id>.json`: puntos de actividad de cada servidor y las temporadas terminadas (nombre, fechas y la clasificación final, hasta 100 jugadores; se guardan las 50 últimas).
-- `data/regears/<id>.json`: solicitudes de regear con la muerte, el equipo perdido y la salida copiados. Se guardan 2000 como máximo y las cerradas se borran a los 180 días.
-- `data/albion/killfeed.json`: último evento publicado de cada fuente del killboard y los ids recientes, para no repetir, y los resúmenes de batalla abiertos (se cierran a las 2 h sin eventos).
-- `data/albion/killstats/<id>.json`: kills y muertes de los gremios seguidos (jugador, rival, fama y valor) para el resumen semanal. Se guardan 35 días y se borran al purgar el killboard.
-- `data/compos-compartidas.json`: compos compartidas con `/compo` o el panel (roles, cupos, builds, swaps y el nombre del servidor que la compartió) por código. Se borran a los 180 días sin usarse.
-- `data/routes/<id>.json`: portales de Avalon activos del servidor (zonas, cierre e id y apodo de quien lo registró), el mensaje del tablero y las rutas publicadas. Los portales se borran al cerrarse.
-- `data/novedades-publicadas.json` y `data/status-message.json`: novedades ya publicadas y el mensaje de estado que se edita.
-- `data/albion/links/<id>.json`: vínculos Discord–personaje de cada servidor y el resultado de la última revisión de roles.
-- `data/tickets/<id>.json`: tickets de cada servidor. Los cerrados se borran a los 30 días; la transcripción queda en el canal de registro.
-- `data/albion/players.json`: gremios en los que el bot ha visto a cada jugador de Albion (como mucho 20 000 jugadores).
+Todo lo persistente está en una base SQLite, `data/massup.db` (con sus archivos `-wal` y `-shm`; el
+esquema está en `src/utils/db.ts`):
+
+- Tabla `guild_configs`: config de cada servidor (se crea sola al entrar el bot).
+- Tabla `pings`: pings de cada servidor, uno por fila. Los cerrados se limpian a los 3 días.
+- Tabla `documents`: el resto, un documento JSON por espacio y servidor (`src/utils/docStore.ts`):
+  - `points`: puntos de actividad de cada servidor y las temporadas terminadas (nombre, fechas y la clasificación final, hasta 100 jugadores; se guardan las 50 últimas).
+  - `regears`: solicitudes de regear con la muerte, el equipo perdido y la salida copiados. Se guardan 2000 como máximo y las cerradas se borran a los 180 días.
+  - `loot` y `bank`: repartos de loot y banco del gremio.
+  - `killfeed`: último evento publicado de cada fuente del killboard y los ids recientes, para no repetir, y los resúmenes de batalla abiertos (se cierran a las 2 h sin eventos).
+  - `killstats`: kills y muertes de los gremios seguidos (jugador, rival, fama y valor) para el resumen semanal. Se guardan 35 días y se borran al purgar el killboard.
+  - `compos-compartidas`: compos compartidas con `/compo` o el panel (roles, cupos, builds, swaps y el nombre del servidor que la compartió) por código. Se borran a los 180 días sin usarse.
+  - `routes`: portales de Avalon activos del servidor (zonas, cierre e id y apodo de quien lo registró), el mensaje del tablero y las rutas publicadas. Los portales se borran al cerrarse.
+  - `novedades` y `status-message`: novedades ya publicadas y el mensaje de estado que se edita.
+  - `albion-links`: vínculos Discord–personaje de cada servidor y el resultado de la última revisión de roles.
+  - `tickets`: tickets de cada servidor. Los cerrados se borran a los 30 días; la transcripción queda en el canal de registro.
+  - `albion-players`: gremios en los que el bot ha visto a cada jugador de Albion (como mucho 20 000 jugadores).
+  - `memberships`: códigos, órdenes e historial de Premium.
+  - `votes`: votos en los directorios de bots.
+
+Fuera de la base quedan solo archivos binarios: `data/logos/<id>.png` (logo propio del servidor, Premium) y
+`data/cache/` (iconos, se regenera sola).
+
+Hasta diciembre de 2026 cada cosa era un JSON en `data/` (`data/guilds/<id>.json`, `data/points/<id>.json`,
+`data/memberships.json`…). Al arrancar, el bot importa los que queden y mueve los originales a
+`data/json-migrado/`; también se puede hacer a mano con `npm run db:migrate`. Ver la base:
+`sqlite3 data/massup.db` o cualquier visor de SQLite.
 
 La transcripción de los tickets necesita el **Message Content Intent** activado en el Developer Portal
 (Bot > Privileged Gateway Intents). Sin él, Discord devuelve vacío el texto de los mensajes de los usuarios.
@@ -176,8 +191,6 @@ El borrado lo hace `src/utils/dataRetention.ts` cada 6 horas, y también detecta
 - Si existe el `data/config.json` antiguo (versión de un solo servidor), al arrancar se migra a `GUILD_ID`
   como Premium y el original queda renombrado a `.migrated`.
 
-Con muchos servidores conviene pasar este almacenamiento a SQLite o Postgres; todo el acceso a datos
-está en `src/utils/configManager.ts`.
 
 ## Web (inicio, privacidad y términos)
 

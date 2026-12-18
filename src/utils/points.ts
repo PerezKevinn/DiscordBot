@@ -2,7 +2,7 @@
  * Puntos de actividad: al terminar una salida (GG), el Caller o un oficial reparte puntos a cada
  * participante. Los puntos solo sirven para el ranking del servidor; no se canjean por nada.
  *
- * Se guardan por servidor en data/points/<guildId>.json:
+ * Se guardan por servidor en SQLite (documento 'points' de docStore):
  *  - awards: un registro por actividad puntuada (su id es el del ping, así que se puede corregir)
  *    y uno por cada ajuste manual (Premium).
  *  - seasonStart y seasonName: inicio y nombre de la temporada actual (Premium); el ranking
@@ -12,12 +12,10 @@
  *  - base: totales de los registros antiguos ya compactados, para que el archivo no crezca sin límite.
  */
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
 import { ActivePing, GuildConfig, PointsSettings } from '../types/ping';
 import { fromTier, getLimits } from './plans';
+import { deleteDoc, readDocText, writeDoc } from './docStore';
 
-const POINTS_DIR = path.join(process.cwd(), 'data', 'points');
 // Registros detallados por servidor; los más antiguos se resumen en `base`.
 const MAX_AWARDS = 3000;
 /** Valor absoluto máximo de un ajuste manual. */
@@ -82,19 +80,20 @@ export class PointsError extends Error {}
 
 const cache = new Map<string, GuildPoints>();
 
-function filePath(guildId: string) {
+// Clave del documento del servidor en la base (tabla documents, espacio 'points').
+function docKey(guildId: string) {
   if (!/^\d{5,25}$/.test(guildId)) throw new Error(`guildId inválido: ${guildId}`);
-  return path.join(POINTS_DIR, `${guildId}.json`);
+  return guildId;
 }
 
 function load(guildId: string): GuildPoints {
   const hit = cache.get(guildId);
   if (hit) return hit;
   let data: GuildPoints = { awards: [] };
-  const file = filePath(guildId);
-  if (fs.existsSync(file)) {
+  const raw = readDocText('points', docKey(guildId));
+  if (raw !== null) {
     try {
-      data = JSON.parse(fs.readFileSync(file, 'utf-8')) as GuildPoints;
+      data = JSON.parse(raw) as GuildPoints;
       data.awards ||= [];
     } catch (err) {
       console.error(`Puntos de ${guildId} dañados; se empieza de cero:`, err);
@@ -106,11 +105,7 @@ function load(guildId: string): GuildPoints {
 
 function save(guildId: string, data: GuildPoints) {
   compact(data);
-  if (!fs.existsSync(POINTS_DIR)) fs.mkdirSync(POINTS_DIR, { recursive: true });
-  const file = filePath(guildId);
-  const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(data), 'utf-8');
-  fs.renameSync(tmp, file);
+  writeDoc('points', docKey(guildId), data);
 }
 
 // Resume los registros más antiguos en `base` cuando se pasa del máximo.
@@ -134,11 +129,10 @@ function compact(data: GuildPoints) {
 /** Borra los puntos de un servidor (retención de datos). */
 export function purgePoints(guildId: string) {
   cache.delete(guildId);
-  const file = filePath(guildId);
-  if (fs.existsSync(file)) fs.unlinkSync(file);
+  deleteDoc('points', docKey(guildId));
 }
 
-/** Libera la caché de un servidor sin tocar el archivo. */
+/** Libera la caché de un servidor sin tocar lo guardado. */
 export function evictPoints(guildId: string) {
   cache.delete(guildId);
 }
