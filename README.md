@@ -45,6 +45,11 @@ Más módulos de gestión de gremio irán sumándose.
   muertes en el killboard que caen en la salida (de 30 min antes de la hora de salida a 30 min después del GG), compara
   el equipo perdido con la build de su rol y sus swaps y con el tier del ping, y manda la solicitud al canal de regear.
   Los oficiales la aprueban o rechazan y la marcan como entregada en Discord o en el panel. La API no da el mapa de la muerte.
+- **Gremios rivales (`/rival`):** pide las últimas kills del gremio (hasta 153, la misma ruta `/events?guildId` del
+  killboard) y saca sus horas de actividad en UTC, armas más usadas, jugadores con más kills, tamaño de grupo, IP media
+  y los gremios a los que caza. Si el servidor tiene el killboard activo, añade el cara a cara de los últimos 35 días
+  (sale de `killstats`). La API solo da las kills del gremio, no sus muertes. Cada gremio se guarda 20 min en memoria;
+  no se escribe nada en la base.
 - **Ficha de Albion:** sale de la API pública del juego (gameinfo). Los gremios anteriores se sacan de los últimos
   kills y muertes del jugador y de lo que el bot ha visto en consultas anteriores (`data/albion/players.json`).
 
@@ -69,6 +74,7 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 | `/banco saldo\|ranking\|historial\|retirar\|transferir\|tesoreria` | Todos | Banco del gremio con dos saldos: 🪙 plata (sus retiros salen de la tesorería) y 🎒 loot (se paga con items en el juego). `retirar` y `transferir` tienen la opción `tipo` (plata o loot) |
 | `/banco depositar\|loot\|ajustar` | Banqueros | Depósito de plata, loot con signo (`+5m`, `-1m`) y ajuste de plata |
 | `/stats personaje [servidor]` | Todos | Ficha de Albion de un jugador |
+| `/rival gremio [servidor]` | Todos | Informe de un gremio rival: horas de actividad, armas, jugadores peligrosos, a quién caza y, con el killboard activo, cómo nos va contra él |
 | `/vincular personaje [servidor]` | Todos | Vincula tu Discord con tu personaje de Albion (roles automáticos del gremio) |
 | `/desvincular` | Todos | Quita tu vínculo y los roles de Albion |
 | `/regear [salida] [evento]` | Vinculados | Pide el regear de una muerte (también con el botón 🩹 del ping) |

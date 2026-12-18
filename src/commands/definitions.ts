@@ -176,6 +176,18 @@ export const publicCommands = [
     ),
 
   new SlashCommandBuilder()
+    .setName('rival')
+    .setDescription('Informe de un gremio rival: cuándo sale, qué armas usa, quién es peligroso y cómo nos va')
+    .setDMPermission(false)
+    .addStringOption((o) => o.setName('gremio').setDescription('Nombre del gremio, tal cual sale en el juego').setRequired(true).setMinLength(2).setMaxLength(40))
+    .addStringOption((o) =>
+      o
+        .setName('servidor')
+        .setDescription('Servidor de Albion (vacío = el del gremio)')
+        .addChoices({ name: 'América', value: 'americas' }, { name: 'Europa', value: 'europe' }, { name: 'Asia', value: 'asia' })
+    ),
+
+  new SlashCommandBuilder()
     .setName('vincular')
     .setDescription('Vincula tu cuenta de Discord con tu personaje de Albion (roles automáticos del gremio)')
     .setDMPermission(false)

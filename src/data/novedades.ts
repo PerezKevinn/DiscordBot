@@ -212,4 +212,16 @@ export const NOVEDADES: Novedad[] = [
       'Configúralo en el panel → **Contenidos y builds**: https://panel.massup.shop',
     ].join('\n'),
   },
+  {
+    id: '2026-12-18-rival',
+    title: '🛡️ Nuevo: /rival, conoce a tu enemigo',
+    body: [
+      'Escribe `/rival` y el nombre de un gremio de Albion y MassUp te arma su informe con sus últimas kills del killboard:',
+      '🕒 **Cuándo salen**: sus horas de más actividad (hora del juego)',
+      '🗡️ **Qué usan**: las armas que más llevan',
+      '☠️ **Quién es peligroso**: sus jugadores con más kills',
+      '🎯 **Cómo juegan**: gankeo, grupos o masa, IP media y a qué gremios cazan',
+      '⚖️ **Cómo les va contra ellos**: si tienes el killboard activo, kills, muertes, plata y quién los caza más en el último mes',
+    ].join('\n'),
+  },
 ];
