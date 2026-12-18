@@ -224,4 +224,18 @@ export const NOVEDADES: Novedad[] = [
       '⚖️ **Cómo les va contra ellos**: si tienes el killboard activo, kills, muertes, plata y quién los caza más en el último mes',
     ].join('\n'),
   },
+  {
+    id: '2026-12-18-red-de-gremios',
+    title: '🌐 Nuevo: la red de gremios MassUp',
+    body: [
+      'Todos los servidores con MassUp ahora comparten un tablón. Busca mercenarios para tu ZvZ, ofrece a tu gente, propone alianzas o NAP, o recluta jugadores, y tu anuncio llega a los gremios de tu servidor de Albion.',
+      '',
+      '⚙️ Un admin elige el canal de la red con `/red configurar canal` (y qué tipos de anuncio quiere recibir)',
+      '📢 Publica con `/red publicar`: tipo, mensaje y, si quieres, hora, IP mínima, plazas y pago',
+      '📨 Quien pulse **Me interesa** te llega por privado para que hablen',
+      '🛡️ Sin enlaces ni invitaciones, los anuncios duran 24 h y se pueden reportar',
+      '',
+      'Anuncios abiertos a la vez: 🪵 Aprendiz 1 · ⚔️ Adepto 2 · 🛡️ Maestro 3 · 👑 Anciano 5.',
+    ].join('\n'),
+  },
 ];

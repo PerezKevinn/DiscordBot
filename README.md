@@ -50,6 +50,15 @@ Más módulos de gestión de gremio irán sumándose.
   y los gremios a los que caza. Si el servidor tiene el killboard activo, añade el cara a cara de los últimos 35 días
   (sale de `killstats`). La API solo da las kills del gremio, no sus muertes. Cada gremio se guarda 20 min en memoria;
   no se escribe nada en la base.
+- **Red de gremios (`/red`):** tablón compartido entre los servidores con MassUp. Un servidor elige su canal de la
+  red con `/red configurar` (y qué tipos recibe) y desde entonces puede publicar con `/red publicar`: busco
+  mercenarios, ofrezco mercenarios, alianza o NAP, o reclutamiento. Cada anuncio llega al canal de la red de los
+  servidores del mismo servidor de Albion (el de los vínculos de Albion), dura 24 h y sale con *Me interesa*, que
+  avisa por privado a quien publicó con el usuario y el servidor del interesado, y *Reportar*. El texto se limpia de
+  enlaces, invitaciones y menciones. Anuncios abiertos a la vez: 1 gratis, 2 Adepto, 3 Maestro y 5 Anciano, con 10 min
+  entre dos anuncios del mismo servidor. Con reportes de 3 servidores distintos el anuncio se retira solo, y cada reporte
+  llega a `ALERT_WEBHOOK_URL`. El dueño del bot modera con `/red-admin vetar|permitir|quitar`. Al cerrarse, caducar o
+  retirarse, el bot quita los botones de todas las copias. Tablas `network_*` de la base (esquema v3).
 - **Ficha de Albion:** sale de la API pública del juego (gameinfo). Los gremios anteriores se sacan de los últimos
   kills y muertes del jugador y de lo que el bot ha visto en consultas anteriores (`data/albion/players.json`).
 
@@ -75,6 +84,7 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 | `/banco depositar\|loot\|ajustar` | Banqueros | Depósito de plata, loot con signo (`+5m`, `-1m`) y ajuste de plata |
 | `/stats personaje [servidor]` | Todos | Ficha de Albion de un jugador |
 | `/rival gremio [servidor]` | Todos | Informe de un gremio rival: horas de actividad, armas, jugadores peligrosos, a quién caza y, con el killboard activo, cómo nos va contra él |
+| `/red publicar\|cerrar\|configurar` | Gestionar servidor o Caller (configurar: Gestionar servidor) | Red de gremios MassUp: anuncios entre servidores con el bot |
 | `/vincular personaje [servidor]` | Todos | Vincula tu Discord con tu personaje de Albion (roles automáticos del gremio) |
 | `/desvincular` | Todos | Quita tu vínculo y los roles de Albion |
 | `/regear [salida] [evento]` | Vinculados | Pide el regear de una muerte (también con el botón 🩹 del ping) |
@@ -84,6 +94,7 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 | `/votar` | Todos | Enlaces para votar por el bot en top.gg y otros directorios, y cuándo puedes volver a votar |
 | `/canjear` | Gestionar servidor | Canjea un código de Premium |
 | `/plan-admin` | Solo `BOT_OWNER_ID`, solo en tu servidor | Da o quita Premium a un servidor |
+| `/red-admin vetar\|permitir\|quitar` | Solo `BOT_OWNER_ID`, solo en tu servidor | Saca o devuelve un servidor a la red de gremios y retira anuncios |
 
 `@here` / `@everyone` solo aparecen en el asistente para quien ya tiene ese permiso en Discord.
 
@@ -172,6 +183,8 @@ esquema está en `src/utils/db.ts`):
   - `albion-players`: gremios en los que el bot ha visto a cada jugador de Albion (como mucho 20 000 jugadores).
   - `memberships`: códigos, órdenes e historial de Premium.
   - `votes`: votos en los directorios de bots.
+- Tablas `network_posts`, `network_deliveries`, `network_reports`, `network_interest` y `network_bans`: la red de gremios.
+  Los anuncios abiertos duran 24 h y los cerrados o caducados se borran a los 7 días.
 
 Fuera de la base quedan solo archivos binarios: `data/logos/<id>.png` (logo propio del servidor, Premium) y
 `data/cache/` (iconos, se regenera sola).
