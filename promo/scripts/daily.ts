@@ -105,6 +105,12 @@ fs.rmSync(audio, { force: true });
 const tags = [...new Set([...BASE_TAGS, ...idea.hashtags])].slice(0, 6).join(' ');
 const altTags = ALT_TAGS.filter((t) => !tags.includes(t)).slice(0, 4).join(' ');
 const secs = (timing.total / 30).toFixed(1).replace('.', ',');
+// YouTube Shorts: título de 100 caracteres como máximo; los 3 primeros hashtags salen sobre el título
+const coverText = idea.cover.replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+const ytTitle = `${coverText} | Bot de Discord para Albion Online`.slice(0, 100);
+const ytTags = ['#AlbionOnline', '#Shorts', ...idea.hashtags].slice(0, 3).join(' ');
+// Instagram Reels: 3–5 hashtags del nicho
+const igTags = [...new Set(['#AlbionOnline', '#AlbionLatam', ...idea.hashtags, '#BotDeDiscord'])].slice(0, 5).join(' ');
 const md = `# Video del ${today} · ${idea.id}
 
 - **Archivos:** \`video-con-audio.mp4\` (pista propia) y \`video-sin-audio.mp4\` (para ponerle un sonido en tendencia desde TikTok, al 20–30 %)
@@ -136,6 +142,44 @@ Hashtags para rotar (segunda publicación, Reels o Shorts): \`${altTags}\`
 \`\`\`
 ${idea.comment}
 \`\`\`
+
+## YouTube Shorts
+
+Sube \`video-con-audio.mp4\` desde YouTube Studio (computadora) o la app. La portada no se puede subir en Shorts: en la app elige el fotograma con el titular.
+
+Título:
+
+\`\`\`
+${ytTitle}
+\`\`\`
+
+Descripción:
+
+\`\`\`
+${idea.caption.replace(/👉 busca massup\.shop/g, '👉 massup.shop (enlace en el canal)')}
+
+${SEO_LINE}
+
+${ytTags}
+\`\`\`
+
+- **Contenido para niños:** No · **Incluye promoción pagada:** No (es tu propio producto)
+- Fija el comentario de arriba. En «Video relacionado», enlaza el video largo o el Short con más vistas.
+
+## Instagram Reels
+
+Sube \`video-con-audio.mp4\` (o \`video-sin-audio.mp4\` con un audio en tendencia de Instagram al 20–30 %). Nunca subas el video descargado de TikTok: Instagram deja de recomendar los Reels con marca de agua. **Portada:** \`portada.png\` (Editar portada → Agregar desde la galería).
+
+\`\`\`
+${idea.caption.replace(/👉 busca massup\.shop/g, '👉 enlace en la bio')}
+
+${SEO_LINE}
+
+${igTags}
+\`\`\`
+
+- Activa **Compartir también en Facebook** si tienes la página.
+- Fija el comentario de arriba y compártelo en tus Historias con la pegatina de enlace a massup.shop.
 
 ## Ajustes
 

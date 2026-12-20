@@ -1,4 +1,4 @@
-# Videos cortos diarios para TikTok
+# Videos cortos diarios para TikTok, YouTube Shorts e Instagram Reels
 
 Cada día se genera un video vertical de 13–20 s a partir de la siguiente idea sin usar de `ideas.json`.
 
@@ -14,7 +14,7 @@ Sale en `out/diario/<fecha>-<id>/`:
 - `video-con-audio.mp4`: con pista propia, sin derechos de terceros.
 - `video-sin-audio.mp4`: para ponerle un sonido en tendencia desde TikTok.
 - `portada.png`: portada personalizada con la misma plantilla en todos los videos (etiqueta «Albion Online», texto de `cover` con lo destacado en dorado, dos mensajes del chat y el logo). Todo cabe en el recorte 3:4 de la cuadrícula del perfil.
-- `publicacion.md`: texto de portada, descripción con CTA y hashtags, comentario para fijar y ajustes.
+- `publicacion.md`: texto de portada, descripción con CTA y hashtags, comentario para fijar y ajustes, con una sección para TikTok, otra para YouTube Shorts (título y descripción) y otra para Instagram Reels (texto con «enlace en la bio»). El mismo video sirve para las tres redes.
 
 Lo ya publicado queda en `historial.json`.
 
