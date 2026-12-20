@@ -11,5 +11,7 @@ dashboard/dist/
 !web/img/*/*.png
 !dashboard/public/*.png
 samples/
-.claude/
+.claude/*
+!.claude/skills/
+!.claude/youtube/
 *.tsbuildinfo
