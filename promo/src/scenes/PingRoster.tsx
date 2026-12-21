@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { AbsoluteFill, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import { BotHeader, Caption, DiscordWindow, Emoji, Gold, Mention, Stage, useVertical } from '../common';
+import { BotHeader, Caption, DemoZoom, DiscordWindow, Emoji, Gold, Mention, Stage, useVertical } from '../common';
 import { C, FONT_BODY } from '../theme';
 
 type Member = { name: string; at: number };
@@ -54,7 +54,9 @@ export const PingRoster: React.FC = () => {
   const notifOut = interpolate(frame, [92, 104], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
   // Al pasar al roster, la maqueta se acerca un poco a los roles
-  const base = vertical ? 0.9 : 0.78;
+  // en los cortos (DemoZoom) ya se agranda la escena: sin reducirla, se lee mejor en el móvil
+  const demo = useContext(DemoZoom) !== 1;
+  const base = vertical ? (demo ? 1 : 0.9) : 0.78;
   const zoom = base * interpolate(frame, [SCENE2_AT, SCENE2_AT + 20], [1, 1.03], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
