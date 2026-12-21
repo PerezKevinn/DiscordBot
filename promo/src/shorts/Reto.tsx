@@ -1,10 +1,10 @@
 import React from 'react';
 import { AbsoluteFill, CalculateMetadataFunction, Easing, Freeze, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import { Background, HideSteps, SceneFade } from '../common';
+import { Background, SceneFade } from '../common';
 import { Outro } from '../scenes/Outro';
 import { C, FONT_BODY } from '../theme';
 import { UserMsg } from '../videos/LootVideo';
-import { LoopIn, ProgressBar, Punch, Rich, SCENES, TikTokText, Turn, colorFor } from './Short';
+import { Demo, LoopIn, ProgressBar, Punch, Rich, TikTokText, Turn, colorFor } from './Short';
 import { LOOP_DUR, RANK_START, RANK_STEP, RetoProps, RetoSeg, RuletaItem, SPIN_INTRO, SPIN_STEP, VERSUS_BODY, questionBody, questionItems, retoTimeline, segDur, spinOrder } from './retoTimeline';
 
 type Q = Extract<RetoSeg, { type: 'pregunta' }>;
@@ -566,18 +566,8 @@ const SegView: React.FC<{ seg: RetoSeg; dur: number }> = ({ seg, dur }) => {
       return <Ruleta s={seg} />;
     case 'versus':
       return <Versus s={seg} />;
-    case 'escena': {
-      const Scene = SCENES[seg.key];
-      return (
-        <Punch dur={dur}>
-          <HideSteps.Provider value>
-            <Sequence from={-(seg.skip ?? 0)}>
-              <Scene />
-            </Sequence>
-          </HideSteps.Provider>
-        </Punch>
-      );
-    }
+    case 'escena':
+      return <Demo scene={seg.key} skip={seg.skip} />;
   }
 };
 

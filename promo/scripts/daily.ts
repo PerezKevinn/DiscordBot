@@ -6,6 +6,7 @@
  *   npm run daily                  → siguiente idea (si hoy ya hay video, no hace nada)
  *   npm run daily -- <id>          → una idea concreta
  *   npm run daily -- --force       → otro video aunque hoy ya haya uno
+ *   npm run daily -- --fecha=2026-12-22 → el video de ese día (para dejarlo programado antes)
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -46,14 +47,19 @@ const histFile = path.join(root, 'shorts', 'historial.json');
 const args = process.argv.slice(2);
 const force = args.includes('--force');
 const wantedId = args.find((a) => !a.startsWith('--'));
+const fechaArg = args.find((a) => a.startsWith('--fecha='))?.slice('--fecha='.length);
+if (fechaArg && !/^\d{4}-\d{2}-\d{2}$/.test(fechaArg)) {
+  console.error('Usa --fecha=AAAA-MM-DD');
+  process.exit(2);
+}
 
 const ideas: Idea[] = JSON.parse(fs.readFileSync(ideasFile, 'utf8'));
 const hist: Array<{ date: string; id: string; dir: string }> = fs.existsSync(histFile) ? JSON.parse(fs.readFileSync(histFile, 'utf8')) : [];
 
 const d = new Date();
-const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = fechaArg ?? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 if (!wantedId && !force && hist.some((h) => h.date === today)) {
-  console.log(`Hoy (${today}) ya hay video: ${hist.find((h) => h.date === today)!.dir}`);
+  console.log(`El ${today} ya tiene video: ${hist.find((h) => h.date === today)!.dir}`);
   process.exit(0);
 }
 
@@ -115,7 +121,7 @@ const md = `# Video del ${today} · ${idea.id}
 
 - **Archivos:** \`video-con-audio.mp4\` (pista propia) y \`video-sin-audio.mp4\` (para ponerle un sonido en tendencia desde TikTok, al 20–30 %)
 - **Duración:** ${secs} s · vertical 1080×1920
-- **Mejor hora para publicar:** entre las 19:00 y las 22:00 (hora de Colombia / México)
+- **Hora de publicación:** todos los días a las 20:00 (hora de Colombia), programado en TikTok Studio y YouTube Studio
 
 ## Texto de portada
 
