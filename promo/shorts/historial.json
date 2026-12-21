@@ -138,5 +138,10 @@
     "date": "2026-12-16",
     "id": "caller-por-dm",
     "dir": "out/diario/2026-12-16-caller-por-dm"
+  },
+  {
+    "date": "2026-12-20",
+    "id": "pausa-tu-build-zvz",
+    "dir": "out/diario/2026-12-20-pausa-tu-build-zvz"
   }
 ]
