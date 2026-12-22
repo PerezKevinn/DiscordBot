@@ -70,11 +70,6 @@
     "dir": "out/diario/2026-12-07-compo-por-capturas"
   },
   {
-    "date": "2026-12-08",
-    "id": "el-mvp-del-gremio",
-    "dir": "out/diario/2026-12-08-el-mvp-del-gremio"
-  },
-  {
     "date": "2026-12-07",
     "id": "reto-tipos-de-caller",
     "dir": "out/diario/2026-12-07-reto-tipos-de-caller"
@@ -98,6 +93,11 @@
     "date": "2026-12-07",
     "id": "reto-apruebas-el-regear",
     "dir": "out/diario/2026-12-07-reto-apruebas-el-regear"
+  },
+  {
+    "date": "2026-12-08",
+    "id": "el-mvp-del-gremio",
+    "dir": "out/diario/2026-12-08-el-mvp-del-gremio"
   },
   {
     "date": "2026-12-09",
@@ -140,6 +140,24 @@
     "dir": "out/diario/2026-12-16-caller-por-dm"
   },
   {
+    "date": "2026-12-17",
+    "id": "voy-de-que",
+    "dir": "out/diario/2026-12-17-voy-de-que",
+    "note": "Publicado en TikTok (visto en TikTok Studio)"
+  },
+  {
+    "date": "2026-12-18",
+    "id": "sesion-caducada",
+    "dir": "out/diario/2026-12-18-sesion-caducada",
+    "note": "Publicado en TikTok (visto en TikTok Studio)"
+  },
+  {
+    "date": "2026-12-19",
+    "id": "nadie-quiere-vender",
+    "dir": "out/diario/2026-12-19-nadie-quiere-vender",
+    "note": "Publicado en TikTok (visto en TikTok Studio)"
+  },
+  {
     "date": "2026-12-20",
     "id": "pausa-tu-build-zvz",
     "dir": "out/diario/2026-12-20-pausa-tu-build-zvz"
@@ -157,6 +175,12 @@
   {
     "date": "2026-12-23",
     "id": "voy-de-que",
-    "dir": "out/diario/2026-12-23-voy-de-que"
+    "dir": "out/diario/2026-12-23-voy-de-que",
+    "note": "Solo YouTube (en TikTok ya salió el 17 dic)"
+  },
+  {
+    "date": "2026-12-23",
+    "id": "versus-claymore-o-carambanos",
+    "dir": "out/diario/2026-12-23-versus-claymore-o-carambanos"
   }
 ]
