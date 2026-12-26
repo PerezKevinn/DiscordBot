@@ -181,7 +181,26 @@
   {
     "date": "2026-12-23",
     "id": "versus-claymore-o-carambanos",
-    "dir": "out/diario/2026-12-23-versus-claymore-o-carambanos"
+    "dir": "out/diario/2026-12-23-versus-claymore-o-carambanos",
+    "note": "Generado; no consta publicado (en TikTok el 23 salió luego-te-pago)"
+  },
+  {
+    "date": "2026-12-23",
+    "id": "luego-te-pago",
+    "dir": "out/diario/2026-12-23-luego-te-pago",
+    "note": "Publicado en TikTok (visto en TikTok Studio)"
+  },
+  {
+    "date": "2026-12-24",
+    "id": "nadie-se-entera",
+    "dir": "out/diario/2026-12-24-nadie-se-entera",
+    "note": "Publicado en TikTok (visto en TikTok Studio)"
+  },
+  {
+    "date": "2026-12-25",
+    "id": "en-que-canal",
+    "dir": "out/diario/2026-12-25-en-que-canal",
+    "note": "Publicado en TikTok (visto en TikTok Studio)"
   },
   {
     "date": "2026-12-26",
