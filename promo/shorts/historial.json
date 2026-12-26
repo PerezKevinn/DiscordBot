@@ -182,5 +182,10 @@
     "date": "2026-12-23",
     "id": "versus-claymore-o-carambanos",
     "dir": "out/diario/2026-12-23-versus-claymore-o-carambanos"
+  },
+  {
+    "date": "2026-12-26",
+    "id": "recargo-gremio",
+    "dir": "out/diario/2026-12-26-recargo-gremio"
   }
 ]
