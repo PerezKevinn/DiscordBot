@@ -34,7 +34,7 @@ main() {
   mkdir -p "$HOME/backups"
   if ! command -v crontab >/dev/null; then
     echo "⚠️  No hay cron: programa deploy/backup.sh a mano."
-  elif ! crontab -l 2>/dev/null | grep -q 'deploy/backup.sh'; then
+  elif ! grep -q 'deploy/backup.sh' <<< "$(crontab -l 2>/dev/null)"; then
     { crontab -l 2>/dev/null || true; echo "30 4 * * * bash $PWD/deploy/backup.sh >> $HOME/backups/backup.log 2>&1"; } | crontab - \
       && echo "Copia diaria programada." || echo "⚠️  No se pudo programar la copia diaria."
   fi
