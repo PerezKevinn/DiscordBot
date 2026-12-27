@@ -10,6 +10,7 @@ import { LootGG, LootLog, LootModal, LootReparto, UserMsg } from '../videos/Loot
 import { AlbKillboard, AlbRegear, AlbRegearCheat, AlbVincular } from '../videos/AlbionScenes';
 import { NovHora, NovLoot, NovPanel, NovSwaps, NovTickets } from '../videos/NovedadesVideo';
 import { Nov2Compos, Nov2Killboard, Nov2Rutas, Nov2Temporadas } from '../videos/Novedades2Video';
+import { Red } from './RedScene';
 import { Rival } from './RivalScene';
 import { UpdPanelLoot, UpdPrueba } from './UpdateScenes';
 import { DEMO_SPEED, LOOP_DUR, PAYOFF_DUR, PayoffKey, ShortProps, TURN_DUR, shortTimeline } from './timeline';
@@ -38,6 +39,7 @@ export const SCENES: Record<PayoffKey, React.FC> = {
   prueba: UpdPrueba,
   panelloot: UpdPanelLoot,
   rival: Rival,
+  red: Red,
 };
 
 const EMOJI_RE = /(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)/u;
