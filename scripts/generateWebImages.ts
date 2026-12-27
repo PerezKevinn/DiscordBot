@@ -3,6 +3,8 @@
  *   - banner.webp: banner de la portada (el mismo dibujo que el banner de perfil de Discord).
  *   - og.png: imagen que se ve al compartir el enlace (1200x630, el banner centrado).
  *   - ping-header.webp: cabecera de un ping de ejemplo, dibujada con el generador real del bot.
+ *   - ping-header-5/6/7.webp: la misma cabecera según se llena la party, para el ping interactivo (web/ping.js).
+ *   - builds.webp: tarjeta del botón Builds de ese ping, solo en español.
  *   - killcard.webp: tarjeta de una kill inventada, dibujada con el generador real del killboard. Solo
  *     en español, como los mensajes del bot. Descarga los iconos de los ítems la primera vez.
  * El español va en web/img/ y el resto en web/img/<idioma>/.
@@ -17,6 +19,7 @@ import { BannerText, BANNER_ES, drawBanner } from './generateBanner';
 import { cloneDefaultContentTypes } from '../src/data/defaultTemplates';
 import { generatePingBanner, PING_BANNER_LABELS_ES, PingBannerLabels } from '../src/utils/canvasGenerator';
 import { DEFAULT_COLORS } from '../src/utils/configManager';
+import { generateBuildCard } from '../src/utils/buildCard';
 import { generateKillCard } from '../src/utils/killfeedCard';
 import { EventItem, KillEvent } from '../src/utils/albion';
 import { ActivePing, GuildConfig } from '../src/types/ping';
@@ -68,8 +71,8 @@ async function ogImage(bannerPng: Buffer): Promise<Buffer> {
   return canvas.toBuffer('image/png');
 }
 
-/** Cabecera de un ping de ejemplo: 4 de 7 anotados en el gankeo de Caminos de Avalon. */
-async function pingHeader(t: WebImageText['ping'], labels: PingBannerLabels): Promise<Buffer> {
+/** Cabecera de un ping de ejemplo: de 4 a 7 anotados, de 7, en el gankeo de Caminos de Avalon. */
+async function pingHeader(t: WebImageText['ping'], labels: PingBannerLabels, joined: number): Promise<Buffer> {
   const content = cloneDefaultContentTypes().find((c) => c.id === 'gank_ava')!;
   content.name = t.title;
   content.subtitle = t.subtitle;
@@ -89,10 +92,29 @@ async function pingHeader(t: WebImageText['ping'], labels: PingBannerLabels): Pr
     id: 'DEMO',
     title: content.name,
     roles: content.roles,
-    roster: { [content.roles[0].id]: [user(1), user(2)], [content.roles[1].id]: [user(3)], [content.roles[3].id]: [user(4)] },
+    roster: {
+      [content.roles[0].id]: [user(1), user(2)],
+      [content.roles[1].id]: [user(3)],
+      [content.roles[3].id]: [user(4), user(5), user(6)].slice(0, joined - 3),
+      [content.roles[2].id]: joined > 6 ? [user(7)] : [],
+    },
     status: 'OPEN',
   } as unknown as ActivePing;
   return generatePingBanner(ping, content, config, labels);
+}
+
+/** Builds de ejemplo para los roles del mismo ping. */
+async function buildsCard(): Promise<Buffer> {
+  const content = cloneDefaultContentTypes().find((c) => c.id === 'gank_ava')!;
+  const [tank, healer, purge, dps] = content.roles;
+  const common = { cape: 'CAPEITEM_FW_THETFORD', mount: 'T5_MOUNT_COUGAR_KEEPER@1' };
+  tank.build = { ...common, weapon: '2H_MACE', head: 'HEAD_PLATE_SET3', armor: 'ARMOR_PLATE_KEEPER', shoes: 'SHOES_PLATE_SET3', food: 'T7_MEAL_OMELETTE', potion: 'T7_POTION_REVIVE' };
+  healer.build = { ...common, weapon: 'MAIN_HOLYSTAFF', offhand: 'OFF_HORN_KEEPER', head: 'HEAD_CLOTH_SET2', armor: 'ARMOR_CLOTH_SET2', shoes: 'SHOES_CLOTH_SET1', food: 'T7_MEAL_OMELETTE', potion: 'T6_POTION_ENERGY' };
+  purge.build = { ...common, weapon: 'MAIN_CURSEDSTAFF_AVALON', offhand: 'OFF_HORN_KEEPER', head: 'HEAD_PLATE_HELL', armor: 'ARMOR_CLOTH_SET2', shoes: 'SHOES_PLATE_SET1', food: 'T7_MEAL_OMELETTE', potion: 'T6_POTION_COOLDOWN' };
+  dps.build = { ...common, weapon: 'MAIN_RAPIER_MORGANA', offhand: 'OFF_TORCH', head: 'HEAD_LEATHER_SET3', armor: 'ARMOR_LEATHER_SET3', shoes: 'SHOES_LEATHER_SET3', food: 'T8_MEAL_STEW', potion: 'T6_POTION_COOLDOWN' };
+  const card = await generateBuildCard('Caminos de Avalon', content.roles);
+  if (!card) throw new Error('No se pudo generar la tarjeta de builds');
+  return card;
 }
 
 /** Tarjeta de una kill de ejemplo, con jugadores, gremios y valores inventados. */
@@ -139,9 +161,16 @@ async function main() {
     const banner = drawBanner(t.banner);
     fs.writeFileSync(path.join(dir, 'banner.webp'), await toWebp(banner, 1360, 480));
     fs.writeFileSync(path.join(dir, 'og.png'), await ogImage(banner));
-    fs.writeFileSync(path.join(dir, 'ping-header.webp'), await toWebp(await pingHeader(t.ping, t.labels), 960, 200));
-    console.log(`✅ ${path.relative(process.cwd(), dir)}: banner.webp, og.png, ping-header.webp`);
+    for (const joined of [4, 5, 6, 7]) {
+      const file = joined === 4 ? 'ping-header.webp' : `ping-header-${joined}.webp`;
+      fs.writeFileSync(path.join(dir, file), await toWebp(await pingHeader(t.ping, t.labels, joined), 960, 200));
+    }
+    console.log(`✅ ${path.relative(process.cwd(), dir)}: banner.webp, og.png, ping-header*.webp`);
   }
+  const builds = await buildsCard();
+  const size = await loadImage(builds);
+  fs.writeFileSync(path.join(IMG, 'builds.webp'), await toWebp(builds, size.width, size.height));
+  console.log(`✅ builds.webp (${size.width}x${size.height})`);
   const card = await killCard();
   const { width, height } = await loadImage(card);
   fs.writeFileSync(path.join(IMG, 'killcard.webp'), await toWebp(card, width, height));
