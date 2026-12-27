@@ -102,3 +102,10 @@ test('nombres de materiales fuera del catálogo', () => {
   assert.equal(fallbackItemName('T4_JOURNAL_WARRIOR_FULL'), 'Diario');
   assert.equal(fallbackItemName('T4_SOMETHING_NEW'), 'Something new');
 });
+
+test('fairQueue: por turnos entre gremios y con tope', async () => {
+  const { fairQueue } = await import('./killfeed');
+  const pending = new Map([['zvz', ['a', 'b', 'c', 'd']], ['chico', ['x']], ['nada', []]]);
+  assert.deepEqual(fairQueue(pending, 3), [['zvz', 'a'], ['chico', 'x'], ['zvz', 'b']]);
+  assert.equal(fairQueue(pending, 99).length, 5);
+});

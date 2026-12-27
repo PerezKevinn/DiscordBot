@@ -85,6 +85,7 @@ import { isSupportMember, supportInviteUrl } from '../utils/community';
 import { getShared, importShared, shareContent, ShareError, toShareable, validateShared } from '../utils/sharedCompos';
 import { splitRoleLabel } from '../utils/ui';
 import { reportError } from '../utils/alerts';
+import { recordInviteClick } from '../utils/growth';
 import { isValidVoteAuth, parseVote, recordVote, webhookSecret } from '../utils/botLists';
 import { partyJoined, partyMax } from '../utils/party';
 import {
@@ -106,7 +107,7 @@ import {
   updatePointsSettings,
 } from '../utils/points';
 import { authorizeUrl, canManage, exchangeCode, fetchUser, fetchUserGuilds, PanelEnv } from './discordOAuth';
-import { createSession, destroySession, getSession, PanelSession, SESSION_COOKIE, SESSION_TTL_MS } from './sessions';
+import { createSession, destroySession, openSessionStore, getSession, PanelSession, SESSION_COOKIE, SESSION_TTL_MS } from './sessions';
 import {
   brandingSchema,
   adminPlanSchema,
@@ -277,6 +278,7 @@ export async function buildPanel(client: Client) {
   const port = Number(process.env.PANEL_PORT) || 3000;
 
   const app = Fastify({ logger: false, bodyLimit: 7 * 1024 * 1024, trustProxy: 'loopback' }); // Solo se cree la IP que manda Caddy, que está en esta máquina.
+  openSessionStore(sessionSecret);
   await app.register(cookie, { secret: sessionSecret });
   await app.register(rateLimit, { max: 300, timeWindow: '1 minute' });
   // ---------- Cabeceras de seguridad ----------
@@ -369,6 +371,16 @@ export async function buildPanel(client: Client) {
     });
   });
 
+  // El número de permisos es la suma de BOT_PERMISSIONS de src/index.ts: si cambia allí, hay que actualizarlo aquí.
+  const invite = `https://discord.com/oauth2/authorize?client_id=${clientId}&permissions=395539893264&integration_type=0&scope=bot+applications.commands`;
+
+  // Invitación con origen (/invitar/tiktok): suma un clic y sigue a Discord. Si el origen no vale, sigue igual.
+  app.get('/invitar/:origen', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const isBot = /bot|crawl|spider|preview|facebookexternalhit/i.test(req.headers['user-agent'] ?? '');
+    if (req.method === 'GET' && !isBot) recordInviteClick((req.params as { origen: string }).origen);
+    return reply.header('Cache-Control', 'no-store').redirect(invite);
+  });
+
   // ---------- Login con Discord ----------
   // El state aleatorio va en una cookie firmada y se compara en el callback (anti-CSRF del login).
   app.get('/auth/login', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (_req, reply) => {
@@ -429,7 +441,14 @@ export async function buildPanel(client: Client) {
   // ---------- Usuario y servidores ----------
   app.get('/api/me', async (req) => {
     const session = requireSession(req);
-    if (Date.now() - session.guildsFetchedAt > GUILDS_REFRESH_MS) {
+    const guildsAge = Date.now() - session.guildsFetchedAt;
+    // Sesión recuperada tras un reinicio: no tiene token para renovar la lista de servidores. Sirve la
+    // guardada durante un día (los permisos se comprueban siempre con los datos reales).
+    if (!session.accessToken && guildsAge > 24 * 60 * 60 * 1000) {
+      destroySession(session.id);
+      throw new HttpError(401, 'La sesión caducó, vuelve a entrar');
+    }
+    if (session.accessToken && guildsAge > GUILDS_REFRESH_MS) {
       try {
         session.guilds = await fetchUserGuilds(session.accessToken);
         session.guildsFetchedAt = Date.now();
@@ -440,8 +459,6 @@ export async function buildPanel(client: Client) {
         }
       }
     }
-    // El número de permisos es la suma de BOT_PERMISSIONS de src/index.ts: si cambia allí, hay que actualizarlo aquí.
-    const invite = `https://discord.com/oauth2/authorize?client_id=${clientId}&permissions=395539893264&integration_type=0&scope=bot+applications.commands`;
     return {
       user: {
         id: session.userId,

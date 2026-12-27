@@ -57,7 +57,10 @@ const POSTED_KEEP = 300;
 /** Cada cuánto se revisa la lista de miembros de un gremio seguido para detectar muertes. */
 const MEMBERS_EVERY_MS = 6 * 60 * 1000;
 /** Miembros con muertes nuevas cuyas muertes se piden como mucho por vuelta y servidor de Albion. */
-const DEATH_FETCHES_PER_TICK = 12;
+const DEATH_FETCHES_PER_TICK = 40;
+/** Tiempo por vuelta para las listas de miembros y para todo el rastreo de muertes (la vuelta es de 3 min). */
+const MEMBERS_BUDGET_MS = 60 * 1000;
+const SCAN_BUDGET_MS = 110 * 1000;
 /** Margen hacia atrás al aceptar muertes de un jugador, por si la fama llega antes que el evento. */
 const DEATH_MARGIN_MS = 10 * 60 * 1000;
 /** Tras cuánto sin eventos nuevos una batalla se da por terminada (los siguientes van sueltos). */
@@ -263,49 +266,71 @@ interface GuildDeathWatch {
 const deathWatches = new Map<string, GuildDeathWatch>();
 
 /**
- * Muertes nuevas de los miembros de los gremios dados, por gremio ("<server>:<albionGuildId>").
- * La primera vez que se ve un gremio solo se apunta la fama de cada miembro.
+ * Reparte las consultas de muertes por turnos entre gremios: una de cada uno, luego otra… Así un
+ * gremio con una ZvZ no deja sin muertes a los demás. Devuelve pares [gremio, jugador].
  */
-async function scanGuildDeaths(targets: Map<string, { server: AlbionServer; albionId: string }>): Promise<Map<string, KillEvent[]>> {
-  const out = new Map<string, KillEvent[]>();
-  const now = Date.now();
-  const budget = new Map<AlbionServer, number>();
-  for (const k of [...deathWatches.keys()]) if (!targets.has(k)) deathWatches.delete(k);
-
-  for (const [key, { server, albionId }] of targets) {
-    let w = deathWatches.get(key);
-    if (!w || now - w.scannedAt >= MEMBERS_EVERY_MS) {
-      const members = await getGuildMembers(server, albionId).catch(() => undefined);
-      if (members) {
-        const first = !w;
-        w ??= { scannedAt: now, members: new Map(), pending: new Map() };
-        w.scannedAt = now;
-        const ids = new Set(members.map((m) => m.id));
-        for (const id of [...w.members.keys()]) if (!ids.has(id)) w.members.delete(id);
-        const died = membersWithNewDeaths(members, w.members, now);
-        if (!first) for (const [id, fame] of died) w.pending.set(id, fame);
-        deathWatches.set(key, w);
-      }
-    }
-    if (!w?.pending.size) continue;
-
-    const events: KillEvent[] = [];
-    for (const [id, fame] of [...w.pending]) {
-      const left = budget.get(server) ?? DEATH_FETCHES_PER_TICK;
-      if (left <= 0) break;
-      budget.set(server, left - 1);
-      const list = await getPlayerEvents(server, id, 'deaths', { background: true }).catch(() => null);
-      if (!list) continue;
-      const m = w.members.get(id);
-      w.pending.delete(id);
-      if (!m) continue;
-      events.push(...deathsSince(list, m.checkedAt));
-      m.fame = fame;
-      m.checkedAt = Date.now();
-    }
-    if (events.length) out.set(key, events);
+export function fairQueue(pending: Map<string, Iterable<string>>, max: number): Array<[string, string]> {
+  const lists = [...pending].map(([k, ids]) => [k, [...ids]] as const);
+  const out: Array<[string, string]> = [];
+  for (let i = 0; out.length < max && lists.some(([, l]) => i < l.length); i++) {
+    for (const [k, l] of lists) if (i < l.length && out.length < max) out.push([k, l[i]]);
   }
   return out;
+}
+
+type DeathTarget = { server: AlbionServer; albionId: string };
+
+/**
+ * Muertes nuevas de los miembros de los gremios dados, por gremio ("<server>:<albionGuildId>").
+ * La primera vez que se ve un gremio solo se apunta la fama de cada miembro. Las regiones van a la
+ * vez, porque cada una es una API distinta con su propia cola.
+ */
+async function scanGuildDeaths(targets: Map<string, DeathTarget>): Promise<Map<string, KillEvent[]>> {
+  for (const k of [...deathWatches.keys()]) if (!targets.has(k)) deathWatches.delete(k);
+  const byServer = new Map<AlbionServer, Array<[string, DeathTarget]>>();
+  for (const t of targets) byServer.set(t[1].server, [...(byServer.get(t[1].server) ?? []), t]);
+  const out = new Map<string, KillEvent[]>();
+  await Promise.all([...byServer].map(([server, list]) => scanServerDeaths(server, list, out)));
+  return out;
+}
+
+async function scanServerDeaths(server: AlbionServer, targets: Array<[string, DeathTarget]>, out: Map<string, KillEvent[]>) {
+  const start = Date.now();
+  // 1. Listas de miembros, primero las que llevan más tiempo sin mirarse.
+  const due = targets
+    .filter(([k]) => start - (deathWatches.get(k)?.scannedAt ?? 0) >= MEMBERS_EVERY_MS)
+    .sort(([a], [b]) => (deathWatches.get(a)?.scannedAt ?? 0) - (deathWatches.get(b)?.scannedAt ?? 0));
+  for (const [key, { albionId }] of due) {
+    if (Date.now() - start > MEMBERS_BUDGET_MS) break;
+    const members = await getGuildMembers(server, albionId).catch(() => undefined);
+    if (!members) continue;
+    const now = Date.now();
+    const prev = deathWatches.get(key);
+    const w: GuildDeathWatch = prev ?? { scannedAt: now, members: new Map(), pending: new Map() };
+    w.scannedAt = now;
+    const ids = new Set(members.map((m) => m.id));
+    for (const id of [...w.members.keys()]) if (!ids.has(id)) w.members.delete(id);
+    const died = membersWithNewDeaths(members, w.members, now);
+    if (prev) for (const [id, fame] of died) w.pending.set(id, fame);
+    deathWatches.set(key, w);
+  }
+
+  // 2. Muertes de quienes tienen más fama de muertes, por turnos entre gremios.
+  const pending = new Map(targets.map(([k]) => [k, deathWatches.get(k)?.pending.keys() ?? []] as const));
+  for (const [key, id] of fairQueue(pending, DEATH_FETCHES_PER_TICK)) {
+    if (Date.now() - start > SCAN_BUDGET_MS) break; // Lo que falte queda pendiente para la vuelta siguiente.
+    const list = await getPlayerEvents(server, id, 'deaths', { background: true }).catch(() => null);
+    const w = deathWatches.get(key);
+    if (!list || !w) continue;
+    const fame = w.pending.get(id);
+    const m = w.members.get(id);
+    w.pending.delete(id);
+    if (!m || fame === undefined) continue;
+    const events = deathsSince(list, m.checkedAt);
+    m.fame = fame;
+    m.checkedAt = Date.now();
+    if (events.length) out.set(key, [...(out.get(key) ?? []), ...events]);
+  }
 }
 
 /** Gremios que sigue el servidor según su plan. */

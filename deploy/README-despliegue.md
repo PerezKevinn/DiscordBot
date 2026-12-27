@@ -51,6 +51,27 @@ Sin estos secretos el flujo se salta sin fallar, y puedes seguir desplegando a m
 Llegará un aviso cada vez que el bot arranque (si no lo reiniciaste tú, es que se cayó) y
 cuando haya errores en comandos, en el panel, en los pagos o en la conexión con Discord.
 
+### Copias de seguridad
+
+El despliegue programa una copia diaria de `data/` a las 4:30 en `~/backups` (14 días). Para que
+también salga del VPS (si se pierde el disco, se pierden las locales):
+
+1. Como root: `apt-get install -y rclone`. Como `massup`: `rclone config` y crea el destino `b2`
+   (Backblaze B2, con una clave limitada al bucket y `hard_delete` en `true` para que las copias
+   viejas se borren de verdad).
+2. En el `.env` del VPS añade `RCLONE_REMOTE=b2:<bucket>`.
+3. Pruébalo: `bash deploy/backup.sh`. Tiene que decir «Subida a b2:<bucket>».
+
+El bot avisa en el canal de alertas si la última copia tiene más de 36 h o si solo están en el VPS.
+Para restaurar: para el bot (`pm2 stop massup`), descomprime la copia en `~/massup` con
+`tar -xzf <copia> -C ~/massup` y arráncalo (`pm2 start massup`).
+
+### De dónde vienen las instalaciones
+
+Usa `massup.shop/tiktok`, `/youtube`, `/instagram`… en cada perfil y `massup.shop/c/<nombre>` para
+cada creador. El bot cuenta los clics en «Añadir» por origen y manda un resumen cada lunes al canal
+de alertas, junto con los servidores nuevos y los que se fueron.
+
 ## 3. Novedades automáticas en Discord
 
 Tras cada despliegue, el bot publica en un canal las entradas nuevas de `src/data/novedades.ts`.

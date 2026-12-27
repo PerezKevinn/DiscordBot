@@ -763,3 +763,13 @@ test('webhook de Mercado Pago: 404 con los pagos desactivados; no pasa por el CS
   assert.equal(r.statusCode, 404);
   assert.equal(r.body, 'pagos desactivados');
 });
+
+test('/invitar/<origen> lleva a Discord, cuenta el clic y no cuenta a los robots', async () => {
+  const go = (o: string, ua = 'Mozilla/5.0') => app.inject({ url: `/invitar/${o}`, headers: { 'user-agent': ua } });
+  for (const r of [await go('tiktok'), await go('tiktok', 'Discordbot/2.0'), await go('NO_VALIDO')]) {
+    assert.equal(r.statusCode, 302);
+    assert.match(String(r.headers.location), /^https:\/\/discord\.com\/oauth2\/authorize\?/);
+  }
+  const days = Object.values(JSON.parse(fs.readFileSync(path.join(tmp, 'data/crecimiento.json'), 'utf-8')).days) as { clicks: object }[];
+  assert.deepEqual(days[0].clicks, { tiktok: 1 });
+});

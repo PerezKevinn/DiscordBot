@@ -29,6 +29,17 @@ main() {
   npm run panel:install
   npm run panel:build
 
+  # Copia diaria a las 4:30, si aún no está programada. Un fallo aquí no detiene el despliegue.
+  echo "==> Copias de seguridad"
+  mkdir -p "$HOME/backups"
+  if ! command -v crontab >/dev/null; then
+    echo "⚠️  No hay cron: programa deploy/backup.sh a mano."
+  elif ! crontab -l 2>/dev/null | grep -q 'deploy/backup.sh'; then
+    { crontab -l 2>/dev/null || true; echo "30 4 * * * bash $PWD/deploy/backup.sh >> $HOME/backups/backup.log 2>&1"; } | crontab - \
+      && echo "Copia diaria programada." || echo "⚠️  No se pudo programar la copia diaria."
+  fi
+  [ -f data/backup-status.json ] || bash deploy/backup.sh || echo "⚠️  Falló la primera copia de seguridad."
+
   echo "==> (Re)iniciando"
   chmod 600 .env
   pm2 startOrReload ecosystem.config.cjs
