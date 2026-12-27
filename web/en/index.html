@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="/forge.css" />
   <link rel="stylesheet" href="/styles.css" />
   <script src="/site.js" defer></script>
+  <script src="/ping.js" defer></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -194,7 +195,7 @@
         <!-- Maqueta de un ping publicado en Discord. La cabecera la dibuja el generador real (npm run web:images). -->
         <div class="call">
           <svg class="horn" viewBox="0 0 1200 1200" aria-hidden="true"><circle cx="600" cy="600" r="300"/><circle cx="600" cy="600" r="390"/><circle cx="600" cy="600" r="488"/><circle cx="600" cy="600" r="594"/></svg>
-          <div class="msg" role="img" aria-label="Example of a MassUp ping in Discord: ganking in the Roads of Avalon with 4 of 7 players signed up">
+          <div class="msg" data-ping role="img" aria-label="Example of a MassUp ping in Discord: ganking in the Roads of Avalon with 4 of 7 players signed up">
             <div class="msg-bar"><span class="hash">#</span>ganking-pings</div>
             <div class="msg-body">
               <img class="msg-avatar" src="/img/avatar-96.webp" alt="" width="40" height="40" />
@@ -207,13 +208,25 @@
                   <div class="embed-state">Open, sign up for your role</div>
                   <div class="embed-data"><div><span>Departure</span><b>21:00 · in 15 minutes</b></div><div><span>Mass at</span><b>Brecilien / Roads portal</b></div><div><span>IP / Build</span><b>T7 / T8 equivalent</b></div><div><span>Caller</span><b><span class="at">@Nyx</span></b></div></div>
                   <div class="embed-roles"><div><b>Catch tank <i>2/2</i></b><span class="at">@Tormund</span> <span class="at">@Nyx</span></div><div><b>Healer <i>1/1</i></b><span class="at">@Aurelia</span></div><div><b>Purge support <i>0/1</i></b><em>1 open</em></div><div><b>Damage <i>1/3</i></b><span class="at">@Draven</span> <em>+2 open</em></div></div>
-                  <img src="/img/en/ping-header.webp" alt="" width="960" height="200" fetchpriority="high" />
+                  <div class="embed-extra"><div><b>Party <i data-ping-count>4/7</i></b><span class="party-bar" data-ping-bar aria-hidden="true"><s class="on"></s><s class="on"></s><s class="on"></s><s class="on"></s><s></s><s></s><s></s></span></div><div data-ping-side></div></div>
+                  <img data-ping-banner src="/img/en/ping-header.webp" alt="" width="960" height="200" fetchpriority="high" />
                 </div>
-                <div class="msg-select">Pick your role<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
-                <div class="msg-btns"><span>Set my weapon / IP</span><span>Drop out</span><span>Builds</span></div>
+                <div class="msg-pick"><div class="msg-list" data-ping-list role="menu" aria-label="Pick your role" hidden></div><button class="msg-select" type="button" data-ping-select aria-haspopup="menu" aria-expanded="false" disabled><span>Pick your role</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+                <div class="msg-btns"><button type="button" data-ping-weapon-open disabled>Set my weapon / IP</button><button type="button" data-ping-leave disabled>Drop out</button><button type="button" data-ping-builds-open disabled>Builds</button></div>
               </div>
             </div>
           </div>
+          <div class="call-note" hidden><p data-ping-note role="status">Try it: pick a role and watch the party fill up</p><button type="button" data-ping-reset hidden>Start over</button></div>
+          <dialog class="ping-box" data-ping-weapon aria-labelledby="ping-weapon-title">
+            <form class="ping-box-in">
+              <h2 id="ping-weapon-title">Weapon and IP</h2>
+              <label>What weapon and IP are you bringing?<input type="text" maxlength="45" required autocomplete="off" placeholder="E.g. Incubus Mace 1500 IP" /></label>
+              <div class="ping-box-end"><button class="f-ghost f-btn-sm" type="button" data-close>Cancel</button><button class="f-btn f-btn-sm" type="submit">Submit</button></div>
+            </form>
+          </dialog>
+          <dialog class="ping-box ping-box-wide" data-ping-builds aria-label="Party builds">
+            <figure class="ping-box-in"><div class="ping-box-scroll" tabindex="0"><img src="/img/builds.webp" alt="Builds card drawn by the bot, with each role’s gear" width="906" height="464" loading="lazy" decoding="async" /></div><figcaption>Sample card, exactly as the bot posts it, in Spanish<button class="f-ghost f-btn-sm" type="button" data-close>Close</button></figcaption></figure>
+          </dialog>
         </div>
       </div>
     </section>
