@@ -55,7 +55,7 @@ Más adelante, con unos 75 servidores, verifica el bot en el Developer Portal y 
 🇪🇸 En español · 🇧🇷 Em português (`/idioma`) · 🆓 Gratis · 🛡️ Sin permisos de administrador · ⚙️ Todo se configura en un [panel web](https://panel.massup.shop)
 
 ## 📣 Pings de contenido
-Gankeo en Tierras Lejanas y en los Caminos de Avalon, Grupales, Cofres azules y dorados, Mazmorras avalonianas, Facciones, **ZvZ / CTA**, Hellgate 5v5, Rastreo y Recolección (y los contenidos que tú crees).
+Gankeo en zona negra y en los Caminos de Avalon, Grupales, Cofres azules y dorados, Mazmorras avalonianas, Facciones, **ZvZ / CTA**, Hellgate 5v5, Rastreo y Recolección (y los contenidos que tú crees).
 - Roster por roles con cupos y **banca** automática
 - Aviso al rol de cada actividad (sin @everyone)
 - **Voz temporal e hilo de builds** que se borran solos
@@ -117,7 +117,7 @@ Muchos directorios solo muestran una descripción. Usa la **inglesa** en top.gg,
 🇪🇸 Spanish · 🇧🇷 Portuguese (`/idioma`) · 🆓 Free · 🛡️ No admin permission needed · ⚙️ Everything is set up in a [web dashboard](https://panel.massup.shop) (English, Spanish and Portuguese)
 
 ## 📣 Content pings
-Ganking in the Outlands and the Roads of Avalon, group dungeons, chests, Avalonian dungeons, Factions, **ZvZ / CTA**, Hellgate 5v5, Tracking and Gathering (plus any content you create).
+Ganking in the black zone and the Roads of Avalon, group dungeons, chests, Avalonian dungeons, Factions, **ZvZ / CTA**, Hellgate 5v5, Tracking and Gathering (plus any content you create).
 - Role roster with slots and an automatic **bench**
 - Notifies each activity's role (no @everyone spam)
 - **Temporary voice and builds thread** that delete themselves
@@ -164,7 +164,7 @@ O **MassUp** organiza o dia a dia da sua guilda no Discord: solte um ping de con
 🇧🇷 Em português · 🆓 Grátis · 🛡️ Sem permissão de administrador · ⚙️ Tudo se configura num [painel web](https://panel.massup.shop) em português
 
 ## 📣 Pings de conteúdo
-Gank nas Terras Distantes e nas Estradas de Avalon, dungeons em grupo, baús, dungeons avalonianas, Facções, **ZvZ / CTA**, Hellgate 5v5, Rastreamento e Coleta (e os conteúdos que você criar).
+Gank na zona preta e nas Estradas de Avalon, dungeons em grupo, baús, dungeons avalonianas, Facções, **ZvZ / CTA**, Hellgate 5v5, Rastreamento e Coleta (e os conteúdos que você criar).
 - Roster por função com vagas e **reserva** automática
 - Aviso ao cargo de cada atividade (sem @everyone)
 - **Voz temporária e tópico de builds** que se apagam sozinhos

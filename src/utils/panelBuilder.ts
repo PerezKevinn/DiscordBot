@@ -223,7 +223,7 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
     .addFields(
       { name: `⏰ ${t(lang, 'Salida', 'Saída')}`, value: `**${formatUtc(slot)}**
 <t:${startUnix}:t> ${t(lang, 'tu hora', 'seu horário')} · <t:${startUnix}:R>`, inline: true },
-      { name: `📍 ${t(lang, 'Masa en', 'Mass em')}`, value: content.defaultZone || '—', inline: true },
+      { name: `📍 ${t(lang, 'Maseo en', 'Mass em')}`, value: content.defaultZone || '—', inline: true },
       { name: '🛡️ IP / Build', value: content.defaultGearTier || '—', inline: true },
       { name: `🐎 ${t(lang, 'Montura', 'Montaria')}`, value: content.defaultMount || '—', inline: true },
       { name: `🔔 ${notice}`, value: mentionText, inline: true },

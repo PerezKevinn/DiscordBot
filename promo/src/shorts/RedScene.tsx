@@ -45,7 +45,7 @@ export const Red: React.FC = () => {
           <Card time="hoy a las 19:40">
             <Embed style={{ borderLeftColor: '#e63946' }} author="IRON WOLVES" title={<>🗡️ Busca mercenarios</>}>
               <div style={line}>
-                Castillo el sábado y nos faltan healers y un tanque 🏰
+                Castillo el sábado y nos faltan healers y un tank 🏰
                 <br />
                 Llevad build de ZvZ y voz en Discord.
               </div>

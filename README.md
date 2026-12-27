@@ -13,7 +13,7 @@ Más módulos de gestión de gremio irán sumándose.
 
 ## Cómo funciona
 
-- `/ping` (o el botón del panel) abre un asistente privado: el Caller elige el contenido, la hora de salida y a quién avisar (botón 🔔: el rol, @everyone, @here o nadie), y publica. El resto sale del contenido en el panel web: lugar de masa, IP/tier, montura, compo de roles y **canal de publicación**.
+- `/ping` (o el botón del panel) abre un asistente privado: el Caller elige el contenido, la hora de salida y a quién avisar (botón 🔔: el rol, @everyone, @here o nadie), y publica. El resto sale del contenido en el panel web: lugar de maseo, IP/tier, montura, compo de roles y **canal de publicación**.
 - Canal del ping: el del contenido (Contenidos → Opciones del ping); si no tiene, el canal de pings por defecto (Ajustes) y, si tampoco hay, el canal donde se usó `/ping` o el panel de Callers. El panel avisa si el canal ya no existe o al bot le faltan permisos (Ver canal, Enviar mensajes, Insertar enlaces y Adjuntar archivos).
 - El ping sale con banner, roster por rol (los jugadores se anotan desde el menú), banca si el rol está lleno, voz temporal e hilo de builds.
   Cada contenido elige en el panel si su voz temporal tiene límite de personas: sin límite, el tamaño de la party o un número (1 a 99).

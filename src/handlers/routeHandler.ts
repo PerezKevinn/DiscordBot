@@ -215,7 +215,7 @@ function resolveTarget(value: string, s: RouteSettings): { name: string; isTarge
       return { name: `el HO (${ho?.name ?? '?'})`, isTarget: (id) => id === s.hoZoneId };
     }
     if (!(t in SPECIAL_TARGETS)) return 'Destino no válido.';
-    const names: Record<Exclude<SpecialTarget, 'ho'>, string> = { royal: 'el continente real', city: 'una ciudad real', portal: 'una ciudad portal', outlands: 'Tierras Lejanas' };
+    const names: Record<Exclude<SpecialTarget, 'ho'>, string> = { royal: 'el continente real', city: 'una ciudad real', portal: 'una ciudad portal', outlands: 'la zona negra' };
     return {
       name: names[t as Exclude<SpecialTarget, 'ho'>],
       isTarget: (id) => {

@@ -31,7 +31,7 @@ export function baseEmbed(rawConfig: GuildConfig, section: string): EmbedBuilder
 }
 
 /**
- * Separa "Tanque de atrape (Maza pesada / Patas de oso)" en nombre corto + armas sugeridas,
+ * Separa "Stopper (Maza pesada / Patas de oso)" en nombre corto + armas sugeridas,
  * para que los títulos de los roles no ocupen tres líneas.
  */
 export function splitRoleLabel(label: string): { name: string; weapons?: string } {
@@ -46,7 +46,7 @@ export function totalSlots(roles: RoleTemplate[]): number | null {
   return roles.reduce((acc, r) => acc + r.maxSlots, 0);
 }
 
-/** Compo con una línea por rol y las armas debajo, p. ej. "⛓️ **Catch** ×3" y "-# Patas de Oso / Doble Filo". */
+/** Compo con una línea por rol y las armas debajo, p. ej. "⛓️ **Stopper** ×3" y "-# Patas de Oso / Doble Filo". */
 export function formatCompo(roles: RoleTemplate[]): string {
   return roles
     .map((r) => {
@@ -92,7 +92,7 @@ export function fitEmbed(embed: EmbedBuilder, limit = 5900): EmbedBuilder {
 }
 
 /**
- * Une nombre y armas sugeridas en la etiqueta de un rol: "Tanque (Maza / Martillo)". Quita los
+ * Une nombre y armas sugeridas en la etiqueta de un rol: "Tank (Maza / Martillo)". Quita los
  * paréntesis que escriba el usuario para que splitRoleLabel pueda separarlos después.
  */
 export function composeRoleLabel(name: string, weapons?: string): string {

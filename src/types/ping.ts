@@ -15,7 +15,7 @@ export type RoleBuild = Partial<Record<'weapon' | 'offhand' | 'head' | 'armor' |
  */
 export type BuildEnchant = Partial<Record<keyof RoleBuild, number>>;
 
-/** Rol dentro de una compo (Tanque, Healer…), con su cupo y su build opcional. */
+/** Rol dentro de una compo (Tank, Healer…), con su cupo y su build opcional. */
 export interface RoleTemplate {
   id: string;
   label: string;
@@ -194,8 +194,6 @@ export interface GuildConfig {
   contentTypes: ContentTypeConfig[];
   /** Idioma de las respuestas del bot (ver utils/i18n.ts). Sin valor, español. */
   language?: Lang;
-  /** Versión de la corrección a nombres oficiales del juego ya aplicada (ver data/gameNames.ts). */
-  namesVersion?: number;
   createdAt: number;
 }
 

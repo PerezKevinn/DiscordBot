@@ -9,18 +9,18 @@ type Role = { emoji: string; name: string; max: number; weapon: string; members:
 // Compo real de «Gankeo en Caminos de Avalon» (plantilla por defecto, party de 7).
 // Empieza en 4/7, como la maqueta de la web, y se llena en directo.
 const ROLES: Role[] = [
-  { emoji: '⛓️', name: 'Tanque de atrape', max: 2, weapon: 'Maza pesada / Patas de oso', members: [{ name: 'Vortex', at: -1 }, { name: 'Kael', at: 152 }] },
-  { emoji: '✨', name: 'Sanador', max: 1, weapon: 'Bastón sagrado / Bastón de infortunio', members: [{ name: 'Aurelia', at: -1 }] },
-  { emoji: '🔮', name: 'Soporte de purga', max: 1, weapon: 'Casco de demonio / Invocador oscuro', members: [{ name: 'Bruno', at: 132 }] },
+  { emoji: '⛓️', name: 'Stopper', max: 2, weapon: 'Maza / Patas de oso', members: [{ name: 'Vortex', at: -1 }, { name: 'Kael', at: 152 }] },
+  { emoji: '✨', name: 'Healer', max: 1, weapon: 'Sagrado / Blight', members: [{ name: 'Aurelia', at: -1 }] },
+  { emoji: '🔮', name: 'Support', max: 1, weapon: 'Grial / Shadowcaller', members: [{ name: 'Bruno', at: 132 }] },
   {
     emoji: '🗡️',
-    name: 'Daño',
+    name: 'DPS',
     max: 3,
-    weapon: 'Sangradora / Brazales de batalla / Hacha de guerra',
+    weapon: 'Patas de oso / Garras / Susurrante',
     members: [{ name: 'Nyx', at: -1 }, { name: 'Draven', at: -1 }, { name: 'Lyra', at: 172 }],
   },
 ];
-const BENCH_AT = 196; // Sylas pide Daño con la party llena → Banca
+const BENCH_AT = 196; // Sylas pide DPS con la party llena → Banca
 const SCENE2_AT = 110; // cambia el texto en pantalla a «Roster por roles»
 
 const bar = (n: number, max: number, len = 10) => {
@@ -120,7 +120,7 @@ export const PingRoster: React.FC = () => {
                 <Emoji>⏰</Emoji> <b>Salida:</b> 21:15 · en 15 minutos
               </div>
               <div style={line}>
-                <Emoji>📍</Emoji> <b>Masa en:</b> Brecilien / Portal de Caminos
+                <Emoji>📍</Emoji> <b>Maseo en:</b> Brecilien / Portal de Caminos
               </div>
               <div style={line}>
                 <Emoji>🛡️</Emoji> <b>IP / Build:</b> Equivalente T7 / T8
@@ -171,7 +171,7 @@ export const PingRoster: React.FC = () => {
                   <Pop at={BENCH_AT}>
                     <Mention>@Sylas</Mention>
                   </Pop>
-                  <span style={{ color: '#b5bac1', fontSize: 19 }}> Daño</span>
+                  <span style={{ color: '#b5bac1', fontSize: 19 }}> DPS</span>
                 </div>
               )}
               <Img src={staticFile(`banner-${Math.min(7, Math.max(4, joined))}.png`)} style={{ width: '100%', borderRadius: 6, marginTop: 14 }} />

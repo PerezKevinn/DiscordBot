@@ -186,7 +186,7 @@ export const AlbRegear: React.FC<{ cheat?: boolean; step?: string }> = ({ cheat,
                 <div style={{ fontSize: 25, lineHeight: 1.5 }}>
                   <Mention>@Kaelthorn</Mention> murió ante <b>Zyrex</b> (Dark Order).
                   <br />
-                  ⚔️ Salida: <b>Gankeo en Caminos de Avalon</b> · rol <b>Tanque de atrape</b>
+                  ⚔️ Salida: <b>Gankeo en Caminos de Avalon</b> · rol <b>Stopper</b>
                   <br />
                   🎒 Maza pesada · Casco de guardián · {cheat ? 'Armadura de soldado' : 'Armadura de guardián'} · Botas de guardián
                   <br />
