@@ -8,11 +8,11 @@ import { featureTier, fmtDate } from '../types';
 import type { GuildData, PointsData, PointsEditor, SeasonId } from '../types';
 import { useToast } from './Toast';
 import { esc, locale, t } from '../i18n';
+import { Icon } from './Icon';
 
 // Como Save, pero para las llamadas que devuelven PointsData.
 type Run = (fn: () => Promise<PointsData>, okText?: string) => Promise<boolean>;
 
-const MEDALS = ['🥇', '🥈', '🥉'];
 
 /** Carga los puntos del servidor para la temporada elegida y muestra sus secciones. */
 export function PointsTab({ data }: { data: GuildData }) {
@@ -66,7 +66,7 @@ export function PointsTab({ data }: { data: GuildData }) {
           {pending.length > 0 && (
             <div className="card stack pt-pending">
               <div className="card-head" style={{ marginBottom: 0 }}>
-                <h2 style={{ margin: 0 }}>{t('🏆 Salidas por puntuar')}</h2>
+                <h2 style={{ margin: 0 }}>{t('Salidas por puntuar')}</h2>
                 <span className="muted small">{t('Se guardan 3 días tras el GG')}</span>
               </div>
               <div className="pt-pending-list">
@@ -91,7 +91,7 @@ export function PointsTab({ data }: { data: GuildData }) {
 
           <details className="card pt-settings">
             <summary>
-              <strong>{t('⚙️ Ajustes de puntos')}</strong>
+              <strong>{t('Ajustes de puntos')}</strong>
               <span className="muted small">{t(' · {n} pts por defecto · máximo {max} por salida', { n: points.settings.defaultAward, max: points.settings.maxPerActivity })}</span>
             </summary>
             <div style={{ marginTop: 16 }}>{settings}</div>
@@ -155,7 +155,7 @@ function SettingsCard({ points, run, guildId, period }: { points: PointsData; ru
         </label>
       </div>
       <p className="muted small" style={{ margin: 0 }}>
-        <span dangerouslySetInnerHTML={{ __html: t('Al terminar una salida (GG), el Caller o un oficial reparte puntos a cada participante desde Discord (botón <strong>🏆 Repartir puntos</strong>) o desde aquí. Los jugadores ven su puesto con <code>/puntos</code> y la tabla con <code>/ranking</code>. Los puntos solo sirven para el ranking.') }} />
+        <span dangerouslySetInnerHTML={{ __html: t('Al terminar una salida (GG), el Caller o un oficial reparte puntos a cada participante desde Discord (botón <strong>Repartir puntos</strong>) o desde aquí. Los jugadores ven su puesto con <code>/puntos</code> y la tabla con <code>/ranking</code>. Los puntos solo sirven para el ranking.') }} />
       </p>
       {s.enabled && (
         <div className="grid-2">
@@ -232,7 +232,7 @@ function RankingCard({ points, setPeriod, onAdjust, run, guildId, channels }: {
 
       {points.ranking.length === 0 ? (
         <div className="pt-empty">
-          <div style={{ fontSize: '2rem' }}>🏆</div>
+          <Icon name="points" size={28} />
           <strong>{live ? t('Todavía nadie tiene puntos en esta temporada') : t('Nadie tuvo puntos en esta temporada')}</strong>
           {live && <span className="muted small">{t('Reparte puntos al terminar una salida y aparecerán aquí.')}</span>}
         </div>
@@ -241,7 +241,7 @@ function RankingCard({ points, setPeriod, onAdjust, run, guildId, channels }: {
           <div className="pt-podium">
             {podium.map((r, i) => (
               <div key={r.userId} className={`pt-podium-item pt-pos-${i + 1}${i === 0 ? ' pt-first' : ''}`}>
-                <div className="pt-medal">{MEDALS[r.rank - 1] ?? `${r.rank}.`}</div>
+                <div className="pt-medal">{r.rank}</div>
                 {shared.has(r.rank) && <span className="pt-tie">{t('Empate · {n}.º', { n: r.rank })}</span>}
                 <div className="pt-podium-name" title={r.name}>{r.name}</div>
                 <div className="pt-podium-points">{r.points.toLocaleString(locale())} <span>pts</span></div>
@@ -297,7 +297,7 @@ function RankingCard({ points, setPeriod, onAdjust, run, guildId, channels }: {
             {t('Ajustar')}
           </button>
           <span className="spacer" />
-          <button className="btn-sm" onClick={() => setClosing(true)}>{t('🏁 Cerrar temporada')}</button>
+          <button className="btn-sm" onClick={() => setClosing(true)}>{t('Cerrar temporada')}</button>
         </div>
       )}
 
@@ -335,9 +335,9 @@ function SeasonDialog({ current, next, channels, onClose, onSave }: {
       <div className="modal" role="dialog" aria-label={t('Cerrar temporada')} style={{ width: 'min(480px, 100%)' }}>
         <div className="modal-head">
           <div className="row">
-            <h3 style={{ margin: 0 }}>{t('🏁 Cerrar {name}', { name: current })}</h3>
+            <h3 style={{ margin: 0 }}>{t('Cerrar {name}', { name: current })}</h3>
             <span className="spacer" />
-            <button className="btn-sm btn-ghost" onClick={onClose} aria-label={t('Cerrar')}>✕</button>
+            <button className="btn-sm btn-ghost" onClick={onClose} aria-label={t('Cerrar')}><Icon name="close" size={14} /></button>
           </div>
         </div>
         <div className="modal-body stack">
@@ -417,7 +417,7 @@ function HistoryCard({ points, run, guildId, period, scored, onEdit }: {
         <div className="pt-timeline">
           {points.awards.map((a) => (
             <div key={a.id} className="pt-event">
-              <span className="pt-event-icon">{a.kind === 'adjust' ? '✏️' : '🏆'}</span>
+              <span className="pt-event-icon"><Icon name={a.kind === 'adjust' ? 'edit' : 'points'} size={16} /></span>
               <div style={{ minWidth: 0 }}>
                 <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
                   <strong className="pt-ellipsis">{a.kind === 'adjust' ? t('Ajuste a {name}', { name: a.entries[0]?.name ?? '' }) : a.title}</strong>
@@ -490,7 +490,7 @@ function AwardEditor({ guildId, pingId, onClose, onSave }: {
         <div className="modal-head">
           <div className="row">
             <div className="aw-title">
-              <span className="aw-icon">🏆</span>
+              <span className="aw-icon"><Icon name="points" size={20} /></span>
               <div style={{ minWidth: 0 }}>
                 <h3 style={{ margin: 0 }}>{editor?.title ?? t('Repartir puntos')}</h3>
                 <span className="muted small">
@@ -499,7 +499,7 @@ function AwardEditor({ guildId, pingId, onClose, onSave }: {
               </div>
             </div>
             <span className="spacer" />
-            <button className="btn-sm btn-ghost" onClick={onClose} aria-label={t('Cerrar')}>✕</button>
+            <button className="btn-sm btn-ghost" onClick={onClose} aria-label={t('Cerrar')}><Icon name="close" size={14} /></button>
           </div>
           {editor && editor.entries.length > 0 && (
             <div className="aw-presets">
@@ -519,7 +519,7 @@ function AwardEditor({ guildId, pingId, onClose, onSave }: {
             <p className="muted">{t('Cargando participantes…')}</p>
           ) : editor.entries.length === 0 ? (
             <div className="pt-empty">
-              <div className="pg-empty-icon">🫥</div>
+              <div className="pg-empty-icon"><Icon name="users" size={28} /></div>
               <strong>{t('Nadie se anotó en esta salida')}</strong>
               <span className="muted small">{t('Puedes añadir jugadores desde Discord con el botón 🏆 Repartir puntos.')}</span>
             </div>
@@ -555,7 +555,7 @@ function AwardEditor({ guildId, pingId, onClose, onSave }: {
             <div>
               <strong className="aw-total">{total} pts</strong>
               <div className="muted small">
-                {invalid ? <span className="aw-warn">{t('⚠️ Revisa los valores: de 0 a {max}', { max: editor.max })}</span> : t('{n} de {total} jugadores reciben puntos', { n: withPoints, total: editor.entries.length })}
+                {invalid ? <span className="aw-warn">{t('Revisa los valores: de 0 a {max}', { max: editor.max })}</span> : t('{n} de {total} jugadores reciben puntos', { n: withPoints, total: editor.entries.length })}
               </div>
             </div>
             <span className="spacer" />
@@ -602,13 +602,13 @@ function AdjustDialog({ target, onClose, onSave }: {
               </div>
             </div>
             <span className="spacer" />
-            <button className="btn-sm btn-ghost" onClick={onClose} aria-label={t('Cerrar')}>✕</button>
+            <button className="btn-sm btn-ghost" onClick={onClose} aria-label={t('Cerrar')}><Icon name="close" size={14} /></button>
           </div>
         </div>
         <div className="modal-body stack">
           <div className="segmented" role="tablist" style={{ justifySelf: 'start' }}>
-            <button role="tab" aria-selected={mode === 'add'} className={mode === 'add' ? 'active' : ''} onClick={() => setMode('add')}>{t('➕ Sumar')}</button>
-            <button role="tab" aria-selected={mode === 'sub'} className={mode === 'sub' ? 'active' : ''} onClick={() => setMode('sub')}>{t('➖ Restar')}</button>
+            <button role="tab" aria-selected={mode === 'add'} className={mode === 'add' ? 'active' : ''} onClick={() => setMode('add')}>{t('Sumar')}</button>
+            <button role="tab" aria-selected={mode === 'sub'} className={mode === 'sub' ? 'active' : ''} onClick={() => setMode('sub')}>{t('Restar')}</button>
           </div>
           <label className="field">
             {t('Puntos')}
@@ -627,7 +627,7 @@ function AdjustDialog({ target, onClose, onSave }: {
           </label>
           {ok && (
             <div className={`aw-preview ${mode}`}>
-              {mode === 'add' ? '➕' : '➖'} {t(mode === 'add' ? '{name} gana' : '{name} pierde', { name: target.name })} <strong>{abs} pts</strong>
+              {t(mode === 'add' ? '{name} gana' : '{name} pierde', { name: target.name })} <strong>{abs} pts</strong>
               {note && <span className="muted"> · «{note}»</span>}
             </div>
           )}

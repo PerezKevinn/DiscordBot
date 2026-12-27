@@ -34,16 +34,16 @@
 :root {
   color-scheme: dark;
   /* Base */
-  --f-bg: #080b11;
-  --f-surface: #0e141f;
-  --f-surface-2: #10151f;
-  --f-surface-3: #161d2b;
+  --f-bg: #0c0b0a;
+  --f-surface: #141311;
+  --f-surface-2: #181613;
+  --f-surface-3: #1f1c19;
   --f-card-hi: linear-gradient(180deg, #131a28, #0c111b);
-  --f-border: #1f2738;
-  --f-border-2: #253048;
-  --f-text: #e9edf5;
-  --f-text-2: #a6afc2;
-  --f-muted: #8d97ab;
+  --f-border: rgba(239, 233, 222, 0.08);
+  --f-border-2: rgba(239, 233, 222, 0.14);
+  --f-text: #efe9de;
+  --f-text-2: #b3ab9e;
+  --f-muted: #8f877b;
   /* Acento dorado de marca */
   --f-gold: #f2cf6b;
   --f-gold-hover: #ffe39a;
@@ -65,13 +65,13 @@
   --f-bad: #f87171;
   --f-live: #ef4444;
   /* Formas y tipografía */
-  --f-r: 4px;
-  --f-r-lg: 8px;
+  --f-r: 8px;
+  --f-r-lg: 16px;
   --f-slant: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
   --f-hex: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
   --f-font-display: 'Rajdhani', 'Arial Narrow', system-ui, sans-serif;
   --f-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --f-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --f-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ---------- Keyframes (transform y opacity; f-shine mueve el fondo de dos elementos pequeños) ---------- */

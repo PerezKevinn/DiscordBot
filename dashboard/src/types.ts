@@ -154,13 +154,13 @@ export interface Me {
 export type PlanTier = 'free' | 'adept' | 'master' | 'elder';
 export type PaidTier = Exclude<PlanTier, 'free'>;
 export const PAID_TIERS: PaidTier[] = ['adept', 'master', 'elder'];
-export const TIER_INFO: Record<PlanTier, { name: string; emoji: string }> = {
-  free: { name: 'Aprendiz', emoji: '🪵' },
-  adept: { name: 'Adepto', emoji: '⚔️' },
-  master: { name: 'Maestro', emoji: '🛡️' },
-  elder: { name: 'Anciano', emoji: '👑' },
+export const TIER_INFO: Record<PlanTier, { name: string }> = {
+  free: { name: 'Aprendiz' },
+  adept: { name: 'Adepto' },
+  master: { name: 'Maestro' },
+  elder: { name: 'Anciano' },
 };
-export const tierLabel = (tier: PlanTier) => `${TIER_INFO[tier].emoji} ${t(TIER_INFO[tier].name)}`;
+export const tierLabel = (tier: PlanTier) => t(TIER_INFO[tier].name);
 export const tierRank = (tier: PlanTier) => (tier === 'free' ? 0 : PAID_TIERS.indexOf(tier) + 1);
 
 /** Primer plan con cada función de pago. Tiene que coincidir con PLAN_LIMITS de src/utils/plans.ts. */
@@ -178,10 +178,10 @@ export const FEATURE_TIER = {
   bankPro: 'master',
 } as const satisfies Record<string, PaidTier>;
 
-/** Nombre del primer plan con una función: «🛡️ Maestro». */
+/** Nombre del primer plan con una función: «Maestro». */
 export const featureTier = (f: keyof typeof FEATURE_TIER) => tierLabel(FEATURE_TIER[f]);
 
-/** Plan siguiente al actual en el que se cumple una condición sobre sus límites (para «Con ⚔️ Adepto, hasta 6»). */
+/** Plan siguiente al actual en el que se cumple una condición sobre sus límites (para «Con Adepto, hasta 6»). */
 export function upgradeWith(plan: GuildData['plan'], ok: (l: GuildData['plan']['limits']) => boolean): PaidTier | null {
   return PAID_TIERS.find((t) => tierRank(t) > tierRank(plan.tier) && ok(plan.allLimits[t])) ?? null;
 }

@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { Me } from '../types';
 import { t } from '../i18n';
+import { Icon } from './Icon';
 
 /** Icono del servidor o, si no tiene, sus iniciales. */
 export function GuildIcon({ name, icon, size = 44 }: { name: string; icon: string | null; size?: number }) {
@@ -36,7 +37,7 @@ export function GuildPicker({ guilds }: { guilds: Me['guilds'] }) {
         </div>
         {guilds.length > 6 && (
           <div className="ip-search gp-search">
-            <span aria-hidden="true">🔎</span>
+            <Icon name="search" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Buscar servidor…')} aria-label={t('Buscar servidor')} />
           </div>
         )}
@@ -44,7 +45,7 @@ export function GuildPicker({ guilds }: { guilds: Me['guilds'] }) {
 
       {guilds.length === 0 && (
         <div className="card pt-empty">
-          <div className="pg-empty-icon">🏰</div>
+          <div className="pg-empty-icon"><Icon name="castle" size={28} /></div>
           <strong>{t('No administras ningún servidor')}</strong>
           <span className="muted small">{t('Necesitas el permiso Gestionar servidor en un servidor de Discord para añadir MassUp.')}</span>
         </div>
@@ -54,7 +55,7 @@ export function GuildPicker({ guilds }: { guilds: Me['guilds'] }) {
       {withBot.length > 0 && (
         <section className="stack" style={{ gap: 10 }}>
           <h2 className="pg-group-title">
-            ⚔️ {t('Con MassUp')} <span className="pg-count">{withBot.length}</span>
+            {t('Con MassUp')} <span className="pg-count">{withBot.length}</span>
           </h2>
           <div className="guild-grid">
             {withBot.map((g) => (
@@ -74,7 +75,7 @@ export function GuildPicker({ guilds }: { guilds: Me['guilds'] }) {
       {withoutBot.length > 0 && (
         <section className="stack" style={{ gap: 10 }}>
           <h2 className="pg-group-title">
-            ➕ {t('Añadir MassUp')} <span className="pg-count">{withoutBot.length}</span>
+            {t('Añadir MassUp')} <span className="pg-count">{withoutBot.length}</span>
           </h2>
           <div className="guild-grid">
             {withoutBot.map((g) => (

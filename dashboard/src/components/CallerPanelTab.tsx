@@ -67,7 +67,7 @@ export function CallerPanelTab({ data, save }: { data: GuildData; save: Save }) 
         <div className="stack">
           <div className="card stack">
             <div className="card-head" style={{ marginBottom: 0 }}>
-              <h2 style={{ margin: 0 }}>✏️ {t('Textos y botones')}</h2>
+              <h2 style={{ margin: 0 }}>{t('Textos y botones')}</h2>
               <button className="btn-sm btn-ghost" style={{ marginLeft: 'auto' }} onClick={() => setF({ ...f, ...DEFAULTS })}>
                 {t('Restaurar textos')}
               </button>
@@ -95,7 +95,7 @@ export function CallerPanelTab({ data, save }: { data: GuildData; save: Save }) 
             <Check checked={f.showAlertButton} onChange={(v) => set('showAlertButton', v)} label={t('Mostrar el botón de alerta 🚨')} />
             {f.showAlertButton && !alertsOn && (
               <p className="notice small" style={{ margin: 0 }}>
-                ⚠️ {t('Las alertas están desactivadas: el botón no saldrá hasta que las actives.')}{' '}
+                {t('Las alertas están desactivadas: el botón no saldrá hasta que las actives.')}{' '}
                 <a href={`#/g/${data.guild.id}/alertas`}>{t('Ir a Alertas')}</a>
               </p>
             )}
@@ -104,8 +104,8 @@ export function CallerPanelTab({ data, save }: { data: GuildData; save: Save }) 
 
           <div className={`card stack kf-pro${pro ? '' : ' locked'}`}>
             <div className="card-head" style={{ marginBottom: 0 }}>
-              <h2 style={{ margin: 0 }}>{t('💎 Extras {plan}', { plan: featureTier('callerPanelPro') })}</h2>
-              {!pro && <span className="muted small">{t('🔒 Se activan desde {plan}', { plan: featureTier('callerPanelPro') })}</span>}
+              <h2 style={{ margin: 0 }}>{t('Extras {plan}', { plan: featureTier('callerPanelPro') })}</h2>
+              {!pro && <span className="muted small">{t('Se activan desde {plan}', { plan: featureTier('callerPanelPro') })}</span>}
             </div>
             <div className="grid-2">
               <label className="field">
@@ -186,7 +186,7 @@ export function CallerPanelTab({ data, save }: { data: GuildData; save: Save }) 
       </div>
 
       <div className="card stack">
-        <h2 style={{ margin: 0 }}>📌 {t('Dónde está puesto')}</h2>
+        <h2 style={{ margin: 0 }}>{t('Dónde está puesto')}</h2>
         {posted.length ? (
           <div className="stack" style={{ gap: 6 }}>
             {posted.map((p) => (
@@ -224,7 +224,7 @@ export function CallerPanelTab({ data, save }: { data: GuildData; save: Save }) 
             title={dirty ? t('Guarda los cambios antes de publicar') : undefined}
             onClick={() => void save(() => api.publishCallerPanel(data.guild.id, channelId), t('Panel publicado'))}
           >
-            📤 {t('Publicar en Discord')}
+            {t('Publicar en Discord')}
           </button>
         </div>
         {dirty && <span className="muted small">{t('Guarda los cambios antes de publicar.')}</span>}
@@ -232,7 +232,7 @@ export function CallerPanelTab({ data, save }: { data: GuildData; save: Save }) 
 
       {dirty && (
         <div className="savebar" role="status">
-          <span>✏️ {t('Tienes cambios sin guardar')}</span>
+          <span>{t('Tienes cambios sin guardar')}</span>
           <span className="spacer" />
           <button className="btn-ghost btn-sm" onClick={() => setF(formOf(data.callerPanel))}>{t('Descartar')}</button>
           <button className="btn-primary btn-sm" onClick={() => void submit()}>{t('Guardar cambios')}</button>

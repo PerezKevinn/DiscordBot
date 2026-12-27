@@ -8,6 +8,7 @@ import { api } from '../api';
 import type { GuildData } from '../types';
 import type { Save } from './GuildPanel';
 import { locale, t } from '../i18n';
+import { Icon } from './Icon';
 
 type Ping = GuildData['pings'][number];
 
@@ -61,7 +62,7 @@ export function PingsTab({ data, save }: { data: GuildData; save: Save }) {
 
       {data.pings.length === 0 ? (
         <div className="card pg-empty">
-          <div className="pg-empty-icon">📭</div>
+          <div className="pg-empty-icon"><Icon name="inbox" size={28} /></div>
           <strong>{t('No hay pings activos')}</strong>
           <p className="muted" style={{ margin: 0 }}>
             <span dangerouslySetInnerHTML={{ __html: t('Tira uno en Discord con <code>/ping</code> y aparecerá aquí al momento.') }} />
@@ -69,8 +70,8 @@ export function PingsTab({ data, save }: { data: GuildData; save: Save }) {
         </div>
       ) : (
         <>
-          {live.length > 0 && <Group title={t('⚔️ En ruta')} pings={live} now={now} channelName={channelName} close={close} />}
-          {upcoming.length > 0 && <Group title={t('🕒 Próximas salidas')} pings={upcoming} now={now} channelName={channelName} close={close} />}
+          {live.length > 0 && <Group title={t('En ruta')} pings={live} now={now} channelName={channelName} close={close} />}
+          {upcoming.length > 0 && <Group title={t('Próximas salidas')} pings={upcoming} now={now} channelName={channelName} close={close} />}
         </>
       )}
     </div>
@@ -118,12 +119,12 @@ function PingCard({ p, now, channel, close }: { p: Ping; now: number; channel: s
   const pct = p.max ? Math.min(100, Math.round((p.joined / p.max) * 100)) : 0;
   const full = p.max > 0 && p.joined >= p.max;
   const chips = [
-    p.zone && { icon: '📍', text: p.zone },
-    p.gearTier && { icon: '⚙️', text: p.gearTier },
-    p.mount && { icon: '🐎', text: p.mount },
-    { icon: '#', text: channel },
-    p.hasVoice && { icon: '🔊', text: t('Voz creada') },
-  ].filter(Boolean) as Array<{ icon: string; text: string }>;
+    p.zone,
+    p.gearTier,
+    p.mount,
+    `# ${channel}`,
+    p.hasVoice && t('Voz creada'),
+  ].filter(Boolean) as string[];
 
   return (
     <article className={`card pg-card pg-${cd.tone}`}>
@@ -132,7 +133,7 @@ function PingCard({ p, now, channel, close }: { p: Ping; now: number; channel: s
         <div className="pg-title">
           <h3>{p.title}</h3>
           <div className="pg-caller">
-            {p.callerAvatar ? <img src={p.callerAvatar} alt="" /> : <span className="pg-avatar-fallback">👑</span>}
+            {p.callerAvatar ? <img src={p.callerAvatar} alt="" /> : <span className="pg-avatar-fallback">{p.callerName.slice(0, 1).toUpperCase()}</span>}
             <span>
               {t('Caller')} <strong>{p.callerName}</strong> · {p.contentName}
             </span>
@@ -146,8 +147,8 @@ function PingCard({ p, now, channel, close }: { p: Ping; now: number; channel: s
 
       <div className="pg-chips">
         {chips.map((c) => (
-          <span key={c.icon + c.text} className="pg-chip">
-            <span aria-hidden="true">{c.icon}</span> {c.text}
+          <span key={c} className="pg-chip">
+            {c}
           </span>
         ))}
       </div>
@@ -158,7 +159,7 @@ function PingCard({ p, now, channel, close }: { p: Ping; now: number; channel: s
             {t('{n} anotados', { n: p.max ? `${p.joined}/${p.max}` : p.joined })}
           </strong>
           <span className="muted small">
-            {full ? t('✅ Party completa') : p.max ? t('Faltan {n}', { n: p.max - p.joined }) : t('Sin límite')}
+            {full ? t('Party completa') : p.max ? t('Faltan {n}', { n: p.max - p.joined }) : t('Sin límite')}
             {p.bench.length > 0 && t(' · {n} en banca', { n: p.bench.length })}
             {p.absent > 0 && t(' · {n} no van', { n: p.absent })}
           </span>
@@ -200,7 +201,7 @@ function PingCard({ p, now, channel, close }: { p: Ping; now: number; channel: s
             ))}
           {p.bench.length > 0 && (
             <div>
-              <span className="muted small">{t('🪑 Banca')}</span>
+              <span className="muted small">{t('Banca')}</span>
               <div>{p.bench.join(', ')}</div>
             </div>
           )}
@@ -210,7 +211,7 @@ function PingCard({ p, now, channel, close }: { p: Ping; now: number; channel: s
 
       <footer className="pg-actions">
         <button className="btn-sm btn-ghost" onClick={() => setShowRoster(!showRoster)}>
-          {showRoster ? t('Ocultar jugadores') : t('👥 Ver jugadores')}
+          {showRoster ? t('Ocultar jugadores') : t('Ver jugadores')}
         </button>
         <span className="spacer" />
         <a className="btn btn-sm btn-primary" href={p.url} target="_blank" rel="noopener">
@@ -218,11 +219,11 @@ function PingCard({ p, now, channel, close }: { p: Ping; now: number; channel: s
         </a>
         {p.threadUrl && (
           <a className="btn btn-sm" href={p.threadUrl} target="_blank" rel="noopener">
-            {t('🧵 Hilo')}
+            {t('Hilo')}
           </a>
         )}
         <button className="btn-sm" onClick={() => close(p, 'CLOSED')} title={t('Terminar la salida y repartir puntos')}>
-          🏁 GG
+          GG
         </button>
         <button className="btn-sm btn-ghost pg-cancel" onClick={() => close(p, 'CANCELLED')}>
           {t('Cancelar')}

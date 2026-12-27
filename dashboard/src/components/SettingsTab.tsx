@@ -36,8 +36,8 @@ export function MentionSelect({ value, onChange, roles, emptyLabel }: {
   return (
     <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
       <option value="">{emptyLabel}</option>
-      <option value="everyone">📢 @everyone</option>
-      <option value="here">📣 @here</option>
+      <option value="everyone">@everyone</option>
+      <option value="here">@here</option>
       <optgroup label={t('Roles')}>
         {roles.map((r) => (
           <option key={r.id} value={r.id}>
@@ -79,12 +79,12 @@ export function SettingsTab({ data, save }: { data: GuildData; save: Save }) {
   return (
     <div className="stack">
       {!s.callerRoleId && custom > 0 && (
-        <p className="notice" style={{ margin: 0 }}>⚠️ {t('Cualquier miembro puede tirar pings que avisan a tus roles. Elige un rol de Caller para limitarlo.')}</p>
+        <p className="notice" style={{ margin: 0 }}>{t('Cualquier miembro puede tirar pings que avisan a tus roles. Elige un rol de Caller para limitarlo.')}</p>
       )}
 
       <div className="st-grid">
         <div className="card stack">
-          <h2 style={{ margin: 0 }}>👑 Callers</h2>
+          <h2 style={{ margin: 0 }}>Callers</h2>
           <label className="field">
             {t('Rol de Caller')}
             <RoleSelect value={s.callerRoleId} onChange={(v) => set('callerRoleId', v)} roles={roles} emptyLabel={t('Cualquier miembro')} />
@@ -92,7 +92,7 @@ export function SettingsTab({ data, save }: { data: GuildData; save: Save }) {
           </label>
         </div>
         <div className="card stack">
-          <h2 style={{ margin: 0 }}>📍 {t('Dónde se publica')}</h2>
+          <h2 style={{ margin: 0 }}>{t('Dónde se publica')}</h2>
           <label className="field">
             {t('Canal de pings por defecto')}
             <select value={s.pingTargetChannelId ?? ''} onChange={(e) => set('pingTargetChannelId', e.target.value || null)}>
@@ -112,7 +112,7 @@ export function SettingsTab({ data, save }: { data: GuildData; save: Save }) {
               const picked = s.pingTargetChannelId ? channels.find((c) => c.id === s.pingTargetChannelId) : undefined;
               return picked && picked.pingMissing.length > 0 ? (
                 <span className="notice small" style={{ margin: 0 }}>
-                  ⚠️ {t('Al bot le faltan permisos en #{name}: {perms}. Los pings fallarán hasta que se los des.', { name: picked.name, perms: picked.pingMissing.map((p) => t(p)).join(', ') })}
+                  {t('Al bot le faltan permisos en #{name}: {perms}. Los pings fallarán hasta que se los des.', { name: picked.name, perms: picked.pingMissing.map((p) => t(p)).join(', ') })}
                 </span>
               ) : null;
             })()}
@@ -131,7 +131,7 @@ export function SettingsTab({ data, save }: { data: GuildData; save: Save }) {
 
       <div className="card stack">
         <div className="card-head" style={{ marginBottom: 0 }}>
-          <h2 style={{ margin: 0 }}>🔔 {t('A quién avisa cada contenido')}</h2>
+          <h2 style={{ margin: 0 }}>{t('A quién avisa cada contenido')}</h2>
           <span className="muted small" style={{ marginLeft: 'auto' }}>{t('{n} de {total} con rol propio', { n: custom, total: data.contents.length })}</span>
         </div>
         <label className="field st-default">
@@ -168,13 +168,13 @@ export function SettingsTab({ data, save }: { data: GuildData; save: Save }) {
       </div>
 
       <p className="muted small" style={{ margin: 0 }}>
-        🚨 {t('Las alertas rápidas (plantillas, a quién mencionan y tiempos de espera) ahora tienen su propia pestaña:')}{' '}
+        {t('Las alertas rápidas (plantillas, a quién mencionan y tiempos de espera) ahora tienen su propia pestaña:')}{' '}
         <a href={`#/g/${data.guild.id}/alertas`}>{t('Alertas')}</a>
       </p>
 
       {dirty && (
         <div className="savebar" role="status">
-          <span>✏️ {t('Tienes cambios sin guardar')}</span>
+          <span>{t('Tienes cambios sin guardar')}</span>
           <span className="spacer" />
           <button className="btn-ghost btn-sm" onClick={() => setS(data.settings)}>{t('Descartar')}</button>
           <button className="btn-primary btn-sm" onClick={() => void submit()}>{t('Guardar cambios')}</button>

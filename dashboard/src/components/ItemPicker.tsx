@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { BUILD_SLOTS, iconUrl, type CatalogItem, type ItemSlot } from '../types';
 import { getLang, itemName, t } from '../i18n';
+import { Icon } from './Icon';
 
 // El catálogo (unos 450 ítems) se descarga una vez y se busca en el navegador.
 let catalogPromise: Promise<CatalogItem[]> | null = null;
@@ -28,36 +29,36 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u
 type Family = { key: string; label: string; re: RegExp; group?: string };
 type Group = { key: string; label: string };
 const WEAPON_GROUPS: Group[] = [
-  { key: 'warrior', label: '⚔️ Guerrero' },
-  { key: 'hunter', label: '🏹 Cazador' },
-  { key: 'mage', label: '🧙 Mago' },
-  { key: 'tool', label: '⛏️ Herramientas' },
+  { key: 'warrior', label: 'Guerrero' },
+  { key: 'hunter', label: 'Cazador' },
+  { key: 'mage', label: 'Mago' },
+  { key: 'tool', label: 'Herramientas' },
 ];
 const WEAPON_FAMILIES: Family[] = [
-  { key: 'tool', label: '⛏️ Herramientas', re: /_TOOL_/, group: 'tool' },
-  { key: 'shape', label: '🐺 Cambiaformas', re: /SHAPESHIFTER/, group: 'hunter' },
-  { key: 'frost', label: '❄️ Escarcha', re: /FROSTSTAFF|GLACIALSTAFF|ICEGAUNTLETS|ICECRYSTAL/, group: 'mage' },
-  { key: 'fire', label: '🔥 Fuego', re: /FIRESTAFF|INFERNOSTAFF|FIRE_RINGPAIR/, group: 'mage' },
-  { key: 'arcane', label: '🔮 Arcano', re: /ARCANESTAFF|ENIGMATICSTAFF|ARCANE_RINGPAIR/, group: 'mage' },
-  { key: 'holy', label: '✨ Sagrado', re: /HOLYSTAFF|DIVINESTAFF/, group: 'mage' },
-  { key: 'nature', label: '🌿 Naturaleza', re: /NATURESTAFF|WILDSTAFF/, group: 'hunter' },
-  { key: 'cursed', label: '💀 Maldito', re: /CURSEDSTAFF|DEMONICSTAFF|SKULLORB|ENIGMATICORB/, group: 'mage' },
-  { key: 'qstaff', label: '🥢 Bastón de combate', re: /QUARTERSTAFF|IRONCLADEDSTAFF|DOUBLEBLADEDSTAFF|COMBATSTAFF|ROCKSTAFF|TWINSCYTHE/, group: 'hunter' },
-  { key: 'xbow', label: '🎯 Ballestas', re: /CROSSBOW/, group: 'warrior' },
-  { key: 'bow', label: '🏹 Arcos', re: /BOW/, group: 'hunter' },
-  { key: 'gloves', label: '🥊 Guanteletes', re: /KNUCKLES|GAUNTLETS/, group: 'warrior' },
-  { key: 'spear', label: '🔱 Lanzas', re: /SPEAR|GLAIVE|TRIDENT|HARPOON|LANCE/, group: 'hunter' },
-  { key: 'dagger', label: '🗡️ Dagas', re: /DAGGER|CLAWPAIR|RAPIER|DUALSICKLE|KATAR/, group: 'hunter' },
-  { key: 'hammer', label: '🔨 Martillos', re: /HAMMER|RAM_/, group: 'warrior' },
-  { key: 'mace', label: '🏏 Mazas', re: /MACE|FLAIL/, group: 'warrior' },
-  { key: 'axe', label: '🪓 Hachas', re: /AXE|HALBERD|SCYTHE/, group: 'warrior' },
-  { key: 'sword', label: '⚔️ Espadas', re: /SWORD|CLAYMORE|CLEAVER|SCIMITAR/, group: 'warrior' },
+  { key: 'tool', label: 'Herramientas', re: /_TOOL_/, group: 'tool' },
+  { key: 'shape', label: 'Cambiaformas', re: /SHAPESHIFTER/, group: 'hunter' },
+  { key: 'frost', label: 'Escarcha', re: /FROSTSTAFF|GLACIALSTAFF|ICEGAUNTLETS|ICECRYSTAL/, group: 'mage' },
+  { key: 'fire', label: 'Fuego', re: /FIRESTAFF|INFERNOSTAFF|FIRE_RINGPAIR/, group: 'mage' },
+  { key: 'arcane', label: 'Arcano', re: /ARCANESTAFF|ENIGMATICSTAFF|ARCANE_RINGPAIR/, group: 'mage' },
+  { key: 'holy', label: 'Sagrado', re: /HOLYSTAFF|DIVINESTAFF/, group: 'mage' },
+  { key: 'nature', label: 'Naturaleza', re: /NATURESTAFF|WILDSTAFF/, group: 'hunter' },
+  { key: 'cursed', label: 'Maldito', re: /CURSEDSTAFF|DEMONICSTAFF|SKULLORB|ENIGMATICORB/, group: 'mage' },
+  { key: 'qstaff', label: 'Bastón de combate', re: /QUARTERSTAFF|IRONCLADEDSTAFF|DOUBLEBLADEDSTAFF|COMBATSTAFF|ROCKSTAFF|TWINSCYTHE/, group: 'hunter' },
+  { key: 'xbow', label: 'Ballestas', re: /CROSSBOW/, group: 'warrior' },
+  { key: 'bow', label: 'Arcos', re: /BOW/, group: 'hunter' },
+  { key: 'gloves', label: 'Guanteletes', re: /KNUCKLES|GAUNTLETS/, group: 'warrior' },
+  { key: 'spear', label: 'Lanzas', re: /SPEAR|GLAIVE|TRIDENT|HARPOON|LANCE/, group: 'hunter' },
+  { key: 'dagger', label: 'Dagas', re: /DAGGER|CLAWPAIR|RAPIER|DUALSICKLE|KATAR/, group: 'hunter' },
+  { key: 'hammer', label: 'Martillos', re: /HAMMER|RAM_/, group: 'warrior' },
+  { key: 'mace', label: 'Mazas', re: /MACE|FLAIL/, group: 'warrior' },
+  { key: 'axe', label: 'Hachas', re: /AXE|HALBERD|SCYTHE/, group: 'warrior' },
+  { key: 'sword', label: 'Espadas', re: /SWORD|CLAYMORE|CLEAVER|SCIMITAR/, group: 'warrior' },
 ];
 const ARMOR_FAMILIES: Family[] = [
-  { key: 'cloth', label: '🧵 Tela', re: /_CLOTH/ },
-  { key: 'leather', label: '🦊 Cuero', re: /_LEATHER/ },
-  { key: 'plate', label: '🛡️ Placas', re: /_PLATE/ },
-  { key: 'gatherer', label: '🧺 Recolección', re: /_GATHERER/ },
+  { key: 'cloth', label: 'Tela', re: /_CLOTH/ },
+  { key: 'leather', label: 'Cuero', re: /_LEATHER/ },
+  { key: 'plate', label: 'Placas', re: /_PLATE/ },
+  { key: 'gatherer', label: 'Recolección', re: /_GATHERER/ },
 ];
 const FAMILIES: Partial<Record<ItemSlot, Family[]>> = { weapon: WEAPON_FAMILIES, head: ARMOR_FAMILIES, armor: ARMOR_FAMILIES, shoes: ARMOR_FAMILIES };
 const GROUPS: Partial<Record<ItemSlot, Group[]>> = { weapon: WEAPON_GROUPS };
@@ -151,10 +152,10 @@ export function ItemPicker({ slot, selected, onPick, onClose }: {
             {selected && (
               <button className="btn-sm btn-ghost pg-cancel" onClick={() => onPick(null)}>{t('Quitar')}</button>
             )}
-            <button className="btn-sm btn-ghost" onClick={onClose} aria-label={t('Cerrar')}>✕</button>
+            <button className="btn-sm btn-ghost" onClick={onClose} aria-label={t('Cerrar')}><Icon name="close" size={14} /></button>
           </div>
           <div className="ip-search">
-            <span aria-hidden="true">🔎</span>
+            <Icon name="search" />
             <input
               ref={input}
               value={q}
@@ -163,7 +164,7 @@ export function ItemPicker({ slot, selected, onPick, onClose }: {
               placeholder={t('Busca en español o inglés: maza, íncubo, bastón sagrado…')}
             />
             {q && (
-              <button className="btn-sm btn-ghost" onClick={() => setQ('')} aria-label={t('Borrar búsqueda')}>✕</button>
+              <button className="btn-sm btn-ghost" onClick={() => setQ('')} aria-label={t('Borrar búsqueda')}><Icon name="close" size={14} /></button>
             )}
           </div>
           {topChips.length > 0 && (
@@ -196,7 +197,7 @@ export function ItemPicker({ slot, selected, onPick, onClose }: {
             <p className="muted">{t('Cargando ítems…')}</p>
           ) : results.length === 0 ? (
             <div className="pt-empty">
-              <div className="pg-empty-icon">🔍</div>
+              <div className="pg-empty-icon"><Icon name="search" size={28} /></div>
               <strong>{t('Nada por aquí')}</strong>
               <span className="muted small">
                 {q
@@ -226,7 +227,7 @@ export function ItemPicker({ slot, selected, onPick, onClose }: {
                       <span className="item-btn-name">{itemName(i)}</span>
                       <span className="muted item-btn-en">{getLang() === 'es' ? i.en : i.name}{i.tier ? ` · T${i.tier}` : ''}</span>
                     </span>
-                    {i.id === selected && <span className="item-btn-check" aria-label={t('Elegido')}>✓</span>}
+                    {i.id === selected && <span className="item-btn-check" aria-label={t('Elegido')}><Icon name="check" size={12} /></span>}
                   </button>
                 ))}
               </div>

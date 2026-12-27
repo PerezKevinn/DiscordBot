@@ -78,7 +78,7 @@ export function GuildPanel({ guildId, tab }: { guildId: string; tab: string }) {
         <h1 className="section-title">{t(NAV.flatMap((g) => g.items).find((i) => i.id === current)?.label ?? '')}</h1>
         {expired && (
           <p className="notice row">
-            🔒 {t('Tu sesión caducó. Tus cambios sin guardar están a salvo en este navegador: inicia sesión y podrás recuperarlos.')}
+            {t('Tu sesión caducó. Tus cambios sin guardar están a salvo en este navegador: inicia sesión y podrás recuperarlos.')}
             <span className="spacer" />
             <a
               className="btn btn-sm btn-primary"

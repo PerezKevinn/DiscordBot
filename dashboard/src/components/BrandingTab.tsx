@@ -41,7 +41,7 @@ export function BrandingTab({ data, save }: { data: GuildData; save: Save }) {
       {!premium && (
         <div className="notice row" style={{ margin: 0 }}>
           <span>
-            💎 {t('La marca propia está disponible desde')} <strong>{featureTier('customBranding')}</strong>. {t('Ahora tus pings usan el nombre y el icono de tu servidor de Discord. Prueba los campos: la vista previa te enseña cómo quedaría.')}
+            {t('La marca propia está disponible desde')} <strong>{featureTier('customBranding')}</strong>. {t('Ahora tus pings usan el nombre y el icono de tu servidor de Discord. Prueba los campos: la vista previa te enseña cómo quedaría.')}
           </span>
           <span className="spacer" />
           <a className="btn btn-sm btn-primary" href={`#/g/${data.guild.id}/plan`}>{t('Ver planes')}</a>
@@ -51,7 +51,7 @@ export function BrandingTab({ data, save }: { data: GuildData; save: Save }) {
       <div className="br-layout">
         <div className="stack">
           <div className="card stack">
-            <h2 style={{ margin: 0 }}>✒️ {t('Nombre y estilo')}</h2>
+            <h2 style={{ margin: 0 }}>{t('Nombre y estilo')}</h2>
             <div className="grid-2">
               <label className="field">
                 {t('Nombre del gremio')}
@@ -76,7 +76,7 @@ export function BrandingTab({ data, save }: { data: GuildData; save: Save }) {
           </div>
 
           <div className="card stack">
-            <h2 style={{ margin: 0 }}>🖼️ {t('Logo del banner')}</h2>
+            <h2 style={{ margin: 0 }}>{t('Logo del banner')}</h2>
             <div className="br-logo-row">
               {logo ? <img className="br-logo" src={logo} alt="" /> : <span className="br-logo br-logo-empty">?</span>}
               <p className="muted small" style={{ margin: 0 }}>
@@ -87,7 +87,7 @@ export function BrandingTab({ data, save }: { data: GuildData; save: Save }) {
             </div>
             <div className="row">
               <label className={`btn btn-sm${premium ? '' : ' disabled'}`} aria-disabled={!premium}>
-                📤 {t('Subir logo')}
+                {t('Subir logo')}
                 <input type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={!premium} onChange={(e) => onLogo(e.target.files?.[0])} />
               </label>
               {data.branding.customLogo && (
@@ -101,7 +101,7 @@ export function BrandingTab({ data, save }: { data: GuildData; save: Save }) {
         </div>
 
         <div className="card stack br-preview-card">
-          <h2 style={{ margin: 0 }}>👀 {t('Vista previa')}</h2>
+          <h2 style={{ margin: 0 }}>{t('Vista previa')}</h2>
           <div className="br-discord">
             <div className="br-banner" style={{ ['--brand' as string]: b.color }}>
               {logo ? <img src={logo} alt="" /> : <span className="br-banner-logo-empty">⚔️</span>}
@@ -127,7 +127,7 @@ export function BrandingTab({ data, save }: { data: GuildData; save: Save }) {
 
       {dirty && premium && (
         <div className="savebar" role="status">
-          <span>✏️ {t('Tienes cambios sin guardar')}</span>
+          <span>{t('Tienes cambios sin guardar')}</span>
           <span className="spacer" />
           <button className="btn-ghost btn-sm" onClick={() => setB(data.branding)}>{t('Descartar')}</button>
           <button className="btn-primary btn-sm" onClick={() => void save(() => api.saveBranding(data.guild.id, b), t('Marca guardada'))}>{t('Guardar marca')}</button>

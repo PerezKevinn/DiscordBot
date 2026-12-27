@@ -1,18 +1,13 @@
 /* ==========================================================
    MassUp · Web pública
-   Fuentes, keyframes y clases base f-* en /forge.css, que comparte
-   con el panel. Aquí se cambian para la web, sin tocar el panel:
-   neutros cálidos, dorado solo donde importa y nada que brille.
+   Colores, radios, fuentes y clases base f-* en /forge.css, que
+   comparte con el panel: neutros cálidos, dorado solo donde importa
+   y nada que brille.
    Firma: los arcos de sonido del cuerno (.horn), solo donde hay
    una llamada (el ping del hero y el cierre).
    ========================================================== */
 :root {
   --max: 1200px; --nav-h: 64px;
-  --f-bg: #0c0b0a; --f-surface: #141311; --f-surface-2: #181613; --f-surface-3: #1f1c19;
-  --f-border: rgba(239, 233, 222, 0.08); --f-border-2: rgba(239, 233, 222, 0.14);
-  --f-text: #efe9de; --f-text-2: #b3ab9e; --f-muted: #8f877b;
-  --f-r: 8px; --f-r-lg: 16px;
-  --f-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ---------- Base ---------- */

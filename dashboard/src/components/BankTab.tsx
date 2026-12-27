@@ -10,6 +10,7 @@ import { featureTier, fmtDate } from '../types';
 import type { BankData, BankSettings, BankTxKind, GuildData, MemberHit } from '../types';
 import { useToast } from './Toast';
 import { getLang, locale, t } from '../i18n';
+import { Icon, type IconName } from './Icon';
 
 type Run = (fn: () => Promise<BankData>, okText?: string) => Promise<boolean>;
 type MoveKind = 'deposit' | 'loot' | 'adjust' | 'treasury';
@@ -52,23 +53,23 @@ export function parseSilverInput(raw: string): number | null {
   return m[1] === '-' ? -out : out;
 }
 
-const KIND: Record<BankTxKind, { icon: string; label: string; tone: string }> = {
-  deposit: { icon: '📥', label: 'Depósito', tone: 'pos' },
-  withdraw: { icon: '📤', label: 'Retiro', tone: 'neg' },
-  adjust: { icon: '✏️', label: 'Ajuste', tone: 'neutral' },
-  transfer: { icon: '💸', label: 'Transferencia', tone: 'neutral' },
-  loot: { icon: '🎒', label: 'Loot', tone: 'neutral' },
-  store: { icon: '🏦', label: 'Guardado en el banco', tone: 'neutral' },
-  regear: { icon: '🩹', label: 'Regear en plata', tone: 'gold' },
-  loot_tax: { icon: '💰', label: 'Recargo de loot', tone: 'gold' },
-  treasury: { icon: '🏛️', label: 'Tesorería', tone: 'gold' },
+const KIND: Record<BankTxKind, { icon: IconName; label: string; tone: string }> = {
+  deposit: { icon: 'deposit', label: 'Depósito', tone: 'pos' },
+  withdraw: { icon: 'withdraw', label: 'Retiro', tone: 'neg' },
+  adjust: { icon: 'edit', label: 'Ajuste', tone: 'neutral' },
+  transfer: { icon: 'transfer', label: 'Transferencia', tone: 'neutral' },
+  loot: { icon: 'loot', label: 'Loot', tone: 'neutral' },
+  store: { icon: 'bank', label: 'Guardado en el banco', tone: 'neutral' },
+  regear: { icon: 'regear', label: 'Regear en plata', tone: 'gold' },
+  loot_tax: { icon: 'coin', label: 'Recargo de loot', tone: 'gold' },
+  treasury: { icon: 'bank', label: 'Tesorería', tone: 'gold' },
 };
 
-const MOVES: Array<{ id: MoveKind; icon: string; label: string; hint: string }> = [
-  { id: 'deposit', icon: '📥', label: 'Depósito', hint: 'El miembro entregó plata en el juego: se suma a su plata. Es plata que se le debe, no entra en la tesorería.' },
-  { id: 'loot', icon: '🎒', label: 'Loot', hint: 'Suma o resta loot al miembro. El loot se paga con items en el juego y no toca la tesorería.' },
-  { id: 'adjust', icon: '✏️', label: 'Ajuste', hint: 'Suma o resta plata al miembro. Sus retiros de plata salen de la tesorería.' },
-  { id: 'treasury', icon: '🏛️', label: 'Tesorería', hint: 'Ingreso o gasto de la plata propia del gremio.' },
+const MOVES: Array<{ id: MoveKind; icon: IconName; label: string; hint: string }> = [
+  { id: 'deposit', icon: 'deposit', label: 'Depósito', hint: 'El miembro entregó plata en el juego: se suma a su plata. Es plata que se le debe, no entra en la tesorería.' },
+  { id: 'loot', icon: 'loot', label: 'Loot', hint: 'Suma o resta loot al miembro. El loot se paga con items en el juego y no toca la tesorería.' },
+  { id: 'adjust', icon: 'edit', label: 'Ajuste', hint: 'Suma o resta plata al miembro. Sus retiros de plata salen de la tesorería.' },
+  { id: 'treasury', icon: 'bank', label: 'Tesorería', hint: 'Ingreso o gasto de la plata propia del gremio.' },
 ];
 
 const QUICK = [100_000, 500_000, 1_000_000, 5_000_000];
@@ -138,7 +139,7 @@ export function BankTab({ data }: { data: GuildData }) {
 
   return (
     <div className="stack">
-      {bank.issues.map((i) => <p key={i} className="notice">⚠️ {t(i)}</p>)}
+      {bank.issues.map((i) => <p key={i} className="notice">{t(i)}</p>)}
       <Hero bank={bank} />
       {empty && <Onboarding bank={bank} onSettings={openSettings} onDeposit={() => startMove('deposit', null)} />}
       <WithdrawalsCard bank={bank} guildId={guildId} run={run} />
@@ -160,7 +161,7 @@ export function BankTab({ data }: { data: GuildData }) {
       </div>
       <details ref={settingsRef} className="card pt-settings" open={settingsOpen} onToggle={(e) => setSettingsOpen((e.target as HTMLDetailsElement).open)}>
         <summary>
-          <strong>{t('⚙️ Ajustes del banco')}</strong>
+          <strong>{t('Ajustes del banco')}</strong>
           <span className="muted small">
             {' '}· {bank.settings.bankerRoleId ? t('rol de banquero: {role}', { role: data.discord.roles.find((r) => r.id === bank.settings.bankerRoleId)?.name ?? '—' }) : t('sin rol de banquero')}
           </span>
@@ -182,9 +183,9 @@ function Hero({ bank }: { bank: BankData }) {
   return (
     <div className="card bk-hero">
       <div className="bk-hero-main">
-        <span className="bk-hero-label">🏛️ {t('Tesorería del gremio')}</span>
+        <span className="bk-hero-label">{t('Tesorería del gremio')}</span>
         <div className={`bk-hero-value${totals.treasury < 0 ? ' neg' : ''}`}>
-          <span className="bk-coin">🪙</span>
+          <span className="bk-coin"><Icon name="coin" /></span>
           {silver(totals.treasury)}
         </div>
         <span className="muted small">
@@ -193,7 +194,7 @@ function Hero({ bank }: { bank: BankData }) {
             : t('Plata que ingresa al gremio. Con ella se pagan los retiros de plata; el loot se paga con items.')}
         </span>
         <span className={`bk-free small${free < 0 ? ' neg' : ''}`} title={t('Tesorería menos la plata que se debe a los miembros')}>
-          {free < 0 ? t('⚠️ Faltan {n} para cubrir toda la plata de los miembros', { n: silver(-free) }) : t('Libre tras cubrir la plata de los miembros: {n}', { n: silver(free) })}
+          {free < 0 ? t('Faltan {n} para cubrir toda la plata de los miembros', { n: silver(-free) }) : t('Libre tras cubrir la plata de los miembros: {n}', { n: silver(free) })}
         </span>
       </div>
       <div className="bk-hero-stats">
@@ -212,7 +213,7 @@ function Hero({ bank }: { bank: BankData }) {
           <strong className="bk-stat-value">{totals.pendingCount}</strong>
           <span className="muted small">
             {totals.pendingCount
-              ? [totals.pendingSilver ? `🪙 ${silver(totals.pendingSilver)}` : '', totals.pendingLoot ? `🎒 ${silver(totals.pendingLoot)}` : ''].filter(Boolean).join(' · ')
+              ? [totals.pendingSilver ? `${silver(totals.pendingSilver)} ${t('Plata').toLowerCase()}` : '', totals.pendingLoot ? `${silver(totals.pendingLoot)} ${t('Loot').toLowerCase()}` : ''].filter(Boolean).join(' · ')
               : t('ninguno')}
           </span>
         </div>
@@ -262,7 +263,7 @@ function Onboarding({ bank, onSettings, onDeposit }: { bank: BankData; onSetting
       <div className="bk-steps">
         {steps.map((s) => (
           <div key={s.n} className={`bk-step${s.done ? ' done' : ''}`}>
-            <span className="bk-step-n">{s.done ? '✓' : s.n}</span>
+            <span className="bk-step-n">{s.done ? <Icon name="check" size={16} /> : s.n}</span>
             <div className="bk-step-body">
               <strong>{s.title}</strong>
               <span className="muted small">{s.text}</span>
@@ -295,7 +296,7 @@ function SettingsCard({ bank, data, run }: { bank: BankData; data: GuildData; ru
         <span
           dangerouslySetInnerHTML={{
             __html: t(
-              'El bot lleva dos saldos por miembro: <strong>🪙 plata</strong> (depósitos, regears y ajustes; sus retiros salen de la tesorería) y <strong>🎒 loot</strong> (lo acredita un banquero con <code>/banco loot</code> y se paga con items en el juego). Los miembros ven su saldo con <code>/banco saldo</code>, piden retiros con <code>/banco retirar</code> y se transfieren saldo con <code>/banco transferir</code>.'
+              'El bot lleva dos saldos por miembro: <strong>plata</strong> (depósitos, regears y ajustes; sus retiros salen de la tesorería) y <strong>loot</strong> (lo acredita un banquero con <code>/banco loot</code> y se paga con items en el juego). Los miembros ven su saldo con <code>/banco saldo</code>, piden retiros con <code>/banco retirar</code> y se transfieren saldo con <code>/banco transferir</code>.'
             ),
           }}
         />
@@ -327,8 +328,8 @@ function SettingsCard({ bank, data, run }: { bank: BankData; data: GuildData; ru
       {s.enabled && (
         <p className="muted small" style={{ margin: 0 }}>
           {bank.pro
-            ? t('💎 {plan}: el recargo de cada reparto de loot entra solo en la tesorería, los regears se pueden pagar en plata, historial completo y CSV.', { plan: featureTier('bankPro') })
-            : t('💎 Con {plan}: el recargo de cada reparto de loot entra solo en la tesorería, los regears se pueden pagar en plata, historial completo y CSV.', { plan: featureTier('bankPro') })}
+            ? t('{plan}: el recargo de cada reparto de loot entra solo en la tesorería, los regears se pueden pagar en plata, historial completo y CSV.', { plan: featureTier('bankPro') })
+            : t('Con {plan}: el recargo de cada reparto de loot entra solo en la tesorería, los regears se pueden pagar en plata, historial completo y CSV.', { plan: featureTier('bankPro') })}
         </p>
       )}
       <div className="row">
@@ -350,7 +351,7 @@ function WithdrawalsCard({ bank, guildId, run }: { bank: BankData; guildId: stri
   return (
     <div className="card stack bk-withdrawals">
       <div className="card-head" style={{ marginBottom: 0 }}>
-        <h2 style={{ margin: 0 }}>{t('📤 Retiros por pagar')}</h2>
+        <h2 style={{ margin: 0 }}>{t('Retiros por pagar')}</h2>
         <span className="lt-count">{bank.withdrawals.length}</span>
         <span className="muted small">{t('Entrega la plata o los items en el juego y márcalo como pagado')}</span>
       </div>
@@ -371,7 +372,7 @@ function WithdrawalsCard({ bank, guildId, run }: { bank: BankData; guildId: stri
               </div>
             </div>
             <div className="bk-wd-amount">
-              {w.currency === 'loot' ? '🎒' : '🪙'} {silver(w.amount)}
+              <Icon name={w.currency === 'loot' ? 'loot' : 'coin'} size={16} /> {silver(w.amount)}
               {w.currency === 'loot' ? (
                 <div className="muted small">{t('Se paga con items')}</div>
               ) : (
@@ -394,7 +395,7 @@ function WithdrawalsCard({ bank, guildId, run }: { bank: BankData; guildId: stri
             ) : (
               <div className="row bk-wd-actions" style={{ gap: 6 }}>
                 <button className="btn-sm btn-ghost pg-cancel" onClick={() => { setReason(''); setRejecting(w.id); }}>{t('Rechazar')}</button>
-                <button className="btn-sm btn-primary" onClick={() => void run(() => api.settleWithdrawal(guildId, w.id, 'paid'), t('Retiro pagado'))}>{t('✅ Pagado')}</button>
+                <button className="btn-sm btn-primary" onClick={() => void run(() => api.settleWithdrawal(guildId, w.id, 'paid'), t('Retiro pagado'))}>{t('Pagado')}</button>
               </div>
             )}
           </div>
@@ -573,7 +574,7 @@ function MoveCard({
     else if (target) {
       const field = kind === 'loot' ? 'loot' : 'silver';
       preview = {
-        rows: [{ label: kind === 'loot' ? t('🎒 Loot') : t('🪙 Plata'), from: cur[field], to: cur[field] + amount }],
+        rows: [{ label: kind === 'loot' ? t('Loot') : t('Plata'), from: cur[field], to: cur[field] + amount }],
         warn:
           -amount > cur[field]
             ? kind === 'loot'
@@ -598,16 +599,16 @@ function MoveCard({
 
   const move = MOVES.find((m) => m.id === kind)!;
   const submitLabel = validAmount
-    ? `${t({ deposit: 'Registrar depósito', loot: sign > 0 ? 'Sumar' : 'Restar', adjust: sign > 0 ? 'Sumar' : 'Restar', treasury: sign > 0 ? 'Registrar ingreso' : 'Registrar gasto' }[kind])} · ${kind === 'loot' ? '🎒' : '🪙'} ${silver(abs!)}`
+    ? `${t({ deposit: 'Registrar depósito', loot: sign > 0 ? 'Sumar' : 'Restar', adjust: sign > 0 ? 'Sumar' : 'Restar', treasury: sign > 0 ? 'Registrar ingreso' : 'Registrar gasto' }[kind])} · ${silver(abs!)}`
     : t('Registrar');
 
   return (
     <div className="card stack bk-move">
-      <h2 style={{ margin: 0 }}>{t('✍️ Registrar un movimiento')}</h2>
+      <h2 style={{ margin: 0 }}>{t('Registrar un movimiento')}</h2>
       <div className="bk-seg" role="tablist">
         {MOVES.map((m) => (
           <button key={m.id} type="button" role="tab" aria-selected={kind === m.id} className={kind === m.id ? 'active' : ''} onClick={() => setKind(m.id)}>
-            <span>{m.icon}</span> {t(m.label)}
+            <Icon name={m.icon} size={16} /> {t(m.label)}
           </button>
         ))}
       </div>
@@ -634,7 +635,7 @@ function MoveCard({
             </div>
           )}
           <div className="bk-amount-input">
-            <span className="bk-coin">🪙</span>
+            <span className="bk-coin"><Icon name="coin" /></span>
             <input
               value={amountRaw}
               inputMode="decimal"
@@ -677,7 +678,7 @@ function MoveCard({
               <strong className={r.to > r.from ? 'up' : r.to < r.from ? 'down' : ''}>{silver(r.to)}</strong>
             </div>
           ))}
-          {preview.warn && <div className="small">⚠️ {preview.warn}</div>}
+          {preview.warn && <div className="small">{preview.warn}</div>}
         </div>
       )}
 
@@ -690,7 +691,6 @@ function MoveCard({
 
 // ---------- Saldos ----------
 
-const MEDAL = ['🥇', '🥈', '🥉'];
 const barPct = (n: number, top: number) => (n > 0 ? Math.max(2, Math.round((n / top) * 100)) : 0);
 
 function AccountsCard({ bank, onMove, onHistory }: { bank: BankData; onMove: (k: MoveKind, who: Target) => void; onHistory: (userId: string) => void }) {
@@ -700,12 +700,12 @@ function AccountsCard({ bank, onMove, onHistory }: { bank: BankData; onMove: (k:
   return (
     <div className="card stack bk-accounts">
       <div className="card-head" style={{ marginBottom: 0 }}>
-        <h2 style={{ margin: 0 }}>{t('🏦 Saldos')}</h2>
+        <h2 style={{ margin: 0 }}>{t('Saldos')}</h2>
         {bank.accounts.length > 6 && <input className="bk-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Buscar miembro')} />}
       </div>
       {bank.accounts.length === 0 ? (
         <div className="pt-empty">
-          <div style={{ fontSize: '2rem' }}>🏦</div>
+          <Icon name="bank" size={28} />
           <strong>{t('Nadie tiene saldo todavía')}</strong>
           <span className="muted small">{t('Registra un depósito o un ajuste para empezar.')}</span>
         </div>
@@ -723,7 +723,7 @@ function AccountsCard({ bank, onMove, onHistory }: { bank: BankData; onMove: (k:
             const who = { userId: a.userId, name: a.name, avatar: a.avatar };
             return (
               <div key={a.userId} className="bk-acc" role="row">
-                <span className="bk-rank">{a.rank <= 3 ? MEDAL[a.rank - 1] : a.rank}</span>
+                <span className={`bk-rank${a.rank <= 3 ? ' top' : ''}`}>{a.rank}</span>
                 <div className="bk-who">
                   <Avatar name={a.name} src={a.avatar} size={30} />
                   <div style={{ minWidth: 0, flex: 1 }}>
@@ -733,16 +733,16 @@ function AccountsCard({ bank, onMove, onHistory }: { bank: BankData; onMove: (k:
                       <div className="bank" style={{ width: `${barPct(a.loot, top)}%` }} />
                     </div>
                     <span className="muted small bk-parts">
-                      <span className="bk-dot cash" />{silver(a.silver)} <span className="bk-dot bank" />{silver(a.loot)}
+                      <span><span className="bk-dot cash" />{silver(a.silver)}</span> <span><span className="bk-dot bank" />{silver(a.loot)}</span>
                     </span>
                   </div>
                 </div>
                 <strong className="num bk-total">{silver(a.total)}</strong>
                 <div className="bk-acc-actions">
-                  <button className="btn-sm btn-ghost" title={t('Registrar depósito')} onClick={() => onMove('deposit', who)}>📥</button>
-                  <button className="btn-sm btn-ghost" title={t('Registrar loot')} onClick={() => onMove('loot', who)}>🎒</button>
-                  <button className="btn-sm btn-ghost" title={t('Ajustar plata')} onClick={() => onMove('adjust', who)}>✏️</button>
-                  <button className="btn-sm btn-ghost" title={t('Ver movimientos')} onClick={() => onHistory(a.userId)}>📜</button>
+                  <button className="btn-sm btn-ghost" title={t('Registrar depósito')} onClick={() => onMove('deposit', who)}><Icon name="deposit" size={16} /></button>
+                  <button className="btn-sm btn-ghost" title={t('Registrar loot')} onClick={() => onMove('loot', who)}><Icon name="loot" size={16} /></button>
+                  <button className="btn-sm btn-ghost" title={t('Ajustar plata')} onClick={() => onMove('adjust', who)}><Icon name="edit" size={16} /></button>
+                  <button className="btn-sm btn-ghost" title={t('Ver movimientos')} onClick={() => onHistory(a.userId)}><Icon name="history" size={16} /></button>
                 </div>
               </div>
             );
@@ -789,7 +789,7 @@ function HistoryCard({ bank, guildId, who, setWho }: { bank: BankData; guildId: 
   return (
     <div className="card stack">
       <div className="card-head" style={{ marginBottom: 0 }}>
-        <h2 style={{ margin: 0 }}>{t('📜 Historial')}</h2>
+        <h2 style={{ margin: 0 }}>{t('Historial')}</h2>
         <span className="muted small">{range}</span>
         <div className="bk-filters">
           <select value={who} onChange={(e) => setWho(e.target.value)}>
@@ -807,13 +807,13 @@ function HistoryCard({ bank, guildId, who, setWho }: { bank: BankData; guildId: 
           {bank.pro ? (
             <a className="btn btn-sm" href={api.bankCsvUrl(guildId)} download>{t('Exportar CSV')}</a>
           ) : (
-            <span className="badge" title={t('El historial completo y el CSV están disponibles desde {plan}', { plan: featureTier('bankPro') })}>🔒 CSV</span>
+            <span className="badge" title={t('El historial completo y el CSV están disponibles desde {plan}', { plan: featureTier('bankPro') })}>CSV</span>
           )}
         </div>
       </div>
       {filtered.length === 0 ? (
         <div className="pt-empty">
-          <div style={{ fontSize: '1.6rem' }}>📜</div>
+          <Icon name="history" size={28} />
           <span className="muted small">{who || kind ? t('Ningún movimiento con estos filtros.') : t('Sin movimientos.')}</span>
         </div>
       ) : (
@@ -823,7 +823,7 @@ function HistoryCard({ bank, guildId, who, setWho }: { bank: BankData; guildId: 
               <div className="bk-day">{g.day}</div>
               {g.items.map((h) => (
                 <div key={h.id} className="bk-event" title={fmtDate(h.at, true)}>
-                  <span className={`bk-event-icon ${KIND[h.kind].tone}`}>{KIND[h.kind].icon}</span>
+                  <span className={`bk-event-icon ${KIND[h.kind].tone}`}><Icon name={KIND[h.kind].icon} /></span>
                   <div style={{ minWidth: 0 }}>
                     <div>
                       <strong>{t(KIND[h.kind].label)}</strong>
@@ -838,9 +838,9 @@ function HistoryCard({ bank, guildId, who, setWho }: { bank: BankData; guildId: 
                             <span className="muted">—</span>
                           ) : (
                             <>
-                              {d.silver !== 0 && <span className={`pt-delta ${d.silver > 0 ? 'pos' : 'neg'}`}>🪙 {sign(d.silver)}</span>}
+                              {d.silver !== 0 && <span className={`pt-delta ${d.silver > 0 ? 'pos' : 'neg'}`}>{sign(d.silver)}</span>}
                               {d.silver !== 0 && d.loot !== 0 && ' '}
-                              {d.loot !== 0 && <span className={`pt-delta ${d.loot > 0 ? 'pos' : 'neg'}`}>🎒 {sign(d.loot)}</span>}
+                              {d.loot !== 0 && <span className={`pt-delta ${d.loot > 0 ? 'pos' : 'neg'}`}>{sign(d.loot)}</span>}
                             </>
                           )}
                         </span>

@@ -8,6 +8,7 @@ import { api } from '../api';
 import { featureTier, tierLabel, upgradeWith, type GuildData, type TicketPanel, type TicketQuestion, type TicketsData, type TicketType } from '../types';
 import type { Save } from './GuildPanel';
 import { t as tl, tServer } from '../i18n';
+import { Icon } from './Icon';
 
 type Editable = Omit<TicketsData, 'open' | 'issues'>;
 type Roles = GuildData['discord']['roles'];
@@ -80,7 +81,7 @@ function RolesPicker({ value, onChange, roles, placeholder }: { value: string[];
             <span key={id} className="badge">
               @{byId.get(id)?.name ?? tl('rol borrado')}{' '}
               <button className="btn-ghost btn-sm" style={{ padding: '0 4px' }} onClick={() => onChange(value.filter((v) => v !== id))} aria-label={tl('Quitar')}>
-                ✕
+                <Icon name="close" size={14} />
               </button>
             </span>
           ))}
@@ -111,7 +112,7 @@ function QuestionsEditor({ questions, max, onChange }: { questions: TicketQuesti
             <option value="paragraph">{tl('Párrafo')}</option>
           </select>
           <Check checked={q.required} onChange={(v) => set(i, { required: v })}>{tl('Obligatoria')}</Check>
-          <button className="btn-icon btn-danger" onClick={() => onChange(questions.filter((_, j) => j !== i))} aria-label={tl('Borrar pregunta')}>🗑️</button>
+          <button className="btn-icon btn-danger" onClick={() => onChange(questions.filter((_, j) => j !== i))} aria-label={tl('Borrar pregunta')}><Icon name="trash" size={16} /></button>
         </div>
       ))}
       <div className="row">
@@ -292,7 +293,7 @@ function PanelEditor({ p, types, data, dirty, onChange, onDelete, onPublish }: {
         </div>
         <div className="row">
           <button className="btn-primary btn-sm" disabled={dirty || !saved || !p.channelId} onClick={onPublish} title={dirty ? tl('Guarda los cambios antes de publicar') : undefined}>
-            {p.url ? tl('🔄 Actualizar en Discord') : tl('📤 Publicar en Discord')}
+            {p.url ? tl('Actualizar en Discord') : tl('Publicar en Discord')}
           </button>
           {p.url && <a className="btn btn-sm btn-ghost" href={p.url} target="_blank" rel="noreferrer">{tl('Ver mensaje')}</a>}
           <span className="spacer" />
@@ -375,7 +376,7 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
     <div className="stack">
       {data.tickets.issues.length > 0 && (
         <div className="notice stack" style={{ gap: 4 }}>
-          <b>{tl('⚠️ Revisa los permisos del bot')}</b>
+          <b>{tl('Revisa los permisos del bot')}</b>
           {data.tickets.issues.map((i) => (
             // Los avisos vienen con **negrita** de Discord: las partes impares van en negrita.
             <span key={i}>{tServer(i).split('**').map((part, n) => (n % 2 ? <b key={n}>{part}</b> : part))}</span>
@@ -393,12 +394,12 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
 
       <div className="card stack">
         <div className="card-head" style={{ marginBottom: 0 }}>
-          <h2 style={{ margin: 0 }}>{tl('🎫 Tickets abiertos')}</h2>
+          <h2 style={{ margin: 0 }}>{tl('Tickets abiertos')}</h2>
           <span className="muted small">{open.length ? tl('Primero los que nadie atiende') : ''}</span>
         </div>
         {open.length === 0 ? (
           <div className="pt-empty">
-            <div style={{ fontSize: '2rem' }}>📭</div>
+            <Icon name="inbox" size={28} />
             <strong>{tl('No hay tickets abiertos')}</strong>
             <span className="muted small">{tl('Cuando alguien pulse un botón de tus paneles, aparecerá aquí.')}</span>
           </div>
@@ -414,7 +415,7 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
                   </div>
                   <div className="muted small pt-ellipsis">
                     {o.typeName}
-                    {o.character && ` · 🧙 ${o.character}`} · {ago(o.createdAt)}
+                    {o.character && ` · ${o.character}`} · {ago(o.createdAt)}
                   </div>
                 </div>
                 <span className={`tk-state tk-state-${o.claimed ? 'ok' : 'pending'}`}>{o.claimed ? tl('Atendido') : tl('Sin atender')}</span>
@@ -535,7 +536,7 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
 
       {dirty && (
         <div className="savebar" role="status">
-          <span>{tl('✏️ Tienes cambios sin guardar')}</span>
+          <span>{tl('Tienes cambios sin guardar')}</span>
           <span className="spacer" />
           <button className="btn-ghost btn-sm" onClick={() => setS(initial())}>{tl('Descartar')}</button>
           <button className="btn-primary btn-sm" onClick={() => void submit()}>{tl('Guardar cambios')}</button>
