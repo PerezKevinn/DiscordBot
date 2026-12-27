@@ -229,7 +229,7 @@ main > section + section:not(.cta) > .container::before { content: ''; position:
 .killcard { margin: 0 0 40px; }
 .killcard img { width: 100%; border-radius: 4px; }
 .killcard figcaption { margin-top: 12px; font-size: 0.8125rem; color: var(--f-muted); }
-.killcard ~ .flist { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.killcard ~ .flist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
 @media (max-width: 900px) { .fgroup { grid-template-columns: minmax(0, 1fr); gap: 24px; } .fgroup + .fgroup { margin-top: 64px; } }
 @media (max-width: 640px) {
   .flist, .killcard ~ .flist { grid-template-columns: minmax(0, 1fr); gap: 24px; }
