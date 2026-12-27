@@ -10,6 +10,7 @@ import type { GuildData } from '../types';
 import type { Save } from './GuildPanel';
 import { RoleSelect } from './SettingsTab';
 import { t } from '../i18n';
+import { Icon, type IconName } from './Icon';
 
 type StepId = 'caller' | 'channel' | 'notify' | 'panel' | 'ping';
 type Manual = Partial<Record<StepId, boolean>>;
@@ -57,13 +58,13 @@ export function guidePending(data: GuildData): number {
 }
 
 // Un rango por cada misión completada.
-const RANKS = [
-  { emoji: '🪓', name: 'Recluta' },
-  { emoji: '🛡️', name: 'Escudero' },
-  { emoji: '⚔️', name: 'Guerrero' },
-  { emoji: '🏹', name: 'Veterano' },
-  { emoji: '👑', name: 'Señor de la guerra' },
-  { emoji: '🐉', name: 'Leyenda del gremio' },
+const RANKS: Array<{ icon: IconName; name: string }> = [
+  { icon: 'sword', name: 'Recluta' },
+  { icon: 'shield', name: 'Escudero' },
+  { icon: 'pings', name: 'Guerrero' },
+  { icon: 'target', name: 'Veterano' },
+  { icon: 'crown', name: 'Señor de la guerra' },
+  { icon: 'points', name: 'Leyenda del gremio' },
 ];
 
 export function GuideTab({ data, save }: { data: GuildData; save: Save }) {
@@ -102,27 +103,27 @@ export function GuideTab({ data, save }: { data: GuildData; save: Save }) {
   };
 
   const rank = RANKS[count];
-  const steps: Record<StepId, { emoji: string; title: string; why: string; body: ReactNode }> = {
+  const steps: Record<StepId, { icon: IconName; title: string; why: string; body: ReactNode }> = {
     caller: {
-      emoji: '👑',
+      icon: 'crown',
       title: t('Elige a tus Callers'),
       why: t('Los Callers son quienes arman las salidas. Solo ellos podrán tirar pings (y los admins, siempre).'),
       body: <CallerStep data={data} save={save} onAnyone={() => mark('caller')} onLater={() => later('caller')} />,
     },
     channel: {
-      emoji: '📍',
+      icon: 'pin',
       title: t('¿Dónde salen los pings?'),
       why: t('Un canal fijo para las salidas, así nadie se las pierde entre la charla.'),
       body: <ChannelStep data={data} save={save} onAnywhere={() => mark('channel')} onLater={() => later('channel')} />,
     },
     notify: {
-      emoji: '🔔',
+      icon: 'alerts',
       title: t('¿A quién avisamos?'),
       why: t('El rol que recibe la mención cuando sale un ping. Suele ser el rol de miembros del gremio.'),
       body: <NotifyStep data={data} save={save} onLater={() => later('notify')} />,
     },
     panel: {
-      emoji: '📌',
+      icon: 'callerPanel',
       title: t('Pon el panel de Callers'),
       why: t('Un mensaje fijo con un botón gigante de «Crear ping». Tus Callers no tendrán que recordar ningún comando.'),
       body: (
@@ -136,7 +137,7 @@ export function GuideTab({ data, save }: { data: GuildData; save: Save }) {
       ),
     },
     ping: {
-      emoji: '⚔️',
+      icon: 'pings',
       title: t('¡Tira tu primer ping!'),
       why: t('La prueba de fuego: arma una salida y mira cómo se anota tu gente por roles.'),
       body: (
@@ -155,11 +156,11 @@ export function GuideTab({ data, save }: { data: GuildData; save: Save }) {
     <div className="stack gd">
       <div className={`card gd-hero${allDone ? ' gd-hero-done' : ''}`}>
         {party && <Confetti />}
-        <div className="gd-rank" aria-hidden="true">{rank.emoji}</div>
+        <div className="gd-rank" aria-hidden="true"><Icon name={rank.icon} size={32} /></div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <span className="gd-kicker">{allDone ? t('¡Misión cumplida!') : t('Tu rango: {rank}', { rank: t(rank.name) })}</span>
           <h2 className="gd-title">
-            {allDone ? t('{guild} está listo para la guerra', { guild: data.guild.name }) : count === 0 ? t('¡Bienvenido a MassUp! 👋') : t('¡Vas muy bien, sigue así!')}
+            {allDone ? t('{guild} está listo para la guerra', { guild: data.guild.name }) : count === 0 ? t('¡Bienvenido a MassUp!') : t('¡Vas muy bien, sigue así!')}
           </h2>
           <p className="muted small" style={{ margin: '2px 0 10px' }}>
             {allDone
@@ -182,8 +183,8 @@ export function GuideTab({ data, save }: { data: GuildData; save: Save }) {
           return (
             <li key={id} className={`gd-step${done[id] ? ' done' : ''}${isOpen ? ' open' : ''}`}>
               <button className="gd-step-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : id)}>
-                <span className="gd-step-badge">{done[id] ? '✓' : i + 1}</span>
-                <span className="gd-step-emoji" aria-hidden="true">{st.emoji}</span>
+                <span className="gd-step-badge">{done[id] ? <Icon name="check" size={16} /> : i + 1}</span>
+                <span className="gd-step-emoji" aria-hidden="true"><Icon name={st.icon} size={20} /></span>
                 <strong className="gd-step-title">{st.title}</strong>
                 <span className="gd-step-state small">{done[id] ? t('Hecho') : id === firstPending ? t('Siguiente') : ''}</span>
               </button>
@@ -199,13 +200,13 @@ export function GuideTab({ data, save }: { data: GuildData; save: Save }) {
       </ol>
 
       <div className="card stack">
-        <h2 style={{ margin: 0 }}>{t('🗺️ Misiones extra')}</h2>
+        <h2 style={{ margin: 0 }}>{t('Misiones extra')}</h2>
         <p className="muted small" style={{ margin: 0 }}>{t('Cuando quieras, sin prisa. Cada una se configura en su pestaña.')}</p>
         <div className="gd-extras">
-          <Extra href={`#/g/${guildId}/albion`} emoji="🔗" title={t('Vincular personaje')} text={t('Roles automáticos según el gremio del juego.')} />
-          <Extra href={`#/g/${guildId}/killboard`} emoji="💀" title="Killboard" text={t('Las kills y muertes del gremio en un canal.')} />
-          <Extra href={`#/g/${guildId}/tickets`} emoji="🎫" title={t('Tickets')} text={t('Reclutamiento con la ficha de Albion del aspirante.')} />
-          <Extra href={`#/g/${guildId}/contenidos`} emoji="🧩" title={t('Contenidos y builds')} text={t('Tus propias salidas, compos y builds por rol.')} />
+          <Extra href={`#/g/${guildId}/albion`} icon="albion" title={t('Vincular personaje')} text={t('Roles automáticos según el gremio del juego.')} />
+          <Extra href={`#/g/${guildId}/killboard`} icon="killboard" title="Killboard" text={t('Las kills y muertes del gremio en un canal.')} />
+          <Extra href={`#/g/${guildId}/tickets`} icon="tickets" title={t('Tickets')} text={t('Reclutamiento con la ficha de Albion del aspirante.')} />
+          <Extra href={`#/g/${guildId}/contenidos`} icon="contents" title={t('Contenidos y builds')} text={t('Tus propias salidas, compos y builds por rol.')} />
         </div>
       </div>
     </div>
@@ -229,7 +230,7 @@ function CallerStep({ data, save, onAnyone, onLater }: { data: GuildData; save: 
         <RoleSelect value={role} onChange={setRole} roles={data.discord.roles} emptyLabel={t('Elige un rol…')} />
       </label>
       <div className="gd-actions">
-        <button className="btn-primary btn-sm" disabled={!role || role === data.settings.callerRoleId} onClick={() => void save(() => api.saveSettings(data.guild.id, { callerRoleId: role }), t('¡Callers listos! 👑'))}>
+        <button className="btn-primary btn-sm" disabled={!role || role === data.settings.callerRoleId} onClick={() => void save(() => api.saveSettings(data.guild.id, { callerRoleId: role }), t('¡Callers listos!'))}>
           {t('Guardar')}
         </button>
         <button className="btn-sm" onClick={onAnyone}>{t('Que cualquiera pueda')}</button>
@@ -256,11 +257,11 @@ function ChannelStep({ data, save, onAnywhere, onLater }: { data: GuildData; sav
       </label>
       {picked && picked.pingMissing.length > 0 && (
         <p className="notice" style={{ margin: 0 }}>
-          ⚠️ {t('Al bot le faltan permisos en #{name}: {perms}. Los pings fallarán hasta que se los des.', { name: picked.name, perms: picked.pingMissing.map((p) => t(p)).join(', ') })}
+          {t('Al bot le faltan permisos en #{name}: {perms}. Los pings fallarán hasta que se los des.', { name: picked.name, perms: picked.pingMissing.map((p) => t(p)).join(', ') })}
         </p>
       )}
       <div className="gd-actions">
-        <button className="btn-primary btn-sm" disabled={!channel || channel === data.settings.pingTargetChannelId} onClick={() => void save(() => api.saveSettings(data.guild.id, { pingTargetChannelId: channel }), t('¡Canal listo! 📍'))}>
+        <button className="btn-primary btn-sm" disabled={!channel || channel === data.settings.pingTargetChannelId} onClick={() => void save(() => api.saveSettings(data.guild.id, { pingTargetChannelId: channel }), t('¡Canal listo!'))}>
           {t('Guardar')}
         </button>
         <button className="btn-sm" onClick={onAnywhere}>{t('Donde se use /ping')}</button>
@@ -281,10 +282,10 @@ function NotifyStep({ data, save, onLater }: { data: GuildData; save: Save; onLa
         <RoleSelect value={role} onChange={setRole} roles={data.discord.roles} emptyLabel={t('Elige un rol…')} />
       </label>
       {picked && !picked.mentionable && (
-        <p className="notice" style={{ margin: 0 }}>💡 {t('@{role} no es mencionable: activa «Permitir que cualquiera @mencione este rol» en Discord, o da al bot el permiso de mencionar a todos.', { role: picked.name })}</p>
+        <p className="notice" style={{ margin: 0 }}>{t('@{role} no es mencionable: activa «Permitir que cualquiera @mencione este rol» en Discord, o da al bot el permiso de mencionar a todos.', { role: picked.name })}</p>
       )}
       <div className="gd-actions">
-        <button className="btn-primary btn-sm" disabled={!role || role === data.settings.defaultPingRoleId} onClick={() => void save(() => api.saveSettings(data.guild.id, { defaultPingRoleId: role }), t('¡Avisos listos! 🔔'))}>
+        <button className="btn-primary btn-sm" disabled={!role || role === data.settings.defaultPingRoleId} onClick={() => void save(() => api.saveSettings(data.guild.id, { defaultPingRoleId: role }), t('¡Avisos listos!'))}>
           {t('Guardar')}
         </button>
         <Later onClick={onLater} />
@@ -326,13 +327,13 @@ function CommandStep({ command, steps, extra, onDone, onLater }: { command: stri
 }
 
 function Tip({ children }: { children: ReactNode }) {
-  return <p className="gd-tip">💡 {children}</p>;
+  return <p className="gd-tip">{children}</p>;
 }
 
-function Extra({ href, emoji, title, text }: { href: string; emoji: string; title: string; text: string }) {
+function Extra({ href, icon, title, text }: { href: string; icon: IconName; title: string; text: string }) {
   return (
     <a className="gd-extra" href={href}>
-      <span className="gd-extra-emoji" aria-hidden="true">{emoji}</span>
+      <span className="gd-extra-emoji" aria-hidden="true"><Icon name={icon} size={20} /></span>
       <strong>{title}</strong>
       <span className="muted small">{text}</span>
     </a>

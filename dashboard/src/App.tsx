@@ -11,6 +11,7 @@ import { ToastProvider } from './components/Toast';
 import { AdminPanel } from './components/AdminPanel';
 import { MotionToggle } from './components/MotionToggle';
 import { LangSelect, t } from './i18n';
+import { Icon } from './components/Icon';
 
 // Enrutado mínimo por hash: #/ (servidores), #/g/<id>/<pestaña> o #/admin. El hash no llega al
 // servidor, así que Fastify solo tiene que servir index.html.
@@ -106,11 +107,11 @@ export function App() {
         </a>
         <span className="spacer" />
         <a className="btn btn-sm btn-ghost" href={me.supportUrl} target="_blank" rel="noopener" title={t('Soporte')}>
-          💬 <span className="topbar-label">{t('Soporte')}</span>
+          <Icon name="chat" /> <span className="topbar-label">{t('Soporte')}</span>
         </a>
         {me.user.isOwner && (
           <a className={`btn btn-sm${route.admin ? ' btn-primary' : ''}`} href="#/admin" title={t('Administración')}>
-            🛠️ <span className="topbar-label">{t('Administración')}</span>
+            <Icon name="tools" /> <span className="topbar-label">{t('Administración')}</span>
           </a>
         )}
         <span className="user">

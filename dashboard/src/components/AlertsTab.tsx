@@ -9,6 +9,7 @@ import { featureTier, tierLabel, upgradeWith, type AlertChannelIssue, type Alert
 import type { Save } from './GuildPanel';
 import { RoleSelect } from './SettingsTab';
 import { t } from '../i18n';
+import { Icon } from './Icon';
 
 type Mention = AlertSettings['mention'];
 /** Lo que se edita y se envía: los avisos de canales los calcula el servidor. */
@@ -99,7 +100,7 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
       {/* Estado y resumen */}
       <div className={`card ar-hero${a.enabled ? ' on' : ''}`}>
         <div className="ar-hero-main">
-          <span className="ar-hero-icon" aria-hidden>🚨</span>
+          <span className="ar-hero-icon" aria-hidden><Icon name="alerts" size={22} /></span>
           <div style={{ minWidth: 0, flex: 1 }}>
             <h2 style={{ margin: 0 }}>{t('Alertas rápidas')}</h2>
             <span className="muted small">{a.enabled ? t('Los Callers pueden lanzarlas ahora mismo.') : t('Desactivadas: nadie puede lanzar alertas.')}</span>
@@ -120,7 +121,7 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
         <>
           {/* Dónde se publican */}
           <div className="card stack">
-            <h2 style={{ margin: 0 }}>📢 {t('Dónde se publican')}</h2>
+            <h2 style={{ margin: 0 }}>{t('Dónde se publican')}</h2>
             <label className="field">
               {t('Canal general de alertas')}
               <ChannelSelect value={a.channelId} onChange={(v) => set('channelId', v)} channels={channels} emptyLabel={t('Donde se lance la alerta')} />
@@ -132,12 +133,12 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
             </span>
             <div className="ar-note">
               {typeChannels
-                ? `ℹ️ ${t('Cada alerta guardada puede tener su propio canal, que manda sobre el general. Si no tiene, usa el general.')}`
-                : `🔒 ${t('Canal propio por cada alerta guardada desde {plan}.', { plan: featureTier('alertTypeChannels') })}`}
+                ? `${t('Cada alerta guardada puede tener su propio canal, que manda sobre el general. Si no tiene, usa el general.')}`
+                : `${t('Canal propio por cada alerta guardada desde {plan}.', { plan: featureTier('alertTypeChannels') })}`}
             </div>
             {issues.length > 0 && (
               <div className="notice stack" style={{ gap: 4 }}>
-                <b>⚠️ {t('Revisa los canales de las alertas')}</b>
+                <b>{t('Revisa los canales de las alertas')}</b>
                 {issues.map((i) => (
                   <span key={`${i.presetId}-${i.channelId}`}>
                     <b>{issueLabel(i)}:</b> {issueText(i.problem, channelName(i.channelId) ?? '')}
@@ -152,17 +153,17 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
             {/* Editor de alertas guardadas */}
             <div className="card stack">
               <div className="card-head" style={{ marginBottom: 0 }}>
-                <h2 style={{ margin: 0 }}>⚡ {t('Alertas guardadas')}</h2>
+                <h2 style={{ margin: 0 }}>{t('Alertas guardadas')}</h2>
                 <span className={`ar-count${atLimit ? ' full' : ''}`}>{t('{n} de {max}', { n: a.presets.length, max })}</span>
               </div>
 
               {a.presets.length === 0 ? (
                 <div className="ar-empty">
-                  <span className="ar-empty-icon" aria-hidden>📣</span>
+                  <span className="ar-empty-icon" aria-hidden><Icon name="alerts" size={28} /></span>
                   <strong>{t('Todavía no hay alertas guardadas.')}</strong>
                   <span className="muted small">{t('Crea las que más uséis y los Callers las lanzan con un solo clic.')}</span>
                   <div className="row" style={{ gap: 8, justifyContent: 'center' }}>
-                    <button className="btn-primary btn-sm" onClick={() => { setPresets(EXAMPLES.slice(0, max)); setOpen(0); }}>✨ {t('Añadir ejemplos')}</button>
+                    <button className="btn-primary btn-sm" onClick={() => { setPresets(EXAMPLES.slice(0, max)); setOpen(0); }}>{t('Añadir ejemplos')}</button>
                     <button className="btn-sm" onClick={() => add(blank())}>+ {t('Crear desde cero')}</button>
                   </div>
                 </div>
@@ -236,7 +237,7 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
                             </label>
                             {!typeChannels && (
                               <span className="muted small">
-                                🔒 {t('Canal propio por alerta desde {plan}.', { plan: featureTier('alertTypeChannels') })} <a href={`#/g/${data.guild.id}/plan`}>{t('Ver planes')}</a>
+                                {t('Canal propio por alerta desde {plan}.', { plan: featureTier('alertTypeChannels') })} <a href={`#/g/${data.guild.id}/plan`}>{t('Ver planes')}</a>
                               </span>
                             )}
                             <div className="ar-preset-actions">
@@ -258,7 +259,7 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
                 (atLimit ? (
                   moreAlerts && (
                     <div className="ar-upsell">
-                      <span>💎 {t('Con {plan} puedes guardar hasta {n} alertas.', { plan: tierLabel(moreAlerts), n: data.plan.allLimits[moreAlerts].maxAlertPresets })}</span>
+                      <span>{t('Con {plan} puedes guardar hasta {n} alertas.', { plan: tierLabel(moreAlerts), n: data.plan.allLimits[moreAlerts].maxAlertPresets })}</span>
                       <a href={`#/g/${data.guild.id}/plan`}>{t('Ver planes')}</a>
                     </div>
                   )
@@ -319,7 +320,7 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
 
           {/* Tiempos de espera */}
           <div className="card stack">
-            <h2 style={{ margin: 0 }}>⏱️ {t('Tiempos de espera')}</h2>
+            <h2 style={{ margin: 0 }}>{t('Tiempos de espera')}</h2>
             <p className="ar-summary">
               {a.cooldownSeconds === 0
                 ? t('Cada Caller puede lanzar alertas sin esperar')
@@ -363,7 +364,7 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
 
           <div className="grid-2">
             <div className="card stack">
-              <h2 style={{ margin: 0 }}>✏️ {t('Mensajes propios')}</h2>
+              <h2 style={{ margin: 0 }}>{t('Mensajes propios')}</h2>
               <div className="ar-option">
                 <div>
                   <strong>{t('Permitir otro mensaje')}</strong>
@@ -389,10 +390,10 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
               )}
             </div>
             <div className="card stack">
-              <h2 style={{ margin: 0 }}>👥 {t('Quién puede lanzarlas')}</h2>
+              <h2 style={{ margin: 0 }}>{t('Quién puede lanzarlas')}</h2>
               <RoleSelect value={a.launcherRoleId ?? null} onChange={(v) => set('launcherRoleId', v)} roles={roles} emptyLabel={t('Los mismos que tiran pings')} />
               <span className="muted small">{t('Los admins siempre pueden.')}</span>
-              <div className="ar-note">ℹ️ {t('@everyone y @here solo los puede usar quien tenga el permiso «Mencionar @everyone» en Discord, y el bot también lo necesita en el canal.')}</div>
+              <div className="ar-note">{t('@everyone y @here solo los puede usar quien tenga el permiso «Mencionar @everyone» en Discord, y el bot también lo necesita en el canal.')}</div>
             </div>
           </div>
         </>
@@ -400,7 +401,7 @@ export function AlertsTab({ data, save }: { data: GuildData; save: Save }) {
 
       {dirty && (
         <div className="savebar" role="status">
-          <span>✏️ {t('Tienes cambios sin guardar')}</span>
+          <span>{t('Tienes cambios sin guardar')}</span>
           <span className="spacer" />
           <button className="btn-ghost btn-sm" onClick={() => setA(editable(data.settings.alerts))}>{t('Descartar')}</button>
           <button className="btn-primary btn-sm" onClick={() => void save(() => api.saveSettings(data.guild.id, { alerts: a }))}>{t('Guardar cambios')}</button>

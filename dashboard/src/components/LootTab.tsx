@@ -9,6 +9,7 @@ import { featureTier, fmtDate } from '../types';
 import type { GuildData, LootData, LootSettings } from '../types';
 import { useToast } from './Toast';
 import { getLang, locale, t } from '../i18n';
+import { Icon } from './Icon';
 
 type Run = (fn: () => Promise<LootData>, okText?: string) => Promise<boolean>;
 
@@ -67,7 +68,7 @@ export function LootTab({ data }: { data: GuildData }) {
       <HistoryCard loot={loot} run={run} guildId={guildId} />
       <details className="card pt-settings">
         <summary>
-          <strong>{t('⚙️ Ajustes del reparto')}</strong>
+          <strong>{t('Ajustes del reparto')}</strong>
           <span className="muted small">
             {' '}· {t('gremio {guild} % · vendedor {seller} % · redondeo {round}', { guild: pct(loot.settings.guildTaxPct), seller: pct(loot.settings.sellerPct), round: silver(loot.settings.roundTo) })}
           </span>
@@ -114,7 +115,7 @@ function SettingsCard({ loot, data, run }: { loot: LootData; data: GuildData; ru
         </label>
       </div>
       <p className="muted small" style={{ margin: 0 }}>
-        <span dangerouslySetInnerHTML={{ __html: t('Al terminar una salida (GG), el Caller pulsa <strong>💰 Repartir loot</strong> en el Mando (o usa <code>/loot repartir</code>), escribe el total de plata que sacaron al vender y el bot lo reparte <strong>a partes iguales</strong> entre los que fueron, después de los descuentos. Los jugadores ven lo que les deben con <code>/loot pendientes</code>. Estos son los valores por defecto; el Caller puede cambiarlos en cada reparto.') }} />
+        <span dangerouslySetInnerHTML={{ __html: t('Al terminar una salida (GG), el Caller pulsa <strong>Repartir loot</strong> en el Mando (o usa <code>/loot repartir</code>), escribe el total de plata que sacaron al vender y el bot lo reparte <strong>a partes iguales</strong> entre los que fueron, después de los descuentos. Los jugadores ven lo que les deben con <code>/loot pendientes</code>. Estos son los valores por defecto; el Caller puede cambiarlos en cada reparto.') }} />
       </p>
       {s.enabled && (
         <>
@@ -154,8 +155,8 @@ function SettingsCard({ loot, data, run }: { loot: LootData; data: GuildData; ru
             <span
               dangerouslySetInnerHTML={{
                 __html: loot.pro
-                  ? t('📄 <strong>Loot logger</strong>: en el editor de Discord, <strong>Importar log</strong> lee el archivo de AO Loot Logger y muestra quién tiene cada ítem y quién looteó sin estar en el reparto. Explica cómo instalarlo a tus Callers con <code>/loot guia publicar:true</code>.')
-                  : t('📄 <strong>Loot logger</strong> ({plan}): en el editor de Discord, <strong>Importar log</strong> lee el archivo de AO Loot Logger y muestra quién tiene cada ítem y quién looteó sin estar en el reparto. Explica cómo instalarlo a tus Callers con <code>/loot guia publicar:true</code>.', { plan: featureTier('lootPro') }),
+                  ? t('<strong>Loot logger</strong>: en el editor de Discord, <strong>Importar log</strong> lee el archivo de AO Loot Logger y muestra quién tiene cada ítem y quién looteó sin estar en el reparto. Explica cómo instalarlo a tus Callers con <code>/loot guia publicar:true</code>.')
+                  : t('<strong>Loot logger</strong> ({plan}): en el editor de Discord, <strong>Importar log</strong> lee el archivo de AO Loot Logger y muestra quién tiene cada ítem y quién looteó sin estar en el reparto. Explica cómo instalarlo a tus Callers con <code>/loot guia publicar:true</code>.', { plan: featureTier('lootPro') }),
               }}
             />
           </p>
@@ -176,7 +177,7 @@ function PendingCard({ loot }: { loot: LootData }) {
   return (
     <div className="card stack pt-pending">
       <div className="card-head" style={{ marginBottom: 0 }}>
-        <h2 style={{ margin: 0 }}>{t('💰 Salidas sin repartir')}</h2>
+        <h2 style={{ margin: 0 }}>{t('Salidas sin repartir')}</h2>
         <span className="muted small">{t('Terminadas con GG en los últimos 3 días')}</span>
       </div>
       <div className="pt-pending-list">
@@ -192,7 +193,7 @@ function PendingCard({ loot }: { loot: LootData }) {
         ))}
       </div>
       <p className="muted small" style={{ margin: 0 }}>
-        <span dangerouslySetInnerHTML={{ __html: t('Se reparten desde Discord: botón <strong>💰 Repartir loot</strong> del Mando o <code>/loot repartir</code>.') }} />
+        <span dangerouslySetInnerHTML={{ __html: t('Se reparten desde Discord: botón <strong>Repartir loot</strong> del Mando o <code>/loot repartir</code>.') }} />
       </p>
     </div>
   );
@@ -220,7 +221,7 @@ function HistoryCard({ loot, run, guildId }: { loot: LootData; run: Run; guildId
           {loot.pro ? (
             <a className="btn btn-sm" href={api.lootCsvUrl(guildId)} download>{t('Exportar CSV')}</a>
           ) : (
-            <button className="btn-sm" disabled title={featureTier('lootPro')}>{t('Exportar CSV 🔒')}</button>
+            <button className="btn-sm" disabled title={featureTier('lootPro')}>{t('Exportar CSV')}</button>
           )}
         </div>
       </div>
@@ -229,7 +230,7 @@ function HistoryCard({ loot, run, guildId }: { loot: LootData; run: Run; guildId
       )}
       {list.length === 0 ? (
         <div className="pt-empty">
-          <div style={{ fontSize: '2rem' }}>{filter === 'unpaid' ? '✅' : '💰'}</div>
+          <Icon name={filter === 'unpaid' ? 'check' : 'coin'} size={28} />
           <strong>{filter === 'unpaid' ? t('Todo pagado') : t('Todavía no hay repartos')}</strong>
           <span className="muted small">
             {filter === 'unpaid' ? t('Nadie tiene plata pendiente de cobrar.') : t('Al terminar una salida, el Caller reparte el loot desde Discord.')}
@@ -298,7 +299,7 @@ function SplitCard({ sp, run, guildId }: { sp: Split; run: Run; guildId: string 
 
       <div className="lt-pay">
         <div className="pg-fill-row">
-          <span className={`lt-status${done ? ' done' : ''}`}>{done ? t('✅ Todo pagado') : `💸 ${t('{paid}/{total} pagados', { paid, total: sp.members.length })}`}</span>
+          <span className={`lt-status${done ? ' done' : ''}`}>{done ? t('Todo pagado') : `${t('{paid}/{total} pagados', { paid, total: sp.members.length })}`}</span>
           {!done && <span className="muted small">{t('Faltan {n} de plata', { n: silver(owed) })}</span>}
         </div>
         <div className="pg-bar">
@@ -315,19 +316,19 @@ function SplitCard({ sp, run, guildId }: { sp: Split; run: Run; guildId: string 
               onClick={() => toggle(m.userId, !m.paid)}
               title={m.paid ? t('Pagado · clic para marcar como pendiente') : t('Pendiente · clic para marcar como pagado')}
             >
-              <span>{m.paid ? '✅' : '⏳'}</span>
+              <Icon name={m.paid ? 'check' : 'clock'} size={16} />
               <span className="pt-ellipsis">{m.name}</span>
               <strong>{silver(m.amount)}</strong>
             </button>
           ))}
           {sp.looters.length > 0 && (
-            <div className="muted small lt-looters">{t('📦 Loot según el log: {list}', { list: sp.looters.map((l) => `${l.name} (${l.count})`).join(' · ') })}</div>
+            <div className="muted small lt-looters">{t('Loot según el log: {list}', { list: sp.looters.map((l) => `${l.name} (${l.count})`).join(' · ') })}</div>
           )}
         </div>
       )}
 
       <footer className="pg-actions">
-        <button className="btn-sm" onClick={() => setOpen(!open)}>{open ? t('Ocultar jugadores') : done ? t('👥 Ver jugadores') : t('💸 Marcar pagos')}</button>
+        <button className="btn-sm" onClick={() => setOpen(!open)}>{open ? t('Ocultar jugadores') : done ? t('Ver jugadores') : t('Marcar pagos')}</button>
         <span className="spacer" />
         {sp.messageUrl && <a className="btn btn-sm btn-ghost" href={sp.messageUrl} target="_blank" rel="noreferrer">{t('Ver en Discord')}</a>}
         <button className="btn-sm btn-ghost pg-cancel" onClick={remove}>{t('Borrar')}</button>

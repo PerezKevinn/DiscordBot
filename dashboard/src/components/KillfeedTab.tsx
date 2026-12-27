@@ -9,6 +9,7 @@ import type { GuildData, KillfeedData, KillfeedSettings } from '../types';
 import { AlbionGuildSearch } from './AlbionTab';
 import { useToast } from './Toast';
 import { locale, t, tServer } from '../i18n';
+import { Icon } from './Icon';
 
 /** Plata en corto para las ayudas de los campos: 12500000 → "12,5 M". */
 function silver(n: number): string {
@@ -73,7 +74,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
       ))}
     </select>
   );
-  const premiumTag = pro ? '' : ` (🔒 ${featureTier('killfeedPro')})`;
+  const premiumTag = pro ? '' : ` (${featureTier('killfeedPro')})`;
   const moreGuilds = upgradeWith(data.plan, (l) => l.killfeedGuilds > kf.limits.maxGuilds);
   const channelName = (id: string | null) => data.discord.channels.find((c) => c.id === id)?.name;
   const live = kf.settings.enabled && Boolean(kf.settings.channelId) && kf.settings.guilds.length > 0;
@@ -94,7 +95,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
     <div className="stack">
       <div className={`card kf-hero kf-${status.cls}`}>
         <div className="kf-hero-main">
-          <div className="kf-hero-icon">💀</div>
+          <div className="kf-hero-icon"><Icon name="killboard" size={22} /></div>
           <div style={{ minWidth: 0 }}>
             <div className="row" style={{ gap: 8 }}>
               <h2 style={{ margin: 0 }}>Killboard</h2>
@@ -114,7 +115,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
         <div className="kf-hero-actions">
           {live && !dirty && (
             <button className="btn-sm" disabled={busy} onClick={() => void call(() => api.testKillfeed(guildId), t('Publicado el último evento'))}>
-              {t('🧪 Publicar evento de prueba')}
+              {t('Publicar evento de prueba')}
             </button>
           )}
           <label className="kf-switch">
@@ -128,7 +129,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
       {kf.issues.length > 0 && (
         <div className="notice">
           {kf.issues.map((i) => (
-            <div key={i}>⚠️ {tServer(i)}</div>
+            <div key={i}>{tServer(i)}</div>
           ))}
         </div>
       )}
@@ -137,7 +138,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
         <>
           <div className="card stack">
             <div className="card-head" style={{ marginBottom: 0 }}>
-              <h2 style={{ margin: 0 }}>{t('🛡️ Gremios que sigues')}</h2>
+              <h2 style={{ margin: 0 }}>{t('Gremios que sigues')}</h2>
               <span className="muted small">
                 {t('{n} de {max}', { n: s.guilds.length, max: kf.limits.maxGuilds })} · {t(ALBION_SERVER_LABEL[kf.server])}
               </span>
@@ -148,8 +149,8 @@ export function KillfeedTab({ data }: { data: GuildData }) {
               <div className="kf-guilds">
                 {s.guilds.map((g, i) => (
                   <span key={g.albionId} className={`kf-guild${i >= kf.limits.maxGuilds ? ' off' : ''}`} title={i >= kf.limits.maxGuilds ? t('No se sigue con tu plan') : undefined}>
-                    🛡️ {g.name}
-                    <button aria-label={t('Quitar {name}', { name: g.name })} onClick={() => setS({ ...s, guilds: s.guilds.filter((x) => x.albionId !== g.albionId) })}>✕</button>
+                    {g.name}
+                    <button aria-label={t('Quitar {name}', { name: g.name })} onClick={() => setS({ ...s, guilds: s.guilds.filter((x) => x.albionId !== g.albionId) })}><Icon name="close" size={14} /></button>
                   </span>
                 ))}
               </div>
@@ -187,7 +188,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
 
           <div className="kf-grid">
             <div className="card stack">
-              <h2 style={{ margin: 0 }}>{t('📣 Dónde y qué publicar')}</h2>
+              <h2 style={{ margin: 0 }}>{t('Dónde y qué publicar')}</h2>
               <label className="field">
                 {t('Canal')}
                 {channelSelect(s.channelId, (v) => setS({ ...s, channelId: v }), t('Elige un canal…'))}
@@ -211,7 +212,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
             </div>
 
             <div className="card stack">
-              <h2 style={{ margin: 0 }}>{t('🔎 Filtros')}</h2>
+              <h2 style={{ margin: 0 }}>{t('Filtros')}</h2>
               <label className="field">
                 {t('Fama mínima')}
                 <input type="number" min={0} step={10000} value={s.minFame} onChange={(e) => setS({ ...s, minFame: Math.max(0, Math.trunc(Number(e.target.value) || 0)) })} />
@@ -232,12 +233,12 @@ export function KillfeedTab({ data }: { data: GuildData }) {
 
           <div className={`card stack kf-pro${pro ? '' : ' locked'}`}>
             <div className="card-head" style={{ marginBottom: 0 }}>
-              <h2 style={{ margin: 0 }}>{t('💎 Extras {plan}', { plan: featureTier('killfeedPro') })}</h2>
-              {!pro && <span className="muted small">{t('🔒 Se activan desde {plan}', { plan: featureTier('killfeedPro') })}</span>}
+              <h2 style={{ margin: 0 }}>{t('Extras {plan}', { plan: featureTier('killfeedPro') })}</h2>
+              {!pro && <span className="muted small">{t('Se activan desde {plan}', { plan: featureTier('killfeedPro') })}</span>}
             </div>
             <div className="kf-pro-grid">
               <div className="kf-pro-item">
-                <strong>{t('🔥 Destacar las grandes')}</strong>
+                <strong>{t('Destacar las grandes')}</strong>
                 <label className="field">
                   {t('Desde (plata)')}
                   <input type="number" min={0} step={1000000} disabled={!pro} value={s.highlightValue} onChange={(e) => setS({ ...s, highlightValue: toSilver(e.target.value) })} />
@@ -256,7 +257,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
                 </span>
               </div>
               <div className="kf-pro-item">
-                <strong>{t('🏰 Batallas')}</strong>
+                <strong>{t('Batallas')}</strong>
                 <label className="field">
                   {t('Agrupar desde')}
                   <select value={s.battleMinEvents} disabled={!pro} onChange={(e) => setS({ ...s, battleMinEvents: Number(e.target.value) })}>
@@ -269,7 +270,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
                 <span className="muted small">{t('Un solo mensaje por pelea, con kills, muertes, plata, top jugadores y rivales, que se va actualizando.')}</span>
               </div>
               <div className="kf-pro-item">
-                <strong>{t('📊 Resumen semanal')}</strong>
+                <strong>{t('Resumen semanal')}</strong>
                 <label className="kf-check small">
                   <input type="checkbox" style={{ width: 18, height: 18 }} disabled={!pro} checked={s.weeklySummary} onChange={(e) => setS({ ...s, weeklySummary: e.target.checked })} />
                   {t('Publicar cada lunes')}
@@ -277,7 +278,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
                 <span className="muted small">{t('Lunes a las 12:00 UTC: K/D, fama, plata, top asesinos, mejor kill y peor muerte.')}</span>
               </div>
               <div className="kf-pro-item">
-                <strong>{t('🔗 Jugadores vinculados')}</strong>
+                <strong>{t('Jugadores vinculados')}</strong>
                 <label className="kf-check small">
                   <input type="checkbox" style={{ width: 18, height: 18 }} disabled={!pro} checked={s.linkedOnly} onChange={(e) => setS({ ...s, linkedOnly: e.target.checked })} />
                   {t('Solo eventos de vinculados')}
@@ -294,7 +295,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
           </div>
 
           <div className="card stack">
-            <h2 style={{ margin: 0 }}>{t('👀 Así sale en Discord')}</h2>
+            <h2 style={{ margin: 0 }}>{t('Así sale en Discord')}</h2>
             <div className="kf-preview">
               <div className="kf-preview-embed">
                 <strong>⚔️ LIZMOR mató a Covardaria</strong>
@@ -312,7 +313,7 @@ export function KillfeedTab({ data }: { data: GuildData }) {
 
       {dirty && (
         <div className="savebar" role="status">
-          <span>{t('✏️ Tienes cambios sin guardar')}</span>
+          <span>{t('Tienes cambios sin guardar')}</span>
           <span className="spacer" />
           <button className="btn-ghost btn-sm" onClick={() => setS(kf.settings)}>{t('Descartar')}</button>
           <button className="btn-primary btn-sm" disabled={busy || (s.enabled && !s.channelId)} onClick={save}>

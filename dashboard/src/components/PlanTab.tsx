@@ -20,6 +20,7 @@ import {
 import type { Save } from './GuildPanel';
 import { useToast } from './Toast';
 import { getLang, t } from '../i18n';
+import { Icon } from './Icon';
 
 const SOURCE_LABEL = { manual: 'Plan concedido', code: 'Código canjeado', payment: 'Plan pagado', trial: 'Prueba gratuita' } as const;
 
@@ -42,11 +43,11 @@ function TierBadge({ tier, big = false }: { tier: PlanTier; big?: boolean }) {
 /** Textos de cada pasarela: botón del selector y nota bajo los paquetes. */
 const METHOD_INFO: Record<PaymentMethod['id'], { tab: string; note: string }> = {
   mercadopago: {
-    tab: '🇨🇴 Colombia · Mercado Pago',
+    tab: 'Colombia · Mercado Pago',
     note: 'Pago único en pesos colombianos con tarjeta, PSE, Efecty o saldo de Mercado Pago. Sin renovación automática: te avisamos antes de que venza.',
   },
   polar: {
-    tab: '🌎 Internacional · Tarjeta',
+    tab: 'Internacional · Tarjeta',
     note: 'Pago único en dólares con tarjeta de débito o crédito de cualquier país, a través de Polar (incluye los impuestos de tu país). Sin renovación automática: te avisamos antes de que venza.',
   },
 };
@@ -213,10 +214,10 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
           <div className="muted small">
             {paid
               ? plan.subscription && !plan.subscription.endsAt
-                ? t('💳 Suscripción de Discord activa: se renueva sola.')
+                ? t('Suscripción de Discord activa: se renueva sola.')
                 : lifetime
-                  ? `🎟️ ${t(SOURCE_LABEL[plan.timed!.source])} · ${t('de por vida')}`
-                  : `${plan.timed ? `🎟️ ${t(SOURCE_LABEL[plan.timed.source])}` : t('💳 Suscripción cancelada')} · ${t('hasta el {date}', { date: until ? fmtDate(until) : '—' })}`
+                  ? `${t(SOURCE_LABEL[plan.timed!.source])} · ${t('de por vida')}`
+                  : `${plan.timed ? `${t(SOURCE_LABEL[plan.timed.source])}` : t('Suscripción cancelada')} · ${t('hasta el {date}', { date: until ? fmtDate(until) : '—' })}`
               : t('Todo lo básico, para siempre y sin tarjeta.')}
           </div>
         </div>
@@ -236,17 +237,17 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
 
       {returning && (
         <p className="notice">
-          {returning === 'waiting' && t('⏳ Esperando la confirmación del pago… Puede tardar unos segundos.')}
-          {returning === 'paid' && t('✅ Pago aprobado. Tu plan ya está activo.')}
-          {returning === 'rejected' && t('❌ El pago no se aprobó. No se te cobró; puedes intentarlo de nuevo.')}
+          {returning === 'waiting' && t('Esperando la confirmación del pago… Puede tardar unos segundos.')}
+          {returning === 'paid' && t('Pago aprobado. Tu plan ya está activo.')}
+          {returning === 'rejected' && t('El pago no se aprobó. No se te cobró; puedes intentarlo de nuevo.')}
           {returning === 'pending' &&
-            t('⏳ El pago sigue pendiente (por ejemplo, PSE, Efecty o una revisión del banco). Cuando se confirme, el plan se activa solo.')}
+            t('El pago sigue pendiente (por ejemplo, PSE, Efecty o una revisión del banco). Cuando se confirme, el plan se activa solo.')}
         </p>
       )}
 
       {!paid && plan.trial.available && (
         <div className="card pl-trial">
-          <div style={{ fontSize: '2rem' }}>🎁</div>
+          <span className="pl-trial-icon"><Icon name="gift" size={24} /></span>
           <div style={{ minWidth: 0, flex: 1 }}>
             <h2 style={{ margin: 0 }}>{t('Prueba {plan} {n} días gratis', { plan: tierLabel('master'), n: plan.trial.days })}</h2>
             <p className="muted small" style={{ margin: '4px 0 0' }}>
@@ -301,7 +302,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
                     : undefined
                 }
               >
-                {tier === 'master' && <span className="pl-ribbon">{t('⭐ Más elegido')}</span>}
+                {tier === 'master' && <span className="pl-ribbon">{t('Más elegido')}</span>}
                 <div className="pl-tier-head">
                   <TierBadge tier={tier} />
                   <div className="pl-tier-title">
@@ -342,7 +343,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
                 <span className="pl-tier-cta">
                   {pickable
                     ? isSelected
-                      ? t('✓ Elegido')
+                      ? t('Elegido')
                       : isCurrent
                         ? t('Añadir tiempo')
                         : t('Elegir {plan}', { plan: t(TIER_INFO[tier].name) })
@@ -365,7 +366,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
               </h3>
               {offer?.change && (
                 <p className="notice" style={{ margin: 0 }}>
-                  {t('🔄 Al pagar, tus {days} de {from} se convierten en {converted} de {to} (mismo valor), y se suman los días que compres.', {
+                  {t('Al pagar, tus {days} de {from} se convierten en {converted} de {to} (mismo valor), y se suman los días que compres.', {
                     days: daysText(Math.ceil(offer.change.remainingDays)),
                     from: tierLabel(offer.change.from),
                     converted: daysText(Math.floor(offer.change.convertedDays)),
@@ -398,7 +399,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
 
       {plan.storeUrl && !plan.subscription && (
         <div className="row">
-          <a className="btn btn-primary" href={plan.storeUrl} target="_blank" rel="noopener">{t('💎 Suscribirse a {plan} con Discord', { plan: tierLabel('master') })}</a>
+          <a className="btn btn-primary" href={plan.storeUrl} target="_blank" rel="noopener">{t('Suscribirse a {plan} con Discord', { plan: tierLabel('master') })}</a>
           <span className="muted small" dangerouslySetInnerHTML={{ __html: t('El pago lo gestiona Discord. También puedes usar <code>/plan</code> en tu servidor.') }} />
         </div>
       )}
@@ -423,7 +424,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
           {COMPARE.map((group) => (
             <div key={group.title} className="pl-compare-group" role="rowgroup">
               <div className="pl-compare-group-title" role="row">
-                <span role="rowheader">{group.icon} {t(group.title)}</span>
+                <span role="rowheader">{t(group.title)}</span>
               </div>
               {group.rows.map(([feature, ...values]) => (
                 <div key={feature} className="pl-compare-row" role="row">
@@ -433,7 +434,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
                     return (
                       <span key={tier} role="cell" className={`pl-col tier-${tier}${plan.tier === tier ? ' is-current' : ''}`} data-tier={`${TIER_LEVEL[tier]} · ${t(TIER_INFO[tier].name)}`}>
                         {v === '✓' ? (
-                          <span className="pl-yes" aria-label={t('Incluido')}>✓</span>
+                          <span className="pl-yes" aria-label={t('Incluido')}><Icon name="check" /></span>
                         ) : v === '—' ? (
                           <span className="pl-no" aria-label={t('No incluido')}>—</span>
                         ) : (
@@ -466,7 +467,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
       </div>
 
       <div className="card stack">
-        <h2 style={{ margin: 0 }}>{t('🎟️ Canjear un código')}</h2>
+        <h2 style={{ margin: 0 }}>{t('Canjear un código')}</h2>
         <div className="row">
           <input
             value={code}
@@ -489,7 +490,7 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
           <div className="pt-timeline">
             {plan.history.map((e, i) => (
               <div key={i} className="pt-event">
-                <span className="pt-event-icon">{EVENT_ICON[e.type] ?? '•'}</span>
+                <span className="pt-event-icon"><Icon name="history" size={16} /></span>
                 <div style={{ minWidth: 0 }}>
                   <strong>{t(EVENT_LABELS[e.type])}</strong>
                   {e.tier && <span className="muted"> · {tierLabel(e.tier)}</span>}
@@ -509,9 +510,8 @@ export function PlanTab({ data, save }: { data: GuildData; save: Save }) {
 
 // Comparación de planes por grupos: Aprendiz, Adepto, Maestro y Anciano. Tiene que coincidir con PLAN_LIMITS de src/utils/plans.ts.
 type CompareRow = [string, string, string, string, string];
-const COMPARE: Array<{ icon: string; title: string; rows: CompareRow[] }> = [
+const COMPARE: Array<{ title: string; rows: CompareRow[] }> = [
   {
-    icon: '📣',
     title: 'Pings y contenidos',
     rows: [
       ['Pings abiertos a la vez', '2', '5', '15', '25'],
@@ -521,7 +521,6 @@ const COMPARE: Array<{ icon: string; title: string; rows: CompareRow[] }> = [
     ],
   },
   {
-    icon: '🎨',
     title: 'Marca',
     rows: [
       ['Marca propia: nombre, siglas, lema, color y logo', '—', '✓', '✓', '✓'],
@@ -529,7 +528,6 @@ const COMPARE: Array<{ icon: string; title: string; rows: CompareRow[] }> = [
     ],
   },
   {
-    icon: '🏰',
     title: 'Gremio',
     rows: [
       ['Ranking de puntos', 'Top 10', 'Top 15', 'Top 25, temporadas y ajustes', 'Top 25, temporadas y ajustes'],
@@ -539,7 +537,6 @@ const COMPARE: Array<{ icon: string; title: string; rows: CompareRow[] }> = [
     ],
   },
   {
-    icon: '💰',
     title: 'Economía',
     rows: [
       ['Reparto de loot', 'A partes iguales, 7 días de historial', '+ loot logger, historial y CSV', '+ loot logger, historial y CSV', '+ loot logger, historial y CSV'],
@@ -548,22 +545,7 @@ const COMPARE: Array<{ icon: string; title: string; rows: CompareRow[] }> = [
     ],
   },
   {
-    icon: '💀',
     title: 'Killboard',
     rows: [['Gremios en el killboard', '1 gremio', '1 gremio', '3 gremios, batallas y resumen', '6 gremios, batallas y resumen']],
   },
 ];
-
-const EVENT_ICON: Partial<Record<keyof typeof EVENT_LABELS, string>> = {
-  payment: '💳',
-  payment_reversed: '↩️',
-  grant: '🎁',
-  extend: '➕',
-  revoke: '⛔',
-  code_redeemed: '🎟️',
-  subscription_started: '💜',
-  subscription_updated: '💜',
-  subscription_ended: '⏹️',
-  expired: '⌛',
-  trial: '🎁',
-};

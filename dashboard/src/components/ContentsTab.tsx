@@ -13,6 +13,7 @@ import { MentionSelect, mentionLabel } from './SettingsTab';
 import { useCatalog } from './ItemPicker';
 import { ago, clearDraft, readDraft, setReopen, takeReopen, writeDraft, type ContentDraft } from '../drafts';
 import { itemName, t } from '../i18n';
+import { Icon } from './Icon';
 
 const COMMON_EMOJIS = ['🛡️', '⚔️', '⛓️', '💚', '✨', '🌿', '🍃', '🔮', '⚡', '🗡️', '🔥', '💥', '🏹', '❄️', '👁️', '🔍', '⛏️', '🐎', '💰', '🚩'];
 
@@ -68,7 +69,7 @@ function SwapsEditor({ role, onChange }: { role: Role; onChange: (swaps: BuildSw
       {swaps.map((s, i) => (
         <div key={i} className="swap">
           <div className="row" style={{ gap: 8 }}>
-            <span className="badge">🔄 Swap</span>
+            <span className="badge">Swap</span>
             <input
               className="swap-name"
               value={s.label}
@@ -79,7 +80,7 @@ function SwapsEditor({ role, onChange }: { role: Role; onChange: (swaps: BuildSw
             />
             <span className="muted small">{t('Elige solo lo que cambia; lo demás se queda como en la build.')}</span>
             <span className="spacer" />
-            <button className="btn-icon btn-danger" title={t('Quitar swap')} onClick={() => onChange(swaps.filter((_, j) => j !== i))}>✕</button>
+            <button className="btn-icon btn-danger" title={t('Quitar swap')} onClick={() => onChange(swaps.filter((_, j) => j !== i))}><Icon name="close" size={14} /></button>
           </div>
           <BuildEditor
             build={s.build}
@@ -156,7 +157,7 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
         /* sin permiso de portapapeles: se muestra el código para copiarlo a mano */
       }
       setShared({ id: c.id, code, copied });
-      toast(t(copied ? '✅ Código de «{name}» generado y copiado: {code}' : '✅ Código de «{name}» generado: {code}', { name: c.name, code }));
+      toast(t(copied ? 'Código de «{name}» generado y copiado: {code}' : 'Código de «{name}» generado: {code}', { name: c.name, code }));
     } catch (e) {
       toast(t('No se pudo generar el código: {error}', { error: t((e as Error).message) }), true);
     } finally {
@@ -175,15 +176,15 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
           <div className="cl-meter"><div style={{ width: `${Math.min(100, (data.contents.length / data.plan.limits.maxContentTypes) * 100)}%` }} /></div>
         </div>
         <span className="spacer" />
-        <button className="btn-sm" onClick={() => setImporting(!importing)}>{t('📥 Importar código')}</button>
+        <button className="btn-sm" onClick={() => setImporting(!importing)}>{t('Importar código')}</button>
         <button className="btn-primary btn-sm" disabled={atLimit} onClick={() => setEditing(blankContent())}>{t('+ Nuevo contenido')}</button>
       </div>
       {importing && <ImportCompo data={data} save={save} atLimit={atLimit} onDone={() => setImporting(false)} />}
       {newDraft && !atLimit && (
         <p className="notice row" style={{ margin: 0 }}>
           {newDraft.content.name
-            ? t('✏️ Tienes un contenido nuevo sin guardar («{name}»), {ago}.', { name: newDraft.content.name, ago: ago(newDraft.savedAt) })
-            : t('✏️ Tienes un contenido nuevo sin guardar, {ago}.', { ago: ago(newDraft.savedAt) })}
+            ? t('Tienes un contenido nuevo sin guardar («{name}»), {ago}.', { name: newDraft.content.name, ago: ago(newDraft.savedAt) })
+            : t('Tienes un contenido nuevo sin guardar, {ago}.', { ago: ago(newDraft.savedAt) })}
           <span className="spacer" />
           <button className="btn-sm" onClick={() => setEditing(blankContent())}>{t('Retomar')}</button>
         </p>
@@ -215,15 +216,15 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
                     {c.roles.length > 10 && <span className="muted small">+{c.roles.length - 10}</span>}
                   </div>
                   <div className="cl-meta">
-                    <span>👥 {slots ? t('Party de {n}', { n: slots }) : t('Sin límite')}</span>
-                    <span className={done === c.roles.length ? 'cl-ok' : ''}>🧩 {t('{done}/{total} builds', { done, total: c.roles.length })}</span>
+                    <span>{slots ? t('Party de {n}', { n: slots }) : t('Sin límite')}</span>
+                    <span className={done === c.roles.length ? 'cl-ok' : ''}>{t('{done}/{total} builds', { done, total: c.roles.length })}</span>
                     {(() => {
                       const w = pingChannelOf(data, c.channelId);
                       const bad = w.missing || Boolean(w.channel?.pingMissing.length);
                       const label = w.channel ? `#${w.channel.name}` : w.id ? t('canal borrado') : t('donde se use /ping');
                       return (
                         <span className={bad ? 'tk-state tk-state-pending' : ''} title={w.own ? t('Canal de publicación') : t('Canal por defecto')}>
-                          {bad ? '⚠️' : '📺'} {label}
+                          {label}
                           {!w.own && w.id ? ` · ${t('por defecto')}` : ''}
                         </span>
                       );
@@ -232,17 +233,17 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
                       const name = mentionLabel(c.pingRoleId || data.settings.defaultPingRoleId, data.discord.roles);
                       return (
                         <span title={c.pingRoleId ? t('A quién mencionar') : t('Aviso por defecto')}>
-                          🔔 {name ?? t('sin aviso')}
+                          {name ?? t('sin aviso')}
                           {!c.pingRoleId && name ? ` · ${t('por defecto')}` : ''}
                         </span>
                       );
                     })()}
-                    {readDraft(data.guild.id, c.id) && <span className="tk-state tk-state-pending">{t('✏️ Sin guardar')}</span>}
+                    {readDraft(data.guild.id, c.id) && <span className="tk-state tk-state-pending">{t('Sin guardar')}</span>}
                   </div>
                 </div>
               </button>
               <div className="cl-actions">
-                <button className="btn-sm btn-ghost" onClick={open}>{t('✏️ Editar')}</button>
+                <button className="btn-sm btn-ghost" onClick={open}>{t('Editar')}</button>
                 <span className="spacer" />
                 <div className="cl-menu-wrap">
                   <button className="btn-sm btn-ghost" aria-haspopup="menu" aria-expanded={menu === c.id} aria-label={t('Más opciones')} onClick={() => setMenu(menu === c.id ? null : c.id)}>
@@ -251,7 +252,7 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
                   {menu === c.id && (
                     <div className="cl-menu" role="menu">
                       <button role="menuitem" disabled={sharing === c.id} onClick={() => { closeMenu(); void share(c); }}>
-                        🔗 <span><strong>{t('Compartir con código')}</strong><small>{t('Para otros servidores')}</small></span>
+                        <Icon name="albion" /> <span><strong>{t('Compartir con código')}</strong><small>{t('Para otros servidores')}</small></span>
                       </button>
                       <button role="menuitem" disabled={atLimit} onClick={() => { closeMenu(); setEditing(duplicateContent(c)); }}>
                         ⧉ <span><strong>{t('Duplicar')}</strong><small>{atLimit ? t('Llegaste al límite del plan') : t('Misma compo y builds')}</small></span>
@@ -263,11 +264,11 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
               {shared?.id === c.id && (
                 <div className="cl-share">
                   <div className="row" style={{ gap: 8 }}>
-                    <span className="small">✅ {shared.copied ? t('Copiado') : t('Código')}:</span>
+                    <span className="small">{shared.copied ? t('Copiado') : t('Código')}:</span>
                     <code>{shared.code}</code>
                     <span className="spacer" />
                     <button className="btn-sm" onClick={() => void copy(shared.code)}>{t('Copiar')}</button>
-                    <button className="btn-sm btn-ghost" onClick={() => setShared(null)} aria-label={t('Cerrar')}>✕</button>
+                    <button className="btn-sm btn-ghost" onClick={() => setShared(null)} aria-label={t('Cerrar')}><Icon name="close" size={14} /></button>
                   </div>
                   <span className="muted small" dangerouslySetInnerHTML={{ __html: t('Se importa con <code>/compo importar</code> o en «Importar código».') }} />
                 </div>
@@ -328,7 +329,7 @@ function ImportCompo({ data, save, atLimit, onDone }: { data: GuildData; save: S
   const withBuild = preview ? preview.content.roles.filter((r) => Object.keys(r.build).length > 0).length : 0;
   return (
     <div className="card stack">
-      <h3 style={{ margin: 0 }}>{t('📥 Importar una compo con código')}</h3>
+      <h3 style={{ margin: 0 }}>{t('Importar una compo con código')}</h3>
       <div className="row">
         <input
           value={code}
@@ -512,7 +513,7 @@ function ContentEditor({
         <div style={{ minWidth: 0 }}>
           <h2 style={{ margin: 0 }} className="pt-ellipsis">{c.name || (isNew ? t('Nuevo contenido') : t('Sin nombre'))}</h2>
           <div className="muted small">
-            👥 {total ? t('Party de {n}', { n: total }) : t('Sin tamaño fijo')} · {t('{n} roles', { n: c.roles.length })} · 🧩 {t('{done}/{total} con build', { done: withBuild, total: c.roles.length })}
+            {total ? t('Party de {n}', { n: total }) : t('Sin tamaño fijo')} · {t('{n} roles', { n: c.roles.length })} · {t('{done}/{total} con build', { done: withBuild, total: c.roles.length })}
           </div>
         </div>
         <span className="spacer" />
@@ -532,8 +533,8 @@ function ContentEditor({
       {offer && (
         <p className="notice row" style={{ margin: 0 }}>
           {offer.content.name && isNew
-            ? t('✏️ Tienes cambios sin guardar de «{name}» {ago}.', { name: offer.content.name, ago: ago(offer.savedAt) })
-            : t('✏️ Tienes cambios sin guardar {ago}.', { ago: ago(offer.savedAt) })}{' '}
+            ? t('Tienes cambios sin guardar de «{name}» {ago}.', { name: offer.content.name, ago: ago(offer.savedAt) })
+            : t('Tienes cambios sin guardar {ago}.', { ago: ago(offer.savedAt) })}{' '}
           {t('¿Quieres recuperarlos?')}
           <span className="spacer" />
           <button className="btn-sm btn-primary" onClick={recover}>{t('Recuperar')}</button>
@@ -542,11 +543,11 @@ function ContentEditor({
       )}
 
       <div className="segmented ce-tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'datos'} className={tab === 'datos' ? 'active' : ''} onClick={() => setTab('datos')}>{t('📋 Datos')}</button>
+        <button role="tab" aria-selected={tab === 'datos'} className={tab === 'datos' ? 'active' : ''} onClick={() => setTab('datos')}>{t('Datos')}</button>
         <button role="tab" aria-selected={tab === 'roles'} className={tab === 'roles' ? 'active' : ''} onClick={() => setTab('roles')}>
-          {t('👥 Roles y builds')} <span className="pg-count">{c.roles.length}</span>
+          {t('Roles y builds')} <span className="pg-count">{c.roles.length}</span>
         </button>
-        <button role="tab" aria-selected={tab === 'ping'} className={tab === 'ping' ? 'active' : ''} onClick={() => setTab('ping')}>{t('⚙️ Opciones del ping')}</button>
+        <button role="tab" aria-selected={tab === 'ping'} className={tab === 'ping' ? 'active' : ''} onClick={() => setTab('ping')}>{t('Opciones del ping')}</button>
       </div>
 
       {tab === 'datos' && (
@@ -604,7 +605,7 @@ function ContentEditor({
             <button className="btn-sm" disabled={c.roles.length >= 20} onClick={addRole}>{t('+ Añadir rol')}</button>
           </div>
           {warnings.map((w) => (
-            <p key={w} className="notice small" style={{ margin: 0 }}>⚠️ {w}</p>
+            <p key={w} className="notice small" style={{ margin: 0 }}>{w}</p>
           ))}
 
           <datalist id="ce-role-emojis">
@@ -624,7 +625,7 @@ function ContentEditor({
                       <strong className="pt-ellipsis">{r.name || t('Rol sin nombre')}</strong>
                       <span className="muted small pt-ellipsis">
                         {r.maxSlots === 0 ? t('Sin límite') : r.maxSlots === 1 ? t('1 cupo') : t('{n} cupos', { n: r.maxSlots })}
-                        {r.swaps.length > 0 && ` · 🔄 ${r.swaps.length} swap${r.swaps.length > 1 ? 's' : ''}`}
+                        {r.swaps.length > 0 && ` · ${r.swaps.length} swap${r.swaps.length > 1 ? 's' : ''}`}
                       </span>
                     </span>
                     <BuildStrip build={r.build} enchant={r.enchant} />
@@ -666,7 +667,7 @@ function ContentEditor({
                         {t('Descripción')}
                         <input value={r.description} maxLength={100} onChange={(e) => setRole(i, { description: e.target.value })} placeholder={t('Se ve al elegir el rol en Discord')} />
                       </label>
-                      <div className="ce-section-label">🧩 Build</div>
+                      <div className="ce-section-label">Build</div>
                       <BuildEditor build={r.build} enchant={r.enchant} onChange={(build, enchant) => setRole(i, { build, enchant })} />
                       <SwapsEditor role={r} onChange={(swaps) => setRole(i, { swaps })} />
                       <div className="ce-role-tools">
@@ -693,7 +694,7 @@ function ContentEditor({
           </p>
           <PingChannelField data={data} value={c.channelId ?? null} onChange={(v) => set('channelId', v ?? undefined)} />
           <label className="field">
-            {t('🔔 A quién mencionar')}
+            {t('A quién mencionar')}
             <MentionSelect
               value={c.pingRoleId ?? null}
               onChange={(v) => set('pingRoleId', v)}
@@ -727,7 +728,7 @@ function ContentEditor({
           <div className="stack" style={{ gap: 8 }}>
             <label className="kf-check">
               <input type="checkbox" checked={c.createVoice !== false} onChange={(e) => set('createVoice', e.target.checked)} />
-              {t('🔊 Crear canal de voz temporal al publicar')}
+              {t('Crear canal de voz temporal al publicar')}
             </label>
             {c.createVoice !== false && (
               <label className="field ce-voice-limit">
@@ -754,7 +755,7 @@ function ContentEditor({
             )}
             <label className="kf-check">
               <input type="checkbox" checked={c.createThread !== false} onChange={(e) => set('createThread', e.target.checked)} />
-              {t('🧵 Crear hilo de builds al publicar')}
+              {t('Crear hilo de builds al publicar')}
             </label>
           </div>
         </div>
@@ -762,7 +763,7 @@ function ContentEditor({
 
       {(dirty || isNew) && (
         <div className="savebar" role="status">
-          <span>{isNew ? t('✨ Contenido nuevo') : t('✏️ Tienes cambios sin guardar')}</span>
+          <span>{isNew ? t('Contenido nuevo') : t('Tienes cambios sin guardar')}</span>
           <span className="spacer" />
           <button className="btn-ghost btn-sm" onClick={leave}>{t('Cancelar')}</button>
           <button className="btn-primary btn-sm" onClick={() => void submit()}>{isNew ? t('Crear contenido') : t('Guardar cambios')}</button>
@@ -797,7 +798,7 @@ function PingChannelField({ data, value, onChange }: { data: GuildData; value: s
     : t('Por defecto: donde se use /ping');
   return (
     <label className="field">
-      {t('📺 Canal de publicación')}
+      {t('Canal de publicación')}
       <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
         <option value="">{fallbackLabel}</option>
         {value && !channels.some((x) => x.id === value) && <option value={value}>{t('Canal borrado o sin acceso')}</option>}
@@ -817,14 +818,14 @@ function PingChannelField({ data, value, onChange }: { data: GuildData; value: s
       </span>
       {where.missing && (
         <span className="notice small" style={{ margin: 0 }}>
-          ⚠️ {where.own
+          {where.own
             ? t('Ese canal ya no existe o el bot no lo ve. Elige otro: mientras tanto se usa el de por defecto.')
             : t('El canal de pings por defecto ya no existe o el bot no lo ve. Cámbialo en Ajustes.')}
         </span>
       )}
       {where.channel && where.channel.pingMissing.length > 0 && (
         <span className="notice small" style={{ margin: 0 }}>
-          ⚠️ {t('Al bot le faltan permisos en #{name}: {perms}. Los pings fallarán hasta que se los des.', { name: where.channel.name, perms: permList(where.channel.pingMissing) })}
+          {t('Al bot le faltan permisos en #{name}: {perms}. Los pings fallarán hasta que se los des.', { name: where.channel.name, perms: permList(where.channel.pingMissing) })}
         </span>
       )}
     </label>

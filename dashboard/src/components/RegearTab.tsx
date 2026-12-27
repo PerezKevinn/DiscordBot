@@ -10,6 +10,7 @@ import type { GuildData, RegearData, RegearSettings, RegearStatus } from '../typ
 import { useToast } from './Toast';
 import { parseSilverInput, silver as silverFmt } from './BankTab';
 import { esc, t, tServer } from '../i18n';
+import { Icon } from './Icon';
 
 type Run = (fn: () => Promise<RegearData>, okText?: string) => Promise<boolean>;
 
@@ -60,14 +61,14 @@ export function RegearTab({ data }: { data: GuildData }) {
       {rg.issues.length > 0 && (
         <div className="notice">
           {rg.issues.map((i) => (
-            <div key={i}>⚠️ {tServer(i)}</div>
+            <div key={i}>{tServer(i)}</div>
           ))}
         </div>
       )}
       <RequestsCard rg={rg} guildId={guildId} run={run} />
       <details className="card pt-settings">
         <summary>
-          <strong>{t('⚙️ Ajustes del regear')}</strong>
+          <strong>{t('Ajustes del regear')}</strong>
           <span className="muted small"> · {t('plazo {n} h', { n: rg.settings.windowHours })}{rg.settings.requireRoster ? t(' · solo anotados') : ''}</span>
         </summary>
         <div style={{ marginTop: 16 }}>{settings}</div>
@@ -110,12 +111,12 @@ function SettingsCard({ rg, data, run }: { rg: RegearData; data: GuildData; run:
         </label>
       </div>
       <p className="muted small" style={{ margin: 0 }}>
-        <span dangerouslySetInnerHTML={{ __html: t('Los jugadores con el personaje vinculado piden el regear con el botón <strong>🩹 Regear</strong> del ping o con <code>/regear</code>. El bot busca la muerte en el killboard, la liga a la salida y la compara con la build del rol y sus swaps. Avisa si el equipo perdido no era el de la build o estaba por debajo del tier que pedía el ping. La API de Albion no dice en qué mapa fue la muerte; solo la hora.') }} />
+        <span dangerouslySetInnerHTML={{ __html: t('Los jugadores con el personaje vinculado piden el regear con el botón <strong>Regear</strong> del ping o con <code>/regear</code>. El bot busca la muerte en el killboard, la liga a la salida y la compara con la build del rol y sus swaps. Avisa si el equipo perdido no era el de la build o estaba por debajo del tier que pedía el ping. La API de Albion no dice en qué mapa fue la muerte; solo la hora.') }} />
       </p>
       {!rg.settings.enabled && rg.issues.length > 0 && (
         <div className="notice">
           {rg.issues.map((i) => (
-            <div key={i}>⚠️ {tServer(i)}</div>
+            <div key={i}>{tServer(i)}</div>
           ))}
         </div>
       )}
@@ -190,7 +191,7 @@ function RequestsCard({ rg, guildId, run }: { rg: RegearData; guildId: string; r
         {rg.pro ? (
           <a className="btn btn-sm" style={{ marginLeft: 'auto' }} href={api.regearCsvUrl(guildId)} download>{t('Exportar CSV')}</a>
         ) : (
-          <button className="btn-sm" style={{ marginLeft: 'auto' }} disabled title={featureTier('regearPro')}>{t('Exportar CSV 🔒')}</button>
+          <button className="btn-sm" style={{ marginLeft: 'auto' }} disabled title={featureTier('regearPro')}>{t('Exportar CSV')}</button>
         )}
       </div>
       <div className="segmented rg-tabs" role="tablist" aria-label={t('Estado de las solicitudes')}>
@@ -204,7 +205,7 @@ function RequestsCard({ rg, guildId, run }: { rg: RegearData; guildId: string; r
       {rg.historyDays && <p className="muted small" style={{ margin: 0 }}>{t('Las cerradas se muestran de los últimos {n} días. Con {plan}, todas.', { n: rg.historyDays, plan: featureTier('regearPro') })}</p>}
       {list.length === 0 ? (
         <div className="pt-empty">
-          <div style={{ fontSize: '2rem' }}>{filter === 'pending' || filter === 'approved' ? '✅' : '🩹'}</div>
+          <Icon name={filter === 'pending' || filter === 'approved' ? 'check' : 'regear'} size={28} />
           <strong>{filter === 'pending' ? t('Nada por revisar') : filter === 'approved' ? t('Nada por entregar') : t('No hay solicitudes aquí')}</strong>
           <span className="muted small">{t('Los jugadores piden el regear con el botón 🩹 del ping o con /regear.')}</span>
         </div>
@@ -249,11 +250,11 @@ function RequestCard({ r, guildId, run, canPaySilver }: { r: Request; guildId: s
         <div style={{ minWidth: 0 }}>
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             <strong className="rg-player">{r.userName}</strong>
-            {r.playerName !== r.userName && <span className="muted small">🎮 {r.playerName}</span>}
+            {r.playerName !== r.userName && <span className="muted small">{r.playerName}</span>}
             <span className={`rg-status rg-status-${r.status}`}>{t(STEP[r.status])}</span>
           </div>
           <div className="muted small">
-            <span dangerouslySetInnerHTML={{ __html: t('💀 Murió {ago} ante <strong>{killer}</strong>', { ago: ago(r.diedAt), killer: esc(r.killerName) }) }} />
+            <span dangerouslySetInnerHTML={{ __html: t('Murió {ago} ante <strong>{killer}</strong>', { ago: ago(r.diedAt), killer: esc(r.killerName) }) }} />
             {r.killerGuild ? ` (${r.killerGuild})` : ''} · IP {r.ip} · {t('{n} de fama', { n: short(r.fame) })}
           </div>
         </div>
@@ -263,8 +264,8 @@ function RequestCard({ r, guildId, run, canPaySilver }: { r: Request; guildId: s
       <div className="pg-chips">
         {r.ping ? (
           <>
-            <span className="pg-chip">⚔️ {r.ping.title}</span>
-            {r.ping.roleName && <span className="pg-chip">🎯 {r.ping.roleName}</span>}
+            <span className="pg-chip">{r.ping.title}</span>
+            {r.ping.roleName && <span className="pg-chip">{r.ping.roleName}</span>}
           </>
         ) : (
           <span className="pg-chip">{t('Sin salida asociada')}</span>
@@ -288,18 +289,18 @@ function RequestCard({ r, guildId, run, canPaySilver }: { r: Request; guildId: s
       {r.warnings.length > 0 && (
         <div className="rg-warnings small">
           {r.warnings.map((w) => (
-            <div key={w}>⚠️ {t(w)}</div>
+            <div key={w}>{t(w)}</div>
           ))}
         </div>
       )}
 
       {(r.decidedByName || r.deliveredByName || r.reason) && (
         <div className="rg-trail small muted">
-          {r.decidedByName && <span>{t(r.status === 'rejected' ? '❌ Rechazado por {name}' : '👍 Aprobado por {name}', { name: r.decidedByName })} · {fmtDate(r.decidedAt, true)}</span>}
+          {r.decidedByName && <span>{t(r.status === 'rejected' ? 'Rechazado por {name}' : 'Aprobado por {name}', { name: r.decidedByName })} · {fmtDate(r.decidedAt, true)}</span>}
           {r.reason && <span>{t('Motivo: «{reason}»', { reason: r.reason })}</span>}
           {r.deliveredByName && (
             <span>
-              {r.paidSilver ? t('🪙 Pagado en plata ({n}) por {name}', { n: silverFmt(r.paidSilver), name: r.deliveredByName }) : t('📦 Entregado por {name}', { name: r.deliveredByName })} · {fmtDate(r.deliveredAt, true)}
+              {r.paidSilver ? t('Pagado en plata ({n}) por {name}', { n: silverFmt(r.paidSilver), name: r.deliveredByName }) : t('Entregado por {name}', { name: r.deliveredByName })} · {fmtDate(r.deliveredAt, true)}
             </span>
           )}
         </div>
@@ -343,9 +344,9 @@ function RequestCard({ r, guildId, run, canPaySilver }: { r: Request; guildId: s
         {(r.status === 'pending' || r.status === 'approved') && !rejecting && (
           <button className="btn-sm btn-ghost pg-cancel" onClick={() => setRejecting(true)}>{t('Rechazar')}</button>
         )}
-        {r.status === 'pending' && <button className="btn-sm btn-primary" onClick={() => void set('approved', t('Aprobado'))}>{t('👍 Aprobar')}</button>}
-        {r.status === 'approved' && canPaySilver && !paying && <button className="btn-sm" onClick={() => setPaying(true)}>{t('🪙 Pagar en plata')}</button>}
-        {r.status === 'approved' && <button className="btn-sm btn-primary" onClick={() => void set('delivered', t('Marcado como entregado'))}>{t('📦 Marcar entregado')}</button>}
+        {r.status === 'pending' && <button className="btn-sm btn-primary" onClick={() => void set('approved', t('Aprobado'))}>{t('Aprobar')}</button>}
+        {r.status === 'approved' && canPaySilver && !paying && <button className="btn-sm" onClick={() => setPaying(true)}>{t('Pagar en plata')}</button>}
+        {r.status === 'approved' && <button className="btn-sm btn-primary" onClick={() => void set('delivered', t('Marcado como entregado'))}>{t('Marcar entregado')}</button>}
         {r.status === 'rejected' && <button className="btn-sm" onClick={() => void set('approved', t('Aprobado'))}>{t('Aprobar de todos modos')}</button>}
       </footer>
     </article>
