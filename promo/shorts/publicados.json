@@ -53,5 +53,33 @@
     "dir": "out/diario/2026-12-16-caller-por-dm",
     "publishedAt": "2026-12-16T20:16",
     "note": "En revisión al publicar"
+  },
+  {
+    "date": "2026-12-17",
+    "id": "voy-de-que",
+    "dir": "out/diario/2026-12-17-voy-de-que",
+    "publishedAt": "2026-12-17T20:13",
+    "note": "En revisión al publicar"
+  },
+  {
+    "date": "2026-12-18",
+    "id": "sesion-caducada",
+    "dir": "out/diario/2026-12-18-sesion-caducada",
+    "publishedAt": "2026-12-18T20:15",
+    "note": "En revisión al publicar"
+  },
+  {
+    "date": "2026-12-19",
+    "id": "nadie-quiere-vender",
+    "dir": "out/diario/2026-12-19-nadie-quiere-vender",
+    "publishedAt": "2026-12-19T20:14",
+    "note": "En revisión al publicar"
+  },
+  {
+    "date": "2026-12-20",
+    "id": "recargo-gremio",
+    "dir": "out/diario/2026-12-20-recargo-gremio",
+    "publishedAt": "2026-12-20T20:17",
+    "note": "En revisión al publicar"
   }
 ]

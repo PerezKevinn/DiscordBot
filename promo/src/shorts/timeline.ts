@@ -46,12 +46,12 @@ export type ShortProps = {
   footer?: string;
 };
 
-// Ritmo TikTok: el primer mensaje entra a los 0,27 s y el cierre dura 3 s (se ve completo y enlaza
-// con el inicio para que el video se repita sin corte).
-export const HOOK_CHAT_START = 8;
-export const HOOK_CHAT_STEP = 9;
+// Ritmo TikTok: el primer mensaje ya está en el fotograma 0 (el inicio no puede verse vacío) y el
+// cierre dura 1,5 s y enlaza con el inicio para que el video se repita sin corte.
+export const HOOK_CHAT_START = 0;
+export const HOOK_CHAT_STEP = 11;
 export const TURN_DUR = 34;
-export const OUTRO_DUR = 90;
+export const OUTRO_DUR = 45;
 /** Fotogramas finales que funden con el primer fotograma (bucle) */
 export const LOOP_DUR = 8;
 

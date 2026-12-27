@@ -1,10 +1,9 @@
 import React from 'react';
 import { AbsoluteFill, CalculateMetadataFunction, Easing, Freeze, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Background, HideSteps, SceneFade } from '../common';
-import { Outro } from '../scenes/Outro';
 import { C, FONT_BODY } from '../theme';
 import { UserMsg } from '../videos/LootVideo';
-import { LoopIn, ProgressBar, Punch, Rich, SCENES, TikTokText, Turn, colorFor } from './Short';
+import { LoopIn, ProgressBar, Punch, QuickOutro, Rich, SCENES, TikTokText, Turn, colorFor } from './Short';
 import { LOOP_DUR, RANK_START, RANK_STEP, RetoProps, RetoSeg, questionBody, questionItems, retoTimeline } from './retoTimeline';
 
 type Q = Extract<RetoSeg, { type: 'pregunta' }>;
@@ -30,7 +29,7 @@ const Kicker: React.FC<{ text: string; color?: string }> = ({ text, color = '#fe
 );
 
 /** Cuenta atrás grande: anillo que se vacía y número que late en cada segundo */
-const Countdown: React.FC<{ secs: number }> = ({ secs }) => {
+export const Countdown: React.FC<{ secs: number }> = ({ secs }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const total = secs * 30;
@@ -182,7 +181,7 @@ const Question: React.FC<{ s: Q }> = ({ s }) => {
         )}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22, transform: `scale(${zoom})` }}>
-        {s.image === 'kill-card' && <KillCardHidden at={6} />}
+        {s.image === 'kill-card' && <KillCardHidden at={-30} />}
         {s.chat && (
           <div
             style={{
@@ -377,7 +376,7 @@ export const Reto: React.FC<RetoProps> = (props) => {
       ))}
       <Sequence from={tl.outro}>
         <Punch dur={tl.total - tl.outro}>
-          <Outro tagline={<Rich text={props.tagline} />} chips={props.chips} footer={<Rich text={props.ask} />} speed={1.6} />
+          <QuickOutro text={props.tagline} chips={props.chips} footer={props.ask} />
         </Punch>
       </Sequence>
       {/* bucle: los últimos fotogramas funden con el primero */}

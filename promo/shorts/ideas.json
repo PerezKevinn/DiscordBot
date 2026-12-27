@@ -665,10 +665,10 @@
       ] },
       "turn": "*MassUp* es gratis",
       "payoff": ["log"],
-      "tagline": "Premium desde *$15.000 COP*.",
+      "tagline": "Planes desde *$9.000 COP*.",
       "chips": ["Mercado Pago", "Tarjeta, PSE o Efecty"]
     },
-    "caption": "Por fin un bot para gremios pensado para LATAM 🌎\n\nMassUp es gratis. Y si quieres Premium (log de AO Loot Logger y más), cuesta desde $15.000 COP con Mercado Pago: tarjeta, PSE o Efecty.\n\nBusca massup.shop 🔎",
+    "caption": "Por fin un bot para gremios pensado para LATAM 🌎\n\nMassUp es gratis. Y si quieres más, los planes cuestan desde $9.000 COP al mes con Mercado Pago: tarjeta, PSE o Efecty.\n\nBusca massup.shop 🔎",
     "hashtags": ["#Gremio", "#DiscordBot"],
     "comment": "¿Desde qué país juegas Albion? 🌎👇"
   },

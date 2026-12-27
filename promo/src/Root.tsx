@@ -7,6 +7,7 @@ import { NOVEDADES_TOTAL, NovedadesVideo } from './videos/NovedadesVideo';
 import { NOVEDADES2_TOTAL, Novedades2Video } from './videos/Novedades2Video';
 import { SHORT_DEFAULT, Short, calculateShortMetadata } from './shorts/Short';
 import { RETO_DEFAULT, Reto, calculateRetoMetadata } from './shorts/Reto';
+import { CLIP_DEFAULT, Clip, calculateClipMetadata } from './shorts/Clip';
 import { COVER_DEFAULT, COVER_FRAME, Cover } from './shorts/Cover';
 
 const V = { width: 1080, height: 1920 };
@@ -30,6 +31,8 @@ export const Root: React.FC = () => (
     <Composition id="Short" component={Short} durationInFrames={600} fps={FPS} {...V} defaultProps={SHORT_DEFAULT} calculateMetadata={calculateShortMetadata} />
     {/* Corto «reto»: pide una respuesta en los comentarios (ideas con "formato": "reto") */}
     <Composition id="Reto" component={Reto} durationInFrames={600} fps={FPS} {...V} defaultProps={RETO_DEFAULT} calculateMetadata={calculateRetoMetadata} />
+    {/* Corto «clip»: grabación real + valor de la kill (npm run clip) */}
+    <Composition id="Clip" component={Clip} durationInFrames={600} fps={FPS} {...V} defaultProps={CLIP_DEFAULT} calculateMetadata={calculateClipMetadata} />
     {/* Portada de cada video corto (imagen fija, misma plantilla para todos) */}
     <Composition id="Portada" component={Cover} durationInFrames={COVER_FRAME + 1} fps={FPS} {...V} defaultProps={COVER_DEFAULT} />
   </>

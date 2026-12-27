@@ -1,8 +1,7 @@
 import React from 'react';
-import { AbsoluteFill, CalculateMetadataFunction, Easing, Freeze, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, CalculateMetadataFunction, Easing, Freeze, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Background, Emoji, Gold, HideSteps, Mention, SceneFade } from '../common';
 import { Mando } from '../scenes/Mando';
-import { Outro } from '../scenes/Outro';
 import { PingRoster } from '../scenes/PingRoster';
 import { Wizard } from '../scenes/Wizard';
 import { C, FONT_BODY } from '../theme';
@@ -120,7 +119,7 @@ const ShortHook: React.FC<{ hook: ShortProps['hook']; chatAt: number[]; dur: num
   const badge = arrived ? spring({ frame: frame - lastAt, fps, config: { damping: 8, stiffness: 220 } }) : 0;
   const red = shaking ? interpolate(frame - shakeFrom, [0, 4, 16], [0, 0.6, 0]) : 0;
   return (
-    <AbsoluteFill style={{ padding: '200px 60px 330px', flexDirection: 'column', alignItems: 'center', gap: 70 }}>
+    <AbsoluteFill style={{ padding: '170px 60px 380px', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 80 }}>
       <div style={{ transform: `scale(${punch})`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22 }}>
         {hook.kicker && (
           <div
@@ -150,8 +149,8 @@ const ShortHook: React.FC<{ hook: ShortProps['hook']; chatAt: number[]; dur: num
       <div style={{ position: 'relative', transform: `translateX(${shakeX}px) rotate(${shakeR}deg) scale(${zoom})` }}>
         <div
           style={{
-            width: 680,
-            zoom: 1.4, // en el móvil se lee de un vistazo
+            width: 530,
+            zoom: 1.8, // en el móvil se lee de un vistazo
             background: C.dChat,
             borderRadius: 22,
             padding: '26px 28px',
@@ -166,7 +165,7 @@ const ShortHook: React.FC<{ hook: ShortProps['hook']; chatAt: number[]; dur: num
             <span style={{ color: '#80848e' }}>#</span> {hook.channel ?? 'general'}
           </div>
           {hook.chat.map((c, i) => (
-            <UserMsg key={i} who={c.who} color={colorFor(c.who)} at={chatAt[i]}>
+            <UserMsg key={i} who={c.who} color={colorFor(c.who)} at={i === 0 ? -30 : chatAt[i]}>
               <Rich text={c.text} />
             </UserMsg>
           ))}
@@ -263,6 +262,19 @@ export const ProgressBar: React.FC = () => {
   );
 };
 
+/** Cierre de 1,5 s, legible desde su primer fotograma: la frase manda y el logo queda pequeño */
+export const QuickOutro: React.FC<{ text: string; chips: string[]; footer: string }> = ({ text, chips, footer }) => (
+  <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', padding: '170px 70px 380px', gap: 60 }}>
+    <TikTokText text={text} size={text.length > 34 ? 104 : 124} />
+    <div style={{ fontFamily: FONT_BODY, fontWeight: 800, fontSize: 46, color: 'white', textAlign: 'center' }}>{chips.join(' · ')}</div>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 26, background: C.gold, color: '#1a1306', borderRadius: 26, padding: '20px 40px 20px 22px', fontFamily: FONT_BODY, fontWeight: 900, fontSize: 60 }}>
+      <Img src={staticFile('avatar.png')} style={{ width: 96, height: 96, borderRadius: '50%' }} />
+      massup.shop
+    </div>
+    <TikTokText text={footer} size={56} />
+  </AbsoluteFill>
+);
+
 /**
  * Video corto diario (vertical, ritmo TikTok): gancho visible desde el primer fotograma →
  * giro con golpe → demostración real con cortes de zoom → cierre rápido que enlaza con el inicio.
@@ -297,7 +309,7 @@ export const Short: React.FC<ShortProps> = (props) => {
       </HideSteps.Provider>
       <Sequence from={tl.outro}>
         <Punch dur={tl.total - tl.outro}>
-          <Outro tagline={<Rich text={props.tagline} />} chips={props.chips} footer={props.footer ?? 'Busca massup.shop 🔎'} speed={1.6} />
+          <QuickOutro text={props.tagline} chips={props.chips} footer={props.footer ?? 'Busca massup.shop 🔎'} />
         </Punch>
       </Sequence>
       {/* bucle: los últimos fotogramas funden con el primero y TikTok lo repite sin corte */}

@@ -43,6 +43,9 @@ export const SceneFade: React.FC<{ dur: number; children: React.ReactNode; fadeI
   return <AbsoluteFill style={{ opacity }}>{children}</AbsoluteFill>;
 };
 
+/** En los videos cortos se ocultan los «Paso N» / «Novedad N» de las escenas reutilizadas */
+export const HideSteps = createContext(false);
+
 /**
  * Reparte la escena: título arriba y maqueta abajo (vertical) o título a la izquierda y maqueta
  * a la derecha (horizontal). En vertical deja libre el 20 % inferior y el lateral derecho para la
@@ -50,6 +53,16 @@ export const SceneFade: React.FC<{ dur: number; children: React.ReactNode; fadeI
  */
 export const Stage: React.FC<{ caption: React.ReactNode; children: React.ReactNode }> = ({ caption, children }) => {
   const vertical = useVertical();
+  const short = useContext(HideSteps);
+  // En los cortos, título y maqueta van juntos y centrados: sin medio fotograma vacío debajo.
+  if (vertical && short) {
+    return (
+      <AbsoluteFill style={{ padding: '150px 70px 360px', flexDirection: 'column', justifyContent: 'center', gap: 60 }}>
+        <div>{caption}</div>
+        <div style={{ display: 'flex', justifyContent: 'center' }}>{children}</div>
+      </AbsoluteFill>
+    );
+  }
   if (vertical) {
     return (
       <AbsoluteFill style={{ padding: '170px 80px 330px', flexDirection: 'column', gap: 50 }}>
@@ -65,9 +78,6 @@ export const Stage: React.FC<{ caption: React.ReactNode; children: React.ReactNo
     </AbsoluteFill>
   );
 };
-
-/** En los videos cortos se ocultan los «Paso N» / «Novedad N» de las escenas reutilizadas */
-export const HideSteps = createContext(false);
 
 /** Texto en pantalla: número de paso, título en Cinzel con palabra dorada y subtítulo */
 export const Caption: React.FC<{ step?: string; title: React.ReactNode; sub?: React.ReactNode; delay?: number }> = ({

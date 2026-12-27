@@ -615,7 +615,7 @@ export const NovedadesVideo: React.FC = () => (
     <Sequence from={TN.outro.from} durationInFrames={TN.outro.dur}>
       <SceneFade dur={TN.outro.dur} fadeOut={1}>
         <Outro
-          chips={['Gratis', 'Premium desde $15.000 COP', 'Mercado Pago']}
+          chips={['Gratis', 'Planes desde $9.000 COP', 'Mercado Pago']}
           footer="Premium con Mercado Pago: tarjeta, PSE o Efecty"
         />
       </SceneFade>
