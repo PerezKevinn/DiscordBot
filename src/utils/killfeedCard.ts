@@ -444,5 +444,5 @@ export async function generateKillCard(e: KillEvent, kind: 'kill' | 'death', val
   ctx.fillStyle = '#8f8a7e';
   const date = new Date(e.at).toISOString().replace('T', ' ').slice(0, 16);
   ctx.fillText(`${date} UTC · ${SERVER_LABEL[e.server]} · grupo de ${e.groupSize} · evento ${e.id}`, PAD, height - 24);
-  return canvas.toBuffer('image/png');
+  return canvas.encode('png'); // En otro hilo: toBuffer pararía el bot mientras comprime.
 }

@@ -14,6 +14,7 @@
  * Se guarda por servidor en SQLite (documento 'loot' de docStore). El id de cada reparto es el del ping, así que
  * hay como mucho un reparto por salida y se puede corregir.
  */
+import { keepDamagedDoc } from './damagedFiles';
 import { ActivePing, GuildConfig, LootSettings } from '../types/ping';
 import { participantsOf } from './points';
 import { deleteDoc, readDocText, writeDoc } from './docStore';
@@ -258,7 +259,7 @@ function load(guildId: string): GuildLoot {
       data = JSON.parse(raw) as GuildLoot;
       data.splits ||= [];
     } catch (err) {
-      console.error(`Loot de ${guildId} dañado; se empieza de cero:`, err);
+      keepDamagedDoc('loot', docKey(guildId), `loot de ${guildId}`, err);
     }
   }
   cache.set(guildId, data);

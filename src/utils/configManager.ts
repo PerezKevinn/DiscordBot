@@ -20,6 +20,7 @@ import { evictTickets, purgeTickets } from './tickets';
 import { evictLinks, purgeLinks } from './albionLinks';
 import { purgeKillfeed } from './killfeed';
 import { purgeRoutes } from './routes';
+import { keepDamagedText, purgeArchivedJson, purgeDamagedFiles } from './damagedFiles';
 import { purgeNetwork } from './network';
 import { evictRegears, purgeRegears } from './regear';
 
@@ -354,9 +355,9 @@ export class ConfigManager {
     for (const row of rows) {
       try {
         pings[row.ping_id] = JSON.parse(row.data) as ActivePing;
-      } catch {
-        // Fila dañada: se ignora ese ping en vez de tumbar el bot.
-        console.warn(`⚠️ Ping ${row.ping_id} de ${guildId} dañado en la base; se ignora.`);
+      } catch (err) {
+        // Fila dañada: se aparta una copia y se ignora ese ping en vez de tumbar el bot.
+        keepDamagedText(`pings-${guildId}`, row.data, `ping ${row.ping_id} de ${guildId}`, err);
       }
     }
     pingsCache.set(guildId, pings);
@@ -494,6 +495,8 @@ export class ConfigManager {
     purgeRegears(guildId);
     purgeBank(guildId);
     purgeRoutes(guildId);
+    purgeDamagedFiles(guildId);
+    purgeArchivedJson(guildId);
     purgeNetwork(guildId);
   }
 }

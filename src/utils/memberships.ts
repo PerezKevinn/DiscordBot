@@ -23,6 +23,7 @@ import { GuildConfig, PaidTier } from '../types/ping';
 import { ConfigManager } from './configManager';
 import { panelUrl } from './panelLink';
 import { reportError } from './alerts';
+import { keepDamagedDoc } from './damagedFiles';
 import {
   botBrandName,
   convertDuration,
@@ -149,9 +150,10 @@ function load(): Store {
       if (o.refPayco && !o.paymentRef) o.paymentRef = o.refPayco;
       delete o.refPayco;
     }
-  } catch {
-    store = { codes: {}, history: [], orders: {} }; // Datos ilegibles.
-    console.error('Membresías dañadas en la base; se empieza de cero.');
+  } catch (err) {
+    // Datos ilegibles: se aparta una copia y se avisa.
+    keepDamagedDoc('memberships', undefined, 'membresías, códigos y pagos', err);
+    store = { codes: {}, history: [], orders: {} };
   }
   return store;
 }

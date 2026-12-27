@@ -1,10 +1,9 @@
 import React from 'react';
 import { AbsoluteFill, CalculateMetadataFunction, Easing, Freeze, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import { Background, HideSteps, SceneFade } from '../common';
-import { Outro } from '../scenes/Outro';
+import { Background, SceneFade } from '../common';
 import { C, FONT_BODY } from '../theme';
 import { UserMsg } from '../videos/LootVideo';
-import { LoopIn, ProgressBar, Punch, Rich, SCENES, TikTokText, Turn, colorFor } from './Short';
+import { Demo, LoopIn, ProgressBar, Punch, QuickOutro, Rich, TikTokText, Turn, colorFor } from './Short';
 import { LOOP_DUR, RANK_START, RANK_STEP, RetoProps, RetoSeg, RuletaItem, SPIN_INTRO, SPIN_STEP, VERSUS_BODY, questionBody, questionItems, retoTimeline, segDur, spinOrder } from './retoTimeline';
 
 type Q = Extract<RetoSeg, { type: 'pregunta' }>;
@@ -30,7 +29,7 @@ const Kicker: React.FC<{ text: string; color?: string }> = ({ text, color = '#fe
 );
 
 /** Cuenta atrás grande: anillo que se vacía y número que late en cada segundo */
-const Countdown: React.FC<{ secs: number }> = ({ secs }) => {
+export const Countdown: React.FC<{ secs: number }> = ({ secs }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const total = secs * 30;
@@ -182,7 +181,7 @@ const Question: React.FC<{ s: Q }> = ({ s }) => {
         )}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22, transform: `scale(${zoom})` }}>
-        {s.image === 'kill-card' && <KillCardHidden at={6} />}
+        {s.image === 'kill-card' && <KillCardHidden at={-30} />}
         {s.chat && (
           <div
             style={{
@@ -412,8 +411,8 @@ const Versus: React.FC<{ s: Extract<RetoSeg, { type: 'versus' }> }> = ({ s }) =>
         <TikTokText text={s.title} size={s.title.length > 30 ? 84 : 98} />
       </div>
       <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 34, transform: `translate(${shake}px, ${-shake / 2}px) scale(${s.countdown ? 0.86 : 1})` }}>
-        <VersusSide item={s.a} color="rgba(254,44,85,0.85)" dot="🔴" at={0} from="left" />
-        <VersusSide item={s.b} color="rgba(44,110,240,0.85)" dot="🔵" at={4} from="right" />
+        <VersusSide item={s.a} color="rgba(254,44,85,0.85)" dot="🔴" at={-7} from="left" />
+        <VersusSide item={s.b} color="rgba(44,110,240,0.85)" dot="🔵" at={-5} from="right" />
         <div
           style={{
             position: 'absolute',
@@ -566,18 +565,8 @@ const SegView: React.FC<{ seg: RetoSeg; dur: number }> = ({ seg, dur }) => {
       return <Ruleta s={seg} />;
     case 'versus':
       return <Versus s={seg} />;
-    case 'escena': {
-      const Scene = SCENES[seg.key];
-      return (
-        <Punch dur={dur}>
-          <HideSteps.Provider value>
-            <Sequence from={-(seg.skip ?? 0)}>
-              <Scene />
-            </Sequence>
-          </HideSteps.Provider>
-        </Punch>
-      );
-    }
+    case 'escena':
+      return <Demo scene={seg.key} skip={seg.skip} />;
   }
 };
 
@@ -608,7 +597,7 @@ export const Reto: React.FC<RetoProps> = (props) => {
       ))}
       <Sequence from={tl.outro}>
         <Punch dur={tl.total - tl.outro}>
-          <Outro tagline={<Rich text={props.tagline} />} chips={props.chips} footer={<Rich text={props.ask} />} speed={1.6} />
+          <QuickOutro text={props.tagline} chips={props.chips} footer={props.ask} />
         </Punch>
       </Sequence>
       {/* bucle: los últimos fotogramas funden con el primero */}

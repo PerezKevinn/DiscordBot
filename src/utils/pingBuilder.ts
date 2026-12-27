@@ -78,8 +78,9 @@ export async function buildPingMessagePayload(
   const guildConfig = brandForRender(rawConfig);
   const limits = getLimits(rawConfig);
   const lang = langOf(rawConfig);
-  const bannerBuffer = await generatePingBanner(ping, contentConfig, guildConfig, pingBannerLabels(lang));
-  const attachmentName = `ping-${ping.id}.png`;
+  // WebP: pesa unas 6 veces menos que el PNG y se sube en cada cambio del roster.
+  const bannerBuffer = await generatePingBanner(ping, contentConfig, guildConfig, pingBannerLabels(lang), 'webp');
+  const attachmentName = `ping-${ping.id}.webp`;
   const attachment = new AttachmentBuilder(bannerBuffer, { name: attachmentName });
 
   const totalJoined = partyJoined(ping);

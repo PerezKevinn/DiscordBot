@@ -1,8 +1,7 @@
 import React from 'react';
-import { AbsoluteFill, CalculateMetadataFunction, Easing, Freeze, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { Background, Emoji, Gold, HideSteps, Mention, SceneFade } from '../common';
+import { AbsoluteFill, CalculateMetadataFunction, Easing, Freeze, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Background, DemoZoom, Emoji, Gold, HideSteps, Mention, SceneFade } from '../common';
 import { Mando } from '../scenes/Mando';
-import { Outro } from '../scenes/Outro';
 import { PingRoster } from '../scenes/PingRoster';
 import { Wizard } from '../scenes/Wizard';
 import { C, FONT_BODY } from '../theme';
@@ -10,8 +9,10 @@ import { LootGG, LootLog, LootModal, LootReparto, UserMsg } from '../videos/Loot
 import { AlbKillboard, AlbRegear, AlbRegearCheat, AlbVincular } from '../videos/AlbionScenes';
 import { NovHora, NovLoot, NovPanel, NovSwaps, NovTickets } from '../videos/NovedadesVideo';
 import { Nov2Compos, Nov2Killboard, Nov2Rutas, Nov2Temporadas } from '../videos/Novedades2Video';
+import { Red } from './RedScene';
+import { Rival } from './RivalScene';
 import { UpdPanelLoot, UpdPrueba } from './UpdateScenes';
-import { LOOP_DUR, PayoffKey, ShortProps, TURN_DUR, shortTimeline } from './timeline';
+import { DEMO_SPEED, LOOP_DUR, PAYOFF_DUR, PayoffKey, ShortProps, TURN_DUR, shortTimeline } from './timeline';
 
 export const SCENES: Record<PayoffKey, React.FC> = {
   ping: Wizard,
@@ -36,6 +37,8 @@ export const SCENES: Record<PayoffKey, React.FC> = {
   temporada: Nov2Temporadas,
   prueba: UpdPrueba,
   panelloot: UpdPanelLoot,
+  rival: Rival,
+  red: Red,
 };
 
 const EMOJI_RE = /(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)/u;
@@ -120,7 +123,7 @@ const ShortHook: React.FC<{ hook: ShortProps['hook']; chatAt: number[]; dur: num
   const badge = arrived ? spring({ frame: frame - lastAt, fps, config: { damping: 8, stiffness: 220 } }) : 0;
   const red = shaking ? interpolate(frame - shakeFrom, [0, 4, 16], [0, 0.6, 0]) : 0;
   return (
-    <AbsoluteFill style={{ padding: '200px 60px 330px', flexDirection: 'column', alignItems: 'center', gap: 70 }}>
+    <AbsoluteFill style={{ padding: '170px 60px 380px', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 80 }}>
       <div style={{ transform: `scale(${punch})`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22 }}>
         {hook.kicker && (
           <div
@@ -150,8 +153,8 @@ const ShortHook: React.FC<{ hook: ShortProps['hook']; chatAt: number[]; dur: num
       <div style={{ position: 'relative', transform: `translateX(${shakeX}px) rotate(${shakeR}deg) scale(${zoom})` }}>
         <div
           style={{
-            width: 680,
-            zoom: 1.4, // en el móvil se lee de un vistazo
+            width: 530,
+            zoom: 1.8, // en el móvil se lee de un vistazo
             background: C.dChat,
             borderRadius: 22,
             padding: '26px 28px',
@@ -166,7 +169,7 @@ const ShortHook: React.FC<{ hook: ShortProps['hook']; chatAt: number[]; dur: num
             <span style={{ color: '#80848e' }}>#</span> {hook.channel ?? 'general'}
           </div>
           {hook.chat.map((c, i) => (
-            <UserMsg key={i} who={c.who} color={colorFor(c.who)} at={chatAt[i]}>
+            <UserMsg key={i} who={c.who} color={colorFor(c.who)} at={i === 0 ? -30 : chatAt[i]}>
               <Rich text={c.text} />
             </UserMsg>
           ))}
@@ -241,6 +244,36 @@ export const Punch: React.FC<{ dur: number; children: React.ReactNode }> = ({ du
   );
 };
 
+/** Aumento de las demostraciones en el corto: tarjetas y texto de Discord más grandes en el móvil */
+const DEMO_ZOOM = 1.12;
+
+/**
+ * Escena real del bot dentro de un corto: entra con un golpe corto y luego queda fija (sin zoom
+ * continuo, que emborronaba las tarjetas), más grande y a cámara lenta, con una pausa al final.
+ */
+export const Demo: React.FC<{ scene: PayoffKey; skip?: number }> = ({ scene, skip = 0 }) => {
+  const frame = useCurrentFrame();
+  const Scene = SCENES[scene];
+  const last = PAYOFF_DUR[scene] - 1;
+  const inner = Math.min(last, skip + Math.floor(frame * DEMO_SPEED));
+  const inZoom = interpolate(frame, [0, 8], [1.08, 1], { extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
+  const flash = interpolate(frame, [0, 5], [0.4, 0], { extrapolateRight: 'clamp' });
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill style={{ transform: `scale(${inZoom})` }}>
+        <DemoZoom.Provider value={DEMO_ZOOM}>
+          <HideSteps.Provider value>
+            <Freeze frame={inner}>
+              <Scene />
+            </Freeze>
+          </HideSteps.Provider>
+        </DemoZoom.Provider>
+      </AbsoluteFill>
+      <AbsoluteFill style={{ background: 'white', opacity: flash }} />
+    </AbsoluteFill>
+  );
+};
+
 /** Barra de progreso arriba: quien ve que falta poco se queda hasta el final */
 export const ProgressBar: React.FC = () => {
   const frame = useCurrentFrame();
@@ -263,6 +296,19 @@ export const ProgressBar: React.FC = () => {
   );
 };
 
+/** Cierre de 1,5 s, legible desde su primer fotograma: la frase manda y el logo queda pequeño */
+export const QuickOutro: React.FC<{ text: string; chips: string[]; footer: string }> = ({ text, chips, footer }) => (
+  <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', padding: '170px 70px 380px', gap: 60 }}>
+    <TikTokText text={text} size={text.length > 34 ? 104 : 124} />
+    <div style={{ fontFamily: FONT_BODY, fontWeight: 800, fontSize: 46, color: 'white', textAlign: 'center' }}>{chips.join(' · ')}</div>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 26, background: C.gold, color: '#1a1306', borderRadius: 26, padding: '20px 40px 20px 22px', fontFamily: FONT_BODY, fontWeight: 900, fontSize: 60 }}>
+      <Img src={staticFile('avatar.png')} style={{ width: 96, height: 96, borderRadius: '50%' }} />
+      massup.shop
+    </div>
+    <TikTokText text={footer} size={56} />
+  </AbsoluteFill>
+);
+
 /**
  * Video corto diario (vertical, ritmo TikTok): gancho visible desde el primer fotograma →
  * giro con golpe → demostración real con cortes de zoom → cierre rápido que enlaza con el inicio.
@@ -283,21 +329,14 @@ export const Short: React.FC<ShortProps> = (props) => {
           <Turn text={props.turn} />
         </SceneFade>
       </Sequence>
-      <HideSteps.Provider value>
-        {tl.scenes.map((s, i) => {
-          const Scene = SCENES[s.key];
-          return (
-            <Sequence key={i} from={s.from} durationInFrames={s.dur}>
-              <Punch dur={s.dur}>
-                <Scene />
-              </Punch>
-            </Sequence>
-          );
-        })}
-      </HideSteps.Provider>
+      {tl.scenes.map((s, i) => (
+        <Sequence key={i} from={s.from} durationInFrames={s.dur}>
+          <Demo scene={s.key} />
+        </Sequence>
+      ))}
       <Sequence from={tl.outro}>
         <Punch dur={tl.total - tl.outro}>
-          <Outro tagline={<Rich text={props.tagline} />} chips={props.chips} footer={props.footer ?? 'Busca massup.shop 🔎'} speed={1.6} />
+          <QuickOutro text={props.tagline} chips={props.chips} footer={props.footer ?? 'Busca massup.shop 🔎'} />
         </Punch>
       </Sequence>
       {/* bucle: los últimos fotogramas funden con el primero y TikTok lo repite sin corte */}

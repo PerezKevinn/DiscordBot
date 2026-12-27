@@ -8,6 +8,7 @@
  *   { conns: Connection[], board?: { channelId, messageId }, published: PublishedRoute[] }
  * Las conexiones caducadas se borran al leer.
  */
+import { keepDamagedDoc } from './damagedFiles';
 import { ROYAL_CITIES, searchZones, STATIC_LINKS, Zone, zoneById, zoneByName } from '../data/zones';
 import { deleteDoc, listDocKeys, readDocText, writeDoc } from './docStore';
 
@@ -256,7 +257,7 @@ function load(guildId: string): RoutesFile {
       const raw = readDocText('routes', docKey(guildId));
       if (raw !== null) data = { ...data, ...(JSON.parse(raw) as RoutesFile) };
     } catch (err) {
-      console.error(`Rutas de ${guildId} dañadas; se empieza de cero:`, err);
+      keepDamagedDoc('routes', docKey(guildId), `rutas de ${guildId}`, err);
     }
     files.set(guildId, data);
   }

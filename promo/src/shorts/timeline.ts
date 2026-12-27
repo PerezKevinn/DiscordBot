@@ -27,9 +27,21 @@ export const PAYOFF_DUR = {
   temporada: 150, // fin de temporada: podio final y temporada nueva
   prueba: 165, // bienvenida → 🎁 Probar Premium 7 días → prueba activada
   panelloot: 165, // panel rediseñado: Reparto de loot con resumen y pagos que se marcan
+  red: 170, // /red: anuncio de la red de gremios en otro servidor → Me interesa → aviso por privado
+  rival: 175, // /rival → informe del gremio rival: horas, estilo, armas, peligrosos y cara a cara
 } as const;
 
 export type PayoffKey = keyof typeof PAYOFF_DUR;
+
+/**
+ * Las demostraciones se reproducen más lentas que en los videos largos y se quedan quietas al
+ * final, para que en el móvil dé tiempo a leer lo que hace el bot.
+ */
+export const DEMO_SPEED = 0.6;
+/** Fotogramas con la escena quieta al final (1,5 s) */
+export const DEMO_HOLD = 45;
+/** Duración en el corto de una escena de `base` fotogramas */
+export const demoDur = (base: number) => Math.ceil(base / DEMO_SPEED) + DEMO_HOLD;
 
 export type ChatLine = { who: string; text: string };
 
@@ -46,12 +58,12 @@ export type ShortProps = {
   footer?: string;
 };
 
-// Ritmo TikTok: el primer mensaje entra a los 0,27 s y el cierre dura 3 s (se ve completo y enlaza
-// con el inicio para que el video se repita sin corte).
-export const HOOK_CHAT_START = 8;
-export const HOOK_CHAT_STEP = 9;
+// Ritmo TikTok: el primer mensaje ya está en el fotograma 0 (el inicio no puede verse vacío) y el
+// cierre dura 1,5 s y enlaza con el inicio para que el video se repita sin corte.
+export const HOOK_CHAT_START = 0;
+export const HOOK_CHAT_STEP = 11;
 export const TURN_DUR = 34;
-export const OUTRO_DUR = 90;
+export const OUTRO_DUR = 45;
 /** Fotogramas finales que funden con el primer fotograma (bucle) */
 export const LOOP_DUR = 8;
 
@@ -61,7 +73,7 @@ export function shortTimeline(p: Pick<ShortProps, 'hook' | 'payoff'>) {
   const turn = hookDur;
   let t = turn + TURN_DUR;
   const scenes = p.payoff.map((key) => {
-    const s = { key, from: t, dur: PAYOFF_DUR[key] };
+    const s = { key, from: t, dur: demoDur(PAYOFF_DUR[key]) };
     t += s.dur;
     return s;
   });

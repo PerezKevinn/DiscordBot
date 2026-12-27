@@ -21,6 +21,10 @@ const cache = new Map<string, { img: Image; at: number }>();
 const CACHE_MAX = 300;
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 
+// Iconos que no se pudieron descargar: no se reintentan en cada clic (cada intento espera hasta 4 s).
+const failedAt = new Map<string, number>();
+const RETRY_FAILED_MS = 5 * 60 * 1000;
+
 function logoPath(guildId: string) {
   if (!/^\d{5,25}$/.test(guildId)) throw new Error('guildId inválido');
   return path.join(LOGOS_DIR, `${guildId}.png`);
@@ -62,9 +66,18 @@ export async function getGuildLogo(config: GuildConfig): Promise<Image | null> {
     if (config.iconUrl) {
       const hit = cache.get(config.iconUrl);
       if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.img;
-      const img = await loadImage(await download(config.iconUrl, 2 * 1024 * 1024));
-      remember(config.iconUrl, img);
-      return img;
+      if (Date.now() - (failedAt.get(config.iconUrl) ?? 0) < RETRY_FAILED_MS) return hit?.img ?? null;
+      try {
+        const img = await loadImage(await download(config.iconUrl, 2 * 1024 * 1024));
+        failedAt.delete(config.iconUrl);
+        remember(config.iconUrl, img);
+        return img;
+      } catch (err) {
+        if (failedAt.size >= CACHE_MAX) failedAt.clear();
+        failedAt.set(config.iconUrl, Date.now());
+        console.warn(`[${config.guildId}] No se pudo descargar el icono:`, (err as Error).message);
+        return hit?.img ?? null; // Mejor el icono de hace unas horas que ninguno.
+      }
     }
   } catch (err) {
     console.warn(`[${config.guildId}] No se pudo cargar el logo:`, (err as Error).message);

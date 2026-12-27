@@ -7,6 +7,7 @@
  * Se guardan KEEP_MS (algo más de un mes) y como mucho MAX_EVENTS. Se apuntan todas las kills y
  * muertes de los gremios seguidos, pasen o no los filtros del canal, para que el resumen sea completo.
  */
+import { keepDamagedDoc } from './damagedFiles';
 import { KillEvent } from './albion';
 import { deleteDoc, readDocText, writeDoc } from './docStore';
 
@@ -146,7 +147,7 @@ function load(guildId: string): StatsFile {
     if (raw !== null) data = JSON.parse(raw) as StatsFile;
     data.events ||= [];
   } catch (err) {
-    console.error(`Estadísticas del killboard de ${guildId} dañadas; se empieza de cero:`, err);
+    keepDamagedDoc('killstats', docKey(guildId), `estadísticas del killboard de ${guildId}`, err);
     data = { events: [] };
   }
   files.set(guildId, data);

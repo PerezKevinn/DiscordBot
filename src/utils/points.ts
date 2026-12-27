@@ -12,6 +12,7 @@
  *  - base: totales de los registros antiguos ya compactados, para que el archivo no crezca sin límite.
  */
 import crypto from 'crypto';
+import { keepDamagedDoc } from './damagedFiles';
 import { ActivePing, GuildConfig, PointsSettings } from '../types/ping';
 import { fromTier, getLimits } from './plans';
 import { deleteDoc, readDocText, writeDoc } from './docStore';
@@ -96,7 +97,7 @@ function load(guildId: string): GuildPoints {
       data = JSON.parse(raw) as GuildPoints;
       data.awards ||= [];
     } catch (err) {
-      console.error(`Puntos de ${guildId} dañados; se empieza de cero:`, err);
+      keepDamagedDoc('points', docKey(guildId), `puntos de ${guildId}`, err);
     }
   }
   cache.set(guildId, data);

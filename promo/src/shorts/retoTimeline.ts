@@ -2,7 +2,7 @@
  * Formato «reto»: videos cortos que piden una respuesta en los comentarios (encuesta, adivinanza,
  * encontrar el error, ranking, juzgar). Sin React: lo usan la composición `Reto` y `scripts/daily.ts`.
  */
-import { ChatLine, LOOP_DUR, OUTRO_DUR, PAYOFF_DUR, PayoffKey, TURN_DUR } from './timeline';
+import { ChatLine, LOOP_DUR, OUTRO_DUR, PAYOFF_DUR, PayoffKey, TURN_DUR, demoDur } from './timeline';
 
 export type RetoSeg =
   /** Pregunta a pantalla completa: titular, y opciones, chat o imagen; con cuenta atrás opcional */
@@ -23,7 +23,7 @@ export type RetoSeg =
   | { type: 'ranking'; kicker?: string; title: string; items: string[] }
   /** Golpe a pantalla completa (como el giro de los cortos diarios) */
   | { type: 'giro'; text: string }
-  /** Escena real del bot; `skip` salta fotogramas del principio y `dur` la recorta */
+  /** Escena real del bot; `skip` salta fotogramas del principio. `dur` ya no se usa: la escena se ve entera, hasta su resultado */
   | { type: 'escena'; key: PayoffKey; skip?: number; dur?: number }
   /** Respuesta revelada */
   | { type: 'respuesta'; kicker?: string; title: string; sub?: string }
@@ -101,7 +101,7 @@ export const segDur = (s: RetoSeg): number => {
     case 'giro':
       return TURN_DUR;
     case 'escena':
-      return s.dur ?? PAYOFF_DUR[s.key] - (s.skip ?? 0);
+      return demoDur(PAYOFF_DUR[s.key] - (s.skip ?? 0));
     case 'respuesta':
       return ANSWER_DUR;
     case 'ruleta':

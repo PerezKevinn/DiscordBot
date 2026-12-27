@@ -1,4 +1,4 @@
-# Videos cortos diarios para TikTok
+# Videos cortos diarios para TikTok, YouTube Shorts e Instagram Reels
 
 Cada día se genera un video vertical de 13–20 s a partir de la siguiente idea sin usar de `ideas.json`.
 
@@ -14,7 +14,7 @@ Sale en `out/diario/<fecha>-<id>/`:
 - `video-con-audio.mp4`: con pista propia, sin derechos de terceros.
 - `video-sin-audio.mp4`: para ponerle un sonido en tendencia desde TikTok.
 - `portada.png`: portada personalizada con la misma plantilla en todos los videos (etiqueta «Albion Online», texto de `cover` con lo destacado en dorado, dos mensajes del chat y el logo). Todo cabe en el recorte 3:4 de la cuadrícula del perfil.
-- `publicacion.md`: texto de portada, descripción con CTA y hashtags, comentario para fijar y ajustes.
+- `publicacion.md`: texto de portada, descripción con CTA y hashtags, comentario para fijar y ajustes, con una sección para TikTok, otra para YouTube Shorts (título y descripción) y otra para Instagram Reels (texto con «enlace en la bio»). El mismo video sirve para las tres redes.
 
 Lo ya publicado queda en `historial.json`.
 
@@ -22,10 +22,10 @@ Lo ya publicado queda en `historial.json`.
 
 Ritmo TikTok: nada sale en negro, hay un corte cada 1–4 s y una barra de progreso dorada arriba.
 
-1. **Gancho (2,5–3 s):** titular estilo TikTok (Inter Black blanco con contorno; `*palabra*` en recuadro dorado) visible **desde el fotograma 0**, `kicker` como etiqueta roja («POV», «Nadie:»), y chat de Discord con el problema (`hook.chat`, de 2 a 5 mensajes cortos) que se acerca, suma menciones sin leer y al final tiembla con un destello rojo.
+1. **Gancho (2,5–3 s):** titular estilo TikTok (Inter Black blanco con contorno; `*palabra*` en recuadro dorado) visible **desde el fotograma 0**, `kicker` como etiqueta roja («POV», «Nadie:»), y chat de Discord con el problema (`hook.chat`, de 2 a 5 mensajes cortos; el primero ya está en el fotograma 0) que se acerca, suma menciones sin leer y al final tiembla con un destello rojo.
 2. **Giro (1,1 s):** destello blanco, sacudida y las palabras de `turn` caen una a una.
 3. **Demostración:** escenas reales del bot (`payoff`), cada una entra con golpe de zoom y destello. Se ocultan los «Paso N».
-4. **Cierre (3 s):** logo, `tagline`, `chips`, botón massup.shop y «Busca massup.shop 🔎» (el perfil aún no tiene enlace). Los últimos 8 fotogramas funden con el primero: el video se repite sin corte y suma tiempo de visualización.
+4. **Cierre (1,5 s):** `tagline` en grande, `chips`, massup.shop con el logo pequeño y «Busca massup.shop 🔎». Los últimos 8 fotogramas funden con el primero: el video se repite sin corte y suma tiempo de visualización.
 
 Audio: golpe en el primer fotograma, avisos de Discord con cada mensaje, «rayón» y golpe en el giro y golpe seco en cada corte.
 
@@ -57,6 +57,28 @@ Escenas disponibles para `payoff` (duración en fotogramas a 30 fps; conviene qu
 | `temporada` | fin de temporada: podio final y temporada nueva (historial: Premium) | 150 |
 | `prueba` | bienvenida al añadir el bot → 🎁 Probar Premium 7 días → prueba activada | 165 |
 | `panelloot` | panel rediseñado: Reparto de loot con resumen arriba y pagos que se marcan | 165 |
+
+## Formato «clip» (el que hay que priorizar)
+
+Una grabación real de una pelea, la gente apuesta cuánto valía y el killboard da la cifra. El bot sale solo en el remate.
+
+```bash
+npm run clip -- "C:/Videos/pelea.mp4" --valor 4870000 --tarjeta "C:/Descargas/kill-123.png" --desde 12 --dur 7
+```
+
+- `--valor` es el total de la tarjeta del killboard. No te lo inventes: es el dato que hace creíble el video.
+- Graba en horizontal, con el combate en el centro (o usa `--foco 0` a `1`). La muerte tiene que caer en los 2 últimos segundos del clip.
+- Con `--voz voz.mp3` metes tu narración. Todas las opciones están en `scripts/clip.ts`.
+- Tapa nombres de jugadores que no te hayan dado permiso.
+
+## Números de cada video
+
+```bash
+npm run metricas -- gremio-nuevo tiktok vistas=1200 ret3=45 comentarios=8   # apuntar (a las 48 h)
+npm run metricas                                                             # comparar formatos
+```
+
+Pon en el perfil el enlace `massup.shop/tiktok` (o `/youtube`): el bot cuenta los clics en «Añadir» por origen.
 
 ## Formato «reto» (para que comenten)
 
@@ -110,7 +132,7 @@ Reglas de los retos:
   - El log de AO Loot Logger es Premium.
   - Vínculo de cuenta, killboard (1 gremio, con su tarjeta de equipo, valor, daño e inventario), regear, rutas por Avalon y compartir compos son gratis. 3 gremios en el killboard, el historial completo de regear y las temporadas con historial del ranking son Premium.
   - Prueba de Premium: 7 días gratis uniéndose al servidor de soporte (`/plan` → 🎁 Probar Premium 7 días).
-  - Premium cuesta desde $15.000 COP con Mercado Pago (tarjeta, PSE o Efecty).
+  - Planes al mes, en COP con Mercado Pago (tarjeta, PSE o Efecty): Adepto $9.000, Maestro $18.000, Anciano $32.000.
   - No inventes funciones ni números.
 - **Descripción (`caption`):**
   - Primera línea: el gancho, con humor y un emoji.

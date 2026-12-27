@@ -1,7 +1,10 @@
 import { Config } from '@remotion/cli/config';
 
-Config.setVideoImageFormat('jpeg');
-Config.setJpegQuality(95);
+// Calidad para redes: fotogramas PNG (sin artefactos JPEG en textos y bordes) y CRF 12 con preset
+// «slow». TikTok, Shorts y Reels recomprimen todo; cuanto mejor llega el original, mejor queda.
+Config.setVideoImageFormat('png');
+Config.setCrf(12);
+Config.setX264Preset('slow');
 Config.setOverwriteOutput(true);
 // Colores estándar de video web (BT.709, rango limitado). Sin esto, Remotion sacaba
 // yuvj420p de rango completo con matriz BT.601, que los reproductores y las redes

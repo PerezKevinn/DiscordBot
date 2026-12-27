@@ -9,6 +9,7 @@
  * compartida dos veces devuelve el mismo código. Los códigos sin usar en UNUSED_TTL_MS se borran.
  */
 import crypto from 'crypto';
+import { keepDamagedDoc } from './damagedFiles';
 import { ContentTypeConfig, GuildConfig } from '../types/ping';
 import { ContentInput, contentSchema, firstIssue, newContentId, toContentType } from '../panel/validation';
 import { splitRoleLabel } from './ui';
@@ -100,7 +101,7 @@ function load(): Store {
     store = readDoc<Store>('compos-compartidas') ?? { codes: {} };
     store.codes ||= {};
   } catch (err) {
-    console.error('Compos compartidas dañadas; se empieza de cero:', err);
+    keepDamagedDoc('compos-compartidas', undefined, 'compos compartidas', err);
     store = { codes: {} };
   }
   return store;

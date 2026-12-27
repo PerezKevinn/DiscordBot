@@ -24,6 +24,8 @@ import { startStatusBoard } from './utils/statusBoard';
 import { startRoutes } from './handlers/routeHandler';
 import { startNetwork } from './handlers/networkHandler';
 import { startBotLists } from './utils/botLists';
+import { recordInstall, recordLeave, startGrowth } from './utils/growth';
+import { startBackupCheck } from './utils/backupCheck';
 import { sendWelcome } from './utils/community';
 import { panelUrl } from './utils/panelLink';
 import { installErrorHandlers, reportError, reportInfo } from './utils/alerts';
@@ -89,7 +91,10 @@ async function main() {
 
   console.log(`⚔️ Iniciando ${botBrandName()}...`);
 
-  const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
+  const client = new Client({
+    shards: 'auto', // Discord obliga a repartir la conexión a partir de 2.500 servidores; antes es una sola.
+    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
+  });
   installErrorHandlers(client);
 
   client.once(Events.ClientReady, async (readyClient) => {
@@ -111,6 +116,8 @@ async function main() {
     startRoutes(readyClient);
     startNetwork(readyClient);
     startBotLists(readyClient, publicCommands);
+    startGrowth(readyClient);
+    startBackupCheck();
     startPanel(readyClient).catch((err) => void reportError('No se pudo arrancar el panel web', err));
     try {
       await registerSlashCommands(token, clientId, ownerGuildId);
@@ -133,6 +140,7 @@ async function main() {
     }
     ConfigManager.syncGuildIcon(config, guild);
     console.log(`🎉 Añadido a ${guild.name} (${guild.id}). Total: ${client.guilds.cache.size}`);
+    if (isNew) recordInstall(client.guilds.cache.size);
     if (isNew) void sendWelcome(guild, panelUrl(guild.id, 'inicio'), langOf(config)).catch((err) => console.warn('No se pudo enviar la bienvenida:', (err as Error).message));
   });
 
@@ -144,6 +152,7 @@ async function main() {
     // Con una caída de Discord llega GuildDelete con available=false: no es una expulsión.
     if (guild.available === false) return;
     ConfigManager.markGuildLeft(guild.id);
+    recordLeave();
     console.log(`👋 Expulsado de ${guild.name ?? guild.id}. Total: ${client.guilds.cache.size}`);
   });
 

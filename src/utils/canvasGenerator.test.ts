@@ -25,3 +25,24 @@ test('genera el banner de un ping como PNG de 960x200', async () => {
   assert.equal(png.readUInt32BE(16), 960, 'ancho');
   assert.equal(png.readUInt32BE(20), 200, 'alto');
 });
+
+test('en WebP pesa mucho menos y un icono caído no se vuelve a descargar en cada clic', async () => {
+  const content = { id: 'x', name: 'ZvZ', emoji: '⚔️', subtitle: 'CTA', accentColor: '#D4AF37', roles: [] } as unknown as ContentTypeConfig;
+  const ping = { id: 'T', title: 'ZvZ', status: 'OPEN', roles: [], roster: {}, bench: [], absent: [] } as unknown as ActivePing;
+  const config = { guildId: '1', guildName: 'KOS', guildTag: '', motto: '', iconUrl: 'https://cdn.discordapp.com/icons/1/caido.png' } as GuildConfig;
+  const realFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls++;
+    throw new Error('sin red');
+  }) as typeof fetch;
+  try {
+    const png = await generatePingBanner(ping, content, config);
+    const webp = await generatePingBanner(ping, content, config, undefined, 'webp');
+    assert.equal(webp.toString('latin1', 0, 4) + webp.toString('latin1', 8, 12), 'RIFFWEBP');
+    assert.ok(webp.length * 3 < png.length, `${webp.length} frente a ${png.length}`);
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

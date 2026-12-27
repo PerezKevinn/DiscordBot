@@ -10,11 +10,11 @@
   <link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt/privacidade" />
   <link rel="alternate" hreflang="x-default" href="https://www.massup.shop/privacidad" />
   <meta name="description" content="Qué datos guarda MassUp, para qué y durante cuánto tiempo." />
-  <meta name="theme-color" content="#080b11" />
+  <meta name="theme-color" content="#0c0b0a" />
   <meta name="color-scheme" content="dark" />
   <link rel="icon" type="image/png" href="/img/favicon.png" />
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
-  <link rel="preload" href="/fonts/rajdhani-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/rajdhani-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/forge.css" />
   <link rel="stylesheet" href="/styles.css" />
@@ -37,7 +37,7 @@
     <header class="page-hero">
       <span class="f-kicker">MassUp</span>
       <h1>Política de privacidad</h1>
-      <p class="updated">Última actualización: 18 de diciembre de 2026</p>
+      <p class="updated">Última actualización: 26 de diciembre de 2026</p>
     </header>
 
     <p>Esta política explica qué datos trata <strong>MassUp</strong>, un bot de Discord para organizar actividades de gremios de Albion Online, para qué los usa y durante cuánto tiempo los guarda.</p>
@@ -75,8 +75,8 @@
       <li>De cada jugador que se anota: su ID de usuario, nombre de usuario, apodo en el servidor, el rol que eligió, la hora a la que se anotó y, si lo escribe, su arma o IP.</li>
     </ul>
     <p><strong>Temporalmente, solo en memoria:</strong> los borradores de pings y del editor de compos, y contadores para evitar spam. Se pierden al reiniciar el bot o tras 30–45 minutos sin uso.</p>
-    <p><strong>Si entras al panel web</strong> (<a href="https://panel.massup.shop/?lang=es">panel.massup.shop</a>) con Discord: tu ID de usuario, nombre, imagen de perfil y la lista de servidores en los que estás, con tus permisos en cada uno, para mostrarte solo los que puedes administrar. Pedimos únicamente los permisos <em>identify</em> y <em>guilds</em> de Discord: no podemos leer tus mensajes ni actuar en tu nombre. Estos datos y la llave de acceso que entrega Discord se guardan <strong>solo en memoria</strong>, nunca en disco.</p>
-    <p><strong>Cookies:</strong> el panel usa dos cookies técnicas imprescindibles, sin publicidad ni seguimiento: una de sesión para mantenerte conectado y otra de un solo uso para proteger el inicio de sesión. La web informativa no usa cookies.</p>
+    <p><strong>Si entras al panel web</strong> (<a href="https://panel.massup.shop/?lang=es">panel.massup.shop</a>) con Discord: tu ID de usuario, nombre, imagen de perfil y la lista de servidores en los que estás, con tus permisos en cada uno, para mostrarte solo los que puedes administrar. Pedimos únicamente los permisos <em>identify</em> y <em>guilds</em> de Discord: no podemos leer tus mensajes ni actuar en tu nombre. Estos datos se guardan <strong>cifrados</strong> para que no tengas que volver a entrar cada vez que se reinicia el bot. La llave de acceso que entrega Discord se guarda <strong>solo en memoria</strong>, nunca en disco.</p>
+    <p><strong>Cookies:</strong> el panel usa dos cookies técnicas imprescindibles, sin publicidad ni seguimiento: una de sesión para mantenerte conectado y otra de un solo uso para proteger el inicio de sesión. La web informativa no usa cookies. Si llegas desde un enlace nuestro (por ejemplo, de TikTok) y pulsas añadir el bot, sumamos un clic al total del día de ese enlace, sin guardar tu IP ni quién eres.</p>
 
     <h2>2. Qué datos NO guardamos</h2>
     <ul>
@@ -125,8 +125,9 @@
         <tr><td>Todos los datos de un servidor que expulsa al bot</td><td>30 días. Si el bot vuelve antes, se conservan; si no, se borran automáticamente.</td></tr>
         <tr><td>Historial del plan Premium, códigos canjeados y registro de pagos</td><td>2 años desde cada movimiento. Los pagos que se inician y no se completan se borran a los 7 días.</td></tr>
         <tr><td>Borradores y contadores en memoria</td><td>De 30 a 45 minutos, o hasta que el bot se reinicia.</td></tr>
-        <tr><td>Sesión del panel web (tu usuario, tus servidores y la llave de acceso de Discord, solo en memoria)</td><td>Hasta que cierras sesión, tras 24 horas sin usarlo o como máximo 7 días. También se borra al reiniciar el bot.</td></tr>
+        <tr><td>Sesión del panel web (tu usuario y tus servidores, cifrados; la llave de acceso de Discord, solo en memoria)</td><td>Hasta que cierras sesión, tras 24 horas sin usarlo o como máximo 7 días. La llave de acceso se borra también al reiniciar el bot.</td></tr>
         <tr><td>Registros técnicos del servidor (errores, entradas y salidas del bot)</td><td>Como máximo 14 días.</td></tr>
+        <tr><td>Copias de seguridad</td><td>Unos 15 días. Lo que se borra del bot puede seguir en las copias hasta que caducan.</td></tr>
       </tbody>
     </table>
 
@@ -134,6 +135,7 @@
     <ul>
       <li><strong>Discord</strong>: el bot funciona dentro de Discord y le envía los mensajes que publica. Discord trata los datos según su propia <a href="https://discord.com/privacy" rel="noopener">política de privacidad</a>.</li>
       <li><strong>Proveedor de alojamiento</strong>: los datos se guardan en un servidor de Hostinger ubicado en Estados Unidos (Boston).</li>
+      <li><strong>Backblaze</strong>: guarda en un espacio privado las copias de seguridad diarias de los datos del bot, para poder recuperarlos si falla el servidor. Consulta su <a href="https://www.backblaze.com/company/policy/privacy" rel="noopener">política de privacidad</a>.</li>
       <li><strong>Mercado Pago</strong> (Colombia): procesa los pagos de Premium. Los datos de pago (tarjeta, cuenta, documento, correo) los recibe y trata Mercado Pago según su propia <a href="https://www.mercadopago.com.co/privacidad" rel="noopener">política de privacidad</a>. MassUp solo guarda la referencia de la transacción, el importe, el estado del pago y el ID de Discord de quien lo inició; no guarda datos de tarjetas ni del pagador.</li>
       <li><strong>Polar</strong> (polar.sh): procesa los pagos de Premium fuera de Colombia como vendedor registrado. Los datos de pago (tarjeta, nombre, correo, país) los recibe y trata Polar según su propia <a href="https://polar.sh/legal/privacy" rel="noopener">política de privacidad</a>. MassUp guarda lo mismo que con Mercado Pago: la referencia de la transacción, el importe, el estado del pago y el ID de Discord de quien lo inició.</li>
       <li>Si un servidor se suscribe a Premium desde Discord, MassUp solo recibe de Discord que la suscripción está activa y quién la paga (su ID).</li>

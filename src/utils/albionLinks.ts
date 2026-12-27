@@ -9,6 +9,7 @@
  *
  * La parte de Discord (dar y quitar roles, la revisión periódica) está en albionSync.ts.
  */
+import { keepDamagedDoc } from './damagedFiles';
 import { AlbionRoleRule, AlbionSettings, GuildConfig } from '../types/ping';
 import type { AlbionServer } from './albion';
 import { deleteDoc, readDocText, writeDoc } from './docStore';
@@ -100,7 +101,7 @@ function load(guildId: string): GuildLinks {
       data.sync ||= { guildCounts: {} };
       data.sync.guildCounts ||= {};
     } catch (err) {
-      console.error(`Vínculos de Albion de ${guildId} dañados; se empieza de cero:`, err);
+      keepDamagedDoc('albion-links', docKey(guildId), `vínculos de Albion de ${guildId}`, err);
     }
   }
   cache.set(guildId, data);

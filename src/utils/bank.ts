@@ -23,6 +23,7 @@
  * archivos antiguos (efectivo + banco) se convierten al cargarlos: los dos pasan a ser plata.
  */
 import crypto from 'crypto';
+import { keepDamagedDoc } from './damagedFiles';
 import { BankSettings, GuildConfig } from '../types/ping';
 import { formatSilver, parseSilver } from './loot';
 import { fromTier, getLimits } from './plans';
@@ -144,7 +145,7 @@ function load(guildId: string): GuildBank {
     try {
       data = migrate({ ...data, ...(JSON.parse(raw) as Partial<GuildBank>) });
     } catch (err) {
-      console.error(`Banco de ${guildId} dañado; se empieza de cero:`, err);
+      keepDamagedDoc('bank', docKey(guildId), `banco de ${guildId}`, err);
     }
   }
   cache.set(guildId, data);

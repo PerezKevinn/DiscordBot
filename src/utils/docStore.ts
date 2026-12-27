@@ -32,6 +32,7 @@ const LEGACY: Record<string, { dir: string } | { file: string }> = {
   killfeed: { file: 'albion/killfeed.json' },
   'albion-players': { file: 'albion/players.json' },
   'compos-compartidas': { file: 'compos-compartidas.json' },
+  crecimiento: { file: 'crecimiento.json' },
 };
 
 export type DocNamespace = keyof typeof LEGACY;

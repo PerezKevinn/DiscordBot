@@ -43,13 +43,34 @@ export const SceneFade: React.FC<{ dur: number; children: React.ReactNode; fadeI
   return <AbsoluteFill style={{ opacity }}>{children}</AbsoluteFill>;
 };
 
+/** En los videos cortos se ocultan los «Paso N» / «Novedad N» de las escenas reutilizadas */
+export const HideSteps = createContext(false);
+
 /**
  * Reparte la escena: título arriba y maqueta abajo (vertical) o título a la izquierda y maqueta
  * a la derecha (horizontal). En vertical deja libre el 20 % inferior y el lateral derecho para la
  * interfaz de TikTok / Reels / Shorts.
  */
+/**
+ * Aumento del contenido de las escenas cuando se ven como demostración en un corto vertical: la
+ * tarjeta de Discord ocupa casi todo el ancho y su texto se lee en el móvil. Usa `zoom` (no
+ * `transform`) para que el texto se vuelva a dibujar nítido.
+ */
+export const DemoZoom = createContext(1);
+
 export const Stage: React.FC<{ caption: React.ReactNode; children: React.ReactNode }> = ({ caption, children }) => {
   const vertical = useVertical();
+  const zoom = useContext(DemoZoom);
+  if (vertical && zoom !== 1) {
+    return (
+      <AbsoluteFill style={{ padding: '150px 24px 300px', flexDirection: 'column', gap: 36 }}>
+        <div style={{ padding: '0 56px' }}>{caption}</div>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'flex-start', justifyContent: 'center' }}>
+          <div style={{ zoom }}>{children}</div>
+        </div>
+      </AbsoluteFill>
+    );
+  }
   if (vertical) {
     return (
       <AbsoluteFill style={{ padding: '170px 80px 330px', flexDirection: 'column', gap: 50 }}>
@@ -65,9 +86,6 @@ export const Stage: React.FC<{ caption: React.ReactNode; children: React.ReactNo
     </AbsoluteFill>
   );
 };
-
-/** En los videos cortos se ocultan los «Paso N» / «Novedad N» de las escenas reutilizadas */
-export const HideSteps = createContext(false);
 
 /** Texto en pantalla: número de paso, título en Cinzel con palabra dorada y subtítulo */
 export const Caption: React.FC<{ step?: string; title: React.ReactNode; sub?: React.ReactNode; delay?: number }> = ({

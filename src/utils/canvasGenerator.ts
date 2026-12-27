@@ -162,7 +162,8 @@ export async function generatePingBanner(
   ping: ActivePing,
   contentConfig: ContentTypeConfig,
   guildConfig: GuildConfig,
-  labels: PingBannerLabels = PING_BANNER_LABELS_ES
+  labels: PingBannerLabels = PING_BANNER_LABELS_ES,
+  format: 'png' | 'webp' = 'png'
 ): Promise<Buffer> {
   const width = 960;
   // Altura reducida: los datos (hora, masa, IP…) van en el embed.
@@ -309,7 +310,8 @@ export async function generatePingBanner(
     height - 30
   );
 
-  return canvas.toBuffer('image/png');
+  // encode comprime en otro hilo; toBuffer pararía el bot entero mientras tanto.
+  return format === 'webp' ? canvas.encode('webp', 90) : canvas.encode('png');
 }
 
 

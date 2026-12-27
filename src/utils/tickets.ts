@@ -3,6 +3,7 @@
  * numerarlos y los tickets abiertos y cerrados. Los cerrados se borran pasados CLOSED_TICKET_TTL_MS;
  * su transcripción queda en el canal de registro, no en disco.
  */
+import { keepDamagedDoc } from './damagedFiles';
 import { AlbionServer } from './albion';
 import { TicketSettings } from '../types/ping';
 import { deleteDoc, readDocText, writeDoc } from './docStore';
@@ -62,7 +63,7 @@ function load(guildId: string): GuildTickets {
       data.tickets ||= {};
       data.counter ||= 0;
     } catch (err) {
-      console.error(`Tickets de ${guildId} dañados; se empieza de cero:`, err);
+      keepDamagedDoc('tickets', docKey(guildId), `tickets de ${guildId}`, err);
     }
   }
   cache.set(guildId, data);

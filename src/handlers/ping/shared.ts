@@ -9,6 +9,7 @@ import { defaultMentionFor } from '../../utils/panelBuilder';
 import { buildPingMessagePayload } from '../../utils/pingBuilder';
 import { defaultUtcSlot, formatUtc, nextUtcStartUnix } from '../../utils/pingTime';
 import { langOf, t } from '../../utils/i18n';
+import { coalesceRedraw } from '../../utils/redrawQueue';
 
 export function noCallerPerms(config: GuildConfig): string {
   return t(langOf(config), '⛔ Solo los Callers (o admins) pueden tirar pings en este servidor.', '⛔ Só os Callers (ou admins) podem soltar pings neste servidor.');
@@ -66,7 +67,8 @@ export function fallbackContentConfig(ping: ActivePing): ContentTypeConfig {
   };
 }
 
-// Redibuja el mensaje público del ping tras un cambio de roster o de estado.
+// Redibuja el mensaje público del ping tras un cambio de roster o de estado. Los cambios simultáneos
+// comparten redibujo (ver redrawQueue).
 export async function refreshActivePingMessage(interaction: Interaction, config: GuildConfig, ping: ActivePing) {
   if (ping.messageDeleted) return;
 
@@ -79,7 +81,12 @@ export async function refreshActivePingMessage(interaction: Interaction, config:
     await interaction.deferUpdate();
     deferredHere = true;
   }
+  await coalesceRedraw(ping.id, () => drawPingMessage(interaction, config, ping, fromPingMessage, deferredHere));
+}
 
+async function drawPingMessage(interaction: Interaction, config: GuildConfig, ping: ActivePing, fromPingMessage: boolean, deferredHere: boolean) {
+  // Pudo borrarse mientras esperaba turno.
+  if (ping.messageDeleted) return;
   const contentConfig = ConfigManager.getContentType(config.guildId, ping.contentTypeId) || fallbackContentConfig(ping);
   // Si alguien borró a mano la voz temporal, se deja de enlazar.
   if (ping.voiceChannelId && interaction.guild && !interaction.guild.channels.cache.has(ping.voiceChannelId)) {

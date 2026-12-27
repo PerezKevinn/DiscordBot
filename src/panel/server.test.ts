@@ -112,6 +112,7 @@ before(async () => {
 after(async () => {
   console.log = originalLog;
   await app?.close();
+  (await import('../utils/db')).closeDb(); // Windows no deja borrar la carpeta con la base abierta.
   process.chdir(originalCwd);
   fs.rmSync(tmp, { recursive: true, force: true });
   for (const [k, v] of Object.entries(savedEnv)) {
@@ -762,4 +763,14 @@ test('webhook de Mercado Pago: 404 con los pagos desactivados; no pasa por el CS
   const r = await call({ method: 'POST', url: '/webhooks/mercadopago?type=payment&data.id=1', origin: null, payload: {} });
   assert.equal(r.statusCode, 404);
   assert.equal(r.body, 'pagos desactivados');
+});
+
+test('/invitar/<origen> lleva a Discord, cuenta el clic y no cuenta a los robots', async () => {
+  const go = (o: string, ua = 'Mozilla/5.0') => app.inject({ url: `/invitar/${o}`, headers: { 'user-agent': ua } });
+  for (const r of [await go('tiktok'), await go('tiktok', 'Discordbot/2.0'), await go('NO_VALIDO')]) {
+    assert.equal(r.statusCode, 302);
+    assert.match(String(r.headers.location), /^https:\/\/discord\.com\/oauth2\/authorize\?/);
+  }
+  const days = Object.values((await import('../utils/docStore')).readDoc<{ days: Record<string, { clicks: object }> }>('crecimiento')!.days);
+  assert.deepEqual(days[0].clicks, { tiktok: 1 });
 });

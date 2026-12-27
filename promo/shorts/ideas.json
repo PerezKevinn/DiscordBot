@@ -1,5 +1,85 @@
 [
   {
+    "id": "red-faltan-mercenarios",
+    "cover": "Nos faltan 6 para el castillo 😰 ¿Y ahora?",
+    "props": {
+      "hook": {
+        "kicker": "POV",
+        "title": "Castillo el sábado y *faltan 6*",
+        "channel": "oficiales",
+        "chat": [
+          {
+            "who": "Caller",
+            "text": "faltan 2 healers y un tanque 😰"
+          },
+          {
+            "who": "Bruno",
+            "text": "¿pedimos mercs?"
+          },
+          {
+            "who": "Nyx",
+            "text": "¿a quién? no conocemos a nadie"
+          }
+        ]
+      },
+      "turn": "Pídelos a la *red*",
+      "payoff": [
+        "red"
+      ],
+      "tagline": "Mercenarios de *otros gremios* en un comando.",
+      "chips": [
+        "/red",
+        "Red de gremios"
+      ]
+    },
+    "caption": "¿Os faltan jugadores para el castillo? 😰\n\nCon /red de MassUp publicas el anuncio y llega a los demás servidores con el bot. Quien pulsa «Me interesa» te avisa por privado.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": [
+      "#AlbionPvP",
+      "#Gremio"
+    ],
+    "comment": "¿Alguna vez os salvó un mercenario? Contadlo 👇"
+  },
+  {
+    "id": "rival-a-que-hora-salen",
+    "cover": "¿A qué hora sale el gremio que os caza? 👀",
+    "props": {
+      "hook": {
+        "kicker": "POV",
+        "title": "Otra vez *nos cazaron* los mismos",
+        "channel": "oficiales",
+        "chat": [
+          {
+            "who": "Lyra",
+            "text": "otra vez Dark Order 💀"
+          },
+          {
+            "who": "Bruno",
+            "text": "¿a qué hora salen esos?"
+          },
+          {
+            "who": "Kael",
+            "text": "ni idea, siempre nos pillan"
+          }
+        ]
+      },
+      "turn": "Conoce a tu *rival*",
+      "payoff": [
+        "rival"
+      ],
+      "tagline": "Sabes *cuándo salen* y quién es peligroso.",
+      "chips": [
+        "/rival",
+        "Gratis"
+      ]
+    },
+    "caption": "¿Siempre os caza el mismo gremio? 👀\n\nCon /rival de MassUp ves a qué hora salen, qué armas usan, quién es el más peligroso y cómo os va contra ellos en el killboard.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": [
+      "#AlbionPvP",
+      "#Gremio"
+    ],
+    "comment": "¿Qué gremio os caza siempre? Dilo sin miedo 👇"
+  },
+  {
     "id": "caller-a-mano",
     "cover": "POV: el Caller armando party a mano 💀",
     "props": {
@@ -959,10 +1039,10 @@
       ] },
       "turn": "*MassUp* es gratis",
       "payoff": ["log"],
-      "tagline": "Premium desde *$15.000 COP*.",
+      "tagline": "Planes desde *$9.000 COP*.",
       "chips": ["Mercado Pago", "Tarjeta, PSE o Efecty"]
     },
-    "caption": "Por fin un bot para gremios pensado para LATAM 🌎\n\nMassUp es gratis. Y si quieres Premium (log de AO Loot Logger y más), cuesta desde $15.000 COP con Mercado Pago: tarjeta, PSE o Efecty.\n\nBusca massup.shop 🔎",
+    "caption": "Por fin un bot para gremios pensado para LATAM 🌎\n\nMassUp es gratis. Y si quieres más, los planes cuestan desde $9.000 COP al mes con Mercado Pago: tarjeta, PSE o Efecty.\n\nBusca massup.shop 🔎",
     "hashtags": ["#Gremio", "#DiscordBot"],
     "comment": "¿Desde qué país juegas Albion? 🌎👇"
   },
