@@ -11,6 +11,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { keepDamagedFile } from './damagedFiles';
 import { ContentTypeConfig, GuildConfig } from '../types/ping';
 import { ContentInput, contentSchema, firstIssue, newContentId, toContentType } from '../panel/validation';
 import { splitRoleLabel } from './ui';
@@ -102,7 +103,7 @@ function load(): Store {
     store = fs.existsSync(STORE) ? (JSON.parse(fs.readFileSync(STORE, 'utf-8')) as Store) : { codes: {} };
     store.codes ||= {};
   } catch (err) {
-    console.error('Compos compartidas dañadas; se empieza de cero:', err);
+    keepDamagedFile(STORE, 'compos compartidas', err);
     store = { codes: {} };
   }
   return store;

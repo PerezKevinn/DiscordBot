@@ -7,6 +7,7 @@ import { ChannelType, Client, Guild, TextChannel, VoiceState } from 'discord.js'
 import { ActivePing, ContentTypeConfig } from '../types/ping';
 import { CLOSED_PING_TTL_MS, ConfigManager } from './configManager';
 import { buildPingMessagePayload } from './pingBuilder';
+import { coalesceRedraw } from './redrawQueue';
 
 /** Tras repartir los puntos, el mensaje del ping se borra pasado este tiempo (margen para corregir). */
 export const DELETE_AFTER_POINTS_MS = 10 * 60 * 1000;
@@ -105,6 +106,13 @@ export function schedulePingMessageDelete(guildId: string, ping: ActivePing, del
 
 // Redibuja el mensaje del ping con su estado actual. Los fallos solo se registran en el log.
 async function editPingMessage(guild: Guild, ping: ActivePing) {
+  if (ping.messageDeleted) return;
+  await coalesceRedraw(ping.id, () => drawPingMessage(guild, ping)).catch((err) =>
+    console.warn(`[${guild.id}] No se pudo actualizar el ping ${ping.id}:`, (err as Error).message)
+  );
+}
+
+async function drawPingMessage(guild: Guild, ping: ActivePing) {
   if (ping.messageDeleted) return;
   try {
     const config = ConfigManager.getConfig(guild.id, guild.name);

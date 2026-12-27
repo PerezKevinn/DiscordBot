@@ -218,7 +218,7 @@ export async function generateBuildCard(title: string, roles: RoleTemplate[]): P
     y += rowH;
   }
 
-  return canvas.toBuffer('image/png');
+  return canvas.encode('png'); // En otro hilo: toBuffer pararía el bot mientras comprime.
 }
 
 // Colores del encantamiento como en el juego: .1 verde, .2 azul, .3 morado, .4 dorado.

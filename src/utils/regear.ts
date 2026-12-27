@@ -12,6 +12,7 @@ import crypto from 'crypto';
 import { ButtonBuilder, ButtonStyle } from 'discord.js';
 import fs from 'fs';
 import path from 'path';
+import { keepDamagedFile } from './damagedFiles';
 import { ItemSlot, itemFromApiType, getItem } from '../data/items';
 import { ActivePing, BuildEnchant, GuildConfig, RegearSettings, RoleBuild, RoleTemplate } from '../types/ping';
 import { AlbionServer, EventItem, EventSlot, KillEvent } from './albion';
@@ -254,7 +255,7 @@ function load(guildId: string): Record<string, RegearRequest> {
     try {
       data = (JSON.parse(fs.readFileSync(file, 'utf-8')) as { requests?: Record<string, RegearRequest> }).requests ?? {};
     } catch (err) {
-      console.error(`Regears de ${guildId} dañados; se empieza de cero:`, err);
+      keepDamagedFile(file, `regears de ${guildId}`, err);
     }
   }
   cache.set(guildId, data);

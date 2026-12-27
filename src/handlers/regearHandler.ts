@@ -235,7 +235,7 @@ async function regearCard(r: RegearRequest): Promise<Buffer> {
   ctx.fillStyle = '#b9b2a0';
   ctx.fillText(`${r.playerName} · IP ${r.ip}${r.warnSlots.length ? ' · en rojo, lo que no es de la build' : ''}`, PAD, 54);
   await drawEquipment(ctx, { id: r.playerId, name: r.playerName, ip: r.ip, equipment: r.equipment }, PAD, 76, new Set(r.warnSlots));
-  return canvas.toBuffer('image/png');
+  return canvas.encode('png'); // En otro hilo: toBuffer pararía el bot mientras comprime.
 }
 
 const STATUS_COLOR: Record<RegearStatus, number> = {

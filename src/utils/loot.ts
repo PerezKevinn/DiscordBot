@@ -16,6 +16,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { keepDamagedFile } from './damagedFiles';
 import { ActivePing, GuildConfig, LootSettings } from '../types/ping';
 import { participantsOf } from './points';
 
@@ -259,7 +260,7 @@ function load(guildId: string): GuildLoot {
       data = JSON.parse(fs.readFileSync(file, 'utf-8')) as GuildLoot;
       data.splits ||= [];
     } catch (err) {
-      console.error(`Loot de ${guildId} dañado; se empieza de cero:`, err);
+      keepDamagedFile(file, `loot de ${guildId}`, err);
     }
   }
   cache.set(guildId, data);

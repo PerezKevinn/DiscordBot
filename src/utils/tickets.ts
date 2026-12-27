@@ -5,6 +5,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { keepDamagedFile } from './damagedFiles';
 import { AlbionServer } from './albion';
 import { TicketSettings } from '../types/ping';
 
@@ -63,7 +64,7 @@ function load(guildId: string): GuildTickets {
       data.tickets ||= {};
       data.counter ||= 0;
     } catch (err) {
-      console.error(`Tickets de ${guildId} dañados; se empieza de cero:`, err);
+      keepDamagedFile(file, `tickets de ${guildId}`, err);
     }
   }
   cache.set(guildId, data);

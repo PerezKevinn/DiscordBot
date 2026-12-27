@@ -276,7 +276,7 @@ export async function buildPanel(client: Client) {
   const secureCookies = panelUrl.startsWith('https://');
   const port = Number(process.env.PANEL_PORT) || 3000;
 
-  const app = Fastify({ logger: false, bodyLimit: 7 * 1024 * 1024, trustProxy: true });
+  const app = Fastify({ logger: false, bodyLimit: 7 * 1024 * 1024, trustProxy: 'loopback' }); // Solo se cree la IP que manda Caddy, que está en esta máquina.
   await app.register(cookie, { secret: sessionSecret });
   await app.register(rateLimit, { max: 300, timeWindow: '1 minute' });
   // ---------- Cabeceras de seguridad ----------
@@ -343,6 +343,7 @@ export async function buildPanel(client: Client) {
     if (ok === undefined) {
       const member = await guild.members.fetch(session.userId).catch(() => null);
       ok = Boolean(member?.permissions.has(PermissionFlagsBits.ManageGuild));
+      if (permCache.size >= 5000) for (const [k, v] of permCache) if (Date.now() - v.at >= 60_000) permCache.delete(k);
       permCache.set(key, { ok, at: Date.now() });
     }
     if (!ok) throw new HttpError(403, 'Necesitas el permiso Gestionar servidor');
@@ -2318,7 +2319,14 @@ export async function buildPanel(client: Client) {
   if (fs.existsSync(DIST)) {
     // Con wildcard (el valor por defecto) se sirven también los archivos creados después de
     // arrancar, así que recompilar el panel no obliga a reiniciar el bot.
-    await app.register(fastifyStatic, { root: DIST, index: 'index.html' });
+    await app.register(fastifyStatic, {
+      root: DIST,
+      index: 'index.html',
+      // Vite pone un hash en el nombre de los archivos de assets/: si cambian, cambia la URL.
+      setHeaders: (reply, file) => {
+        if (path.dirname(file) === path.join(DIST, 'assets')) reply.header('Cache-Control', 'public, max-age=31536000, immutable');
+      },
+    });
     // Enrutado del lado del cliente: cualquier GET que no sea de la API devuelve la aplicación.
     app.setNotFoundHandler((req, reply: FastifyReply) => {
       if (req.method === 'GET' && !req.url.startsWith('/api/') && !req.url.startsWith('/auth/')) {

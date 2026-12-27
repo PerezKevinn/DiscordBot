@@ -25,6 +25,7 @@ import { GuildConfig, PaidTier } from '../types/ping';
 import { ConfigManager } from './configManager';
 import { panelUrl } from './panelLink';
 import { reportError } from './alerts';
+import { keepDamagedFile } from './damagedFiles';
 import {
   botBrandName,
   convertDuration,
@@ -151,8 +152,10 @@ function load(): Store {
       if (o.refPayco && !o.paymentRef) o.paymentRef = o.refPayco;
       delete o.refPayco;
     }
-  } catch {
-    store = { codes: {}, history: [], orders: {} }; // Primer arranque o archivo ilegible.
+  } catch (err) {
+    // Primer arranque (no hay archivo) o archivo ilegible: en ese caso se aparta una copia y se avisa.
+    keepDamagedFile(STORE_PATH, 'membresías, códigos y pagos', err);
+    store = { codes: {}, history: [], orders: {} };
   }
   return store;
 }

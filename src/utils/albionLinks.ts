@@ -11,6 +11,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { keepDamagedFile } from './damagedFiles';
 import { AlbionRoleRule, AlbionSettings, GuildConfig } from '../types/ping';
 import type { AlbionServer } from './albion';
 
@@ -101,7 +102,7 @@ function load(guildId: string): GuildLinks {
       data.sync ||= { guildCounts: {} };
       data.sync.guildCounts ||= {};
     } catch (err) {
-      console.error(`Vínculos de Albion de ${guildId} dañados; se empieza de cero:`, err);
+      keepDamagedFile(file, `vínculos de Albion de ${guildId}`, err);
     }
   }
   cache.set(guildId, data);

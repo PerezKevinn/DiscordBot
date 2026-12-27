@@ -41,6 +41,7 @@ import {
   defaultMentionFor,
 } from '../utils/panelBuilder';
 import { buildPingMessagePayload } from '../utils/pingBuilder';
+import { coalesceRedraw } from '../utils/redrawQueue';
 import { generateBuildCard } from '../utils/buildCard';
 import { cleanupPingChannels, deletePingMessage } from '../utils/pingSweeper';
 import { isPingChannel, missingPingPermissions, pingChannelCandidates, type PingChannelSource } from '../utils/pingChannel';
@@ -119,7 +120,8 @@ function fallbackContentConfig(ping: ActivePing): ContentTypeConfig {
   };
 }
 
-// Redibuja el mensaje público del ping tras un cambio de roster o de estado.
+// Redibuja el mensaje público del ping tras un cambio de roster o de estado. Los cambios simultáneos
+// comparten redibujo (ver redrawQueue).
 async function refreshActivePingMessage(interaction: Interaction, config: GuildConfig, ping: ActivePing) {
   if (ping.messageDeleted) return;
 
@@ -132,7 +134,12 @@ async function refreshActivePingMessage(interaction: Interaction, config: GuildC
     await interaction.deferUpdate();
     deferredHere = true;
   }
+  await coalesceRedraw(ping.id, () => drawPingMessage(interaction, config, ping, fromPingMessage, deferredHere));
+}
 
+async function drawPingMessage(interaction: Interaction, config: GuildConfig, ping: ActivePing, fromPingMessage: boolean, deferredHere: boolean) {
+  // Pudo borrarse mientras esperaba turno.
+  if (ping.messageDeleted) return;
   const contentConfig = ConfigManager.getContentType(config.guildId, ping.contentTypeId) || fallbackContentConfig(ping);
   // Si alguien borró a mano la voz temporal, se deja de enlazar.
   if (ping.voiceChannelId && interaction.guild && !interaction.guild.channels.cache.has(ping.voiceChannelId)) {

@@ -14,6 +14,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { keepDamagedFile } from './damagedFiles';
 import { ActivePing, GuildConfig, PointsSettings } from '../types/ping';
 import { fromTier, getLimits } from './plans';
 
@@ -97,7 +98,7 @@ function load(guildId: string): GuildPoints {
       data = JSON.parse(fs.readFileSync(file, 'utf-8')) as GuildPoints;
       data.awards ||= [];
     } catch (err) {
-      console.error(`Puntos de ${guildId} dañados; se empieza de cero:`, err);
+      keepDamagedFile(file, `puntos de ${guildId}`, err);
     }
   }
   cache.set(guildId, data);

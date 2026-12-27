@@ -25,6 +25,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { keepDamagedFile } from './damagedFiles';
 import { BankSettings, GuildConfig } from '../types/ping';
 import { formatSilver, parseSilver } from './loot';
 import { fromTier, getLimits } from './plans';
@@ -145,7 +146,7 @@ function load(guildId: string): GuildBank {
     try {
       data = migrate({ ...data, ...(JSON.parse(fs.readFileSync(file, 'utf-8')) as Partial<GuildBank>) });
     } catch (err) {
-      console.error(`Banco de ${guildId} dañado; se empieza de cero:`, err);
+      keepDamagedFile(file, `banco de ${guildId}`, err);
     }
   }
   cache.set(guildId, data);

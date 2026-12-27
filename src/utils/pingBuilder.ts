@@ -12,7 +12,7 @@ import {
   StringSelectMenuOptionBuilder,
 } from 'discord.js';
 import { ActivePing, ContentTypeConfig, GuildConfig, RoleTemplate, RosterSlotUser } from '../types/ping';
-import { generatePingBanner } from './canvasGenerator';
+import { generatePingBanner, PING_BANNER_LABELS_ES } from './canvasGenerator';
 import { botBrandName, brandForRender, getLimits } from './plans';
 import { fitEmbed, splitRoleLabel } from './ui';
 import { isPartyFull, joinGoesToBench, partyJoined, partyMax } from './party';
@@ -72,8 +72,9 @@ export async function buildPingMessagePayload(
 ) {
   const guildConfig = brandForRender(rawConfig);
   const limits = getLimits(rawConfig);
-  const bannerBuffer = await generatePingBanner(ping, contentConfig, guildConfig);
-  const attachmentName = `ping-${ping.id}.png`;
+  // WebP: pesa unas 6 veces menos que el PNG y se sube en cada cambio del roster.
+  const bannerBuffer = await generatePingBanner(ping, contentConfig, guildConfig, PING_BANNER_LABELS_ES, 'webp');
+  const attachmentName = `ping-${ping.id}.webp`;
   const attachment = new AttachmentBuilder(bannerBuffer, { name: attachmentName });
 
   const totalJoined = partyJoined(ping);

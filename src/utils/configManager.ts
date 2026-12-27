@@ -16,6 +16,7 @@ import { evictTickets, purgeTickets } from './tickets';
 import { evictLinks, purgeLinks } from './albionLinks';
 import { purgeKillfeed } from './killfeed';
 import { purgeRoutes } from './routes';
+import { keepDamagedFile, purgeDamagedFiles } from './damagedFiles';
 import { evictRegears, purgeRegears } from './regear';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
@@ -252,8 +253,9 @@ export class ConfigManager {
     if (fs.existsSync(file)) {
       try {
         pings = JSON.parse(fs.readFileSync(file, 'utf-8'));
-      } catch {
-        pings = {}; // Archivo dañado: se empieza de cero en vez de tumbar el bot.
+      } catch (err) {
+        keepDamagedFile(file, `pings de ${guildId}`, err);
+        pings = {}; // Se empieza de cero en vez de tumbar el bot.
       }
     }
     pingsCache.set(guildId, pings);
@@ -389,5 +391,6 @@ export class ConfigManager {
     purgeRegears(guildId);
     purgeBank(guildId);
     purgeRoutes(guildId);
+    purgeDamagedFiles(guildId);
   }
 }

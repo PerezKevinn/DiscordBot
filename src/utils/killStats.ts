@@ -9,6 +9,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { keepDamagedFile } from './damagedFiles';
 import { KillEvent } from './albion';
 
 const DIR = path.join(process.cwd(), 'data', 'albion', 'killstats');
@@ -147,7 +148,7 @@ function load(guildId: string): StatsFile {
     if (fs.existsSync(f)) data = JSON.parse(fs.readFileSync(f, 'utf-8')) as StatsFile;
     data.events ||= [];
   } catch (err) {
-    console.error(`Estadísticas del killboard de ${guildId} dañadas; se empieza de cero:`, err);
+    keepDamagedFile(fileFor(guildId), `estadísticas del killboard de ${guildId}`, err);
     data = { events: [] };
   }
   files.set(guildId, data);

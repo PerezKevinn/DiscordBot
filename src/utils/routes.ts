@@ -10,6 +10,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { keepDamagedFile } from './damagedFiles';
 import { ROYAL_CITIES, searchZones, STATIC_LINKS, Zone, zoneById, zoneByName } from '../data/zones';
 
 const DIR = path.join(process.cwd(), 'data', 'routes');
@@ -257,7 +258,7 @@ function load(guildId: string): RoutesFile {
       const f = fileFor(guildId);
       if (fs.existsSync(f)) data = { ...data, ...(JSON.parse(fs.readFileSync(f, 'utf-8')) as RoutesFile) };
     } catch (err) {
-      console.error(`Rutas de ${guildId} dañadas; se empieza de cero:`, err);
+      keepDamagedFile(fileFor(guildId), `rutas de ${guildId}`, err);
     }
     files.set(guildId, data);
   }
