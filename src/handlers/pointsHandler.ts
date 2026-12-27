@@ -5,6 +5,7 @@
  * oficial con Gestionar canales) puede cambiarlos uno a uno, poner a todos igual o añadir a alguien
  * que no se anotó. Al guardar se publica un resumen en el canal del ping.
  */
+import { langOf, t } from '../utils/i18n';
 import {
   ActionRowBuilder,
   AutocompleteInteraction,
@@ -58,7 +59,7 @@ const draftKey = (guildId: string, pingId: string, userId: string) => `${guildId
 /** Botón "Repartir puntos" para un ping terminado, o null si los puntos están desactivados o el ping no está cerrado. */
 export function pointsButton(config: GuildConfig, ping: ActivePing): ButtonBuilder | null {
   if (!pointsSettings(config).enabled || ping.status !== 'CLOSED') return null;
-  return new ButtonBuilder().setCustomId(`pts_open:${ping.id}`).setLabel('Repartir puntos').setEmoji('🏆').setStyle(ButtonStyle.Success);
+  return new ButtonBuilder().setCustomId(`pts_open:${ping.id}`).setLabel(t(langOf(config), 'Repartir puntos', 'Distribuir pontos')).setEmoji('🏆').setStyle(ButtonStyle.Success);
 }
 
 // Puede repartir el Caller del ping o quien tenga Gestionar canales.

@@ -5,19 +5,17 @@
  * - Cada servidor nuevo o que expulsa al bot se cuenta por día.
  * - Los lunes se manda el resumen de la semana al canal de alertas (ALERT_WEBHOOK_URL).
  *
- * Solo se guardan totales por día en data/crecimiento.json: ni IPs ni usuarios. Discord no dice de
+ * Solo se guardan totales por día en SQLite (documento 'crecimiento' de docStore): ni IPs ni usuarios. Discord no dice de
  * qué enlace viene cada servidor, así que clics e instalaciones se comparan por fechas.
  */
-import fs from 'fs';
-import path from 'path';
 import { Client } from 'discord.js';
 import { reportInfo } from './alerts';
-import { keepDamagedFile } from './damagedFiles';
+import { keepDamagedDoc } from './damagedFiles';
+import { readDoc, SINGLE, writeDoc } from './docStore';
 
-const STORE = path.join(process.cwd(), 'data', 'crecimiento.json');
 const DAY_MS = 24 * 60 * 60 * 1000;
 const KEEP_DAYS = 400;
-/** Orígenes distintos por día como mucho: la ruta es pública y no debe poder llenar el archivo. */
+/** Orígenes distintos por día como mucho: la ruta es pública y no debe poder llenar el documento. */
 const MAX_SOURCES_PER_DAY = 40;
 export const SOURCE_RE = /^[a-z0-9-]{2,24}$/;
 
@@ -25,7 +23,6 @@ export const SOURCE_RE = /^[a-z0-9-]{2,24}$/;
 const MILESTONES: Array<[number, string]> = [
   [75, 'Ya puedes pedir la verificación del bot en el Developer Portal. Hazlo cuanto antes: sin verificar, Discord no deja pasar de 100 servidores.'],
   [90, 'Quedan 10 servidores para el límite de los bots sin verificar. Si no has pedido la verificación, es urgente.'],
-  [500, 'Buen momento para pasar los datos de archivos JSON a una base de datos SQLite.'],
 ];
 
 interface Day {
@@ -45,9 +42,9 @@ function load(): Store {
   if (store) return store;
   store = { days: {}, milestones: [] };
   try {
-    if (fs.existsSync(STORE)) store = { ...store, ...(JSON.parse(fs.readFileSync(STORE, 'utf-8')) as Partial<Store>) };
+    store = { ...store, ...readDoc<Partial<Store>>('crecimiento') };
   } catch (err) {
-    keepDamagedFile(STORE, 'crecimiento', err);
+    keepDamagedDoc('crecimiento', undefined, 'crecimiento', err);
   }
   return store;
 }
@@ -57,9 +54,7 @@ function save() {
   const keys = Object.keys(s.days).sort();
   for (const k of keys.slice(0, Math.max(0, keys.length - KEEP_DAYS))) delete s.days[k];
   try {
-    fs.mkdirSync(path.dirname(STORE), { recursive: true });
-    fs.writeFileSync(`${STORE}.tmp`, JSON.stringify(s), 'utf-8');
-    fs.renameSync(`${STORE}.tmp`, STORE);
+    writeDoc('crecimiento', SINGLE, s);
   } catch (err) {
     console.error('No se pudo guardar el crecimiento:', err);
   }

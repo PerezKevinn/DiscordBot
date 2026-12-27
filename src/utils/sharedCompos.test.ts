@@ -18,7 +18,8 @@ before(async () => {
   S = await import('./sharedCompos');
 });
 
-after(() => {
+after(async () => {
+  (await import('./db')).closeDb(); // Windows no deja borrar la carpeta con la base abierta.
   process.chdir(originalCwd);
   fs.rmSync(tmp, { recursive: true, force: true });
 });

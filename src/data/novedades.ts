@@ -212,4 +212,43 @@ export const NOVEDADES: Novedad[] = [
       'Configúralo en el panel → **Contenidos y builds**: https://panel.massup.shop',
     ].join('\n'),
   },
+  {
+    id: '2026-12-18-rival',
+    title: '🛡️ Nuevo: /rival, conoce a tu enemigo',
+    body: [
+      'Escribe `/rival` y el nombre de un gremio de Albion y MassUp te arma su informe con sus últimas kills del killboard:',
+      '🕒 **Cuándo salen**: sus horas de más actividad (hora del juego)',
+      '🗡️ **Qué usan**: las armas que más llevan',
+      '☠️ **Quién es peligroso**: sus jugadores con más kills',
+      '🎯 **Cómo juegan**: gankeo, grupos o masa, IP media y a qué gremios cazan',
+      '⚖️ **Cómo les va contra ellos**: si tienes el killboard activo, kills, muertes, plata y quién los caza más en el último mes',
+    ].join('\n'),
+  },
+  {
+    id: '2026-12-18-red-de-gremios',
+    title: '🌐 Nuevo: la red de gremios MassUp',
+    body: [
+      'Todos los servidores con MassUp ahora comparten un tablón. Busca mercenarios para tu ZvZ, ofrece a tu gente, propone alianzas o NAP, o recluta jugadores, y tu anuncio llega a los gremios de tu servidor de Albion.',
+      '',
+      '⚙️ Un admin elige el canal de la red con `/red configurar canal` (y qué tipos de anuncio quiere recibir)',
+      '📢 Publica con `/red publicar`: tipo, mensaje y, si quieres, hora, IP mínima, plazas y pago',
+      '📨 Quien pulse **Me interesa** te llega por privado para que hablen',
+      '🛡️ Sin enlaces ni invitaciones, los anuncios duran 24 h y se pueden reportar',
+      '',
+      'Anuncios abiertos a la vez: 🪵 Aprendiz 1 · ⚔️ Adepto 2 · 🛡️ Maestro 3 · 👑 Anciano 5.',
+    ].join('\n'),
+  },
+  {
+    id: '2026-12-18-portugues',
+    title: '🇧🇷 MassUp ahora habla portugués',
+    body: [
+      'Un admin escribe `/idioma` y elige **Português**, y el bot responde en portugués en ese servidor:',
+      '📣 El mensaje del ping, el banner, el menú de roles y los botones',
+      '👑 El Mando del Caller y el asistente de `/ping`',
+      '🖥️ El panel fijo de Callers y la bienvenida',
+      '',
+      'Los servidores nuevos con Discord en portugués de Brasil ya empiezan en portugués. Los contenidos y roles que creaste en el panel no cambian.',
+      '¿Conoces un gremio brasileño? Pásales el bot. 🙌',
+    ].join('\n'),
+  },
 ];

@@ -20,6 +20,7 @@ import { alertSettings, PANEL_PRESET_BUTTONS, usablePresets } from './guildAlert
 import { effectiveCallerPanel } from './callerPanel';
 import { getLimits } from './plans';
 import { previewPingChannel } from './pingChannel';
+import { Lang, langOf, t } from './i18n';
 
 /** customId del botón 🚨 del panel de Callers (lo atiende handlers/alertHandler.ts). */
 export const ALERT_BUTTON_ID = 'alr_open';
@@ -75,10 +76,10 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
  * Menús de hora y minuto (UTC) con `slot` preseleccionado. Los usa el Mando del Caller
  * para cambiar la hora de un ping ya publicado; los ids los pone quien llama.
  */
-export function utcTimeSelects(hourCustomId: string, minuteCustomId: string, slot: { hour: number; minute: number }) {
+export function utcTimeSelects(hourCustomId: string, minuteCustomId: string, slot: { hour: number; minute: number }, lang: Lang = 'es') {
   const hour = new StringSelectMenuBuilder()
     .setCustomId(hourCustomId)
-    .setPlaceholder('Hora de salida (UTC)')
+    .setPlaceholder(t(lang, 'Hora de salida (UTC)', 'Hora de saída (UTC)'))
     .addOptions(
       HOUR_OPTIONS.map((h) =>
         new StringSelectMenuOptionBuilder().setLabel(`${pad2(h)}:xx UTC`).setValue(String(h)).setDefault(h === slot.hour)
@@ -86,7 +87,7 @@ export function utcTimeSelects(hourCustomId: string, minuteCustomId: string, slo
     );
   const minute = new StringSelectMenuBuilder()
     .setCustomId(minuteCustomId)
-    .setPlaceholder('Minuto')
+    .setPlaceholder(t(lang, 'Minuto', 'Minuto'))
     .addOptions(
       MINUTE_OPTIONS.map((m) =>
         new StringSelectMenuOptionBuilder()
@@ -107,8 +108,9 @@ export function utcTimeSelects(hourCustomId: string, minuteCustomId: string, slo
  */
 export function buildFixedCallerPanel(config: GuildConfig) {
   const p = effectiveCallerPanel(config);
+  const lang = langOf(config);
   const alerts = p.showAlertButton && alertSettings(config).enabled;
-  const embed = baseEmbed(config, 'Mesa de Callers')
+  const embed = baseEmbed(config, t(lang, 'Mesa de Callers', 'Mesa de Callers'))
     .setTitle(p.title.slice(0, 256))
     .setDescription(p.description.slice(0, 4000));
   if (p.color) embed.setColor(hexToInt(p.color));
@@ -125,7 +127,7 @@ export function buildFixedCallerPanel(config: GuildConfig) {
     const half = Math.ceil(lines.length / 2);
     const cols = [lines.slice(0, half), lines.slice(half)].filter((c) => c.length);
     cols.forEach((col, i) =>
-      embed.addFields({ name: i === 0 ? 'Contenidos' : '​', value: col.join('\n').slice(0, 1024), inline: true })
+      embed.addFields({ name: i === 0 ? t(lang, 'Contenidos', 'Conteúdos') : '​', value: col.join('\n').slice(0, 1024), inline: true })
     );
   }
 
@@ -149,7 +151,7 @@ export function buildFixedCallerPanel(config: GuildConfig) {
   // La configuración (contenidos, compos, builds, avisos) se hace en el panel web.
   const url = p.showPanelLink ? panelUrl(config.guildId, 'contenidos') : null;
   if (url) {
-    row.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(url).setLabel('Configurar').setEmoji('🖥️'));
+    row.addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(url).setLabel(t(lang, 'Configurar', 'Configurar')).setEmoji('🖥️'));
   }
 
   // Plantillas de alerta como botones: un clic y sale la alerta.
@@ -183,44 +185,58 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
   const slot = draftSlot(draft);
   const startUnix = nextUtcStartUnix(slot);
   const editUrl = panelUrl(config.guildId, 'contenidos');
+  const lang = langOf(config);
   const mention = effectiveMention(draft, config);
+  const noMention = t(lang, 'Sin aviso', 'Sem aviso');
+  const notice = t(lang, 'Aviso', 'Aviso');
   const mentionText =
-    mention === 'ROLE' && pingRoleId ? `<@&${pingRoleId}>` : mention === 'EVERYONE' ? '📢 @everyone' : mention === 'HERE' ? '📣 @here' : '🔕 Sin aviso';
+    mention === 'ROLE' && pingRoleId ? `<@&${pingRoleId}>` : mention === 'EVERYONE' ? '📢 @everyone' : mention === 'HERE' ? '📣 @here' : `🔕 ${noMention}`;
   const mentionLabel =
-    mention === 'ROLE' ? 'Aviso: rol' : mention === 'EVERYONE' ? 'Aviso: @everyone' : mention === 'HERE' ? 'Aviso: @here' : 'Sin aviso';
+    mention === 'ROLE' ? `${notice}: ${t(lang, 'rol', 'cargo')}` : mention === 'EVERYONE' ? `${notice}: @everyone` : mention === 'HERE' ? `${notice}: @here` : noMention;
 
   // El canal lo fija un admin en el panel para cada contenido; aquí solo se muestra.
   // Si un canal configurado ya no existe o al bot le faltan permisos, se avisa antes de publicar.
   const where = previewPingChannel(config, content.id, guild);
   const channelText = [
-    where.source === 'here' ? 'Este canal' : where.source === 'content' ? `<#${where.channelId}>` : `<#${where.channelId}>\n-# Por defecto`,
-    where.skipped === 'content' ? '⚠️ El canal de este contenido ya no existe' : where.skipped === 'default' ? '⚠️ El canal por defecto ya no existe' : '',
-    where.missing.length ? `⚠️ Me faltan permisos: ${where.missing.join(', ')}` : '',
+    where.source === 'here' ? t(lang, 'Este canal', 'Este canal') : where.source === 'content' ? `<#${where.channelId}>` : `<#${where.channelId}>\n-# ${t(lang, 'Por defecto', 'Padrão')}`,
+    where.skipped === 'content'
+      ? t(lang, '⚠️ El canal de este contenido ya no existe', '⚠️ O canal deste conteúdo não existe mais')
+      : where.skipped === 'default'
+        ? t(lang, '⚠️ El canal por defecto ya no existe', '⚠️ O canal padrão não existe mais')
+        : '',
+    where.missing.length ? `${t(lang, '⚠️ Me faltan permisos', '⚠️ Me faltam permissões')}: ${where.missing.join(', ')}` : '',
   ]
     .filter(Boolean)
     .join('\n');
 
-  const embed = baseEmbed(config, 'Nuevo ping')
+  const voice = t(lang, 'Voz temporal', 'Voz temporária');
+  const embed = baseEmbed(config, t(lang, 'Nuevo ping', 'Novo ping'))
     .setColor(hexToInt(content.accentColor))
     .setTitle(`${content.emoji}  ${content.name.toUpperCase()}`.slice(0, 256))
-    .setDescription('-# Solo tú ves esto. Elige contenido y hora de salida en **UTC**, y pulsa **Publicar ping**.')
+    .setDescription(
+      t(
+        lang,
+        '-# Solo tú ves esto. Elige contenido y hora de salida en **UTC**, y pulsa **Publicar ping**.',
+        '-# Só você vê isto. Escolha o conteúdo e a hora de saída em **UTC**, e clique em **Publicar ping**.'
+      )
+    )
     .addFields(
-      { name: '⏰ Salida', value: `**${formatUtc(slot)}**
-<t:${startUnix}:t> tu hora · <t:${startUnix}:R>`, inline: true },
-      { name: '📍 Masa en', value: content.defaultZone || '—', inline: true },
+      { name: `⏰ ${t(lang, 'Salida', 'Saída')}`, value: `**${formatUtc(slot)}**
+<t:${startUnix}:t> ${t(lang, 'tu hora', 'seu horário')} · <t:${startUnix}:R>`, inline: true },
+      { name: `📍 ${t(lang, 'Masa en', 'Mass em')}`, value: content.defaultZone || '—', inline: true },
       { name: '🛡️ IP / Build', value: content.defaultGearTier || '—', inline: true },
-      { name: '🐎 Montura', value: content.defaultMount || '—', inline: true },
-      { name: '🔔 Aviso', value: mentionText, inline: true },
+      { name: `🐎 ${t(lang, 'Montura', 'Montaria')}`, value: content.defaultMount || '—', inline: true },
+      { name: `🔔 ${notice}`, value: mentionText, inline: true },
       { name: '📺 Canal', value: channelText, inline: true },
       {
         name: '🔊 Extras',
-        value: `${content.createVoice !== false ? `✅ Voz temporal (${voiceLimitLabel(content.voiceLimit, roles, content.partySize)})` : '❌ Voz temporal'} · ${content.createThread !== false ? '✅' : '❌'} Hilo de builds`,
+        value: `${content.createVoice !== false ? `✅ ${voice} (${voiceLimitLabel(content.voiceLimit, roles, content.partySize)})` : `❌ ${voice}`} · ${content.createThread !== false ? '✅' : '❌'} ${t(lang, 'Hilo de builds', 'Tópico de builds')}`,
         inline: false,
       }
     );
 
   embed.addFields({
-    name: `👥 Compo${slots ? ` · party de ${slots}` : ''}`,
+    name: `👥 Compo${slots ? ` · party ${t(lang, 'de', 'de')} ${slots}` : ''}`,
     value: formatCompo(roles).slice(0, 1024),
     inline: false,
   });
@@ -228,13 +244,21 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
   embed.addFields({
     name: '​',
     value: pingRoleId
-      ? '-# Pulsa **🔔 Aviso** para cambiar a quién se menciona: el rol, @everyone, @here o nadie.\n-# El canal de cada contenido lo elige un admin en el panel web (`/panel` → Contenidos).'
-      : '-# Pulsa **🔔 Aviso** para mencionar a @everyone o @here. Un admin puede poner un rol de aviso a este contenido en el panel web (`/panel`).\n-# El canal de cada contenido lo elige un admin en el panel web (`/panel` → Contenidos).',
+      ? t(
+          lang,
+          '-# Pulsa **🔔 Aviso** para cambiar a quién se menciona: el rol, @everyone, @here o nadie.\n-# El canal de cada contenido lo elige un admin en el panel web (`/panel` → Contenidos).',
+          '-# Clique em **🔔 Aviso** para mudar quem é mencionado: o cargo, @everyone, @here ou ninguém.\n-# O canal de cada conteúdo é escolhido por um admin no painel web (`/panel` → Conteúdos).'
+        )
+      : t(
+          lang,
+          '-# Pulsa **🔔 Aviso** para mencionar a @everyone o @here. Un admin puede poner un rol de aviso a este contenido en el panel web (`/panel`).\n-# El canal de cada contenido lo elige un admin en el panel web (`/panel` → Contenidos).',
+          '-# Clique em **🔔 Aviso** para mencionar @everyone ou @here. Um admin pode definir um cargo de aviso para este conteúdo no painel web (`/panel`).\n-# O canal de cada conteúdo é escolhido por um admin no painel web (`/panel` → Conteúdos).'
+        ),
   });
 
   const contentSelect = new StringSelectMenuBuilder()
     .setCustomId('wizard_select_content')
-    .setPlaceholder('¿Qué contenido sale?');
+    .setPlaceholder(t(lang, '¿Qué contenido sale?', 'Qual conteúdo vai sair?'));
   for (const c of config.contentTypes.slice(0, 25)) {
     const opt = new StringSelectMenuOptionBuilder()
       .setLabel(c.name.slice(0, 100))
@@ -248,7 +272,7 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
 
   const hourSelect = new StringSelectMenuBuilder()
     .setCustomId('wizard_select_hour')
-    .setPlaceholder('Hora de salida (UTC)')
+    .setPlaceholder(t(lang, 'Hora de salida (UTC)', 'Hora de saída (UTC)'))
     .addOptions(
       HOUR_OPTIONS.map((h) =>
         new StringSelectMenuOptionBuilder()
@@ -261,7 +285,7 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
 
   const minuteSelect = new StringSelectMenuBuilder()
     .setCustomId('wizard_select_minute')
-    .setPlaceholder('Minuto')
+    .setPlaceholder(t(lang, 'Minuto', 'Minuto'))
     .addOptions(
       MINUTE_OPTIONS.map((m) =>
         new StringSelectMenuOptionBuilder()
@@ -288,9 +312,9 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
           .setLabel(mentionLabel)
           .setEmoji(mention === 'NONE' ? '🔕' : '🔔')
           .setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId('wizard_btn_cancel').setLabel('Cancelar').setStyle(ButtonStyle.Danger),
+        new ButtonBuilder().setCustomId('wizard_btn_cancel').setLabel(t(lang, 'Cancelar', 'Cancelar')).setStyle(ButtonStyle.Danger),
         ...(editUrl
-          ? [new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(editUrl).setLabel('Editar contenido').setEmoji('🖥️')]
+          ? [new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(editUrl).setLabel(t(lang, 'Editar contenido', 'Editar conteúdo')).setEmoji('🖥️')]
           : [])
       ),
     ],

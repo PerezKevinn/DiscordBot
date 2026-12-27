@@ -45,6 +45,20 @@ Más módulos de gestión de gremio irán sumándose.
   muertes en el killboard que caen en la salida (de 30 min antes de la hora de salida a 30 min después del GG), compara
   el equipo perdido con la build de su rol y sus swaps y con el tier del ping, y manda la solicitud al canal de regear.
   Los oficiales la aprueban o rechazan y la marcan como entregada en Discord o en el panel. La API no da el mapa de la muerte.
+- **Gremios rivales (`/rival`):** pide las últimas kills del gremio (hasta 153, la misma ruta `/events?guildId` del
+  killboard) y saca sus horas de actividad en UTC, armas más usadas, jugadores con más kills, tamaño de grupo, IP media
+  y los gremios a los que caza. Si el servidor tiene el killboard activo, añade el cara a cara de los últimos 35 días
+  (sale de `killstats`). La API solo da las kills del gremio, no sus muertes. Cada gremio se guarda 20 min en memoria;
+  no se escribe nada en la base.
+- **Red de gremios (`/red`):** tablón compartido entre los servidores con MassUp. Un servidor elige su canal de la
+  red con `/red configurar` (y qué tipos recibe) y desde entonces puede publicar con `/red publicar`: busco
+  mercenarios, ofrezco mercenarios, alianza o NAP, o reclutamiento. Cada anuncio llega al canal de la red de los
+  servidores del mismo servidor de Albion (el de los vínculos de Albion), dura 24 h y sale con *Me interesa*, que
+  avisa por privado a quien publicó con el usuario y el servidor del interesado, y *Reportar*. El texto se limpia de
+  enlaces, invitaciones y menciones. Anuncios abiertos a la vez: 1 gratis, 2 Adepto, 3 Maestro y 5 Anciano, con 10 min
+  entre dos anuncios del mismo servidor. Con reportes de 3 servidores distintos el anuncio se retira solo, y cada reporte
+  llega a `ALERT_WEBHOOK_URL`. El dueño del bot modera con `/red-admin vetar|permitir|quitar`. Al cerrarse, caducar o
+  retirarse, el bot quita los botones de todas las copias. Tablas `network_*` de la base (esquema v3).
 - **Ficha de Albion:** sale de la API pública del juego (gameinfo). Los gremios anteriores se sacan de los últimos
   kills y muertes del jugador y de lo que el bot ha visto en consultas anteriores (`data/albion/players.json`).
 
@@ -69,6 +83,8 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 | `/banco saldo\|ranking\|historial\|retirar\|transferir\|tesoreria` | Todos | Banco del gremio con dos saldos: 🪙 plata (sus retiros salen de la tesorería) y 🎒 loot (se paga con items en el juego). `retirar` y `transferir` tienen la opción `tipo` (plata o loot) |
 | `/banco depositar\|loot\|ajustar` | Banqueros | Depósito de plata, loot con signo (`+5m`, `-1m`) y ajuste de plata |
 | `/stats personaje [servidor]` | Todos | Ficha de Albion de un jugador |
+| `/rival gremio [servidor]` | Todos | Informe de un gremio rival: horas de actividad, armas, jugadores peligrosos, a quién caza y, con el killboard activo, cómo nos va contra él |
+| `/red publicar\|cerrar\|configurar` | Gestionar servidor o Caller (configurar: Gestionar servidor) | Red de gremios MassUp: anuncios entre servidores con el bot |
 | `/vincular personaje [servidor]` | Todos | Vincula tu Discord con tu personaje de Albion (roles automáticos del gremio) |
 | `/desvincular` | Todos | Quita tu vínculo y los roles de Albion |
 | `/regear [salida] [evento]` | Vinculados | Pide el regear de una muerte (también con el botón 🩹 del ping) |
@@ -78,6 +94,7 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 | `/votar` | Todos | Enlaces para votar por el bot en top.gg y otros directorios, y cuándo puedes volver a votar |
 | `/canjear` | Gestionar servidor | Canjea un código de Premium |
 | `/plan-admin` | Solo `BOT_OWNER_ID`, solo en tu servidor | Da o quita Premium a un servidor |
+| `/red-admin vetar\|permitir\|quitar` | Solo `BOT_OWNER_ID`, solo en tu servidor | Saca o devuelve un servidor a la red de gremios y retira anuncios |
 
 `@here` / `@everyone` solo aparecen en el asistente para quien ya tiene ese permiso en Discord.
 
@@ -147,19 +164,35 @@ Opcionales en el `.env` (ver `deploy/README-despliegue.md`): `ALERT_WEBHOOK_URL`
 
 ## Datos
 
-- `data/guilds/<id>.json`: config de cada servidor (se crea sola al entrar el bot).
-- `data/pings/<id>.json`: pings de cada servidor. Los cerrados se limpian a los 3 días.
-- `data/logos/<id>.png`: logo propio del servidor (Premium).
-- `data/points/<id>.json`: puntos de actividad de cada servidor y las temporadas terminadas (nombre, fechas y la clasificación final, hasta 100 jugadores; se guardan las 50 últimas).
-- `data/regears/<id>.json`: solicitudes de regear con la muerte, el equipo perdido y la salida copiados. Se guardan 2000 como máximo y las cerradas se borran a los 180 días.
-- `data/albion/killfeed.json`: último evento publicado de cada fuente del killboard y los ids recientes, para no repetir, y los resúmenes de batalla abiertos (se cierran a las 2 h sin eventos).
-- `data/albion/killstats/<id>.json`: kills y muertes de los gremios seguidos (jugador, rival, fama y valor) para el resumen semanal. Se guardan 35 días y se borran al purgar el killboard.
-- `data/compos-compartidas.json`: compos compartidas con `/compo` o el panel (roles, cupos, builds, swaps y el nombre del servidor que la compartió) por código. Se borran a los 180 días sin usarse.
-- `data/routes/<id>.json`: portales de Avalon activos del servidor (zonas, cierre e id y apodo de quien lo registró), el mensaje del tablero y las rutas publicadas. Los portales se borran al cerrarse.
-- `data/novedades-publicadas.json` y `data/status-message.json`: novedades ya publicadas y el mensaje de estado que se edita.
-- `data/albion/links/<id>.json`: vínculos Discord–personaje de cada servidor y el resultado de la última revisión de roles.
-- `data/tickets/<id>.json`: tickets de cada servidor. Los cerrados se borran a los 30 días; la transcripción queda en el canal de registro.
-- `data/albion/players.json`: gremios en los que el bot ha visto a cada jugador de Albion (como mucho 20 000 jugadores).
+Todo lo persistente está en una base SQLite, `data/massup.db` (con sus archivos `-wal` y `-shm`; el
+esquema está en `src/utils/db.ts`):
+
+- Tabla `guild_configs`: config de cada servidor (se crea sola al entrar el bot).
+- Tabla `pings`: pings de cada servidor, uno por fila. Los cerrados se limpian a los 3 días.
+- Tabla `documents`: el resto, un documento JSON por espacio y servidor (`src/utils/docStore.ts`):
+  - `points`: puntos de actividad de cada servidor y las temporadas terminadas (nombre, fechas y la clasificación final, hasta 100 jugadores; se guardan las 50 últimas).
+  - `regears`: solicitudes de regear con la muerte, el equipo perdido y la salida copiados. Se guardan 2000 como máximo y las cerradas se borran a los 180 días.
+  - `loot` y `bank`: repartos de loot y banco del gremio.
+  - `killfeed`: último evento publicado de cada fuente del killboard y los ids recientes, para no repetir, y los resúmenes de batalla abiertos (se cierran a las 2 h sin eventos).
+  - `killstats`: kills y muertes de los gremios seguidos (jugador, rival, fama y valor) para el resumen semanal. Se guardan 35 días y se borran al purgar el killboard.
+  - `compos-compartidas`: compos compartidas con `/compo` o el panel (roles, cupos, builds, swaps y el nombre del servidor que la compartió) por código. Se borran a los 180 días sin usarse.
+  - `routes`: portales de Avalon activos del servidor (zonas, cierre e id y apodo de quien lo registró), el mensaje del tablero y las rutas publicadas. Los portales se borran al cerrarse.
+  - `novedades` y `status-message`: novedades ya publicadas y el mensaje de estado que se edita.
+  - `albion-links`: vínculos Discord–personaje de cada servidor y el resultado de la última revisión de roles.
+  - `tickets`: tickets de cada servidor. Los cerrados se borran a los 30 días; la transcripción queda en el canal de registro.
+  - `albion-players`: gremios en los que el bot ha visto a cada jugador de Albion (como mucho 20 000 jugadores).
+  - `memberships`: códigos, órdenes e historial de Premium.
+  - `votes`: votos en los directorios de bots.
+- Tablas `network_posts`, `network_deliveries`, `network_reports`, `network_interest` y `network_bans`: la red de gremios.
+  Los anuncios abiertos duran 24 h y los cerrados o caducados se borran a los 7 días.
+
+Fuera de la base quedan solo archivos binarios: `data/logos/<id>.png` (logo propio del servidor, Premium) y
+`data/cache/` (iconos, se regenera sola).
+
+Hasta diciembre de 2026 cada cosa era un JSON en `data/` (`data/guilds/<id>.json`, `data/points/<id>.json`,
+`data/memberships.json`…). Al arrancar, el bot importa los que queden y mueve los originales a
+`data/json-migrado/`; también se puede hacer a mano con `npm run db:migrate`. Ver la base:
+`sqlite3 data/massup.db` o cualquier visor de SQLite.
 
 La transcripción de los tickets necesita el **Message Content Intent** activado en el Developer Portal
 (Bot > Privileged Gateway Intents). Sin él, Discord devuelve vacío el texto de los mensajes de los usuarios.
@@ -177,8 +210,6 @@ El borrado lo hace `src/utils/dataRetention.ts` cada 6 horas, y también detecta
 - Si existe el `data/config.json` antiguo (versión de un solo servidor), al arrancar se migra a `GUILD_ID`
   como Premium y el original queda renombrado a `.migrated`.
 
-Con muchos servidores conviene pasar este almacenamiento a SQLite o Postgres; todo el acceso a datos
-está en `src/utils/configManager.ts`.
 
 ## Web (inicio, privacidad y términos)
 

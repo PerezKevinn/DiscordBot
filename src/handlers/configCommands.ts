@@ -32,6 +32,7 @@ import {
 import { panelButtonRow, panelUrl } from '../utils/panelLink';
 import { baseEmbed, fitEmbed } from '../utils/ui';
 import { lastVote, VOTE_COOLDOWN_MS, voteLinks } from '../utils/botLists';
+import { Lang, LANG_NAMES, LANGS, t } from '../utils/i18n';
 
 /** /panel: responde con el enlace al panel web del servidor. */
 export async function handlePanelCommand(interaction: ChatInputCommandInteraction) {
@@ -253,6 +254,25 @@ export async function handlePlanAdminCommand(interaction: ChatInputCommandIntera
 }
 
 /** /votar: enlaces para votar por el bot en los directorios activos y cuándo se puede volver a votar. */
+/** /idioma: cambia el idioma de las respuestas del bot en el servidor. */
+export async function handleLanguageCommand(interaction: ChatInputCommandInteraction, config: GuildConfig) {
+  const value = interaction.options.getString('idioma', true);
+  if (!(LANGS as readonly string[]).includes(value)) {
+    await interaction.reply({ content: '❌ Idioma no disponible.', flags: MessageFlags.Ephemeral });
+    return;
+  }
+  config.language = value as Lang;
+  ConfigManager.saveConfig(config);
+  await interaction.reply({
+    content: t(
+      config.language,
+      `✅ Listo: el bot responde en **${LANG_NAMES.es}** en este servidor. Los pings que ya están publicados cambian al anotarse alguien.\n-# Los contenidos y roles que creaste en el panel no se traducen: edítalos ahí si quieres.`,
+      `✅ Pronto: o bot responde em **${LANG_NAMES.pt}** neste servidor. Os pings já publicados mudam quando alguém se inscrever.\n-# Os conteúdos e funções que você criou no painel não são traduzidos: edite-os lá se quiser.`
+    ),
+    flags: MessageFlags.Ephemeral,
+  });
+}
+
 export async function handleVoteCommand(interaction: ChatInputCommandInteraction) {
   const links = voteLinks(interaction.client.user.id);
   if (links.length === 0) {

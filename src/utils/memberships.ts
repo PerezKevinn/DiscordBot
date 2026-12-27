@@ -5,12 +5,10 @@
  *    canjeado o por un paquete pagado con Mercado Pago.
  * Las fuentes no se pisan: cancelar la suscripción no borra los días canjeados, y al revés.
  *
- * Todo cambio queda en el historial de data/memberships.json, junto con los códigos y las órdenes.
+ * Todo cambio queda en el historial (documento 'memberships' de docStore, en SQLite), junto con los códigos y las órdenes.
  * Este módulo también envía los avisos de vencimiento.
  */
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -25,7 +23,7 @@ import { GuildConfig, PaidTier } from '../types/ping';
 import { ConfigManager } from './configManager';
 import { panelUrl } from './panelLink';
 import { reportError } from './alerts';
-import { keepDamagedFile } from './damagedFiles';
+import { keepDamagedDoc } from './damagedFiles';
 import {
   botBrandName,
   convertDuration,
@@ -40,9 +38,9 @@ import {
   tierRank,
   timedTier,
 } from './plans';
+import { readDoc, SINGLE, writeDoc } from './docStore';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const STORE_PATH = path.join(process.cwd(), 'data', 'memberships.json');
 const MAX_HISTORY = 5000;
 // El historial de Premium se guarda 2 años: es lo que dice la política de privacidad.
 const HISTORY_RETENTION_MS = 2 * 365 * DAY_MS;
@@ -145,7 +143,7 @@ let store: Store | null = null;
 function load(): Store {
   if (store) return store;
   try {
-    const raw = JSON.parse(fs.readFileSync(STORE_PATH, 'utf-8')) as Partial<Store>;
+    const raw = readDoc<Partial<Store>>('memberships') ?? {};
     store = { codes: raw.codes ?? {}, history: raw.history ?? [], orders: raw.orders ?? {} };
     // Órdenes de ePayco guardadas con el nombre de campo antiguo.
     for (const o of Object.values(store.orders) as Array<PaymentOrder & { refPayco?: string }>) {
@@ -153,14 +151,14 @@ function load(): Store {
       delete o.refPayco;
     }
   } catch (err) {
-    // Primer arranque (no hay archivo) o archivo ilegible: en ese caso se aparta una copia y se avisa.
-    keepDamagedFile(STORE_PATH, 'membresías, códigos y pagos', err);
+    // Datos ilegibles: se aparta una copia y se avisa.
+    keepDamagedDoc('memberships', undefined, 'membresías, códigos y pagos', err);
     store = { codes: {}, history: [], orders: {} };
   }
   return store;
 }
 
-// Recorta historial y órdenes antes de guardar, para que el archivo no crezca sin límite.
+// Recorta historial y órdenes antes de guardar, para que no crezcan sin límite.
 function persist() {
   const s = load();
   const cutoff = Date.now() - HISTORY_RETENTION_MS;
@@ -170,10 +168,7 @@ function persist() {
     const stale = o.status === 'created' && Date.now() - o.createdAt > 7 * DAY_MS;
     if (stale || o.updatedAt < cutoff) delete s.orders[k];
   }
-  fs.mkdirSync(path.dirname(STORE_PATH), { recursive: true });
-  const tmp = `${STORE_PATH}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(s, null, 2), 'utf-8');
-  fs.renameSync(tmp, STORE_PATH);
+  writeDoc('memberships', SINGLE, s);
 }
 
 function log(event: Omit<MembershipEvent, 'at'> & { at?: number }) {

@@ -63,8 +63,14 @@ también salga del VPS (si se pierde el disco, se pierden las locales):
 3. Pruébalo: `bash deploy/backup.sh`. Tiene que decir «Subida a b2:<bucket>».
 
 El bot avisa en el canal de alertas si la última copia tiene más de 36 h o si solo están en el VPS.
-Para restaurar: para el bot (`pm2 stop massup`), descomprime la copia en `~/massup` con
-`tar -xzf <copia> -C ~/massup` y arráncalo (`pm2 start massup`).
+Para restaurar, con el bot parado (los `-wal` y `-shm` de la base anterior estropearían la restaurada):
+
+```bash
+pm2 stop massup
+mv ~/massup/data ~/data-anterior
+tar -xzf <copia> -C ~/massup
+pm2 start massup
+```
 
 ### De dónde vienen las instalaciones
 
@@ -85,8 +91,9 @@ Tras cada despliegue, el bot publica en un canal las entradas nuevas de `src/dat
    `NEWS_ROLE_ID=<id del rol>`. Reinicia el bot.
 
 La primera vez solo publica la entrada más reciente; las anteriores se dan por publicadas. Lo ya
-publicado se guarda en `data/novedades-publicadas.json`: si borras ese archivo, la próxima vez
-vuelve a publicar la más reciente.
+publicado se guarda en la base SQLite (documento `novedades`): si lo borras, la próxima vez vuelve
+a publicar la más reciente. Con el bot parado:
+`sqlite3 ~/massup/data/massup.db "DELETE FROM documents WHERE namespace = 'novedades'"`.
 
 ## 4. Estado del bot en Discord
 
@@ -100,7 +107,7 @@ que Discord recalcula solo: si pasa de unos minutos, algo va mal.
    mensajes.
 3. En el `.env` del VPS añade `STATUS_CHANNEL_ID=<id del canal>` y reinicia el bot.
 
-El id del mensaje se guarda en `data/status-message.json`. Si borras el mensaje, el bot publica
+El id del mensaje se guarda en la base SQLite (documento `status-message`). Si borras el mensaje, el bot publica
 otro en el siguiente minuto. Para avisos cuando el bot está caído de verdad, usa además el monitor
 de caídas (sección 5).
 

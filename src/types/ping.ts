@@ -1,3 +1,4 @@
+import type { Lang } from '../utils/i18n';
 /**
  * Tipos compartidos del bot: config de cada servidor, plantillas de contenido, pings y borradores.
  * Se guardan tal cual en data/ como JSON, así que un campo obligatorio nuevo obliga a migrar los
@@ -116,7 +117,7 @@ export interface GuildSubscription {
 }
 
 /**
- * Configuración de un servidor de Discord, guardada en data/guilds/<guildId>.json.
+ * Configuración de un servidor de Discord, guardada en SQLite (tabla guild_configs de data/massup.db).
  */
 export interface GuildConfig {
   guildId: string;
@@ -178,6 +179,8 @@ export interface GuildConfig {
   albion?: AlbionSettings;
   /** Feed de kills y muertes del killboard (ver utils/killfeed.ts). Sin valor, desactivado. */
   killfeed?: KillfeedSettings;
+  /** Red de gremios MassUp (ver utils/network.ts). Sin canal, el servidor no participa. */
+  network?: NetworkSettings;
   /** Solicitudes de regear (ver utils/regear.ts). Sin valor, desactivado. */
   regear?: RegearSettings;
   /** Banco del gremio (ver utils/bank.ts). Sin valor se usan los valores por defecto. */
@@ -189,6 +192,8 @@ export interface GuildConfig {
   /** Rutas: canal fijo, rol que registra portales y HO del gremio (ver utils/routes.ts). */
   routes?: RouteSettings;
   contentTypes: ContentTypeConfig[];
+  /** Idioma de las respuestas del bot (ver utils/i18n.ts). Sin valor, español. */
+  language?: Lang;
   /** Versión de la corrección a nombres oficiales del juego ya aplicada (ver data/gameNames.ts). */
   namesVersion?: number;
   createdAt: number;
@@ -468,6 +473,17 @@ export interface KillfeedSettings {
   linkedOnly: boolean;
   /** Seguir también a los vinculados que no están en esos gremios (Premium). */
   includeLinked: boolean;
+}
+
+/** Tipos de anuncio de la red de gremios. */
+export type NetworkKind = 'mercs_wanted' | 'mercs_offer' | 'alliance' | 'recruit';
+
+/** Ajustes de la red de gremios de un servidor. Sin canal, el servidor no participa. */
+export interface NetworkSettings {
+  /** Canal donde llegan los anuncios de los demás servidores. */
+  channelId?: string;
+  /** Tipos de anuncio que recibe; vacío o sin valor = todos. */
+  kinds?: NetworkKind[];
 }
 
 /** Ajustes de las rutas de un servidor. */

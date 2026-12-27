@@ -6,20 +6,18 @@
  *   El número de servidores se envía al arrancar y cada 30 min, solo si ha cambiado (o cada 6 h aunque no).
  * - Votos: top.gg y discordbotlist.com llaman a <PANEL_URL>/webhooks/topgg y /webhooks/dbl con la clave
  *   que pongas en su web (TOPGG_WEBHOOK_SECRET, DBL_WEBHOOK_SECRET) en la cabecera Authorization.
- *   Se guarda la fecha del último voto de cada usuario en data/votes.json para /votar.
+ *   Se guarda la fecha del último voto de cada usuario en SQLite (documento 'votes' de docStore) para /votar.
  */
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
 import { Client } from 'discord.js';
 import { reportError } from './alerts';
+import { readDoc, SINGLE, writeDoc } from './docStore';
 
 const POST_EVERY_MS = 30 * 60 * 1000;
 const FORCE_POST_MS = 6 * 60 * 60 * 1000;
 /** En top.gg y discordbotlist.com se puede votar cada 12 h. */
 export const VOTE_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 const MAX_VOTERS = 50_000;
-const STORE = path.join(process.cwd(), 'data', 'votes.json');
 
 export type VoteSite = 'topgg' | 'dbl';
 
@@ -78,9 +76,60 @@ async function postStats(client: Client<true>): Promise<void> {
   }
 }
 
-/** Arranca el envío periódico. No hace nada si no hay ningún token configurado. */
-export function startBotLists(client: Client<true>): void {
+// ---------- Lista de comandos (discordbotlist.com) ----------
+
+interface ListCommand {
+  description?: string;
+  description_localizations?: Record<string, string> | null;
+  options?: ListCommand[];
+  choices?: Array<{ name: string; name_localizations?: Record<string, string> | null }>;
+  [key: string]: unknown;
+}
+
+/**
+ * Comandos para la ficha del directorio, con las descripciones en inglés (las que se ven con
+ * Discord en inglés) si las hay: la ficha la leen jugadores de todas partes.
+ */
+export function commandsForList<T extends object>(commands: T[], locale = 'en-US'): T[] {
+  const walk = (c: ListCommand): ListCommand => ({
+    ...c,
+    ...(c.description ? { description: c.description_localizations?.[locale] ?? c.description } : {}),
+    ...(c.options ? { options: c.options.map(walk) } : {}),
+    ...(c.choices ? { choices: c.choices.map((ch) => ({ ...ch, name: ch.name_localizations?.[locale] ?? ch.name })) } : {}),
+  });
+  return commands.map((c) => walk(c as unknown as ListCommand) as unknown as T);
+}
+
+/** Cabecera de discordbotlist.com para la lista de comandos: "Bot <token>". */
+export function dblAuthHeader(token: string): string {
+  return /^Bot\s/i.test(token) ? token : `Bot ${token}`;
+}
+
+/** Sube la lista de comandos a discordbotlist.com (una vez al arrancar). */
+async function postCommands(client: Client<true>, commands: object[]): Promise<void> {
+  const token = process.env.DBL_TOKEN?.trim();
+  if (!token || !commands.length) return;
+  try {
+    const res = await fetch(`https://discordbotlist.com/api/v1/bots/${client.user.id}/commands`, {
+      method: 'POST',
+      headers: { Authorization: dblAuthHeader(token), 'Content-Type': 'application/json' },
+      body: JSON.stringify(commandsForList(commands)),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`);
+    console.log(`📋 Lista de ${commands.length} comandos enviada a discordbotlist.com`);
+  } catch (err) {
+    void reportError('Directorio discordbotlist.com · comandos', err);
+  }
+}
+
+/**
+ * Arranca el envío periódico del número de servidores y sube la lista de comandos. No hace nada
+ * si no hay ningún token configurado.
+ */
+export function startBotLists(client: Client<true>, commands: object[] = []): void {
   if (!LISTS.some((l) => l.token())) return;
+  void postCommands(client, commands);
   void postStats(client);
   setInterval(() => void postStats(client), POST_EVERY_MS).unref();
 }
@@ -99,7 +148,7 @@ let cache: VoteStore | null = null;
 function load(): VoteStore {
   if (cache) return cache;
   try {
-    cache = JSON.parse(fs.readFileSync(STORE, 'utf-8')) as VoteStore;
+    cache = (readDoc<VoteStore>('votes') ?? { voters: {}, totals: {} }) as VoteStore;
   } catch {
     cache = { voters: {}, totals: {} };
   }
@@ -109,10 +158,7 @@ function load(): VoteStore {
 }
 
 function save(store: VoteStore): void {
-  fs.mkdirSync(path.dirname(STORE), { recursive: true });
-  const tmp = `${STORE}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(store), 'utf-8');
-  fs.renameSync(tmp, STORE);
+  writeDoc('votes', SINGLE, store);
 }
 
 /** Secreto del webhook de votos de cada directorio (vacío = webhook desactivado). */

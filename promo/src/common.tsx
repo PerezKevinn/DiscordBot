@@ -51,15 +51,23 @@ export const HideSteps = createContext(false);
  * a la derecha (horizontal). En vertical deja libre el 20 % inferior y el lateral derecho para la
  * interfaz de TikTok / Reels / Shorts.
  */
+/**
+ * Aumento del contenido de las escenas cuando se ven como demostración en un corto vertical: la
+ * tarjeta de Discord ocupa casi todo el ancho y su texto se lee en el móvil. Usa `zoom` (no
+ * `transform`) para que el texto se vuelva a dibujar nítido.
+ */
+export const DemoZoom = createContext(1);
+
 export const Stage: React.FC<{ caption: React.ReactNode; children: React.ReactNode }> = ({ caption, children }) => {
   const vertical = useVertical();
-  const short = useContext(HideSteps);
-  // En los cortos, título y maqueta van juntos y centrados: sin medio fotograma vacío debajo.
-  if (vertical && short) {
+  const zoom = useContext(DemoZoom);
+  if (vertical && zoom !== 1) {
     return (
-      <AbsoluteFill style={{ padding: '150px 70px 360px', flexDirection: 'column', justifyContent: 'center', gap: 60 }}>
-        <div>{caption}</div>
-        <div style={{ display: 'flex', justifyContent: 'center' }}>{children}</div>
+      <AbsoluteFill style={{ padding: '150px 24px 300px', flexDirection: 'column', gap: 36 }}>
+        <div style={{ padding: '0 56px' }}>{caption}</div>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'flex-start', justifyContent: 'center' }}>
+          <div style={{ zoom }}>{children}</div>
+        </div>
       </AbsoluteFill>
     );
   }

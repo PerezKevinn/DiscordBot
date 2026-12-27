@@ -400,7 +400,7 @@ const ticketTypeSchema = z
     pingStaff: z.boolean(),
     welcome: text(1500).optional().default(''),
     // Discord admite 5 campos por formulario; el reclutamiento usa uno para el personaje y otro
-    // para el servidor. Los mismos límites están en handlers/ticketHandler.ts.
+    // para el servidor. Los mismos límites están en handlers/tickets/common.ts.
     questions: z.array(ticketQuestionSchema).max(5),
     recruitment: z.boolean(),
     acceptRoleIds: z.array(snowflake).max(10),

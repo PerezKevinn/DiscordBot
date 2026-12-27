@@ -111,6 +111,7 @@ before(async () => {
 
 after(async () => {
   await app?.close();
+  (await import('../utils/db')).closeDb(); // Windows no deja borrar la carpeta con la base abierta.
   process.chdir(originalCwd);
   fs.rmSync(tmp, { recursive: true, force: true });
 });

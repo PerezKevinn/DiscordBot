@@ -2,6 +2,7 @@
  * Punto de entrada del bot: carga el .env, registra los comandos, arranca las tareas periódicas
  * (limpieza de pings, retención de datos, membresías) y el panel web, y conecta los eventos de Discord.
  */
+import { langFromLocale, langOf } from './utils/i18n';
 import dotenv from 'dotenv';
 // Antes que el resto de imports: algunos módulos leen process.env al cargarse.
 dotenv.config({ quiet: true });
@@ -10,6 +11,7 @@ import { Client, Events, GatewayIntentBits, OAuth2Scopes, PermissionFlagsBits, R
 import { ownerCommands, publicCommands } from './commands/definitions';
 import { handleInteraction } from './handlers/interactionHandler';
 import { ConfigManager } from './utils/configManager';
+import { importLegacyJson } from './utils/docStore';
 import { botBrandName } from './utils/plans';
 import { startPingSweeper } from './utils/pingSweeper';
 import { startDataRetention } from './utils/dataRetention';
@@ -20,6 +22,7 @@ import { startKillfeed } from './utils/killfeed';
 import { announceNovedades } from './utils/announcements';
 import { startStatusBoard } from './utils/statusBoard';
 import { startRoutes } from './handlers/routeHandler';
+import { startNetwork } from './handlers/networkHandler';
 import { startBotLists } from './utils/botLists';
 import { recordInstall, recordLeave, startGrowth } from './utils/growth';
 import { startBackupCheck } from './utils/backupCheck';
@@ -83,6 +86,8 @@ async function main() {
 
   // Migra data/config.json de la versión de un solo servidor, si todavía existe.
   ConfigManager.migrateLegacy(ownerGuildId);
+  // Pasa a SQLite los JSON que queden del resto de módulos (puntos, banco, tickets…), una sola vez.
+  importLegacyJson();
 
   console.log(`⚔️ Iniciando ${botBrandName()}...`);
 
@@ -109,7 +114,8 @@ async function main() {
     void announceNovedades(readyClient).catch((err) => reportError('Novedades', err));
     startStatusBoard(readyClient);
     startRoutes(readyClient);
-    startBotLists(readyClient);
+    startNetwork(readyClient);
+    startBotLists(readyClient, publicCommands);
     startGrowth(readyClient);
     startBackupCheck();
     startPanel(readyClient).catch((err) => void reportError('No se pudo arrancar el panel web', err));
@@ -126,10 +132,16 @@ async function main() {
     // Si el bot vuelve antes de que venza el plazo de retención, se conservan sus datos.
     ConfigManager.clearGuildLeft(guild.id);
     // getConfig crea la config por defecto si el servidor es nuevo.
-    ConfigManager.syncGuildIcon(ConfigManager.getConfig(guild.id, guild.name), guild);
+    const config = ConfigManager.getConfig(guild.id, guild.name);
+    // Servidor nuevo con Discord en portugués: el bot responde en portugués desde el principio.
+    if (isNew && !config.language && langFromLocale(guild.preferredLocale) === 'pt') {
+      config.language = 'pt';
+      ConfigManager.saveConfig(config);
+    }
+    ConfigManager.syncGuildIcon(config, guild);
     console.log(`🎉 Añadido a ${guild.name} (${guild.id}). Total: ${client.guilds.cache.size}`);
     if (isNew) recordInstall(client.guilds.cache.size);
-    if (isNew) void sendWelcome(guild, panelUrl(guild.id, 'inicio')).catch((err) => console.warn('No se pudo enviar la bienvenida:', (err as Error).message));
+    if (isNew) void sendWelcome(guild, panelUrl(guild.id, 'inicio'), langOf(config)).catch((err) => console.warn('No se pudo enviar la bienvenida:', (err as Error).message));
   });
 
   client.on(Events.GuildUpdate, (_old, guild) => {

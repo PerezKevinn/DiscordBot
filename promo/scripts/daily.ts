@@ -6,6 +6,7 @@
  *   npm run daily                  → siguiente idea (si hoy ya hay video, no hace nada)
  *   npm run daily -- <id>          → una idea concreta
  *   npm run daily -- --force       → otro video aunque hoy ya haya uno
+ *   npm run daily -- --fecha=2026-12-22 → el video de ese día (para dejarlo programado antes)
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -46,19 +47,39 @@ const histFile = path.join(root, 'shorts', 'historial.json');
 const args = process.argv.slice(2);
 const force = args.includes('--force');
 const wantedId = args.find((a) => !a.startsWith('--'));
+const fechaArg = args.find((a) => a.startsWith('--fecha='))?.slice('--fecha='.length);
+if (fechaArg && !/^\d{4}-\d{2}-\d{2}$/.test(fechaArg)) {
+  console.error('Usa --fecha=AAAA-MM-DD');
+  process.exit(2);
+}
 
 const ideas: Idea[] = JSON.parse(fs.readFileSync(ideasFile, 'utf8'));
 const hist: Array<{ date: string; id: string; dir: string }> = fs.existsSync(histFile) ? JSON.parse(fs.readFileSync(histFile, 'utf8')) : [];
 
 const d = new Date();
-const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = fechaArg ?? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 if (!wantedId && !force && hist.some((h) => h.date === today)) {
-  console.log(`Hoy (${today}) ya hay video: ${hist.find((h) => h.date === today)!.dir}`);
+  console.log(`El ${today} ya tiene video: ${hist.find((h) => h.date === today)!.dir}`);
   process.exit(0);
 }
 
 const used = new Set(hist.map((h) => h.id));
-const idea = wantedId ? ideas.find((i) => i.id === wantedId) : ideas.find((i) => !used.has(i.id));
+/** Funciones del bot que enseña una idea (las escenas de su demostración) */
+const features = (i: Idea): string[] =>
+  i.formato === 'reto' ? (i.props as RetoProps).segs.flatMap((s) => (s.type === 'escena' ? [s.key] : [])) : (i.props as ShortProps).payoff;
+// Rotación: entre las ideas sin usar, la que enseña funciones que hace más tiempo que no salen
+// (o que no han salido nunca), para no repetir siempre el ping y el roster.
+const lastShown = new Map<string, string>();
+for (const h of [...hist].sort((a, b) => a.date.localeCompare(b.date))) {
+  const used = ideas.find((i) => i.id === h.id);
+  if (used) for (const f of features(used)) lastShown.set(f, h.date);
+}
+const freshness = (i: Idea) => features(i).reduce((m, f) => (lastShown.get(f) ?? '') > m ? lastShown.get(f)! : m, '');
+const idea = wantedId
+  ? ideas.find((i) => i.id === wantedId)
+  : ideas
+      .filter((i) => !used.has(i.id))
+      .reduce<Idea | undefined>((best, i) => (!best || freshness(i) < freshness(best) ? i : best), undefined);
 if (!idea) {
   console.error(wantedId ? `No existe la idea «${wantedId}».` : 'No quedan ideas sin usar: añade más a shorts/ideas.json.');
   process.exit(2);
@@ -94,6 +115,8 @@ const silent = path.join(dir, 'video-sin-audio.mp4');
 const withAudio = path.join(dir, 'video-con-audio.mp4');
 const audio = path.join(dir, 'audio.wav');
 
+// iconos de Albion de las ruletas y versus (public/items)
+if (reto) run('node', ['../node_modules/tsx/dist/cli.mjs', 'scripts/itemIcons.ts', q(propsFile)]);
 run('npx', ['remotion', 'render', comp, q(silent), `--props=${q(propsFile)}`, '--log=error']);
 renderCover(dir, idea.cover, reto ? { chat: idea.coverChat ?? [] } : (idea.props as ShortProps).hook);
 run('node', ['scripts/synthAudio.js', 'short', q(timingFile), q(audio)]);
@@ -103,11 +126,17 @@ fs.rmSync(audio, { force: true });
 const tags = [...new Set([...BASE_TAGS, ...idea.hashtags])].slice(0, 6).join(' ');
 const altTags = ALT_TAGS.filter((t) => !tags.includes(t)).slice(0, 4).join(' ');
 const secs = (timing.total / 30).toFixed(1).replace('.', ',');
+// YouTube Shorts: título de 100 caracteres como máximo; los 3 primeros hashtags salen sobre el título
+const coverText = idea.cover.replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+const ytTitle = `${coverText} | Bot de Discord para Albion Online`.slice(0, 100);
+const ytTags = ['#AlbionOnline', '#Shorts', ...idea.hashtags].slice(0, 3).join(' ');
+// Instagram Reels: 3–5 hashtags del nicho
+const igTags = [...new Set(['#AlbionOnline', '#AlbionLatam', ...idea.hashtags, '#BotDeDiscord'])].slice(0, 5).join(' ');
 const md = `# Video del ${today} · ${idea.id}
 
 - **Archivos:** \`video-con-audio.mp4\` (pista propia) y \`video-sin-audio.mp4\` (para ponerle un sonido en tendencia desde TikTok, al 20–30 %)
 - **Duración:** ${secs} s · vertical 1080×1920
-- **Mejor hora para publicar:** entre las 19:00 y las 22:00 (hora de Colombia / México)
+- **Hora de publicación:** todos los días a las 20:00 (hora de Colombia), programado en TikTok Studio y YouTube Studio
 
 ## Texto de portada
 
@@ -134,6 +163,44 @@ Hashtags para rotar (segunda publicación, Reels o Shorts): \`${altTags}\`
 \`\`\`
 ${idea.comment}
 \`\`\`
+
+## YouTube Shorts
+
+Sube \`video-con-audio.mp4\` desde YouTube Studio (computadora) o la app. La portada no se puede subir en Shorts: en la app elige el fotograma con el titular.
+
+Título:
+
+\`\`\`
+${ytTitle}
+\`\`\`
+
+Descripción:
+
+\`\`\`
+${idea.caption.replace(/👉 busca massup\.shop/g, '👉 massup.shop (enlace en el canal)')}
+
+${SEO_LINE}
+
+${ytTags}
+\`\`\`
+
+- **Contenido para niños:** No · **Incluye promoción pagada:** No (es tu propio producto)
+- Fija el comentario de arriba. En «Video relacionado», enlaza el video largo o el Short con más vistas.
+
+## Instagram Reels
+
+Sube \`video-con-audio.mp4\` (o \`video-sin-audio.mp4\` con un audio en tendencia de Instagram al 20–30 %). Nunca subas el video descargado de TikTok: Instagram deja de recomendar los Reels con marca de agua. **Portada:** \`portada.png\` (Editar portada → Agregar desde la galería).
+
+\`\`\`
+${idea.caption.replace(/👉 busca massup\.shop/g, '👉 enlace en la bio')}
+
+${SEO_LINE}
+
+${igTags}
+\`\`\`
+
+- Activa **Compartir también en Facebook** si tienes la página.
+- Fija el comentario de arriba y compártelo en tus Historias con la pegatina de enlace a massup.shop.
 
 ## Ajustes
 

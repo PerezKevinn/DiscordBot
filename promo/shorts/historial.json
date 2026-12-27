@@ -70,11 +70,6 @@
     "dir": "out/diario/2026-12-07-compo-por-capturas"
   },
   {
-    "date": "2026-12-08",
-    "id": "el-mvp-del-gremio",
-    "dir": "out/diario/2026-12-08-el-mvp-del-gremio"
-  },
-  {
     "date": "2026-12-07",
     "id": "reto-tipos-de-caller",
     "dir": "out/diario/2026-12-07-reto-tipos-de-caller"
@@ -98,6 +93,11 @@
     "date": "2026-12-07",
     "id": "reto-apruebas-el-regear",
     "dir": "out/diario/2026-12-07-reto-apruebas-el-regear"
+  },
+  {
+    "date": "2026-12-08",
+    "id": "el-mvp-del-gremio",
+    "dir": "out/diario/2026-12-08-el-mvp-del-gremio"
   },
   {
     "date": "2026-12-09",
@@ -142,46 +142,94 @@
   {
     "date": "2026-12-17",
     "id": "voy-de-que",
-    "dir": "out/diario/2026-12-17-voy-de-que"
+    "dir": "out/diario/2026-12-17-voy-de-que",
+    "note": "Publicado en TikTok (visto en TikTok Studio)"
   },
   {
     "date": "2026-12-18",
     "id": "sesion-caducada",
-    "dir": "out/diario/2026-12-18-sesion-caducada"
+    "dir": "out/diario/2026-12-18-sesion-caducada",
+    "note": "Publicado en TikTok (visto en TikTok Studio)"
   },
   {
     "date": "2026-12-19",
     "id": "nadie-quiere-vender",
-    "dir": "out/diario/2026-12-19-nadie-quiere-vender"
+    "dir": "out/diario/2026-12-19-nadie-quiere-vender",
+    "note": "Publicado en TikTok (visto en TikTok Studio)"
   },
   {
     "date": "2026-12-20",
-    "id": "recargo-gremio",
-    "dir": "out/diario/2026-12-20-recargo-gremio"
+    "id": "pausa-tu-build-zvz",
+    "dir": "out/diario/2026-12-20-pausa-tu-build-zvz"
+  },
+  {
+    "date": "2026-12-21",
+    "id": "versus-que-es-peor",
+    "dir": "out/diario/2026-12-21-versus-que-es-peor"
   },
   {
     "date": "2026-12-21",
     "id": "calculadora-movil",
-    "dir": "out/diario/2026-12-21-calculadora-movil"
+    "dir": "out/diario/2026-12-21-calculadora-movil",
+    "note": "Generado; no consta publicado"
+  },
+  {
+    "date": "2026-12-22",
+    "id": "pausa-tu-excusa",
+    "dir": "out/diario/2026-12-22-pausa-tu-excusa"
+  },
+  {
+    "date": "2026-12-23",
+    "id": "voy-de-que",
+    "dir": "out/diario/2026-12-23-voy-de-que",
+    "note": "Solo YouTube (en TikTok ya salió el 17 dic)"
+  },
+  {
+    "date": "2026-12-23",
+    "id": "versus-claymore-o-carambanos",
+    "dir": "out/diario/2026-12-23-versus-claymore-o-carambanos",
+    "note": "Generado; no consta publicado (en TikTok el 23 salió luego-te-pago)"
   },
   {
     "date": "2026-12-23",
     "id": "luego-te-pago",
-    "dir": "out/diario/2026-12-23-luego-te-pago"
+    "dir": "out/diario/2026-12-23-luego-te-pago",
+    "note": "Publicado en TikTok (visto en TikTok Studio)"
   },
   {
     "date": "2026-12-24",
     "id": "nadie-se-entera",
-    "dir": "out/diario/2026-12-24-nadie-se-entera"
+    "dir": "out/diario/2026-12-24-nadie-se-entera",
+    "note": "Publicado en TikTok (visto en TikTok Studio)"
   },
   {
     "date": "2026-12-25",
     "id": "en-que-canal",
-    "dir": "out/diario/2026-12-25-en-que-canal"
+    "dir": "out/diario/2026-12-25-en-que-canal",
+    "note": "Publicado en TikTok (visto en TikTok Studio)"
+  },
+  {
+    "date": "2026-12-26",
+    "id": "recargo-gremio",
+    "dir": "out/diario/2026-12-26-recargo-gremio",
+    "note": "Solo YouTube (26 dic); en TikTok salió rival-a-que-hora-salen"
   },
   {
     "date": "2026-12-26",
     "id": "gremio-nuevo",
-    "dir": "out/diario/2026-12-26-gremio-nuevo"
+    "dir": "",
+    "note": "Publicado en TikTok a las 19:12 (visto en TikTok Studio)"
+  },
+  {
+    "date": "2026-12-27",
+    "id": "rival-a-que-hora-salen",
+    "dir": "out/diario/2026-12-26-rival-a-que-hora-salen",
+    "note": "Para el 27 dic (YouTube programado 20:00; TikTok pendiente)"
+  },
+  {
+    "date": "2026-12-28",
+    "id": "red-faltan-mercenarios",
+    "dir": "out/diario/2026-12-28-red-faltan-mercenarios",
+    "note": "YouTube programado 28 dic 20:00; TikTok pendiente"
   }
 ]

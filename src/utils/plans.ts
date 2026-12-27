@@ -330,6 +330,7 @@ export const fromTier = (key: Parameters<typeof featureTier>[0]) => `desde ${tie
 export const PREMIUM_UPSELL = '💎 Esta función es de un plan de pago. Usa `/plan` para ver los planes.';
 
 const FREE_MOTTO = 'ARMEN PARTY • ANÓTENSE EN SU ROL';
+const FREE_MOTTO_PT = 'MONTEM A PARTY • ENTREM NA SUA FUNÇÃO';
 const FREE_EMBED_HEX = 0xd4af37;
 
 /**
@@ -341,7 +342,7 @@ export function brandForRender(config: GuildConfig): GuildConfig {
   return {
     ...config,
     guildTag: '',
-    motto: FREE_MOTTO,
+    motto: config.language === 'pt' ? FREE_MOTTO_PT : FREE_MOTTO,
     customLogo: false, // En gratis se usa el icono del servidor.
     colors: { ...config.colors, embedHex: FREE_EMBED_HEX },
   };

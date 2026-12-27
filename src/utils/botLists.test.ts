@@ -23,3 +23,22 @@ test('parseVote: formato de top.gg y de discordbotlist.com', () => {
   assert.equal(parseVote('topgg', { user: '../../etc' }), null);
   assert.equal(parseVote('dbl', null), null);
 });
+
+test('la lista de comandos para discordbotlist va en inglés y con "Bot <token>"', async () => {
+  const { commandsForList, dblAuthHeader } = await import('./botLists');
+  const cmds = [
+    {
+      name: 'idioma',
+      description: 'Idioma del bot',
+      description_localizations: { 'en-US': "The bot's language" },
+      options: [{ name: 'idioma', description: 'Idioma', choices: [{ name: 'Español', value: 'es', name_localizations: { 'en-US': 'Spanish' } }] }],
+    },
+  ];
+  const out = commandsForList(cmds) as typeof cmds;
+  assert.equal(out[0].description, "The bot's language");
+  assert.equal(out[0].options[0].description, 'Idioma', 'sin traducción se deja el español');
+  assert.equal(out[0].options[0].choices[0].name, 'Spanish');
+  assert.equal(cmds[0].description, 'Idioma del bot', 'no cambia el original');
+  assert.equal(dblAuthHeader('abc'), 'Bot abc');
+  assert.equal(dblAuthHeader('Bot abc'), 'Bot abc');
+});

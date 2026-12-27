@@ -1,6 +1,6 @@
 import React from 'react';
 import { AbsoluteFill, CalculateMetadataFunction, Easing, Freeze, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import { Background, Emoji, Gold, HideSteps, Mention, SceneFade } from '../common';
+import { Background, DemoZoom, Emoji, Gold, HideSteps, Mention, SceneFade } from '../common';
 import { Mando } from '../scenes/Mando';
 import { PingRoster } from '../scenes/PingRoster';
 import { Wizard } from '../scenes/Wizard';
@@ -9,8 +9,10 @@ import { LootGG, LootLog, LootModal, LootReparto, UserMsg } from '../videos/Loot
 import { AlbKillboard, AlbRegear, AlbRegearCheat, AlbVincular } from '../videos/AlbionScenes';
 import { NovHora, NovLoot, NovPanel, NovSwaps, NovTickets } from '../videos/NovedadesVideo';
 import { Nov2Compos, Nov2Killboard, Nov2Rutas, Nov2Temporadas } from '../videos/Novedades2Video';
+import { Red } from './RedScene';
+import { Rival } from './RivalScene';
 import { UpdPanelLoot, UpdPrueba } from './UpdateScenes';
-import { LOOP_DUR, PayoffKey, ShortProps, TURN_DUR, shortTimeline } from './timeline';
+import { DEMO_SPEED, LOOP_DUR, PAYOFF_DUR, PayoffKey, ShortProps, TURN_DUR, shortTimeline } from './timeline';
 
 export const SCENES: Record<PayoffKey, React.FC> = {
   ping: Wizard,
@@ -35,6 +37,8 @@ export const SCENES: Record<PayoffKey, React.FC> = {
   temporada: Nov2Temporadas,
   prueba: UpdPrueba,
   panelloot: UpdPanelLoot,
+  rival: Rival,
+  red: Red,
 };
 
 const EMOJI_RE = /(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)/u;
@@ -240,6 +244,36 @@ export const Punch: React.FC<{ dur: number; children: React.ReactNode }> = ({ du
   );
 };
 
+/** Aumento de las demostraciones en el corto: tarjetas y texto de Discord más grandes en el móvil */
+const DEMO_ZOOM = 1.12;
+
+/**
+ * Escena real del bot dentro de un corto: entra con un golpe corto y luego queda fija (sin zoom
+ * continuo, que emborronaba las tarjetas), más grande y a cámara lenta, con una pausa al final.
+ */
+export const Demo: React.FC<{ scene: PayoffKey; skip?: number }> = ({ scene, skip = 0 }) => {
+  const frame = useCurrentFrame();
+  const Scene = SCENES[scene];
+  const last = PAYOFF_DUR[scene] - 1;
+  const inner = Math.min(last, skip + Math.floor(frame * DEMO_SPEED));
+  const inZoom = interpolate(frame, [0, 8], [1.08, 1], { extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
+  const flash = interpolate(frame, [0, 5], [0.4, 0], { extrapolateRight: 'clamp' });
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill style={{ transform: `scale(${inZoom})` }}>
+        <DemoZoom.Provider value={DEMO_ZOOM}>
+          <HideSteps.Provider value>
+            <Freeze frame={inner}>
+              <Scene />
+            </Freeze>
+          </HideSteps.Provider>
+        </DemoZoom.Provider>
+      </AbsoluteFill>
+      <AbsoluteFill style={{ background: 'white', opacity: flash }} />
+    </AbsoluteFill>
+  );
+};
+
 /** Barra de progreso arriba: quien ve que falta poco se queda hasta el final */
 export const ProgressBar: React.FC = () => {
   const frame = useCurrentFrame();
@@ -295,18 +329,11 @@ export const Short: React.FC<ShortProps> = (props) => {
           <Turn text={props.turn} />
         </SceneFade>
       </Sequence>
-      <HideSteps.Provider value>
-        {tl.scenes.map((s, i) => {
-          const Scene = SCENES[s.key];
-          return (
-            <Sequence key={i} from={s.from} durationInFrames={s.dur}>
-              <Punch dur={s.dur}>
-                <Scene />
-              </Punch>
-            </Sequence>
-          );
-        })}
-      </HideSteps.Provider>
+      {tl.scenes.map((s, i) => (
+        <Sequence key={i} from={s.from} durationInFrames={s.dur}>
+          <Demo scene={s.key} />
+        </Sequence>
+      ))}
       <Sequence from={tl.outro}>
         <Punch dur={tl.total - tl.outro}>
           <QuickOutro text={props.tagline} chips={props.chips} footer={props.footer ?? 'Busca massup.shop 🔎'} />

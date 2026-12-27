@@ -8,7 +8,8 @@ const cwd = process.cwd();
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'massup-growth-'));
 process.chdir(tmp);
 delete process.env.ALERT_WEBHOOK_URL;
-after(() => {
+after(async () => {
+  (await import('./db')).closeDb();
   process.chdir(cwd);
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });
@@ -21,7 +22,7 @@ test('clics por origen: rechaza los no válidos y limita los distintos', async (
   for (const bad of ['', 'a', '../x', 'TikTok', '__proto__', 'x'.repeat(25)]) assert.equal(G.recordInviteClick(bad, MONDAY), false, bad);
   assert.equal(G.recordInviteClick('constructor', MONDAY - DAY), true);
   for (let i = 0; i < 60; i++) G.recordInviteClick(`origen-${i}`, MONDAY - 20 * DAY);
-  const saved = JSON.parse(fs.readFileSync('data/crecimiento.json', 'utf-8'));
+  const saved = (await import('./docStore')).readDoc<{ days: Record<string, { clicks: Record<string, number> }> }>('crecimiento')!;
   assert.equal(Object.keys(saved.days['2026-12-08'].clicks).length, 40);
   assert.equal(saved.days['2026-12-27'].clicks.constructor, 1);
 });
@@ -44,5 +45,5 @@ test('cada hito se avisa una sola vez', async () => {
   const G = await import('./growth');
   G.recordInstall(75, MONDAY);
   G.recordInstall(76, MONDAY);
-  assert.deepEqual(JSON.parse(fs.readFileSync('data/crecimiento.json', 'utf-8')).milestones, [75]);
+  assert.deepEqual((await import('./docStore')).readDoc<{ milestones: number[] }>('crecimiento')?.milestones, [75]);
 });

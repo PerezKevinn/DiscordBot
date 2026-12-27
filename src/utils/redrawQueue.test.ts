@@ -7,10 +7,13 @@ test('20 cambios a la vez hacen 2 redibujos y el último ve el estado final', as
   let state = 0;
   let running = 0;
   const drawn: number[] = [];
+  // El primero no termina hasta que se han pedido todos, vaya lo rápido que vaya la máquina.
+  let release = () => {};
+  const requested = new Promise<void>((r) => (release = r));
   const draw = async () => {
     assert.equal(++running, 1, 'nunca dos a la vez');
     const seen = state;
-    await sleep(10);
+    await requested;
     drawn.push(seen);
     running--;
   };
@@ -20,6 +23,7 @@ test('20 cambios a la vez hacen 2 redibujos y el último ve el estado final', as
     all.push(coalesceRedraw('a', draw));
     if (i === 0) await tick(); // El primero ya está dibujando cuando llegan los demás.
   }
+  release();
   await Promise.all(all);
   assert.deepEqual(drawn, [1, 20]);
   await tick();

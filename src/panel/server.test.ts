@@ -112,6 +112,7 @@ before(async () => {
 after(async () => {
   console.log = originalLog;
   await app?.close();
+  (await import('../utils/db')).closeDb(); // Windows no deja borrar la carpeta con la base abierta.
   process.chdir(originalCwd);
   fs.rmSync(tmp, { recursive: true, force: true });
   for (const [k, v] of Object.entries(savedEnv)) {
@@ -770,6 +771,6 @@ test('/invitar/<origen> lleva a Discord, cuenta el clic y no cuenta a los robots
     assert.equal(r.statusCode, 302);
     assert.match(String(r.headers.location), /^https:\/\/discord\.com\/oauth2\/authorize\?/);
   }
-  const days = Object.values(JSON.parse(fs.readFileSync(path.join(tmp, 'data/crecimiento.json'), 'utf-8')).days) as { clicks: object }[];
+  const days = Object.values((await import('../utils/docStore')).readDoc<{ days: Record<string, { clicks: object }> }>('crecimiento')!.days);
   assert.deepEqual(days[0].clicks, { tiktok: 1 });
 });

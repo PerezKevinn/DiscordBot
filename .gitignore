@@ -13,5 +13,7 @@ dashboard/dist/
 samples/
 promo/out/
 promo/public/tmp-clip/
-.claude/
+.claude/*
+!.claude/skills/
+!.claude/youtube/
 *.tsbuildinfo
