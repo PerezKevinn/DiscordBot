@@ -103,15 +103,19 @@ async function pingHeader(t: WebImageText['ping'], labels: PingBannerLabels, joi
   return generatePingBanner(ping, content, config, labels);
 }
 
-/** Builds de ejemplo para los roles del mismo ping. */
+/** Builds del mismo ping, de una compo real de gankeo en Avalon, con los nombres de rol de la portada (web/index.html). */
 async function buildsCard(): Promise<Buffer> {
   const content = cloneDefaultContentTypes().find((c) => c.id === 'gank_ava')!;
-  const [tank, healer, purge, dps] = content.roles;
-  const common = { cape: 'CAPEITEM_FW_THETFORD', mount: 'T5_MOUNT_COUGAR_KEEPER@1' };
-  tank.build = { ...common, weapon: '2H_MACE', head: 'HEAD_PLATE_SET3', armor: 'ARMOR_PLATE_KEEPER', shoes: 'SHOES_PLATE_SET3', food: 'T7_MEAL_OMELETTE', potion: 'T7_POTION_REVIVE' };
-  healer.build = { ...common, weapon: 'MAIN_HOLYSTAFF', offhand: 'OFF_HORN_KEEPER', head: 'HEAD_CLOTH_SET2', armor: 'ARMOR_CLOTH_SET2', shoes: 'SHOES_CLOTH_SET1', food: 'T7_MEAL_OMELETTE', potion: 'T6_POTION_ENERGY' };
-  purge.build = { ...common, weapon: 'MAIN_CURSEDSTAFF_AVALON', offhand: 'OFF_HORN_KEEPER', head: 'HEAD_PLATE_HELL', armor: 'ARMOR_CLOTH_SET2', shoes: 'SHOES_PLATE_SET1', food: 'T7_MEAL_OMELETTE', potion: 'T6_POTION_COOLDOWN' };
-  dps.build = { ...common, weapon: 'MAIN_RAPIER_MORGANA', offhand: 'OFF_TORCH', head: 'HEAD_LEATHER_SET3', armor: 'ARMOR_LEATHER_SET3', shoes: 'SHOES_LEATHER_SET3', food: 'T8_MEAL_STEW', potion: 'T6_POTION_COOLDOWN' };
+  const [stopper, healer, grial, dps] = content.roles;
+  stopper.label = 'Stopper';
+  healer.label = 'Healer';
+  grial.label = 'Grial';
+  dps.label = 'DPS';
+  const common = { food: 'T7_MEAL_OMELETTE', potion: 'T8_POTION_COOLDOWN', mount: 'T8_MOUNT_MOABIRD_FW_BRIDGEWATCH_ELITE' };
+  stopper.build = { ...common, weapon: 'MAIN_MACE', offhand: 'OFF_JESTERCANE_HELL', head: 'HEAD_PLATE_ROYAL', armor: 'ARMOR_PLATE_UNDEAD', shoes: 'SHOES_LEATHER_SET2', cape: 'CAPEITEM_FW_BRIDGEWATCH' };
+  healer.build = { ...common, weapon: 'MAIN_HOLYSTAFF', offhand: 'OFF_SHIELD_AVALON', head: 'HEAD_CLOTH_ROYAL', armor: 'ARMOR_CLOTH_HELL', shoes: 'SHOES_PLATE_AVALON', cape: 'CAPEITEM_FW_MARTLOCK', potion: 'T7_POTION_REVIVE' };
+  grial.build = { ...common, weapon: '2H_QUARTERSTAFF_AVALON', head: 'HEAD_PLATE_ROYAL', armor: 'ARMOR_LEATHER_SET3', shoes: 'SHOES_LEATHER_SET2', cape: 'CAPEITEM_DEMON' };
+  dps.build = { ...common, weapon: '2H_DUALAXE_KEEPER', head: 'HEAD_PLATE_AVALON', armor: 'ARMOR_LEATHER_SET3', shoes: 'SHOES_CLOTH_ROYAL', cape: 'CAPEITEM_AVALON', food: 'T8_MEAL_STEW' };
   const card = await generateBuildCard('Caminos de Avalon', content.roles);
   if (!card) throw new Error('No se pudo generar la tarjeta de builds');
   return card;
