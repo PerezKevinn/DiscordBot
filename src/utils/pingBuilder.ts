@@ -115,7 +115,7 @@ export async function buildPingMessagePayload(
     statusText[ping.status] + closedByText,
     '',
     `⏰ **${t(lang, 'Salida', 'Saída')}:** ${ping.timeLabel?.endsWith('UTC') ? `**${ping.timeLabel}** · ` : ''}<t:${ping.startTimeUnix}:t> · <t:${ping.startTimeUnix}:R>`,
-    `📍 **${t(lang, 'Masa en', 'Mass em')}:** ${ping.departureLocation}`,
+    `📍 **${t(lang, 'Maseo en', 'Mass em')}:** ${ping.departureLocation}`,
     `🛡️ **IP / Build:** ${ping.gearTier}`,
     `🐎 **${t(lang, 'Montura', 'Montaria')}:** ${ping.mountRequired}`,
     `👑 **Caller:** <@${ping.callerId}>`,

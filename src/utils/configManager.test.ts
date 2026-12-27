@@ -31,7 +31,7 @@ function writeJson(rel: string, data: unknown) {
 before(async () => {
   process.chdir(tmp);
   // Datos como los dejaba la versión con JSON, incluido un archivo dañado.
-  writeJson(`guilds/${OLD}.json`, { guildId: OLD, guildName: 'VIEJO', plan: 'premium', contentTypes: [], pingRoles: {}, namesVersion: 999 });
+  writeJson(`guilds/${OLD}.json`, { guildId: OLD, guildName: 'VIEJO', plan: 'premium', contentTypes: [], pingRoles: {} });
   writeJson('guilds/333333333333333333.json', '{ roto');
   writeJson(`pings/${OLD}.json`, { a: ping('a'), b: ping('b', { status: 'CLOSED', closedAt: Date.now() }) });
   console.log = () => {};

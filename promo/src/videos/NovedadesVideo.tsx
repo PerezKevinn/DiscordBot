@@ -538,10 +538,10 @@ export const NovPanel: React.FC = () => {
             {/* roles de la compo */}
             <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
               {[
-                ['⛓️', 'Tanque de atrape', '2'],
-                ['✨', 'Sanador', '1'],
-                ['🔮', 'Soporte de purga', '1'],
-                ['🗡️', 'Daño', '3'],
+                ['⛓️', 'Stopper', '2'],
+                ['✨', 'Healer', '1'],
+                ['🔮', 'Support', '1'],
+                ['🗡️', 'DPS', '3'],
               ].map(([e, n, c]) => (
                 <div
                   key={n}

@@ -42,7 +42,7 @@ export const ZONE_KIND_LABEL: Record<ZoneKind, string> = {
   blue: 'Zona azul',
   yellow: 'Zona amarilla',
   red: 'Zona roja',
-  black: 'Tierras Lejanas',
+  black: 'Zona negra',
   avalon: 'Caminos de Avalon',
 };
 

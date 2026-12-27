@@ -160,7 +160,7 @@ export function ItemPicker({ slot, selected, onPick, onClose }: {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && results.length === 1 && onPick(results[0].id)}
-              placeholder={t('Busca en español o inglés: maza, incubus, bastón sagrado…')}
+              placeholder={t('Busca en español o inglés: maza, íncubo, bastón sagrado…')}
             />
             {q && (
               <button className="btn-sm btn-ghost" onClick={() => setQ('')} aria-label={t('Borrar búsqueda')}>✕</button>

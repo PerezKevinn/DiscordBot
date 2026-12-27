@@ -113,7 +113,7 @@ export async function handlePingActionButtons(interaction: ButtonInteraction, co
           .setCustomId('input_weapon_note')
           .setLabel(t(lang, '¿Qué arma e IP llevas?', 'Qual arma e IP você leva?'))
           .setStyle(TextInputStyle.Short)
-          .setPlaceholder(t(lang, 'Ej: Maza íncubo 1500 IP / Santificador 8.2', 'Ex: Maça Íncubo 1500 IP / Santificador 8.2'))
+          .setPlaceholder(t(lang, 'Ej: Íncubo 1500 IP / Santificador 8.2', 'Ex: Íncubo 1500 IP / Santificador 8.2'))
           .setMaxLength(45)
           .setRequired(true)
       )

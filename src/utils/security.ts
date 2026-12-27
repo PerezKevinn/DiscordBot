@@ -5,7 +5,7 @@
 import { escapeMarkdown } from 'discord.js';
 
 /**
- * Limpia texto libre de Callers y admins (título, lugar de masa, notas…):
+ * Limpia texto libre de Callers y admins (título, lugar de maseo, notas…):
  * - Desactiva los enlaces enmascarados [texto](url), que en un embed esconden la URL real (típico
  *   del phishing): se muestran como "texto (url)".
  * - Quita los caracteres invisibles que se usan para camuflar texto.

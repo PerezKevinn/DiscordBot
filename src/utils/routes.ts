@@ -145,8 +145,8 @@ export const SPECIAL_TARGETS: Record<SpecialTarget, string> = {
   ho: '🏠 HO del gremio',
   royal: '👑 Continente real (la zona más cercana)',
   city: '🏰 Ciudad real más cercana',
-  portal: '🌀 Ciudad portal más cercana (Tierras Lejanas)',
-  outlands: '⚫ Tierras Lejanas (la zona más cercana)',
+  portal: '🌀 Ciudad portal más cercana (zona negra)',
+  outlands: '⚫ Zona negra (la zona más cercana)',
 };
 
 const OUTLAND_CITIES = new Set(['Brecilien', "Arthur's Rest", "Merlyn's Rest", "Morgana's Rest"]);

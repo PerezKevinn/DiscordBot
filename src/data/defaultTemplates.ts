@@ -1,14 +1,13 @@
 /**
  * Plantillas de contenido que recibe cada servidor nuevo.
  *
- * Los nombres de armas, monturas, consumibles, zonas y actividades son los oficiales del
- * cliente de Albion Online en español (ES-ES), sacados de los datos del juego
- * (ao-data/ao-bin-dumps: items.json y localization.json). Ej.: Swiftclaw = Garrapresta,
- * Blight Staff = Bastón de infortunio, Shadowcaller = Invocador oscuro, Outlands = Tierras Lejanas.
+ * Roles, armas y zonas van como los dice la comunidad hispana de Albion Online, no con el nombre
+ * oficial del cliente: Tank, Healer, Support, DPS, Stopper, Scout; Íncubo (Maza íncubo), Perma
+ * (Prisma de hielos perpetuos), Blight (Bastón de infortunio), Guantes (Brazales de batalla), Golem
+ * (Bastón terrúnico), Segadora (Guadaña infernal); zona negra (Tierras Lejanas), HO (Escondite), OC
+ * (sobrecarga). La referencia son las compos reales de gremios, no una traducción.
  *
- * Los roles usan los nombres del juego (Tanque, Sanador, Soporte, Daño). Solo se mantienen
- * términos de la comunidad sin equivalente oficial (Atrape, Purga, Explorador) y siglas
- * universales (ZvZ, CTA, HO).
+ * «Equivalente T7 / T8» lo lee el regear para saber el tier exigido (requiredEquivalent).
  */
 import { ContentTypeConfig } from '../types/ping';
 
@@ -16,19 +15,19 @@ import { ContentTypeConfig } from '../types/ping';
 export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
   {
     id: 'gankeo',
-    name: 'Gankeo en Tierras Lejanas',
+    name: 'Gankeo en zona negra',
     emoji: '🐺',
     subtitle: 'ZONA NEGRA • CAZA DE JUGADORES Y TRANSPORTES',
     accentColor: '#E63946',
     defaultGearTier: 'Equivalente T7 / T8',
-    defaultMount: 'Huargo o Garrapresta + Pociones de veneno',
-    defaultZone: 'Portal de la ciudad / Escondite (HO)',
+    defaultMount: 'Huargo o Garrapresta + Venenos',
+    defaultZone: 'Portal de la ciudad / HO',
     roles: [
-      { id: 'catch', label: 'Atrape (Patas de oso / Bastón de doble filo)', emoji: '⛓️', maxSlots: 3, description: 'Desmontar y controlar al objetivo' },
-      { id: 'purge', label: 'Purga (Casco de demonio / Hábito de mago)', emoji: '🔮', maxSlots: 2, description: 'Quitar defensivos al objetivo' },
-      { id: 'dps_burst', label: 'Daño explosivo (Sangradora / Daga doble)', emoji: '🗡️', maxSlots: 5, description: 'Rematar al desmontado' },
-      { id: 'healer_gank', label: 'Sanador (Bastón sagrado / Bastón natural)', emoji: '🌿', maxSlots: 2, description: 'Curar si sale pelea' },
-      { id: 'scout', label: 'Explorador', emoji: '👁️', maxSlots: 2, description: 'Vigilar entradas y recoger el botín' },
+      { id: 'catch', label: 'Stopper (Patas de oso / Doble filo / Garras)', emoji: '⛓️', maxSlots: 3, description: 'Desmontar y meter CC' },
+      { id: 'purge', label: 'Purga (Casco demonio / Hábito mago)', emoji: '🔮', maxSlots: 2, description: 'Purgar los defensivos del target' },
+      { id: 'dps_burst', label: 'DPS (Sangradora / Dagas / Susurrante)', emoji: '🗡️', maxSlots: 5, description: 'Borrar al desmontado' },
+      { id: 'healer_gank', label: 'Healer (Sagrado / Naturaleza)', emoji: '🌿', maxSlots: 2, description: 'Curar si sale pelea' },
+      { id: 'scout', label: 'Scout / Looter', emoji: '👁️', maxSlots: 2, description: 'Cantar entradas y recoger el loot' },
     ],
   },
   {
@@ -38,13 +37,13 @@ export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
     subtitle: 'CAZA EN LOS CAMINOS DE AVALON',
     accentColor: '#9D4EDD',
     defaultGearTier: 'Equivalente T7 / T8',
-    defaultMount: 'Garrapresta o Huargo + Pociones de veneno',
+    defaultMount: 'Garrapresta o Huargo + Venenos',
     defaultZone: 'Brecilien / Portal de Caminos',
     roles: [
-      { id: 'catch_ava', label: 'Tanque de atrape (Maza pesada / Patas de oso)', emoji: '⛓️', maxSlots: 2, description: 'Frenar y desmontar' },
-      { id: 'healer_ava_gank', label: 'Sanador (Bastón sagrado / Bastón de infortunio)', emoji: '✨', maxSlots: 1, description: 'Mantener viva la party' },
-      { id: 'purge_ava', label: 'Soporte de purga (Casco de demonio / Invocador oscuro)', emoji: '🔮', maxSlots: 1, description: 'Quitar defensivos y bajar resistencias' },
-      { id: 'dps_ava_gank', label: 'Daño (Sangradora / Brazales de batalla / Hacha de guerra)', emoji: '🗡️', maxSlots: 3, description: 'Daño explosivo' },
+      { id: 'catch_ava', label: 'Stopper (Maza / Maza pesada / Patas de oso)', emoji: '⛓️', maxSlots: 2, description: 'Frenar y desmontar' },
+      { id: 'healer_ava_gank', label: 'Healer (Sagrado / Santificador / Blight)', emoji: '✨', maxSlots: 1, description: 'Mantener viva la party' },
+      { id: 'purge_ava', label: 'Support (Grial / Shadowcaller)', emoji: '🔮', maxSlots: 1, description: 'Purgar y bajar resistencias' },
+      { id: 'dps_ava_gank', label: 'DPS (Patas de oso / Garras / Susurrante)', emoji: '🗡️', maxSlots: 3, description: 'Borrar al target' },
     ],
   },
   {
@@ -53,14 +52,14 @@ export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
     emoji: '🗝️',
     subtitle: 'FAMA EN MAZMORRAS GRUPALES Y ESTÁTICAS',
     accentColor: '#2A9D8F',
-    defaultGearTier: 'Equivalente T7 + equipo de cambio PvP',
+    defaultGearTier: 'Equivalente T7 + swap PvP',
     defaultMount: 'Garrapresta o Caballo T6+',
     defaultZone: 'Brecilien / Ciudad real / Portal',
     roles: [
-      { id: 'tank_pve', label: 'Tanque (Maza íncubo / Maza)', emoji: '🛡️', maxSlots: 1, description: 'Juntar enemigos para el daño en área' },
-      { id: 'healer_pve', label: 'Sanador (Bastón sagrado / Bastón natural)', emoji: '💚', maxSlots: 1, description: 'Mantener viva la party' },
-      { id: 'support_pve', label: 'Soporte (Invocador oscuro / Bastón druida)', emoji: '⚡', maxSlots: 1, description: 'Bajar resistencias y apoyar' },
-      { id: 'dps_aoe', label: 'Daño en área (Prisma de hielos perpetuos / Bastón flamígero / Ballesta)', emoji: '💥', maxSlots: 5, description: 'Limpiar grupos de enemigos' },
+      { id: 'tank_pve', label: 'Tank (Íncubo / Maza)', emoji: '🛡️', maxSlots: 1, description: 'Armar los pulls' },
+      { id: 'healer_pve', label: 'Healer (Sagrado / Naturaleza)', emoji: '💚', maxSlots: 1, description: 'Mantener viva la party' },
+      { id: 'support_pve', label: 'Support (Shadowcaller / Druida)', emoji: '⚡', maxSlots: 1, description: 'Bajar resistencias y apoyar' },
+      { id: 'dps_aoe', label: 'DPS AoE (Perma / Flamígero / Ballesta)', emoji: '💥', maxSlots: 5, description: 'Limpiar los pulls' },
     ],
   },
   {
@@ -69,14 +68,14 @@ export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
     emoji: '🏆',
     subtitle: 'COFRES AZULES Y DORADOS • FARMEAR Y DEFENDER',
     accentColor: '#F4A261',
-    defaultGearTier: 'Equivalente T8 + sobrecarga',
+    defaultGearTier: 'Equivalente T8 + OC',
     defaultMount: 'Garrapresta + Guiso T8',
-    defaultZone: 'Brecilien / Tierras Lejanas',
+    defaultZone: 'Brecilien / Zona negra',
     roles: [
-      { id: 'tank_gold', label: 'Tanque principal (Maza íncubo / Maza pesada)', emoji: '🛡️', maxSlots: 1, description: 'Juntar enemigos e iniciar pelea' },
-      { id: 'healer_gold', label: 'Sanador (Bastón sagrado / Santificador / Bastón de infortunio)', emoji: '💚', maxSlots: 2, description: 'Curar a la party' },
-      { id: 'support_gold', label: 'Soporte (Invocador oscuro / Espada tallada)', emoji: '🔮', maxSlots: 1, description: 'Bajar resistencias' },
-      { id: 'dps_gold', label: 'Daño (Bastón ígneo / Bastón de hielo / Alabarda / Ballesta)', emoji: '🔥', maxSlots: 3, description: 'Limpiar el cofre rápido' },
+      { id: 'tank_gold', label: 'Main Tank (Íncubo / Maza pesada)', emoji: '🛡️', maxSlots: 1, description: 'Armar los pulls y hacer engage si llegan' },
+      { id: 'healer_gold', label: 'Healer (Sagrado / Santificador / Blight)', emoji: '💚', maxSlots: 2, description: 'Curar los pulls y la pelea' },
+      { id: 'support_gold', label: 'Support (Shadowcaller / Tallada)', emoji: '🔮', maxSlots: 1, description: 'Bajar resistencias al boss y a los enemigos' },
+      { id: 'dps_gold', label: 'DPS (Fuego / Hielo / Alabarda / Ballesta)', emoji: '🔥', maxSlots: 3, description: 'Limpiar el cofre rápido' },
     ],
   },
   {
@@ -87,14 +86,14 @@ export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
     accentColor: '#00B4D8',
     defaultGearTier: 'T8.1 / T8.2 PvE',
     defaultMount: 'Montura rápida + Comida y pociones',
-    defaultZone: 'Portal en Tierras Lejanas / Escondite (HO)',
+    defaultZone: 'Portal de zona negra / HO',
     roles: [
-      { id: 'main_tank', label: 'Tanque principal (Maza íncubo / Martillo)', emoji: '🛡️', maxSlots: 1, description: 'Llevar enemigos y jefes' },
-      { id: 'off_tank', label: 'Tanque secundario (Martillo largo / Guardabosques)', emoji: '⚔️', maxSlots: 1, description: 'Interrumpir y aturdir' },
-      { id: 'main_healer', label: 'Sanador principal (Bastón sagrado / Bastón divino)', emoji: '✨', maxSlots: 1, description: 'Curar al tanque principal' },
-      { id: 'party_healer', label: 'Sanador de grupo (Bastón de infortunio / Bastón druida / Bastón caído)', emoji: '🍃', maxSlots: 2, description: 'Curar a la party' },
-      { id: 'support_ava', label: 'Soporte (Bastón arcano / Invocador oscuro)', emoji: '🔮', maxSlots: 3, description: 'Resistencias y escudos' },
-      { id: 'dps_ava', label: 'Daño (Ballesta / Bastón de hielo / Bastón ígneo)', emoji: '🔥', maxSlots: 12, description: 'Daño a enemigos y jefes' },
+      { id: 'main_tank', label: 'Main Tank (Íncubo / Martillo)', emoji: '🛡️', maxSlots: 1, description: 'Armar los pulls y tanquear a los bosses' },
+      { id: 'off_tank', label: 'Off-Tank (Martillo largo / Guardabosques)', emoji: '⚔️', maxSlots: 1, description: 'Cortar casteos y stunear' },
+      { id: 'main_healer', label: 'Main Healer (Sagrado / Divino)', emoji: '✨', maxSlots: 1, description: 'Curar al Main Tank' },
+      { id: 'party_healer', label: 'Party Healer (Blight / Druida / Caído)', emoji: '🍃', maxSlots: 2, description: 'Curar a la party' },
+      { id: 'support_ava', label: 'Support (Arcano / Shadowcaller)', emoji: '🔮', maxSlots: 3, description: 'Bajar resistencias y dar escudos' },
+      { id: 'dps_ava', label: 'DPS (Ballesta / Hielo / Fuego)', emoji: '🔥', maxSlots: 12, description: 'Limpiar pulls y bosses' },
     ],
   },
   {
@@ -107,10 +106,10 @@ export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
     defaultMount: 'Caballo blindado / Montura de facción',
     defaultZone: 'Ciudad real',
     roles: [
-      { id: 'fac_tank', label: 'Tanque (Maza / Martillo)', emoji: '🛡️', maxSlots: 3, description: 'Primera línea e inicio' },
-      { id: 'fac_healer', label: 'Sanador (Bastón sagrado / Bastón natural)', emoji: '💚', maxSlots: 3, description: 'Levantar al grupo' },
-      { id: 'fac_support', label: 'Soporte (Bastón arcano / Juradores)', emoji: '🔮', maxSlots: 2, description: 'Defensivos y limpieza' },
-      { id: 'fac_dps', label: 'Daño', emoji: '🗡️', maxSlots: 0, description: 'Cualquier arma de daño' },
+      { id: 'fac_tank', label: 'Tank (Maza / Martillo)', emoji: '🛡️', maxSlots: 3, description: 'Frontline y engage' },
+      { id: 'fac_healer', label: 'Healer (Sagrado / Naturaleza)', emoji: '💚', maxSlots: 3, description: 'Levantar al grupo' },
+      { id: 'fac_support', label: 'Support (Arcano / Juramentados)', emoji: '🔮', maxSlots: 2, description: 'Defensivos y cleanse' },
+      { id: 'fac_dps', label: 'DPS', emoji: '🗡️', maxSlots: 0, description: 'Cualquier arma de daño' },
     ],
   },
   {
@@ -119,15 +118,15 @@ export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
     emoji: '⚔️',
     subtitle: 'LLAMADA A LAS ARMAS • PELEAS DE ZERG',
     accentColor: '#D4AF37',
-    defaultGearTier: 'Equivalente T8 (equipo de ZvZ) + sobrecarga',
+    defaultGearTier: 'Equivalente T8 (build ZvZ) + OC',
     defaultMount: 'Caballo blindado / Garrapresta',
-    defaultZone: 'Escondite (HO) / Ciudad real',
+    defaultZone: 'HO / Ciudad real',
     roles: [
-      { id: 'zvz_tank', label: 'Tanque (Maza / Martillo / Martillo de la tumba)', emoji: '🛡️', maxSlots: 3, description: 'Primera línea e inicio' },
-      { id: 'zvz_healer', label: 'Sanador (Bastón caído / Bastón de infortunio / Bastón de redención)', emoji: '💚', maxSlots: 4, description: 'Levantar a la zerg' },
-      { id: 'zvz_support', label: 'Soporte (Locus malévolo / Bastón enigmático / Juradores)', emoji: '🔮', maxSlots: 3, description: 'Limpieza y escudos' },
-      { id: 'zvz_melee', label: 'Daño cuerpo a cuerpo (Romperreinos / Brazales de batalla / Guadaña infernal)', emoji: '🗡️', maxSlots: 5, description: 'Entrar con el Caller' },
-      { id: 'zvz_ranged', label: 'Daño a distancia (Prisma de hielos perpetuos / Canción del despertar)', emoji: '🔥', maxSlots: 5, description: 'Atacar la retaguardia enemiga' },
+      { id: 'zvz_tank', label: 'Tank (Maza / Martillo / Golem)', emoji: '🛡️', maxSlots: 3, description: 'Frontline y engage' },
+      { id: 'zvz_healer', label: 'Healer (Caído / Blight / Redención)', emoji: '💚', maxSlots: 4, description: 'Levantar a la zerg' },
+      { id: 'zvz_support', label: 'Support (Locus / Enigmático / Juramentados)', emoji: '🔮', maxSlots: 3, description: 'Cleanse, escudos y defensivos' },
+      { id: 'zvz_melee', label: 'DPS Mele (Romperreinos / Guantes / Segadora)', emoji: '🗡️', maxSlots: 5, description: 'Entrar al clap con el Caller' },
+      { id: 'zvz_ranged', label: 'DPS Ranged (Perma / Canción de Alba)', emoji: '🔥', maxSlots: 5, description: 'Pegarle a la backline enemiga' },
     ],
   },
   {
@@ -138,12 +137,12 @@ export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
     accentColor: '#FF5400',
     defaultGearTier: 'Equipo acordado (consultar al Caller)',
     defaultMount: 'Montura rápida',
-    defaultZone: 'Tierras Lejanas',
+    defaultZone: 'Zona negra',
     roles: [
-      { id: 'hg_tank', label: 'Tanque', emoji: '🛡️', maxSlots: 1, description: 'Inicia la pelea' },
-      { id: 'hg_healer', label: 'Sanador', emoji: '💚', maxSlots: 1, description: 'Mantener vivo al equipo' },
-      { id: 'hg_support', label: 'Soporte', emoji: '🔮', maxSlots: 1, description: 'Purgas y utilidades' },
-      { id: 'hg_dps', label: 'Daño', emoji: '🗡️', maxSlots: 2, description: 'Daño' },
+      { id: 'hg_tank', label: 'Tank', emoji: '🛡️', maxSlots: 1, description: 'Engage y peel' },
+      { id: 'hg_healer', label: 'Healer', emoji: '💚', maxSlots: 1, description: 'Mantener viva la party' },
+      { id: 'hg_support', label: 'Support', emoji: '🔮', maxSlots: 1, description: 'Purgas y utilidad' },
+      { id: 'hg_dps', label: 'DPS', emoji: '🗡️', maxSlots: 2, description: 'Daño' },
     ],
   },
   {
@@ -154,27 +153,27 @@ export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
     accentColor: '#8AC926',
     defaultGearTier: 'Equivalente T7',
     defaultMount: 'Garrapresta',
-    defaultZone: 'Tierras Lejanas',
+    defaultZone: 'Zona negra',
     roles: [
       { id: 'tr_tracker', label: 'Rastreador (Kit de rastreo)', emoji: '🔍', maxSlots: 1, description: 'Sigue las huellas' },
-      { id: 'tr_tank', label: 'Tanque', emoji: '🛡️', maxSlots: 1, description: 'Aguanta a la criatura' },
-      { id: 'tr_healer', label: 'Sanador', emoji: '💚', maxSlots: 1, description: 'Curar' },
-      { id: 'tr_dps', label: 'Daño', emoji: '🗡️', maxSlots: 3, description: 'Daño' },
+      { id: 'tr_tank', label: 'Tank', emoji: '🛡️', maxSlots: 1, description: 'Tanquear a la criatura' },
+      { id: 'tr_healer', label: 'Healer', emoji: '💚', maxSlots: 1, description: 'Curar' },
+      { id: 'tr_dps', label: 'DPS', emoji: '🗡️', maxSlots: 3, description: 'Daño' },
     ],
   },
   {
     id: 'escolta',
     name: 'Recolección con escolta',
     emoji: '⛏️',
-    subtitle: 'RECOLECCIÓN EN TIERRAS LEJANAS',
+    subtitle: 'RECOLECCIÓN EN ZONA NEGRA',
     accentColor: '#6A994E',
     defaultGearTier: 'Equipo de recolección + escoltas T7',
     defaultMount: 'Buey de transporte / Mamut domado + Garrapresta',
-    defaultZone: 'Escondite (HO) / Tierras Lejanas',
+    defaultZone: 'HO / Zona negra',
     roles: [
       { id: 'esc_gatherer', label: 'Recolector', emoji: '⛏️', maxSlots: 0, description: 'Recolectar recursos' },
       { id: 'esc_guard', label: 'Escolta', emoji: '🛡️', maxSlots: 0, description: 'Proteger a los recolectores' },
-      { id: 'esc_scout', label: 'Explorador', emoji: '👁️', maxSlots: 2, description: 'Vigilar entradas' },
+      { id: 'esc_scout', label: 'Scout', emoji: '👁️', maxSlots: 2, description: 'Cantar entradas' },
     ],
   },
   {
@@ -185,12 +184,12 @@ export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
     accentColor: '#F72585',
     defaultGearTier: 'Equivalente T8',
     defaultMount: 'Garrapresta o Huargo',
-    defaultZone: 'Escondite (HO) / Tierras Lejanas',
+    defaultZone: 'HO / Zona negra',
     roles: [
-      { id: 'ss_tank', label: 'Tanque (Maza / Martillo)', emoji: '🛡️', maxSlots: 2, description: 'Iniciar y aguantar la pelea' },
-      { id: 'ss_healer', label: 'Sanador (Bastón sagrado / Bastón de infortunio)', emoji: '💚', maxSlots: 2, description: 'Mantener vivo al grupo' },
-      { id: 'ss_support', label: 'Soporte (Invocador oscuro / Bastón arcano)', emoji: '🔮', maxSlots: 2, description: 'Purgas, escudos y resistencias' },
-      { id: 'ss_dps', label: 'Daño (Sangradora / Ballesta / Bastón de hielo)', emoji: '🗡️', maxSlots: 6, description: 'Daño explosivo' },
+      { id: 'ss_tank', label: 'Tank (Maza / Martillo)', emoji: '🛡️', maxSlots: 2, description: 'Engage y aguantar la pelea' },
+      { id: 'ss_healer', label: 'Healer (Sagrado / Blight)', emoji: '💚', maxSlots: 2, description: 'Mantener vivo al grupo' },
+      { id: 'ss_support', label: 'Support (Shadowcaller / Arcano)', emoji: '🔮', maxSlots: 2, description: 'Purgas, escudos y resistencias' },
+      { id: 'ss_dps', label: 'DPS (Sangradora / Ballesta / Hielo)', emoji: '🗡️', maxSlots: 6, description: 'Borrar targets' },
     ],
   },
   {
@@ -203,10 +202,10 @@ export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
     defaultMount: 'No hace falta',
     defaultZone: 'Ciudad real',
     roles: [
-      { id: 'cr_tank', label: 'Tanque', emoji: '🛡️', maxSlots: 1, description: 'Inicia la pelea' },
-      { id: 'cr_healer', label: 'Sanador', emoji: '💚', maxSlots: 1, description: 'Mantener vivo al equipo' },
-      { id: 'cr_support', label: 'Soporte', emoji: '🔮', maxSlots: 1, description: 'Purgas y utilidades' },
-      { id: 'cr_dps', label: 'Daño', emoji: '🗡️', maxSlots: 2, description: 'Daño' },
+      { id: 'cr_tank', label: 'Tank', emoji: '🛡️', maxSlots: 1, description: 'Engage y peel' },
+      { id: 'cr_healer', label: 'Healer', emoji: '💚', maxSlots: 1, description: 'Mantener vivo al equipo' },
+      { id: 'cr_support', label: 'Support', emoji: '🔮', maxSlots: 1, description: 'Purgas y utilidad' },
+      { id: 'cr_dps', label: 'DPS', emoji: '🗡️', maxSlots: 2, description: 'Daño' },
     ],
   },
   {
@@ -217,27 +216,27 @@ export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
     accentColor: '#7B2CBF',
     defaultGearTier: 'Equivalente T7 / T8',
     defaultMount: 'Montura rápida',
-    defaultZone: 'Tierras Lejanas',
+    defaultZone: 'Zona negra',
     roles: [
-      { id: 'dp_tank', label: 'Tanque', emoji: '🛡️', maxSlots: 1, description: 'Aguantar enemigos y jugadores' },
-      { id: 'dp_healer', label: 'Sanador', emoji: '💚', maxSlots: 1, description: 'Curar al grupo' },
-      { id: 'dp_dps', label: 'Daño', emoji: '🗡️', maxSlots: 0, description: 'Daño' },
+      { id: 'dp_tank', label: 'Tank', emoji: '🛡️', maxSlots: 1, description: 'Tanquear mobs y jugadores' },
+      { id: 'dp_healer', label: 'Healer', emoji: '💚', maxSlots: 1, description: 'Curar al grupo' },
+      { id: 'dp_dps', label: 'DPS', emoji: '🗡️', maxSlots: 0, description: 'Daño' },
     ],
   },
   {
     id: 'jefes',
-    name: 'Jefes de mundo',
+    name: 'World boss',
     emoji: '🐉',
-    subtitle: 'JEFES DE MUNDO • BOTÍN Y FAMA',
+    subtitle: 'WORLD BOSS • LOOT Y FAMA',
     accentColor: '#BC4749',
     defaultGearTier: 'T8 PvE',
     defaultMount: 'Montura rápida + Comida y pociones',
-    defaultZone: 'Tierras Lejanas',
+    defaultZone: 'Zona negra',
     roles: [
-      { id: 'wb_tank', label: 'Tanque principal (Maza íncubo / Martillo)', emoji: '🛡️', maxSlots: 1, description: 'Llevar al jefe' },
-      { id: 'wb_healer', label: 'Sanador (Bastón sagrado / Bastón divino)', emoji: '💚', maxSlots: 2, description: 'Curar al tanque y al grupo' },
-      { id: 'wb_support', label: 'Soporte (Invocador oscuro / Bastón arcano)', emoji: '🔮', maxSlots: 2, description: 'Resistencias y escudos' },
-      { id: 'wb_dps', label: 'Daño (Ballesta / Bastón de hielo / Bastón ígneo)', emoji: '🔥', maxSlots: 0, description: 'Daño al jefe' },
+      { id: 'wb_tank', label: 'Main Tank (Íncubo / Martillo)', emoji: '🛡️', maxSlots: 1, description: 'Tanquear al boss' },
+      { id: 'wb_healer', label: 'Healer (Sagrado / Divino)', emoji: '💚', maxSlots: 2, description: 'Curar al Main Tank y al grupo' },
+      { id: 'wb_support', label: 'Support (Shadowcaller / Arcano)', emoji: '🔮', maxSlots: 2, description: 'Bajar resistencias y dar escudos' },
+      { id: 'wb_dps', label: 'DPS (Ballesta / Hielo / Fuego)', emoji: '🔥', maxSlots: 0, description: 'Daño al boss' },
     ],
   },
   {
@@ -248,12 +247,12 @@ export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
     accentColor: '#FFC300',
     defaultGearTier: 'Equivalente T7 / T8',
     defaultMount: 'Garrapresta o Huargo',
-    defaultZone: 'Tierras Lejanas / Caminos de Avalon',
+    defaultZone: 'Zona negra / Caminos de Avalon',
     roles: [
       { id: 'pc_carrier', label: 'Portador', emoji: '🔆', maxSlots: 1, description: 'Llevar el núcleo o la esfera' },
-      { id: 'pc_tank', label: 'Tanque (Maza / Martillo)', emoji: '🛡️', maxSlots: 2, description: 'Frenar a los perseguidores' },
-      { id: 'pc_healer', label: 'Sanador', emoji: '💚', maxSlots: 2, description: 'Mantener vivo al portador' },
-      { id: 'pc_dps', label: 'Daño', emoji: '🗡️', maxSlots: 0, description: 'Defender al portador' },
+      { id: 'pc_tank', label: 'Tank (Maza / Martillo)', emoji: '🛡️', maxSlots: 2, description: 'Frenar a los que persiguen' },
+      { id: 'pc_healer', label: 'Healer', emoji: '💚', maxSlots: 2, description: 'Mantener vivo al portador' },
+      { id: 'pc_dps', label: 'DPS', emoji: '🗡️', maxSlots: 0, description: 'Defender al portador' },
     ],
   },
   {
@@ -264,11 +263,11 @@ export const DEFAULT_CONTENT_TYPES: ContentTypeConfig[] = [
     accentColor: '#A68A64',
     defaultGearTier: 'Escoltas T7',
     defaultMount: 'Buey de transporte / Mamut domado + Garrapresta',
-    defaultZone: 'Escondite (HO) / Ciudad real',
+    defaultZone: 'HO / Ciudad real',
     roles: [
       { id: 'tp_hauler', label: 'Transportista', emoji: '🐂', maxSlots: 0, description: 'Llevar la carga' },
       { id: 'tp_guard', label: 'Escolta', emoji: '🛡️', maxSlots: 0, description: 'Proteger la carga' },
-      { id: 'tp_scout', label: 'Explorador', emoji: '👁️', maxSlots: 2, description: 'Ir por delante y avisar' },
+      { id: 'tp_scout', label: 'Scout', emoji: '👁️', maxSlots: 2, description: 'Ir por delante y cantar' },
     ],
   },
 ];

@@ -29,13 +29,13 @@ const blankContent = (): Content => ({
   accentColor: '#D4AF37',
   defaultGearTier: t('Equivalente T8'),
   defaultMount: t('Garrapresta'),
-  defaultZone: t('Escondite (HO)'),
+  defaultZone: 'HO',
   createVoice: true,
   createThread: true,
   roles: [
-    { ...blankRole(), name: t('Tanque'), emoji: '🛡️' },
-    { ...blankRole(), name: t('Sanador'), emoji: '💚' },
-    { ...blankRole(), name: t('Daño'), emoji: '🗡️', maxSlots: 3 },
+    { ...blankRole(), name: 'Tank', emoji: '🛡️' },
+    { ...blankRole(), name: 'Healer', emoji: '💚' },
+    { ...blankRole(), name: 'DPS', emoji: '🗡️', maxSlots: 3 },
   ],
 });
 
@@ -561,7 +561,7 @@ function ContentEditor({
           <div className="ce-fields">
             <label className="field ce-wide">
               {t('Nombre')}
-              <input value={c.name} maxLength={60} onChange={(e) => set('name', e.target.value)} placeholder={t('Gankeo en Tierras Lejanas')} autoFocus={isNew} />
+              <input value={c.name} maxLength={60} onChange={(e) => set('name', e.target.value)} placeholder={t('Gankeo en zona negra')} autoFocus={isNew} />
             </label>
             <label className="field ce-wide">
               {t('Subtítulo del banner')}
@@ -646,7 +646,7 @@ function ContentEditor({
                         </label>
                         <label className="field">
                           {t('Nombre del rol')}
-                          <input value={r.name} maxLength={60} onChange={(e) => setRole(i, { name: e.target.value })} placeholder={t('Tanque, Sanador, Daño…')} />
+                          <input value={r.name} maxLength={60} onChange={(e) => setRole(i, { name: e.target.value })} placeholder={t('Tank, Healer, DPS…')} />
                         </label>
                         <label className="field">
                           {t('Armas sugeridas')}
@@ -720,7 +720,7 @@ function ContentEditor({
               <input value={c.defaultMount} maxLength={100} onChange={(e) => set('defaultMount', e.target.value)} />
             </label>
             <label className="field ce-wide">
-              {t('Lugar de masa por defecto')}
+              {t('Lugar de maseo por defecto')}
               <input value={c.defaultZone} maxLength={100} onChange={(e) => set('defaultZone', e.target.value)} />
             </label>
           </div>

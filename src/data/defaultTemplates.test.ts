@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_CONTENT_TYPES, STARTER_PRIORITY, starterContentTypes } from './defaultTemplates';
 import { PLAN_LIMITS } from '../utils/plans';
+import { requiredEquivalent } from '../utils/regear';
 
 test('plantillas iniciales: caben en el plan gratis y empiezan por las más usadas', () => {
   const free = starterContentTypes(PLAN_LIMITS.free.maxContentTypes);
@@ -30,4 +31,13 @@ test('Maestro cubre los 16 tipos de contenido de Albion; Anciano deja margen par
   assert.equal(PLAN_LIMITS.master.maxContentTypes, DEFAULT_CONTENT_TYPES.length);
   assert.ok(PLAN_LIMITS.elder.maxContentTypes > DEFAULT_CONTENT_TYPES.length);
   assert.equal(new Set(DEFAULT_CONTENT_TYPES.map((c) => c.id)).size, DEFAULT_CONTENT_TYPES.length, 'ids únicos');
+});
+
+test('las plantillas usan el léxico de la comunidad, no los nombres oficiales, y el regear entiende su tier', () => {
+  const official = /tanque\b|sanador|soporte|atrape|maza íncubo|infortunio|hielos perpetuos|invocador oscuro|tierras lejanas|escondite|sobrecarga/i;
+  for (const c of DEFAULT_CONTENT_TYPES) {
+    const texts = [c.name, c.subtitle, c.defaultGearTier, c.defaultMount, c.defaultZone, ...c.roles.flatMap((r) => [r.label, r.description ?? ''])];
+    for (const text of texts) assert.doesNotMatch(text, official, `${c.id}: ${text}`);
+    if (/T\d/.test(c.defaultGearTier)) assert.ok(requiredEquivalent(c.defaultGearTier), c.id);
+  }
 });

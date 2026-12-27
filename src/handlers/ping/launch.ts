@@ -303,7 +303,7 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
             .setDescription(
               [
                 `👑 Caller: <@${newPing.callerId}>`,
-                `📍 ${t(lang, 'Masa en', 'Mass em')} **${newPing.departureLocation}** · <t:${newPing.startTimeUnix}:R>`,
+                `📍 ${t(lang, 'Maseo en', 'Mass em')} **${newPing.departureLocation}** · <t:${newPing.startTimeUnix}:R>`,
                 newPing.voiceChannelId ? `🔊 ${t(lang, 'Voz', 'Voz')}: <#${newPing.voiceChannelId}>` : '',
                 '',
                 t(lang, 'Pasa tu build si tienes dudas, avisa qué swaps llevas y coordina con el Caller.', 'Mande sua build se tiver dúvidas, avise quais swaps leva e combine com o Caller.'),
