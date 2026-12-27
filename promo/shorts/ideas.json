@@ -1,5 +1,45 @@
 [
   {
+    "id": "rival-a-que-hora-salen",
+    "cover": "¿A qué hora sale el gremio que os caza? 👀",
+    "props": {
+      "hook": {
+        "kicker": "POV",
+        "title": "Otra vez *nos cazaron* los mismos",
+        "channel": "oficiales",
+        "chat": [
+          {
+            "who": "Lyra",
+            "text": "otra vez Dark Order 💀"
+          },
+          {
+            "who": "Bruno",
+            "text": "¿a qué hora salen esos?"
+          },
+          {
+            "who": "Kael",
+            "text": "ni idea, siempre nos pillan"
+          }
+        ]
+      },
+      "turn": "Conoce a tu *rival*",
+      "payoff": [
+        "rival"
+      ],
+      "tagline": "Sabes *cuándo salen* y quién es peligroso.",
+      "chips": [
+        "/rival",
+        "Gratis"
+      ]
+    },
+    "caption": "¿Siempre os caza el mismo gremio? 👀\n\nCon /rival de MassUp ves a qué hora salen, qué armas usan, quién es el más peligroso y cómo os va contra ellos en el killboard.\n\nGratis y en español 👉 busca massup.shop",
+    "hashtags": [
+      "#AlbionPvP",
+      "#Gremio"
+    ],
+    "comment": "¿Qué gremio os caza siempre? Dilo sin miedo 👇"
+  },
+  {
     "id": "caller-a-mano",
     "cover": "POV: el Caller armando party a mano 💀",
     "props": {

@@ -27,6 +27,7 @@ export const PAYOFF_DUR = {
   temporada: 150, // fin de temporada: podio final y temporada nueva
   prueba: 165, // bienvenida → 🎁 Probar Premium 7 días → prueba activada
   panelloot: 165, // panel rediseñado: Reparto de loot con resumen y pagos que se marcan
+  rival: 175, // /rival → informe del gremio rival: horas, estilo, armas, peligrosos y cara a cara
 } as const;
 
 export type PayoffKey = keyof typeof PAYOFF_DUR;

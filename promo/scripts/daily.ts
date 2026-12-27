@@ -64,7 +64,22 @@ if (!wantedId && !force && hist.some((h) => h.date === today)) {
 }
 
 const used = new Set(hist.map((h) => h.id));
-const idea = wantedId ? ideas.find((i) => i.id === wantedId) : ideas.find((i) => !used.has(i.id));
+/** Funciones del bot que enseña una idea (las escenas de su demostración) */
+const features = (i: Idea): string[] =>
+  i.formato === 'reto' ? (i.props as RetoProps).segs.flatMap((s) => (s.type === 'escena' ? [s.key] : [])) : (i.props as ShortProps).payoff;
+// Rotación: entre las ideas sin usar, la que enseña funciones que hace más tiempo que no salen
+// (o que no han salido nunca), para no repetir siempre el ping y el roster.
+const lastShown = new Map<string, string>();
+for (const h of [...hist].sort((a, b) => a.date.localeCompare(b.date))) {
+  const used = ideas.find((i) => i.id === h.id);
+  if (used) for (const f of features(used)) lastShown.set(f, h.date);
+}
+const freshness = (i: Idea) => features(i).reduce((m, f) => (lastShown.get(f) ?? '') > m ? lastShown.get(f)! : m, '');
+const idea = wantedId
+  ? ideas.find((i) => i.id === wantedId)
+  : ideas
+      .filter((i) => !used.has(i.id))
+      .reduce<Idea | undefined>((best, i) => (!best || freshness(i) < freshness(best) ? i : best), undefined);
 if (!idea) {
   console.error(wantedId ? `No existe la idea «${wantedId}».` : 'No quedan ideas sin usar: añade más a shorts/ideas.json.');
   process.exit(2);

@@ -205,6 +205,13 @@
   {
     "date": "2026-12-26",
     "id": "recargo-gremio",
-    "dir": "out/diario/2026-12-26-recargo-gremio"
+    "dir": "out/diario/2026-12-26-recargo-gremio",
+    "note": "Solo YouTube (26 dic); en TikTok salió rival-a-que-hora-salen"
+  },
+  {
+    "date": "2026-12-26",
+    "id": "rival-a-que-hora-salen",
+    "dir": "out/diario/2026-12-26-rival-a-que-hora-salen",
+    "note": "TikTok 26 dic"
   }
 ]
