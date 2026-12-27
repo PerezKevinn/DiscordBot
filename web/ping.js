@@ -10,7 +10,7 @@
     es: {
       me: '@Tú', free: ['libre', 'libres'], full: 'lleno → Banca', partyFull: 'party llena → Banca',
       bench: 'Banca', absent: 'No van', queue: 'Cola',
-      weapons: ['Maza pesada / Patas de oso', 'Bastón sagrado / Bastón de infortunio', 'Casco de demonio / Invocador oscuro', 'Sangradora / Brazales de batalla / Hacha de guerra'],
+      weapons: ['Maza', 'Sagrado', 'Buscador de grial', 'Patas de oso / Garras / Susu'],
       joined: 'Estás dentro. Tu gremio ve el cambio al momento.',
       benched: 'Ese rol está lleno: quedas en la banca, con el rol que querías anotado.',
       complete: 'Party completa. El que llegue ahora va directo a la banca.',
@@ -22,7 +22,7 @@
     en: {
       me: '@You', free: ['open', 'open'], full: 'full → Bench', partyFull: 'party full → Bench',
       bench: 'Bench', absent: 'Not going', queue: 'Queue',
-      weapons: ['Heavy Mace / Bear Paws', 'Holy Staff / Blight Staff', 'Demon Helmet / Shadowcaller', 'Bloodletter / Battle Bracers / Battleaxe'],
+      weapons: ['Mace', 'Holy Staff', 'Grailseeker', 'Bear Paws / Claws / Whispering Bow'],
       joined: 'You’re in. Your guild sees the change right away.',
       benched: 'That role is full: you’re on the bench, with the role you wanted noted.',
       complete: 'Party full. Anyone who joins now goes straight to the bench.',
