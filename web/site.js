@@ -1,6 +1,19 @@
 // Interacciones de la web (diferido). Sin dependencias y compatible con la CSP (sin estilos en línea en el HTML).
 // - Cierra los menús <details> de la cabecera al hacer clic fuera o con Escape.
+// - Visitas con origen (massup.shop/tiktok → /?o=tiktok): los botones de añadir el bot pasan por el
+//   panel, que suma un clic a ese origen. No guarda nada en el navegador: el origen va en los enlaces.
 (function () {
+  var origin = (/[?&]o=([a-z0-9-]{2,24})(?:&|$)/.exec(location.search) || [])[1];
+  if (origin) {
+    document.querySelectorAll('a[href]').forEach(function (a) {
+      if (a.href.indexOf('https://discord.com/oauth2/authorize') === 0) {
+        a.href = 'https://panel.massup.shop/invitar/' + origin;
+      } else if (a.origin === location.origin && !a.search && !(a.pathname === location.pathname && a.hash)) {
+        a.search = '?o=' + origin;
+      }
+    });
+  }
+
   // Menús de idioma y de secciones
   var menus = document.querySelectorAll('.lang-menu, .nav-menu');
   if (menus.length) {

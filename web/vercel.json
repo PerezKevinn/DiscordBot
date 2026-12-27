@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    { "source": "/:origen(tiktok|youtube|instagram|discord|topgg|facebook|twitch)", "destination": "/?o=:origen", "permanent": false },
+    { "source": "/c/:creador([a-z0-9-]{2,24})", "destination": "/?o=:creador", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/(.*)",
