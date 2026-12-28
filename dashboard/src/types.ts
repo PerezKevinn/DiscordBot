@@ -60,6 +60,8 @@ export interface Role {
 /** Plantilla de contenido. */
 export interface Content {
   id: string;
+  /** Fuera del límite del plan: se conserva y se puede borrar, pero no usar ni editar. */
+  locked?: boolean;
   name: string;
   emoji: string;
   subtitle: string;

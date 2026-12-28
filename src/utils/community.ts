@@ -160,7 +160,7 @@ export async function handleTrialButton(interaction: ButtonInteraction): Promise
     });
 
   if (!interaction.inGuild()) {
-    return void (await reply('Pulsa el botón desde tu servidor: escribe `/plan` allí y usa **Probar ${TIER_INFO[TRIAL_TIER].name}**.'));
+    return void (await reply(`Pulsa el botón desde tu servidor: escribe \`/plan\` allí y usa **Probar ${TIER_INFO[TRIAL_TIER].name} ${TRIAL_DAYS} días**.`));
   }
   if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
     return void (await reply('⛔ Solo quien tiene **Gestionar servidor** puede activar la prueba.'));

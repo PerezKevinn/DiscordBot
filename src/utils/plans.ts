@@ -3,7 +3,7 @@
  * servidor y precios de los paquetes. Para mover una función de un plan a otro basta con cambiar
  * PLAN_LIMITS. "Premium" se usa como nombre genérico de los planes de pago.
  */
-import { GuildConfig, PaidTier, PlanTier } from '../types/ping';
+import { ContentTypeConfig, GuildConfig, PaidTier, PlanTier } from '../types/ping';
 
 /** Límites y funciones de un plan. */
 export interface PlanLimits {
@@ -317,6 +317,21 @@ export function historyDaysFor(config: GuildConfig, pro: 'lootPro' | 'regearPro'
 export function getLimits(config: GuildConfig): PlanLimits {
   return PLAN_LIMITS[getEffectiveTier(config)];
 }
+
+/**
+ * Contenidos que se pueden usar con el plan actual: los primeros de la lista. Si baja el plan, los
+ * sobrantes se guardan bloqueados (ni se publican ni se editan) hasta subir de plan o borrar otros.
+ */
+export function usableContents(config: GuildConfig): ContentTypeConfig[] {
+  return config.contentTypes.slice(0, getLimits(config).maxContentTypes);
+}
+
+/** Si un contenido existe pero queda fuera del límite del plan. */
+export function isContentLocked(config: GuildConfig, id: string): boolean {
+  return config.contentTypes.some((c) => c.id === id) && !usableContents(config).some((c) => c.id === id);
+}
+
+export const CONTENT_LOCKED = 'Este contenido está bloqueado por el límite de tu plan. Mejora el plan o borra otro para usarlo.';
 
 /** Mensaje que se muestra al intentar usar una función Premium en plan gratis. */
 /** Primer plan que tiene una función (los booleanos de PlanLimits). */

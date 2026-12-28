@@ -327,6 +327,47 @@ test('/ping con rol de Caller configurado: sin el rol se rechaza, con Gestionar 
   assert.equal(C.ConfigManager.getDraft(config.guildId, BO)?.contentTypeId, config.contentTypes[0].id);
 });
 
+test('asistente: un contenido bloqueado por el plan no se ofrece, no se elige y no se publica', async () => {
+  const config = guildConfig();
+  const base = config.contentTypes[0];
+  config.contentTypes = Array.from({ length: 5 }, (_, i) => ({ ...base, id: `c${i}`, name: `Contenido ${i}` }));
+  C.ConfigManager.saveConfig(config);
+  const perms = [PermissionFlagsBits.ManageGuild];
+  const open = await run({ kind: 'command', config, userId: BO, commandName: 'ping', perms });
+  const shown = JSON.stringify(open[0].arg.components);
+  assert.match(shown, /Contenido 2/);
+  assert.doesNotMatch(shown, /Contenido 3/);
+
+  await run({ kind: 'select', config, userId: BO, customId: 'wizard_select_content', values: ['c4'], perms });
+  assert.equal(C.ConfigManager.getDraft(config.guildId, BO)?.contentTypeId, 'c0');
+
+  // El plan venció con el contenido ya elegido.
+  C.ConfigManager.getDraft(config.guildId, BO)!.contentTypeId = 'c4';
+  const launch = await run({ kind: 'button', config, userId: BO, customId: 'wizard_btn_launch_ping', perms });
+  assert.deepEqual(launch.map((c) => c.method), ['update', 'followUp']);
+  assert.match(launch[1].arg.content, /bloqueado/);
+  assert.equal(C.ConfigManager.countOpenPings(config.guildId), 0);
+  assert.equal(C.ConfigManager.getDraft(config.guildId, BO)?.contentTypeId, 'c0');
+});
+
+test('tickets: los tipos y paneles que pasan del plan no abren tickets, y con Maestro vuelven', async () => {
+  const config = guildConfig();
+  const type = (id: string) => ({ id, name: id, emoji: '🎫', description: '', buttonStyle: 'primary', mode: 'channel', staffRoleIds: [], pingStaff: false, welcome: '', recruitment: false, acceptRoleIds: [], removeRoleIds: [], setNickname: false, questions: [{ id: 'q', label: '¿Qué pasa?', placeholder: '', style: 'short', required: true }] }) as const;
+  const panel = (id: string, messageId: string) => ({ id, channelId: '1', messageId, title: id, description: '', typeIds: ['a', 'b', 'c'] });
+  config.tickets = { albionServer: 'americas', dmUser: false, types: [type('a'), type('b'), type('c')] as never, panels: [panel('p1', 'm1'), panel('p2', 'm2')] };
+  C.ConfigManager.saveConfig(config);
+  const press = (id: string, messageId: string) => run({ kind: 'button', config, userId: ANA, customId: `tk_open:${id}`, messageId });
+
+  assert.equal((await press('b', 'm1'))[0].method, 'showModal');
+  assert.match(content(await press('c', 'm1')), /límite del plan/, 'tercer tipo');
+  assert.match(content(await press('a', 'm2')), /límite del plan/, 'segundo panel');
+
+  config.plan = 'premium';
+  config.premiumTier = 'master';
+  C.ConfigManager.saveConfig(config);
+  assert.equal((await press('c', 'm2'))[0].method, 'showModal');
+});
+
 test('botones de paneles antiguos llevan al panel web', async () => {
   process.env.PANEL_URL = 'https://panel.test';
   const config = guildConfig();

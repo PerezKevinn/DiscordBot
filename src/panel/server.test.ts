@@ -517,6 +517,71 @@ test('contenidos: límite del plan gratis, el último no se borra y uno inexiste
   }
 });
 
+test('contenidos: los que pasan del límite quedan bloqueados, se pueden borrar y se liberan al hacer sitio', async () => {
+  const cookie = login(ADMIN).cookie;
+  const config = C.ConfigManager.getConfig(GUILD);
+  const original = structuredClone(config.contentTypes);
+  try {
+    config.contentTypes = Array.from({ length: 5 }, (_, i) => ({ ...original[0], id: `c${i}` }));
+    C.ConfigManager.saveConfig(config);
+    const denied = await call({ method: 'PUT', url: `/api/guilds/${GUILD}/contents/c3`, as: cookie, payload: {} });
+    assert.equal(denied.statusCode, 403);
+    assert.match(json(denied).error, /bloqueado/);
+    const usable = await call({ method: 'PUT', url: `/api/guilds/${GUILD}/contents/c2`, as: cookie, payload: {} });
+    assert.equal(usable.statusCode, 400, 'el tercero no está bloqueado: solo fallan los datos');
+
+    const r = await call({ method: 'DELETE', url: `/api/guilds/${GUILD}/contents/c0`, as: cookie });
+    assert.equal(r.statusCode, 200);
+    assert.deepEqual(json(r).contents.map((c: { id: string; locked: boolean }) => [c.id, c.locked]), [['c1', false], ['c2', false], ['c3', false], ['c4', true]]);
+    const locked = await call({ method: 'DELETE', url: `/api/guilds/${GUILD}/contents/c4`, as: cookie });
+    assert.equal(locked.statusCode, 200, 'uno bloqueado se puede borrar');
+  } finally {
+    const cfg = C.ConfigManager.getConfig(GUILD);
+    cfg.contentTypes = original;
+    C.ConfigManager.saveConfig(cfg);
+  }
+});
+
+test('contenidos: se elige cuál queda activo intercambiando uno bloqueado por uno activo', async () => {
+  const cookie = login(ADMIN).cookie;
+  const config = C.ConfigManager.getConfig(GUILD);
+  const original = structuredClone(config.contentTypes);
+  const swap = (id: string, replaceId: string) => call({ method: 'POST', url: `/api/guilds/${GUILD}/contents/${id}/activate`, as: cookie, payload: { replaceId } });
+  try {
+    config.contentTypes = Array.from({ length: 5 }, (_, i) => ({ ...original[0], id: `c${i}` }));
+    C.ConfigManager.saveConfig(config);
+    const ok = await swap('c4', 'c0');
+    assert.equal(ok.statusCode, 200);
+    assert.deepEqual(json(ok).contents.map((c: { id: string; locked: boolean }) => [c.id, c.locked]), [['c4', false], ['c1', false], ['c2', false], ['c3', true], ['c0', true]]);
+    assert.equal((await swap('c4', 'c1')).statusCode, 400, 'ya estaba activo');
+    assert.equal((await swap('c3', 'c0')).statusCode, 400, 'los dos bloqueados');
+    assert.equal((await swap('c3', 'nada')).statusCode, 404);
+  } finally {
+    const cfg = C.ConfigManager.getConfig(GUILD);
+    cfg.contentTypes = original;
+    C.ConfigManager.saveConfig(cfg);
+  }
+});
+
+test('tickets: un panel que pasa del límite del plan no se publica', async () => {
+  const cookie = login(ADMIN).cookie;
+  const config = C.ConfigManager.getConfig(GUILD);
+  const original = config.tickets;
+  const publish = (id: string) => call({ method: 'POST', url: `/api/guilds/${GUILD}/tickets/panels/${id}/publish`, as: cookie, payload: {} });
+  try {
+    const type = (id: string) => ({ id, name: id }) as never;
+    const panel = (id: string, typeIds: string[]) => ({ id, channelId: TEXT, title: id, description: '', typeIds });
+    config.tickets = { albionServer: 'americas', dmUser: false, types: [type('a'), type('b'), type('c')], panels: [panel('p1', ['a']), panel('p2', ['a'])] };
+    assert.match(json(await publish('p2')).error, /panel está bloqueado/);
+    assert.match(json(await publish('p1')).error, /canal del panel no existe/, 'el primero pasa el límite');
+    config.tickets.panels = [panel('p1', ['c'])];
+    assert.match(json(await publish('p1')).error, /Todos los tipos/);
+  } finally {
+    config.tickets = original;
+    C.ConfigManager.saveConfig(config);
+  }
+});
+
 test('contenidos: canal de publicación validado (existe, es de texto y el bot puede publicar) y conservado', async () => {
   const cookie = login(ADMIN).cookie;
   const config = C.ConfigManager.getConfig(GUILD);

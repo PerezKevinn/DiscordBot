@@ -30,6 +30,8 @@ import {
   getEffectiveTier,
   PAID_TIERS,
   PLAN_LIMITS,
+  CONTENT_LOCKED,
+  isContentLocked,
   tierLabel,
   tierRank,
   timedTier,
@@ -129,6 +131,7 @@ import {
   settingsSchema,
   snowflake,
   ticketsSchema,
+  activateContentSchema,
   toContentType,
   newContentId,
   importCompoSchema,
@@ -603,6 +606,7 @@ export async function buildPanel(client: Client) {
       },
       contents: config.contentTypes.map((c) => ({
         ...c,
+        locked: isContentLocked(config, c.id),
         pingRoleId: config.pingMentions?.[c.id] ?? config.pingRoles[c.id] ?? null,
         roles: c.roles.map((r) => {
           const { name, weapons } = splitRoleLabel(r.label);
@@ -748,7 +752,7 @@ export async function buildPanel(client: Client) {
     const { guild, config } = await requireGuild(req);
     const body = parse(ticketsSchema, req.body);
     const limits = getLimits(config);
-    // Si bajó el plan (o bajaron los límites), lo que ya tenía se conserva y se puede editar, pero no crecer.
+    // Si bajó el plan (o bajaron los límites), lo que ya tenía se conserva, pero no puede crecer y solo se usan los primeros.
     const current = ticketSettings(config);
     if (body.types.length > limits.maxTicketTypes && body.types.length > current.types.length) {
       throw new HttpError(403, `Tu plan permite ${limits.maxTicketTypes} tipos de ticket`);
@@ -806,7 +810,7 @@ export async function buildPanel(client: Client) {
 
   // Los paneles publicados muestran contenidos, roles de aviso, alertas y la marca: tras cambiar
   // algo de eso se vuelven a dibujar. Se agrupan los cambios seguidos de un servidor (3 s).
-  const AFFECTS_PANEL = /^\/api\/guilds\/(\d{15,25})\/(settings|branding|logo|contents(\/[^/]+)?)$/;
+  const AFFECTS_PANEL = /^\/api\/guilds\/(\d{15,25})\/(settings|branding|logo|contents(\/[^/]+(\/activate)?)?)$/;
   const pendingRefresh = new Map<string, NodeJS.Timeout>();
   app.addHook('onResponse', async (req, reply) => {
     if (req.method === 'GET' || reply.statusCode >= 300) return;
@@ -898,6 +902,7 @@ export async function buildPanel(client: Client) {
     const { contentId } = req.params as { contentId: string };
     const current = config.contentTypes.find((c) => c.id === contentId);
     if (!current) throw new HttpError(404, 'Contenido no encontrado');
+    if (isContentLocked(config, contentId)) throw new HttpError(403, CONTENT_LOCKED);
     const input = parse(contentSchema, req.body);
     checkContentChannel(guild, input.channelId, current.channelId);
     checkMentionTarget(guild, input.pingRoleId);
@@ -913,6 +918,17 @@ export async function buildPanel(client: Client) {
     const { contentId } = req.params as { contentId: string };
     if (config.contentTypes.length <= 1) throw new HttpError(400, 'Debe quedar al menos un contenido');
     if (!ConfigManager.deleteContentType(guild.id, contentId)) throw new HttpError(404, 'Contenido no encontrado');
+    return serializeGuild(guild, ConfigManager.getConfig(guild.id));
+  });
+
+  // Elegir qué contenidos quedan activos cuando hay más de los que permite el plan.
+  app.post('/api/guilds/:guildId/contents/:contentId/activate', async (req) => {
+    const { guild, config } = await requireGuild(req);
+    const { contentId } = req.params as { contentId: string };
+    const { replaceId } = parse(activateContentSchema, req.body);
+    if (!config.contentTypes.some((c) => c.id === contentId) || !config.contentTypes.some((c) => c.id === replaceId)) throw new HttpError(404, 'Contenido no encontrado');
+    if (!isContentLocked(config, contentId) || isContentLocked(config, replaceId)) throw new HttpError(400, 'Elige un contenido bloqueado y uno activo');
+    ConfigManager.swapContentTypes(guild.id, contentId, replaceId);
     return serializeGuild(guild, ConfigManager.getConfig(guild.id));
   });
 

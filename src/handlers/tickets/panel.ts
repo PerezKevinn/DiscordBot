@@ -5,14 +5,14 @@ import { ActionRowBuilder, ButtonBuilder, ChannelType, Client, Message, Permissi
 import { GuildConfig, TicketPanel, TicketType } from '../../types/ping';
 import { ConfigManager } from '../../utils/configManager';
 import { baseEmbed } from '../../utils/ui';
-import { TicketError, BUTTON_STYLE, ticketSettings } from './common';
+import { TicketError, BUTTON_STYLE, ticketSettings, usableTicketPanels, usableTicketTypes } from './common';
 
 // ---------- Panel ----------
 
 /** Mensaje del panel: un botón por tipo de ticket, de 5 en 5. */
 export function buildTicketPanelMessage(config: GuildConfig, panel: TicketPanel) {
-  const settings = ticketSettings(config);
-  const types = panel.typeIds.map((id) => settings.types.find((t) => t.id === id)).filter((t): t is TicketType => Boolean(t));
+  const usable = usableTicketTypes(config);
+  const types = panel.typeIds.map((id) => usable.find((t) => t.id === id)).filter((t): t is TicketType => Boolean(t));
   const lines = types.map((t) => `${t.emoji} **${t.name}**${t.description ? `\n-# ${t.description}` : ''}`);
   const embed = baseEmbed(config, 'Tickets')
     .setTitle(panel.title || 'Tickets')
@@ -42,7 +42,9 @@ export async function publishTicketPanel(client: Client, config: GuildConfig, pa
   const settings = ticketSettings(config);
   const panel = settings.panels.find((p) => p.id === panelId);
   if (!panel) throw new TicketError('Ese panel no existe. Guarda los cambios antes de publicar.');
+  if (!usableTicketPanels(config).some((p) => p.id === panelId)) throw new TicketError('Este panel está bloqueado por el límite de tu plan.');
   if (!panel.typeIds.some((id) => settings.types.some((t) => t.id === id))) throw new TicketError('El panel no tiene ningún tipo de ticket.');
+  if (!panel.typeIds.some((id) => usableTicketTypes(config).some((t) => t.id === id))) throw new TicketError('Todos los tipos de ticket de este panel están bloqueados por el límite de tu plan.');
   const channel = await client.channels.fetch(panel.channelId).catch(() => null);
   if (!channel || channel.type !== ChannelType.GuildText || channel.guildId !== config.guildId) throw new TicketError('El canal del panel no existe.');
   const me = channel.guild.members.me;

@@ -251,4 +251,21 @@ export const NOVEDADES: Novedad[] = [
       '¿Conoces un gremio brasileño? Pásales el bot. 🙌',
     ].join('\n'),
   },
+  {
+    id: '2026-12-27-limites-al-bajar-de-plan',
+    title: '🔒 Cambia lo que pasa al terminar un plan',
+    body: [
+      'Hasta ahora, los contenidos y tickets creados con un plan de pago se podían seguir usando y editando al volver a uno menor. Desde hoy se aplican los límites de cada plan:',
+      '',
+      '🧩 **Contenidos activos**: 🪵 Aprendiz 3 · ⚔️ Adepto 8 · 🛡️ Maestro 16 · 👑 Anciano 25',
+      '🎫 **Tipos de ticket activos**: 2 · 5 · 10 · 15',
+      '📋 **Paneles de tickets activos**: 1 · 2 · 5 · 10',
+      '',
+      '✅ **No se borra nada.** Lo que pasa del límite queda guardado y bloqueado, y vuelve entero al subir de plan',
+      '🔁 **Tú eliges qué queda activo**: en el panel, pulsa «Usar en lugar de…» en lo que esté bloqueado. Si cambias los tickets, pulsa después «Actualizar en Discord»',
+      '📨 Los pings publicados y los tickets ya abiertos siguen funcionando igual',
+      '',
+      'Esto también afecta a los servidores que ya tenían más de lo que permite su plan. Revísalo en https://panel.massup.shop',
+    ].join('\n'),
+  },
 ];

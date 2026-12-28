@@ -73,6 +73,8 @@ export const api = {
     request<GuildData>('PUT', `/api/guilds/${id}/contents/${encodeURIComponent(contentId)}`, body),
   deleteContent: (id: string, contentId: string) =>
     request<GuildData>('DELETE', `/api/guilds/${id}/contents/${encodeURIComponent(contentId)}`),
+  activateContent: (id: string, contentId: string, replaceId: string) =>
+    request<GuildData>('POST', `/api/guilds/${id}/contents/${encodeURIComponent(contentId)}/activate`, { replaceId }),
   resetContents: (id: string) => request<GuildData>('POST', `/api/guilds/${id}/contents/reset`, {}),
   shareContent: (id: string, contentId: string) => request<{ code: string }>('POST', `/api/guilds/${id}/contents/${contentId}/share`, {}),
   sharedCompo: (code: string) => request<SharedCompo>('GET', `/api/shared-compos/${encodeURIComponent(code.trim())}`),

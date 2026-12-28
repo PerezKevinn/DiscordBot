@@ -6,6 +6,7 @@ import { GuildConfig } from '../../types/ping';
 import { ConfigManager } from '../../utils/configManager';
 import { buildWizardStepMessage, effectiveMention, mentionChoices, nextMention, defaultMentionFor } from '../../utils/panelBuilder';
 import { canCreatePings, canMentionEveryone } from '../../utils/permissions';
+import { usableContents } from '../../utils/plans';
 import { draftSlot, formatUtc, nextUtcStartUnix } from '../../utils/pingTime';
 import { noCallerPerms, getOrInitDraft } from './shared';
 import { launchOfficialPing } from './launch';
@@ -32,6 +33,12 @@ export async function handleWizardButton(interaction: ButtonInteraction, config:
     return;
   }
 
+  // Antes de getOrInitDraft, que cambiaría un contenido bloqueado por el primero sin avisar.
+  if (customId === 'wizard_btn_launch_ping') {
+    await launchOfficialPing(interaction, config, displayName);
+    return;
+  }
+
   const draft = getOrInitDraft(config, interaction.user.id, displayName);
   // Detalles, compo, aviso, voz e hilo ya no se ajustan por ping: salen del panel web. Si alguien
   // pulsa uno de esos botones en un mensaje antiguo, se le muestra el asistente actual.
@@ -51,11 +58,6 @@ export async function handleWizardButton(interaction: ButtonInteraction, config:
     await interaction.update({ content: t(langOf(config), '❌ Creación de ping cancelada.', '❌ Criação de ping cancelada.'), embeds: [], components: [] });
     return;
   }
-
-  if (customId === 'wizard_btn_launch_ping') {
-    await launchOfficialPing(interaction, config, displayName);
-    return;
-  }
 }
 
 /** Menús del asistente (wizard_*), solo para Callers: contenido, hora y minuto de salida. */
@@ -68,7 +70,7 @@ export async function handleWizardSelect(interaction: StringSelectMenuInteractio
   const draft = getOrInitDraft(config, interaction.user.id, displayName);
 
   if (customId === 'wizard_select_content') {
-    const selected = ConfigManager.getContentType(config.guildId, values[0]) || config.contentTypes[0];
+    const selected = usableContents(config).find((c) => c.id === values[0]) || config.contentTypes[0];
     draft.contentTypeId = selected.id;
     draft.title = selected.name;
     draft.departureLocation = selected.defaultZone;

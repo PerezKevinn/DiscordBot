@@ -8,6 +8,7 @@ import { ConfigManager } from '../../utils/configManager';
 import { defaultMentionFor } from '../../utils/panelBuilder';
 import { buildPingMessagePayload } from '../../utils/pingBuilder';
 import { defaultUtcSlot, formatUtc, nextUtcStartUnix } from '../../utils/pingTime';
+import { isContentLocked } from '../../utils/plans';
 import { langOf, t } from '../../utils/i18n';
 import { coalesceRedraw } from '../../utils/redrawQueue';
 
@@ -18,7 +19,8 @@ export function noAdminPerms(config: GuildConfig): string {
   return t(langOf(config), '⛔ Necesitas el permiso **Gestionar servidor** para hacer esto.', '⛔ Você precisa da permissão **Gerenciar servidor** para fazer isso.');
 }
 
-// Devuelve el borrador del Caller en este servidor o crea uno con el primer contenido.
+// Devuelve el borrador del Caller en este servidor o crea uno con el primer contenido. Si el plan
+// bajó y el contenido del borrador quedó bloqueado, se empieza de nuevo.
 export function getOrInitDraft(
   config: GuildConfig,
   userId: string,
@@ -26,7 +28,7 @@ export function getOrInitDraft(
   avatarUrl?: string
 ): DraftPingSession {
   let draft = ConfigManager.getDraft(config.guildId, userId);
-  if (!draft) {
+  if (!draft || isContentLocked(config, draft.contentTypeId)) {
     const firstContent = config.contentTypes[0];
     const slot = defaultUtcSlot();
     draft = {

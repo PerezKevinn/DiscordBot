@@ -18,7 +18,7 @@ import { baseEmbed, fitEmbed, formatCompo, formatCompoInline, hexToInt } from '.
 import { partyMax, voiceLimitLabel } from './party';
 import { alertSettings, PANEL_PRESET_BUTTONS, usablePresets } from './guildAlerts';
 import { effectiveCallerPanel } from './callerPanel';
-import { getLimits } from './plans';
+import { getLimits, usableContents } from './plans';
 import { previewPingChannel } from './pingChannel';
 import { Lang, langOf, t } from './i18n';
 
@@ -119,7 +119,7 @@ export function buildFixedCallerPanel(config: GuildConfig) {
 
   // Contenidos en dos columnas para que el panel no sea una lista eterna.
   if (p.showContents) {
-    const lines = config.contentTypes.map((c) => {
+    const lines = usableContents(config).map((c) => {
       const fixed = config.pingMentions?.[c.id];
       const roleId = config.pingRoles[c.id];
       return `${c.emoji} ${c.name}${fixed ? ` · @${fixed}` : roleId ? ` · <@&${roleId}>` : ''}`;
@@ -178,7 +178,7 @@ export function buildFixedCallerPanel(config: GuildConfig) {
  */
 export function buildWizardStepMessage(draft: DraftPingSession, config: GuildConfig, guild?: Guild | null) {
   const content: ContentTypeConfig =
-    config.contentTypes.find((c) => c.id === draft.contentTypeId) || config.contentTypes[0];
+    usableContents(config).find((c) => c.id === draft.contentTypeId) || config.contentTypes[0];
   const roles = content.roles;
   const pingRoleId = resolvePingRoleId(config, content.id);
   const slots = partyMax(roles, content.partySize);
@@ -259,7 +259,7 @@ export function buildWizardStepMessage(draft: DraftPingSession, config: GuildCon
   const contentSelect = new StringSelectMenuBuilder()
     .setCustomId('wizard_select_content')
     .setPlaceholder(t(lang, '¿Qué contenido sale?', 'Qual conteúdo vai sair?'));
-  for (const c of config.contentTypes.slice(0, 25)) {
+  for (const c of usableContents(config).slice(0, 25)) {
     const opt = new StringSelectMenuOptionBuilder()
       .setLabel(c.name.slice(0, 100))
       .setValue(c.id)

@@ -28,6 +28,7 @@ import {
   botBrandName,
   convertDuration,
   getEffectiveTier,
+  PLAN_LIMITS,
   hasActiveSubscription,
   hasTimedPremium,
   isPaidTier,
@@ -699,7 +700,7 @@ export async function checkExpirations(client: Client, now = Date.now()) {
           noticeEmbed(
             config,
             `Tu plan ${tierLabel(endedTier)} terminó`,
-            `**${guild.name}** volvió al plan gratis (${tierLabel('free')}). Tus contenidos y ajustes se conservan; la marca propia deja de mostrarse en los pings.`
+            `**${guild.name}** volvió al plan gratis (${tierLabel('free')}). Tus contenidos y ajustes se conservan, pero solo quedan activos ${PLAN_LIMITS.free.maxContentTypes} contenidos, ${PLAN_LIMITS.free.maxTicketTypes} tipos de ticket y ${PLAN_LIMITS.free.maxTicketPanels} panel de tickets (elige cuáles en el panel web); la marca propia deja de mostrarse en los pings.`
           )
         );
       }

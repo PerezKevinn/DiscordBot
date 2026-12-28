@@ -123,7 +123,7 @@ Cuatro planes, de menos a más (`PLAN_LIMITS` en `src/utils/plans.ts`). Lo bási
 
 Precios por defecto (1 mes): Adepto $9.000 COP o US$2.99, Maestro $18.000 o US$5.99, Anciano $32.000 o US$9.99; 3 y
 12 meses salen con ~15 % y ~25-30 % de descuento. Si un servidor ya tiene más contenidos, tipos de ticket o alertas
-guardadas que su plan (porque bajó de plan o bajaron los límites), conserva lo que tiene y puede editarlo, pero no añadir más (las alertas guardadas de más no se usan hasta subir de plan). Al cambiar de plan, los días que quedan se convierten por su valor
+guardadas que su plan (porque bajó de plan o bajaron los límites), conserva lo que tiene, pero no puede añadir más. Los contenidos de más quedan bloqueados (se pueden borrar, no publicar ni editar), los tipos y paneles de tickets de más no abren tickets nuevos (los abiertos siguen) y las alertas de más no se usan hasta subir de plan. Quedan activos los primeros de cada lista, y en el panel se elige cuáles. Al cambiar de plan, los días que quedan se convierten por su valor
 (precio mensual en USD de cada plan) y luego se suman los comprados; un reembolso descuenta los días de la orden
 convertidos al plan actual. Los servidores con Premium de antes quedan en Maestro (`premiumTier` vacío = Maestro).
 

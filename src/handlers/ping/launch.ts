@@ -14,11 +14,11 @@ import {
 } from 'discord.js';
 import { ActivePing, DraftPingSession, GuildConfig, RoleTemplate } from '../../types/ping';
 import { ConfigManager } from '../../utils/configManager';
-import { mentionChoices, resolvePingRoleId, defaultMentionFor } from '../../utils/panelBuilder';
+import { buildWizardStepMessage, mentionChoices, resolvePingRoleId, defaultMentionFor } from '../../utils/panelBuilder';
 import { buildPingMessagePayload } from '../../utils/pingBuilder';
 import { generateBuildCard } from '../../utils/buildCard';
 import { isPingChannel, missingPingPermissions, pingChannelCandidates, type PingChannelSource } from '../../utils/pingChannel';
-import { getLimits, PREMIUM_UPSELL } from '../../utils/plans';
+import { CONTENT_LOCKED, getLimits, isContentLocked, PREMIUM_UPSELL } from '../../utils/plans';
 import { baseEmbed, hexToInt, UI_COLORS } from '../../utils/ui';
 import { clearCooldown, COOLDOWNS, takeCooldown } from '../../utils/security';
 import { canMentionEveryone } from '../../utils/permissions';
@@ -98,6 +98,17 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
         `⚠️ Ya hay **${limits.maxActivePings} pings abiertos** en este servidor (límite de tu plan). Cierra alguno con \`/mando\` → **GG** antes de tirar otro.\n${PREMIUM_UPSELL}`,
         `⚠️ Já há **${limits.maxActivePings} pings abertos** neste servidor (limite do seu plano). Feche algum com \`/mando\` → **GG** antes de soltar outro.\n${PREMIUM_UPSELL}`
       ),
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
+
+  // El plan venció con el asistente abierto: no se publica otro contenido sin que el Caller lo vea.
+  const chosen = ConfigManager.getDraft(config.guildId, interaction.user.id)?.contentTypeId;
+  if (chosen && isContentLocked(config, chosen)) {
+    await interaction.update(buildWizardStepMessage(getOrInitDraft(config, interaction.user.id, callerDisplayName), config, interaction.guild));
+    await interaction.followUp({
+      content: `🔒 ${t(lang, CONTENT_LOCKED, 'Este conteúdo está bloqueado pelo limite do seu plano. Melhore o plano ou apague outro para usá-lo.')}\n${PREMIUM_UPSELL}`,
       flags: MessageFlags.Ephemeral,
     });
     return;

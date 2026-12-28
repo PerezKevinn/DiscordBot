@@ -22,7 +22,7 @@ import { ALBION_NAME_RE, ALBION_SERVERS, AlbionServer, SERVER_LABEL } from '../.
 import { cleanUserText, takeCooldown } from '../../utils/security';
 import { createTicket, deleteTicket, openTicketOf, peekNextNumber, Ticket, ticketNumber } from '../../utils/tickets';
 import { baseEmbed } from '../../utils/ui';
-import { TicketChannel, TicketError, ticketSettings, MEMBER_ALLOW, ticketChannel, ticketChannelName } from './common';
+import { TicketChannel, TicketError, ticketSettings, usableTicketPanels, usableTicketTypes, MEMBER_ALLOW, ticketChannel, ticketChannelName } from './common';
 import { statsErrorPayload, recruitStatsPayload } from './profile';
 import { logEvent } from './log';
 
@@ -32,6 +32,11 @@ export async function onOpenButton(interaction: ButtonInteraction, config: Guild
   const settings = ticketSettings(config);
   const type = settings.types.find((t) => t.id === typeId);
   if (!type) throw new TicketError('Este tipo de ticket ya no existe. Avisa a un admin para que actualice el panel.');
+  // El mensaje del panel sigue en Discord aunque baje el plan: los botones de más no abren tickets.
+  const panel = settings.panels.find((p) => p.messageId && p.messageId === interaction.message.id);
+  if (!usableTicketTypes(config).includes(type) || (panel && !usableTicketPanels(config).includes(panel))) {
+    throw new TicketError('Este tipo de ticket no está disponible ahora mismo por el límite del plan del servidor. Avisa a un admin.');
+  }
 
   const existing = openTicketOf(config.guildId, interaction.user.id, type.id);
   if (existing) {
