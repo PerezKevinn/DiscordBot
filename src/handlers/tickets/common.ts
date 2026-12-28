@@ -16,8 +16,9 @@ import {
   TextChannel,
   ThreadChannel,
 } from 'discord.js';
-import { GuildConfig, TicketSettings, TicketType } from '../../types/ping';
+import { GuildConfig, TicketPanel, TicketSettings, TicketType } from '../../types/ping';
 import { isGuildManager } from '../../utils/permissions';
+import { getLimits } from '../../utils/plans';
 import { defaultTicketSettings, getTicket, Ticket, ticketNumber } from '../../utils/tickets';
 
 export type TicketChannel = TextChannel | ThreadChannel;
@@ -39,6 +40,17 @@ export const MAX_RECRUIT_QUESTIONS = 3;
 /** Ajustes de tickets del servidor (los valores por defecto si nunca se configuraron). */
 export function ticketSettings(config: GuildConfig): TicketSettings {
   return config.tickets ?? defaultTicketSettings();
+}
+
+/**
+ * Tipos y paneles que se pueden usar con el plan actual: los primeros de cada lista. Los sobrantes se
+ * guardan, pero no abren tickets nuevos ni se publican. Los tickets ya abiertos siguen funcionando.
+ */
+export function usableTicketTypes(config: GuildConfig): TicketType[] {
+  return ticketSettings(config).types.slice(0, getLimits(config).maxTicketTypes);
+}
+export function usableTicketPanels(config: GuildConfig): TicketPanel[] {
+  return ticketSettings(config).panels.slice(0, getLimits(config).maxTicketPanels);
 }
 
 // Permisos del aspirante y el staff dentro de un canal de ticket.

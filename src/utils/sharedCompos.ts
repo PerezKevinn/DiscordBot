@@ -8,6 +8,7 @@
  * Estado en SQLite (documento 'compos-compartidas' de docStore): { codes: { <código>: SharedCompo } }. La misma compo
  * compartida dos veces devuelve el mismo código. Los códigos sin usar en UNUSED_TTL_MS se borran.
  */
+import { CONTENT_LOCKED, isContentLocked } from './plans';
 import crypto from 'crypto';
 import { keepDamagedDoc } from './damagedFiles';
 import { ContentTypeConfig, GuildConfig } from '../types/ping';
@@ -166,6 +167,7 @@ export function importShared(raw: string, config: GuildConfig, opts: { replaceId
   let id: string;
   if (opts.replaceId) {
     if (!config.contentTypes.some((c) => c.id === opts.replaceId)) throw new ShareError('Ese contenido ya no existe.');
+    if (isContentLocked(config, opts.replaceId)) throw new ShareError(CONTENT_LOCKED);
     id = opts.replaceId;
   } else {
     if (config.contentTypes.length >= opts.maxContents) {

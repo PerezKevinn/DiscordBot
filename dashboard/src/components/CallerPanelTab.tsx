@@ -51,8 +51,9 @@ export function CallerPanelTab({ data, save }: { data: GuildData; save: Save }) 
   const imageUrl = pro ? f.imageUrl : null;
   const createEmoji = (pro && f.createEmoji) || '⚔️';
   const alertEmoji = (pro && f.alertEmoji) || '🚨';
-  const half = Math.ceil(data.contents.length / 2);
-  const cols = [data.contents.slice(0, half), data.contents.slice(half)].filter((c) => c.length);
+  const contents = data.contents.filter((c) => !c.locked);
+  const half = Math.ceil(contents.length / 2);
+  const cols = [contents.slice(0, half), contents.slice(half)].filter((c) => c.length);
   const roleName = (id?: string) => data.discord.roles.find((r) => r.id === id)?.name;
 
   const submit = () => save(() => api.saveCallerPanel(data.guild.id, f), posted.length ? t('Guardado. Paneles publicados actualizados.') : undefined);

@@ -111,6 +111,9 @@ export const contentSchema = z.object({
 });
 
 /** Importar una compo compartida (POST /contents/import): código y, si se sustituye, el contenido. */
+/** Contenido activo que cede su sitio a uno bloqueado por el plan. */
+export const activateContentSchema = z.object({ replaceId: z.string().min(1).max(60) }).strict();
+
 export const importCompoSchema = z
   .object({
     code: z.string().min(8).max(20),

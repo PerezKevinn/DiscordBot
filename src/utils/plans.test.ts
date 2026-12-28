@@ -1,7 +1,7 @@
 /** Tests del plan efectivo combinando suscripción y Premium por tiempo, y de los precios de los paquetes. */
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PLAN_LIMITS, convertDuration, getEffectiveTier, hasActiveSubscription, hasTimedPremium, historyDaysFor, premiumEndsAt, premiumPackages, tierRank } from './plans';
+import { PLAN_LIMITS, convertDuration, getEffectiveTier, hasActiveSubscription, hasTimedPremium, historyDaysFor, isContentLocked, usableContents, premiumEndsAt, premiumPackages, tierRank } from './plans';
 import type { GuildConfig } from '../types/ping';
 
 const NOW = 1_800_000_000_000;
@@ -108,6 +108,20 @@ test('los límites crecen con cada plan y lo básico sigue siendo gratis', () =>
   assert.ok(PLAN_LIMITS.free.maxActivePings > 0 && PLAN_LIMITS.free.maxContentTypes > 0);
   // Historial: gratis 7 días, Adepto 90 y desde Maestro todo (null).
   assert.deepEqual((['free', 'adept', 'master', 'elder'] as const).map((t) => PLAN_LIMITS[t].historyDays), [7, 90, null, null]);
+});
+
+test('contenidos usables: al vencer el plan quedan los primeros y al renovar vuelven todos', () => {
+  const contentTypes = Array.from({ length: 16 }, (_, i) => ({ id: `c${i}` })) as GuildConfig['contentTypes'];
+  const c = cfg({ contentTypes, plan: 'premium', premiumTier: 'master', premiumUntil: Date.now() + DAY });
+  assert.equal(usableContents(c).length, 16);
+  c.premiumUntil = Date.now() - 1;
+  assert.deepEqual(usableContents(c).map((x) => x.id), ['c0', 'c1', 'c2']);
+  assert.equal(isContentLocked(c, 'c2'), false);
+  assert.equal(isContentLocked(c, 'c3'), true);
+  assert.equal(isContentLocked(c, 'no-existe'), false);
+  assert.equal(c.contentTypes.length, 16, 'no se borra nada');
+  c.premiumUntil = Date.now() + DAY;
+  assert.equal(usableContents(c).length, 16);
 });
 
 test('historial de loot, regear y banco según el plan', () => {

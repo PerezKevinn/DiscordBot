@@ -9,6 +9,7 @@ import { featureTier, tierLabel, upgradeWith, type GuildData, type TicketPanel, 
 import type { Save } from './GuildPanel';
 import { t as tl, tServer } from '../i18n';
 import { Icon } from './Icon';
+import { SwapSelect } from './SwapSelect';
 
 type Editable = Omit<TicketsData, 'open' | 'issues'>;
 type Roles = GuildData['discord']['roles'];
@@ -59,6 +60,13 @@ function blankType(recruitment: boolean): TicketType {
     removeRoleIds: [],
     setNickname: recruitment,
   };
+}
+
+/** Intercambia de sitio dos elementos: los primeros de la lista son los que se usan con el plan actual. */
+function swapById<T extends { id: string }>(list: T[], a: string, b: string): T[] {
+  const x = list.find((v) => v.id === a);
+  const y = list.find((v) => v.id === b);
+  return x && y ? list.map((v) => (v.id === a ? y : v.id === b ? x : v)) : list;
 }
 
 function Check({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
@@ -356,6 +364,13 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
     setOpenType(t.id);
   };
 
+  const removeType = (id: string) =>
+    setS((prev) => ({
+      ...prev,
+      types: prev.types.filter((x) => x.id !== id),
+      panels: prev.panels.map((p) => ({ ...p, typeIds: p.typeIds.filter((x) => x !== id) })),
+    }));
+
   const submit = async () => {
     if (await save(() => api.saveTickets(data.guild.id, s), tl('Tickets guardados'))) setOpenType(null);
   };
@@ -370,6 +385,13 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
   const open = [...data.tickets.open].sort((a, b) => Number(a.claimed) - Number(b.claimed) || a.createdAt - b.createdAt);
   const unclaimed = open.filter((o) => !o.claimed).length;
   const published = data.tickets.panels.filter((p) => p.url).length;
+  const usableTypes = s.types.slice(0, limits.maxTicketTypes);
+  const usablePanels = s.panels.slice(0, limits.maxTicketPanels);
+  const over = s.types.length > usableTypes.length || s.panels.length > usablePanels.length;
+  const panelName = (p: { title: string; channelId: string }) => {
+    const ch = data.discord.channels.find((c) => c.id === p.channelId);
+    return `${p.title || tl('Sin título')}${ch ? ` · #${ch.name}` : ''}`;
+  };
   const typeOf = (name: string) => s.types.find((t) => t.name === name);
 
   return (
@@ -383,6 +405,14 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
           ))}
           <span className="muted small">{tl('Si el bot entró antes de que existieran los tickets, vuelve a invitarlo desde el panel o da esos permisos a su rol.')}</span>
         </div>
+      )}
+
+      {over && (
+        <p className="notice row" style={{ margin: 0 }}>
+          {tl('Tienes más tipos o paneles de los que permite tu plan ({types} tipos, {panels} paneles). Los bloqueados no se pierden, pero no abren tickets nuevos. Elige cuáles usar con «Usar en lugar de…», guarda y pulsa «Actualizar en Discord».', { types: limits.maxTicketTypes, panels: limits.maxTicketPanels })}
+          <span className="spacer" />
+          <a className="btn btn-sm" href={`#/g/${data.guild.id}/plan`}>{tl('Ver planes')}</a>
+        </p>
       )}
 
       <div className="kpis">
@@ -442,7 +472,19 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
         </p>
         {s.types.length === 0 && <p className="muted">{tl('Aún no hay tipos. Empieza por uno de reclutamiento.')}</p>}
         <div className="stack" style={{ gap: 8 }}>
-          {s.types.map((t) => (
+          {s.types.slice(usableTypes.length).map((t) => (
+            <div key={t.id} className="tk-type tk-locked" style={{ order: 1 }}>
+              <ButtonPreview t={t} />
+              <span className="tk-state tk-state-pending">{tl('Bloqueado')}</span>
+              <span className="spacer" />
+              <SwapSelect
+                options={usableTypes.map((x) => ({ id: x.id, label: `${x.emoji} ${x.name || tl('Sin nombre')}` }))}
+                onPick={(id) => setS((prev) => ({ ...prev, types: swapById(prev.types, t.id, id) }))}
+              />
+              <button className="btn-sm btn-ghost btn-danger" onClick={() => removeType(t.id)}>{tl('Borrar tipo')}</button>
+            </div>
+          ))}
+          {usableTypes.map((t) => (
             <div key={t.id} className={`tk-type${openType === t.id ? ' open' : ''}`}>
               <button className="tk-type-head" onClick={() => setOpenType(openType === t.id ? null : t.id)} aria-expanded={openType === t.id}>
                 <ButtonPreview t={t} />
@@ -459,11 +501,7 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
                     t={t}
                     data={data}
                     onChange={(nt) => setType(t.id, nt)}
-                    onDelete={() => setS((prev) => ({
-                      ...prev,
-                      types: prev.types.filter((x) => x.id !== t.id),
-                      panels: prev.panels.map((p) => ({ ...p, typeIds: p.typeIds.filter((id) => id !== t.id) })),
-                    }))}
+                    onDelete={() => removeType(t.id)}
                   />
                 </div>
               )}
@@ -483,7 +521,7 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
             onClick={() =>
               setS((prev) => ({
                 ...prev,
-                panels: [...prev.panels, { id: newId('p_'), channelId: '', title: 'Tickets', description: tl('Pulsa un botón para abrir un ticket.'), typeIds: prev.types.map((t) => t.id) }],
+                panels: [...prev.panels, { id: newId('p_'), channelId: '', title: 'Tickets', description: tl('Pulsa un botón para abrir un ticket.'), typeIds: prev.types.slice(0, limits.maxTicketTypes).map((t) => t.id) }],
               }))
             }
           >
@@ -494,17 +532,29 @@ export function TicketsTab({ data, save }: { data: GuildData; save: Save }) {
           {tl('El panel es el mensaje con los botones. Guarda los cambios y pulsa «Publicar en Discord». {n} de {max}.', { n: s.panels.length, max: limits.maxTicketPanels })}
         </p>
         {s.panels.length === 0 && <p className="muted">{tl('Aún no hay paneles.')}</p>}
-        {s.panels.map((p) => (
+        {usablePanels.map((p) => (
           <PanelEditor
             key={p.id}
             p={{ ...p, url: data.tickets.panels.find((x) => x.id === p.id && x.channelId === p.channelId)?.url ?? null }}
-            types={s.types}
+            types={usableTypes}
             data={data}
             dirty={dirty}
             onChange={({ url: _u, ...np }) => (void _u, setPanel(p.id, np))}
             onDelete={() => setS((prev) => ({ ...prev, panels: prev.panels.filter((x) => x.id !== p.id) }))}
             onPublish={() => void save(() => api.publishTicketPanel(data.guild.id, p.id), tl('Panel publicado'))}
           />
+        ))}
+        {s.panels.slice(usablePanels.length).map((p) => (
+          <div key={p.id} className="tk-type tk-locked">
+            <strong>{panelName(p)}</strong>
+            <span className="tk-state tk-state-pending">{tl('Bloqueado')}</span>
+            <span className="spacer" />
+            <SwapSelect
+              options={usablePanels.map((x) => ({ id: x.id, label: panelName(x) }))}
+              onPick={(id) => setS((prev) => ({ ...prev, panels: swapById(prev.panels, p.id, id) }))}
+            />
+            <button className="btn-sm btn-ghost btn-danger" onClick={() => setS((prev) => ({ ...prev, panels: prev.panels.filter((x) => x.id !== p.id) }))}>{tl('Borrar panel')}</button>
+          </div>
         ))}
       </div>
 

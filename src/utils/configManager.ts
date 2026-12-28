@@ -297,6 +297,19 @@ export class ConfigManager {
     this.saveConfig(config);
   }
 
+  /** Intercambia dos plantillas de sitio (el orden decide cuáles se usan si el plan no las cubre todas). */
+  public static swapContentTypes(guildId: string, a: string, b: string): boolean {
+    const config = this.getConfig(guildId);
+    const list = [...config.contentTypes];
+    const i = list.findIndex((c) => c.id === a);
+    const j = list.findIndex((c) => c.id === b);
+    if (i < 0 || j < 0) return false;
+    [list[i], list[j]] = [list[j], list[i]];
+    config.contentTypes = list;
+    this.saveConfig(config);
+    return true;
+  }
+
   /** Borra una plantilla y su rol de aviso. Devuelve false si no existía. */
   public static deleteContentType(guildId: string, id: string): boolean {
     const config = this.getConfig(guildId);

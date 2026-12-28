@@ -1,7 +1,8 @@
 /** Tests de la comunidad: enlace al soporte y mensaje de bienvenida. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { supportInviteUrl, welcomeButtons, welcomeEmbed } from './community';
+import type { ButtonInteraction } from 'discord.js';
+import { handleTrialButton, supportInviteUrl, welcomeButtons, welcomeEmbed } from './community';
 
 test('invitación al soporte: por defecto y solo enlaces de Discord', () => {
   const saved = process.env.SUPPORT_INVITE_URL;
@@ -13,6 +14,12 @@ test('invitación al soporte: por defecto y solo enlaces de Discord', () => {
   assert.equal(supportInviteUrl(), 'https://discord.gg/PwePmR8gak');
   if (saved === undefined) delete process.env.SUPPORT_INVITE_URL;
   else process.env.SUPPORT_INVITE_URL = saved;
+});
+
+test('botón de la prueba por privado: remite a /plan con el nombre del plan', async () => {
+  let text = '';
+  await handleTrialButton({ inGuild: () => false, reply: async (m: { content: string }) => void (text = m.content) } as unknown as ButtonInteraction);
+  assert.equal(text, 'Pulsa el botón desde tu servidor: escribe `/plan` allí y usa **Probar Maestro 7 días**.');
 });
 
 test('bienvenida: pasos, soporte, novedades y prueba', () => {

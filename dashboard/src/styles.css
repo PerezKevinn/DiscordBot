@@ -629,6 +629,9 @@ input[type='checkbox'] { accent-color: var(--accent); }
 
 .tk-type { border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); overflow: hidden; }
 .tk-type.open { border-color: var(--border-strong); }
+.tk-locked { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; }
+.tk-locked .tk-btn { opacity: 0.5; }
+.swap-select { width: auto; max-width: 190px; }
 .tk-type-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; width: 100%; padding: 10px 14px; border: 0; border-radius: 0; background: transparent; text-align: left; box-shadow: none; }
 .tk-type-head:hover { background: var(--surface-3); }
 .tk-type-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -924,6 +927,7 @@ button.al-rule-x:hover { background: var(--danger-soft); color: var(--danger); }
 .cl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; }
 .cl-card { position: relative; min-width: 0; display: flex; flex-direction: column; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); transition: border-color 0.15s, transform 0.15s; }
 .cl-card:hover { border-color: var(--border-strong); }
+.cl-card.locked .cl-main { opacity: 0.5; cursor: not-allowed; }
 .cl-main { display: block; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; box-shadow: none; color: inherit; border-radius: 12px 12px 0 0; }
 .cl-main:hover { background: transparent; }
 .cl-banner { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px 12px 0 0; border-bottom: 1px solid var(--border); }

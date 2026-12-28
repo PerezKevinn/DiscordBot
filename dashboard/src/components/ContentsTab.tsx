@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { BUILD_SLOTS, iconUrl, MAX_SWAPS_PER_ROLE, type BuildSwap, type Content, type GuildData, type Role, type SharedCompo } from '../types';
+import { BUILD_SLOTS, iconUrl, MAX_SWAPS_PER_ROLE, tierLabel, upgradeWith, type BuildSwap, type Content, type GuildData, type Role, type SharedCompo } from '../types';
 import { useToast } from './Toast';
 import type { Save } from './GuildPanel';
 import { BuildEditor } from './BuildEditor';
@@ -14,6 +14,7 @@ import { useCatalog } from './ItemPicker';
 import { ago, clearDraft, readDraft, setReopen, takeReopen, writeDraft, type ContentDraft } from '../drafts';
 import { itemName, t } from '../i18n';
 import { Icon } from './Icon';
+import { SwapSelect } from './SwapSelect';
 
 const COMMON_EMOJIS = ['🛡️', '⚔️', '⛓️', '💚', '✨', '🌿', '🍃', '🔮', '⚡', '🗡️', '🔥', '💥', '🏹', '❄️', '👁️', '🔍', '⛏️', '🐎', '💰', '🚩'];
 
@@ -46,6 +47,7 @@ const duplicateContent = (c: Content): Content => {
   const suffix = ` ${t('(copia)')}`;
   return {
     ...copy,
+    locked: undefined,
     id: '',
     name: `${copy.name.slice(0, 60 - suffix.length)}${suffix}`,
     roles: copy.roles.map(({ id: _id, ...r }) => r),
@@ -110,7 +112,7 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
     if (reopen === null) return null;
     if (reopen === '') return blankContent();
     const found = data.contents.find((c) => c.id === reopen);
-    return found ? structuredClone(found) : null;
+    return found && !found.locked ? structuredClone(found) : null;
   });
   const atLimit = data.contents.length >= data.plan.limits.maxContentTypes;
   const [shared, setShared] = useState<{ id: string; code: string; copied: boolean } | null>(null);
@@ -166,6 +168,12 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
   };
 
   const closeMenu = () => setMenu(null);
+  const lockedCount = data.contents.filter((c) => c.locked).length;
+  const more = upgradeWith(data.plan, (l) => l.maxContentTypes > data.plan.limits.maxContentTypes);
+  const removeLocked = (c: Content) => {
+    if (!window.confirm(t('¿Borrar "{name}"? No se puede deshacer.', { name: c.name }))) return;
+    void save(() => api.deleteContent(data.guild.id, c.id), t('Contenido borrado')).then((ok) => ok && clearDraft(data.guild.id, c.id));
+  };
 
   return (
     <div className="stack">
@@ -179,6 +187,13 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
         <button className="btn-sm" onClick={() => setImporting(!importing)}>{t('Importar código')}</button>
         <button className="btn-primary btn-sm" disabled={atLimit} onClick={() => setEditing(blankContent())}>{t('+ Nuevo contenido')}</button>
       </div>
+      {lockedCount > 0 && (
+        <p className="notice row" style={{ margin: 0 }}>
+          {t('Tu plan permite usar {max} contenidos: {n} están bloqueados. No se pierden: elige cuáles usar con «Usar en lugar de…» o mejora el plan.', { max: data.plan.limits.maxContentTypes, n: lockedCount })}
+          <span className="spacer" />
+          {more && <a className="btn btn-sm" href={`#/g/${data.guild.id}/plan`}>{t('Ver planes')} · {tierLabel(more)}</a>}
+        </p>
+      )}
       {importing && <ImportCompo data={data} save={save} atLimit={atLimit} onDone={() => setImporting(false)} />}
       {newDraft && !atLimit && (
         <p className="notice row" style={{ margin: 0 }}>
@@ -196,8 +211,8 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
           const done = builds(c);
           const open = () => setEditing(structuredClone(c));
           return (
-            <article key={c.id} className="cl-card" style={{ ['--brand' as string]: c.accentColor }}>
-              <button className="cl-main" onClick={open} title={t('Editar compo y builds')}>
+            <article key={c.id} className={`cl-card${c.locked ? ' locked' : ''}`} style={{ ['--brand' as string]: c.accentColor }}>
+              <button className="cl-main" disabled={c.locked} onClick={open} title={c.locked ? t('Bloqueado por el límite de tu plan') : t('Editar compo y builds')}>
                 <div className="cl-banner">
                   <span className="cl-emoji">{c.emoji}</span>
                   <div style={{ minWidth: 0 }}>
@@ -216,6 +231,7 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
                     {c.roles.length > 10 && <span className="muted small">+{c.roles.length - 10}</span>}
                   </div>
                   <div className="cl-meta">
+                    {c.locked && <span className="tk-state tk-state-pending">{t('Bloqueado')}</span>}
                     <span>{slots ? t('Party de {n}', { n: slots }) : t('Sin límite')}</span>
                     <span className={done === c.roles.length ? 'cl-ok' : ''}>{t('{done}/{total} builds', { done, total: c.roles.length })}</span>
                     {(() => {
@@ -243,7 +259,17 @@ export function ContentsTab({ data, save }: { data: GuildData; save: Save }) {
                 </div>
               </button>
               <div className="cl-actions">
-                <button className="btn-sm btn-ghost" onClick={open}>{t('Editar')}</button>
+                {c.locked ? (
+                  <>
+                    <SwapSelect
+                      options={data.contents.filter((x) => !x.locked).map((x) => ({ id: x.id, label: `${x.emoji} ${x.name}` }))}
+                      onPick={(id) => void save(() => api.activateContent(data.guild.id, c.id, id), t('Contenido activado'))}
+                    />
+                    <button className="btn-sm btn-ghost btn-danger" onClick={() => removeLocked(c)}>{t('Borrar')}</button>
+                  </>
+                ) : (
+                  <button className="btn-sm btn-ghost" onClick={open}>{t('Editar')}</button>
+                )}
                 <span className="spacer" />
                 <div className="cl-menu-wrap">
                   <button className="btn-sm btn-ghost" aria-haspopup="menu" aria-expanded={menu === c.id} aria-label={t('Más opciones')} onClick={() => setMenu(menu === c.id ? null : c.id)}>
@@ -353,7 +379,7 @@ function ImportCompo({ data, save, atLimit, onDone }: { data: GuildData; save: S
           <div className="row">
             <select value={replaceId} onChange={(e) => setReplaceId(e.target.value)} style={{ maxWidth: 320 }}>
               <option value="" disabled={atLimit}>{atLimit ? t('Crear un contenido nuevo (llegaste al límite)') : t('Crear un contenido nuevo')}</option>
-              {data.contents.map((c) => (
+              {data.contents.filter((c) => !c.locked).map((c) => (
                 <option key={c.id} value={c.id}>{t('Sustituir {name}', { name: `${c.emoji} ${c.name}` })}</option>
               ))}
             </select>
