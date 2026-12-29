@@ -586,8 +586,9 @@ export interface PlayerProfile {
  * Pide la ficha de un jugador: datos, gremio actual (para completar la alianza, que el jugador a
  * veces trae vacía) y sus últimos kills y muertes para sacar los gremios anteriores.
  * @param fresh true para saltarse la caché (botón Actualizar).
+ * @param history false para no pedir ni guardar los gremios anteriores (la demo de la web).
  */
-export async function getPlayerProfile(server: AlbionServer, playerId: string, fresh = false): Promise<PlayerProfile> {
+export async function getPlayerProfile(server: AlbionServer, playerId: string, fresh = false, history = true): Promise<PlayerProfile> {
   if (!ALBION_ID_RE.test(playerId)) throw new AlbionError('Jugador no válido.');
   const p = await getJson<ApiPlayer | null>(server, `/players/${playerId}`, fresh);
   if (!p) throw new AlbionError('Ese jugador ya no existe en la API de Albion.');
@@ -595,8 +596,8 @@ export async function getPlayerProfile(server: AlbionServer, playerId: string, f
   // Si fallan, la ficha sale igual: el gremio y el historial son un extra.
   const [guild, kills, deaths] = await Promise.all([
     p.GuildId ? getJson<ApiGuild | null>(server, `/guilds/${p.GuildId}`, fresh).catch(() => null) : Promise.resolve(null),
-    getJson<ApiEvent[] | null>(server, `/players/${playerId}/kills`, fresh).catch(() => null),
-    getJson<ApiEvent[] | null>(server, `/players/${playerId}/deaths`, fresh).catch(() => null),
+    history ? getJson<ApiEvent[] | null>(server, `/players/${playerId}/kills`, fresh).catch(() => null) : null,
+    history ? getJson<ApiEvent[] | null>(server, `/players/${playerId}/deaths`, fresh).catch(() => null) : null,
   ]);
 
   const s = p.LifetimeStatistics ?? {};
@@ -612,7 +613,7 @@ export async function getPlayerProfile(server: AlbionServer, playerId: string, f
     const now = Date.now();
     seen.push({ guildId: p.GuildId, name: p.GuildName, allianceName: guild?.AllianceName ?? undefined, firstSeen: now, lastSeen: now });
   }
-  const history = recordHistory(server, p.Id, p.Name, seen);
+  const stints = history ? recordHistory(server, p.Id, p.Name, seen) : [];
 
   return {
     server,
@@ -650,7 +651,7 @@ export async function getPlayerProfile(server: AlbionServer, playerId: string, f
     farming: s.FarmingFame ?? 0,
     crystalLeague: s.CrystalLeague ?? 0,
     updatedAt: updatedAt && !Number.isNaN(updatedAt) ? updatedAt : undefined,
-    pastGuilds: history.filter((h) => h.guildId !== p.GuildId).sort((a, b) => b.lastSeen - a.lastSeen),
+    pastGuilds: stints.filter((h) => h.guildId !== p.GuildId).sort((a, b) => b.lastSeen - a.lastSeen),
     links: profileLinks(server, p.Id, p.Name),
   };
 }

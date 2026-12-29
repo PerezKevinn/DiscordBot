@@ -213,7 +213,25 @@ El borrado lo hace `src/utils/dataRetention.ts` cada 6 horas, y también detecta
 
 ## Web (inicio, privacidad y términos)
 
-Está en `web/` (HTML y CSS estáticos, sin compilar). Para verla en local: `node scripts/serveWeb.js` y abre http://localhost:4321.
+`web/` es lo que se publica: HTML, CSS y JavaScript estáticos, sin dependencias. Para verla en local: `node scripts/serveWeb.js` y abre http://localhost:4321.
+
+La portada de los tres idiomas y la cabecera y el pie de todas las páginas salen de `web-src/`. Después de cambiar algo ahí, `npm run web:build` reescribe los HTML de `web/` (súbelos también al repositorio):
+
+| Archivo | Qué hay |
+|---|---|
+| `web-src/texts/<idioma>.json` | Textos, planes y preguntas de la portada. Los tres tienen las mismas claves: si falta una, `web:build` lo dice y no escribe nada |
+| `src/data/reviews.json` | Reseñas de top.gg: el texto tal cual lo escribió su autor, su idioma en `lang` y su id de Discord en `discordId` |
+| `web-src/home.ts`, `demo.ts`, `layout.ts` | Plantillas de la portada, de la demostración y de la cabecera y el pie |
+| `web-src/icons.ts` | Orden de la tira de iconos pintados y armas de los roles |
+| `web/demo.js`, `web/demo.css` | Comportamiento y aspecto de los canales de ejemplo de la demostración |
+| `web/commands.js`, `web/commands.css` | Canal donde se prueban los comandos |
+| `web/demo/` | Zonas para el autocompletado y respuestas de ejemplo. Las genera `web:build` con el código del bot |
+
+El contenido de comandos, privacidad y términos se edita directamente en `web/`.
+
+La API de top.gg da la nota y el número de valoraciones, pero no el texto de las reseñas: las nuevas se añaden a mano en `src/data/reviews.json` (después, `npm run web:build`). La foto de cada autor no hay que tocarla: el bot la pide a Discord con su `discordId` y la web la muestra al día. Para copiar ese id, clic derecho sobre la persona en Discord con el modo desarrollador activado. La nota se pone al día sola si el bot tiene `TOPGG_V1_TOKEN` en el `.env` (la web la pide en `/api/topgg`, que Vercel reenvía al panel); sin él se ve la de `reviews.json`.
+
+**Lo que la web le pide al bot** (`src/panel/routes/publicWeb.ts`, que Vercel reenvía desde `massup.shop/api/...`): la nota, las fotos y los comandos de la demostración. Los comandos (`/stats`, `/ruta buscar`, `/ping` y `/loot repartir`) los contesta el mismo código que en Discord, con un servidor de mentira en memoria (`src/panel/demoReplies.ts`): no guardan nada ni tocan ningún servidor. Hay un límite de 30 comandos por minuto y visita, y de 40 búsquedas de `/stats` por minuto entre todas. Si el bot no contesta, la web enseña un ejemplo marcado como tal. En las previsualizaciones de Vercel responde el bot publicado, así que un comando nuevo no funciona ahí hasta desplegarlo.
 
 **Antes de publicarla**, busca y rellena lo marcado en rojo:
 - `[TU NOMBRE O ALIAS]`, `[TU CORREO DE CONTACTO]`, `[TU PAÍS]`, `[PROVEEDOR]`, `[PAÍS DEL SERVIDOR]` en `privacidad.html` y `terminos.html`.
@@ -275,4 +293,12 @@ Comprobaciones antes de un PR y guía de estilo de los comentarios: [CONTRIBUTIN
 
 `npm run samples` genera en `samples/` un banner y una tarjeta de builds de ejemplo (sirve para comprobar fuentes e iconos en un servidor nuevo).
 
-`npm run web:images` vuelve a generar las imágenes con texto de la web (banner, imagen para redes y cabecera del ping de ejemplo) en español, inglés y portugués, en `web/img/`, `web/img/en/` y `web/img/pt/`.
+`npm run web:images` vuelve a generar las imágenes con texto de la web (banner, imagen para redes y cabecera del ping de ejemplo) en español, inglés y portugués, en `web/img/`, `web/img/en/` y `web/img/pt/`. `npm run web:art -- <carpeta>` genera el resto del arte: el paisaje, los personajes de la party y los iconos. Necesita Chrome y los paquetes originales, que no van en el repositorio; `scripts/webArt/render.mjs` dice cuáles son y dónde bajarlos.
+
+| Arte de la web | Autor y licencia |
+|---|---|
+| Personajes (Adventurers) y castillo, pueblo y árboles (Medieval Hexagon Pack) | [KayKit](https://kaylousberg.com), CC0 |
+| Iconos pintados | [Ravenmore](https://opengameart.org/content/fantasy-icon-pack-by-ravenmore-0), CC BY 3.0 |
+| Armas de los roles, y botas, capa y montura del regear | Lorc y Delapouite en [Game-icons.net](https://game-icons.net), CC BY 3.0, adaptados |
+
+Los de CC BY 3.0 obligan a nombrar a su autor: los créditos están en el pie de la web y no se pueden quitar mientras se usen.

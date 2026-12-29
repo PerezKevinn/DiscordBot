@@ -11,6 +11,7 @@ import os from 'os';
 import path from 'path';
 import { ChannelType, PermissionFlagsBits } from 'discord.js';
 import type { FastifyInstance, InjectOptions } from 'fastify';
+import reviews from '../data/reviews.json';
 
 const originalCwd = process.cwd();
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'massup-panel-'));
@@ -82,7 +83,11 @@ const client = {
   ws: { ping: 42 },
   guilds: { cache: new Map([[GUILD, fakeGuild(GUILD)]]) },
   channels: { fetch: async () => null },
-  users: { send: async () => null },
+  users: {
+    send: async () => null,
+    // Solo la primera reseña de la web tiene foto propia.
+    fetch: async (id: string) => ({ avatarURL: () => (id === reviews.items[0].discordId ? 'https://cdn.discordapp.com/avatars/1/a.webp' : null) }),
+  },
 };
 
 // Los console.log de las rutas van a stdout, el mismo canal que usa node:test para hablar con el
@@ -161,6 +166,125 @@ test('/health: 200 con Discord conectado y 503 si no, sin caché', async () => {
   } finally {
     ready = true;
   }
+});
+
+test('/api/public/topgg: la web lo lee sin sesión; sin nota, 404', async (t) => {
+  const before = process.env.TOPGG_V1_TOKEN;
+  t.after(() => {
+    if (before === undefined) delete process.env.TOPGG_V1_TOKEN;
+    else process.env.TOPGG_V1_TOKEN = before;
+  });
+  delete process.env.TOPGG_V1_TOKEN;
+  let r = await call({ method: 'GET', url: '/api/public/topgg' });
+  assert.equal(r.statusCode, 404);
+
+  process.env.TOPGG_V1_TOKEN = 'token';
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ review_score: 4.5, review_count: 3 }));
+  r = await call({ method: 'GET', url: '/api/public/topgg' });
+  assert.equal(r.statusCode, 200);
+  assert.deepEqual(json(r), { score: 4.5, count: 3 });
+  assert.match(String(r.headers['cache-control']), /public/);
+});
+
+/** Petición a la demo de la web, cada una desde otra visita salvo que se diga cuál. */
+let visits = 0;
+const demo = (query: string, visitor = `visita-${++visits}`) => call({ method: 'GET', url: `/api/public/demo/${query}`, headers: { 'x-vercel-forwarded-for': visitor } });
+
+test('demo de la web: /ruta, /ping y /loot responden sin sesión con los mensajes del bot', async () => {
+  let r = await demo('route?from=Thetford&to=Lymhurst');
+  assert.equal(r.statusCode, 200);
+  assert.match(json(r).embeds[0].title, /Lymhurst/);
+  assert.match(json(r).embeds[0].description, /^10 saltos/);
+  r = await demo('route?from=Thetford&to=Lymhurst&avoid=1');
+  assert.doesNotMatch(json(r).embeds[0].description, /🔴|⚫/);
+  assert.match(json(await demo('route?from=Atlantis&to=Lymhurst')).content, /No conozco la zona «Atlantis»/);
+
+  r = await demo('ping?type=gank_ava');
+  assert.match(json(r).image, /^data:image\/webp;base64,/);
+  assert.match(json(r).embeds[0].fields[1].name, /Healer · 0\/1/);
+  r = await demo('ping?type=gank_ava&role=healer_ava_gank&lang=pt');
+  assert.match(json(r).embeds[0].fields[1].value, /<@0>/, 'quien visita la web sale anotado');
+  assert.equal(json(r).users['0'], 'Você');
+  assert.equal((await demo('ping?type=nada')).statusCode, 400);
+  assert.equal((await demo('ping?type=gank_ava&role=nada')).statusCode, 400);
+
+  r = await demo('loot?total=28m&tax=10&seller=2&players=7');
+  assert.match(json(r).embeds[0].description, /\*\*3\.520\.000\*\* cada uno/);
+  for (const bad of ['total=abc&tax=0&seller=0&players=7', 'total=1m&tax=x&seller=0&players=7', 'total=1m&tax=95&seller=0&players=7', 'total=1m&tax=0&seller=0&players=500', '']) {
+    r = await demo(`loot?${bad}`);
+    assert.equal(r.statusCode, 200, bad);
+    assert.match(json(r).content, /^❌/, bad);
+  }
+  for (const command of ['banco', 'constructor', '__proto__']) assert.equal((await demo(command)).statusCode, 404, command);
+});
+
+test('demo de la web: /stats valida el nombre, no guarda nada y avisa si la API de Albion no responde', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const asked: string[] = [];
+  let down = false;
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    asked.push(url);
+    if (down) throw new Error('sin conexión');
+    if (url.includes('/search')) return Response.json({ players: [{ Id: 'jugador-de-prueba', Name: 'Veyrik', KillFame: 5_000_000 }], guilds: [] });
+    return Response.json({ Id: 'jugador-de-prueba', Name: 'Veyrik', GuildId: '', KillFame: 5_000_000, DeathFame: 1_000_000, FameRatio: 5 });
+  });
+  for (const bad of ['ab', 'con espacio', '../../etc', 'x'.repeat(40), '']) {
+    const r = await demo(`stats?name=${encodeURIComponent(bad)}`);
+    assert.match(json(r).content, /3 a 16 letras/, bad);
+  }
+  assert.equal(asked.length, 0, 'un nombre no válido no llega a la API');
+
+  let r = await demo('stats?name=veyrik&server=europe');
+  assert.match(json(r).embeds[0].title, /Veyrik/);
+  assert.ok(!asked.some((u) => /kills|deaths/.test(u)), 'no pide el historial');
+  r = await demo('stats?name=Veyrikk&server=europe');
+  assert.equal(json(r).components[0].components[0].options[0].value, 'Veyrik', 'ofrece los parecidos por su nombre');
+
+  down = true;
+  r = await demo('stats?name=Otrojugador');
+  assert.equal(r.statusCode, 503);
+  assert.match(json(r).error, /no responde/);
+});
+
+test('demo de la web: tope de consultas a la vez y límite por visita', async (t) => {
+  let release = () => {};
+  const wait = new Promise<void>((done) => (release = done));
+  t.mock.method(globalThis, 'fetch', async () => {
+    await wait;
+    return Response.json({ players: [], guilds: [] });
+  });
+  const slow = [demo('stats?name=Primero'), demo('stats?name=Segundo')];
+  await new Promise((done) => setTimeout(done, 50));
+  assert.equal((await demo('stats?name=Tercero')).statusCode, 503, 'la tercera a la vez no entra');
+  release();
+  for (const r of await Promise.all(slow)) assert.match(json(r).content, /No encontré/);
+  assert.equal((await demo('stats?name=Tercero')).statusCode, 200, 'al terminar vuelve a haber sitio');
+
+  for (let i = 0; i < 30; i++) assert.equal((await demo('loot?total=1m&tax=0&seller=0&players=2', 'pesada')).statusCode, 200);
+  assert.equal((await demo('loot?total=1m&tax=0&seller=0&players=2', 'pesada')).statusCode, 429);
+  assert.equal((await demo('loot?total=1m&tax=0&seller=0&players=2', 'otra')).statusCode, 200, 'no afecta a las demás visitas');
+});
+
+test('/api/public/avatar: solo las fotos de quienes escribieron las reseñas', async (t) => {
+  const { reviewSlug } = await import('../utils/reviewAvatars');
+  const slugs = reviews.items.map((i) => reviewSlug(i.author));
+  assert.equal(new Set(slugs).size, slugs.length, 'dos autores no pueden tener la misma URL');
+  for (const s of slugs) assert.match(s, /[a-z0-9]/, 'el autor necesita alguna letra o número para su URL');
+
+  let asked = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    asked++;
+    return new Response(new Uint8Array([1, 2, 3]));
+  });
+  for (let i = 0; i < 2; i++) {
+    const r = await call({ method: 'GET', url: `/api/public/avatar/${slugs[0]}` });
+    assert.equal(r.statusCode, 200);
+    assert.equal(r.headers['content-type'], 'image/webp');
+    assert.match(String(r.headers['cache-control']), /max-age=86400/);
+  }
+  assert.equal(asked, 1, 'la segunda vez sale de la caché');
+  assert.equal((await call({ method: 'GET', url: `/api/public/avatar/${slugs[1]}` })).statusCode, 404, 'sin foto propia, la web deja la inicial');
+  assert.equal((await call({ method: 'GET', url: `/api/public/avatar/${ADMIN}` })).statusCode, 404, 'no sirve la foto de cualquiera');
 });
 
 test('cabeceras de seguridad en todas las respuestas, también en los errores', async () => {

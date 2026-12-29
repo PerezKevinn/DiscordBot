@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isValidVoteAuth, parseVote, shouldPost } from './botLists';
+import { isValidVoteAuth, parseTopggScore, parseVote, shouldPost, topggScore } from './botLists';
 
 test('shouldPost: envía si cambia el número o pasan 6 h', () => {
   assert.equal(shouldPost(undefined, 10, 0), true);
@@ -41,4 +41,41 @@ test('la lista de comandos para discordbotlist va en inglés y con "Bot <token>"
   assert.equal(cmds[0].description, 'Idioma del bot', 'no cambia el original');
   assert.equal(dblAuthHeader('abc'), 'Bot abc');
   assert.equal(dblAuthHeader('Bot abc'), 'Bot abc');
+});
+
+test('parseTopggScore: solo una nota de 0 a 5 con valoraciones', () => {
+  assert.deepEqual(parseTopggScore({ review_score: 4.5, review_count: 12, votes: 17 }), { score: 4.5, count: 12 });
+  assert.equal(parseTopggScore({ review_score: 0, review_count: 0 }), null, 'sin valoraciones no hay nota');
+  assert.equal(parseTopggScore({ review_score: 9, review_count: 3 }), null);
+  assert.equal(parseTopggScore({ review_score: '5', review_count: 3 }), null);
+  assert.equal(parseTopggScore(null), null);
+});
+
+test('topggScore: sin token no pregunta; con él guarda 1 h y aguanta un fallo con la última nota', async (t) => {
+  const HOUR = 60 * 60 * 1000;
+  const before = process.env.TOPGG_V1_TOKEN;
+  t.after(() => {
+    if (before === undefined) delete process.env.TOPGG_V1_TOKEN;
+    else process.env.TOPGG_V1_TOKEN = before;
+  });
+  let ok = true;
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () =>
+    ok ? Response.json({ review_score: 5, review_count: 2 }) : new Response('', { status: 500 }),
+  );
+  t.mock.method(console, 'warn', () => {});
+
+  delete process.env.TOPGG_V1_TOKEN;
+  assert.equal(await topggScore(HOUR), null);
+  assert.equal(fetchMock.mock.callCount(), 0);
+
+  process.env.TOPGG_V1_TOKEN = 'token';
+  // Dos visitas a la vez hacen una sola petición.
+  assert.deepEqual(await Promise.all([topggScore(HOUR), topggScore(HOUR)]), [{ score: 5, count: 2 }, { score: 5, count: 2 }]);
+  await topggScore(HOUR + 1000);
+  assert.equal(fetchMock.mock.callCount(), 1);
+
+  ok = false;
+  assert.deepEqual(await topggScore(3 * HOUR), { score: 5, count: 2 });
+  await topggScore(3 * HOUR + 1000);
+  assert.equal(fetchMock.mock.callCount(), 2, 'tras un fallo espera antes de reintentar');
 });

@@ -45,6 +45,57 @@ const LISTS: BotList[] = [
   },
 ];
 
+// ---------- Nota de top.gg ----------
+
+const SCORE_TTL_MS = 60 * 60 * 1000;
+const SCORE_RETRY_MS = 5 * 60 * 1000;
+
+export interface TopggScore {
+  /** Nota media, de 0 a 5. */
+  score: number;
+  count: number;
+}
+let scoreCache: { value: TopggScore | null; until: number } = { value: null, until: 0 };
+let scoreRequest: Promise<TopggScore | null> | null = null;
+
+/** Nota y número de valoraciones de la respuesta de top.gg, o null si no cuadra o aún no hay ninguna. */
+export function parseTopggScore(body: unknown): TopggScore | null {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const { review_score: score, review_count: count } = b;
+  if (typeof score !== 'number' || typeof count !== 'number') return null;
+  if (!(score >= 0 && score <= 5) || !Number.isInteger(count) || count < 1) return null;
+  return { score, count };
+}
+
+/**
+ * Nota de MassUp en top.gg para la web pública. Necesita TOPGG_V1_TOKEN: la API v1 no admite el token
+ * antiguo (TOPGG_TOKEN), y no da el texto de las reseñas. Se guarda 1 h; si top.gg falla, se sigue
+ * dando la última nota conocida y se reintenta a los 5 min.
+ */
+export async function topggScore(now = Date.now()): Promise<TopggScore | null> {
+  const token = process.env.TOPGG_V1_TOKEN?.trim();
+  if (!token) return null;
+  if (now < scoreCache.until) return scoreCache.value;
+  scoreRequest ??= fetch('https://top.gg/api/v1/projects/@me', {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(10_000),
+  })
+    .then(async (res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      scoreCache = { value: parseTopggScore(await res.json()), until: now + SCORE_TTL_MS };
+      return scoreCache.value;
+    })
+    .catch((err) => {
+      console.warn('⚠️ No se pudo leer la nota de top.gg:', err instanceof Error ? err.message : err);
+      scoreCache.until = now + SCORE_RETRY_MS;
+      return scoreCache.value;
+    })
+    .finally(() => {
+      scoreRequest = null;
+    });
+  return scoreRequest;
+}
+
 // ---------- Número de servidores ----------
 
 const lastPosted = new Map<string, { count: number; at: number }>();

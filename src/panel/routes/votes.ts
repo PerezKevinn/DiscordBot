@@ -1,9 +1,8 @@
-/** Votos de los directorios de bots. */
+/** Votos de los directorios de bots (top.gg, discordbotlist.com). */
 import { isValidVoteAuth, parseVote, recordVote, webhookSecret } from '../../utils/botLists';
 import { PanelContext } from '../context';
 
 export function registerVoteRoutes({ app }: PanelContext) {
-  // ---------- Votos de los directorios de bots (top.gg, discordbotlist.com) ----------
   // Cada directorio manda la clave configurada en su web en la cabecera Authorization.
   for (const site of ['topgg', 'dbl'] as const) {
     app.post(`/webhooks/${site}`, { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (req, reply) => {
