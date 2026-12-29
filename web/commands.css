@@ -9,7 +9,7 @@
 .log:focus-visible { outline-offset: -2px; }
 .cmd-run { margin-top: 24px; }
 .cmd-used { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 0 0 8px 52px; font-size: 0.8125rem; color: var(--f-muted); }
-.srv .cmd-used .at { margin: 0; }
+.srv .cmd-used .at { margin: 0; color: var(--f-gold); background: var(--f-gold-soft); }
 .cmd-used > b { color: var(--f-text-2); }
 .opt-pill { padding: 0 6px; border-radius: 4px; background: var(--f-surface-3); color: var(--f-muted); }
 .opt-pill b { color: var(--f-text); }
@@ -73,7 +73,7 @@
 .cmd-field option, .dc-select option { background: var(--f-surface-2); color: var(--f-text); }
 .srv :is(.cmd-send, .cmd-x) { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 8px; color: var(--f-text-2); transition: background-color 0.16s var(--f-ease); }
 .srv :is(.cmd-send, .cmd-x):hover { background: var(--hover); color: var(--f-text); }
-.srv .cmd-fields:not([hidden]) ~ .cmd-send { background: var(--f-gold); color: var(--f-on-gold); }
+.srv .cmd-fields:not([hidden]) ~ .cmd-send { background: var(--blurple); color: #fff; }
 .srv .busy .cmd-send { opacity: 0.5; cursor: default; }
 .cmd-hint { padding: 6px 2px 0; font-size: 0.8125rem; color: #ffc7c2; }
 .cmd-hint:empty { display: none; }

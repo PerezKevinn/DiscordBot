@@ -11,6 +11,8 @@ dashboard/dist/
 !web/img/*/*.png
 !dashboard/public/*.png
 samples/
+# Arte pendiente de permiso: solo se ve en local (scripts/serveWeb.js), nunca al repo ni a Vercel.
+web-local/
 promo/out/
 promo/public/tmp-clip/
 .claude/*

@@ -130,7 +130,7 @@
     drawMates();
   }
 
-  // La party junto al titular: un personaje por plaza, en sombra hasta que alguien la ocupa.
+  // La party junto al titular: un arma por plaza, apagada hasta que alguien la ocupa.
   function drawMates() {
     if (!mates) return;
     var before = mates.querySelectorAll('.on').length;

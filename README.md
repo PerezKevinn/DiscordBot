@@ -293,12 +293,6 @@ Comprobaciones antes de un PR y guía de estilo de los comentarios: [CONTRIBUTIN
 
 `npm run samples` genera en `samples/` un banner y una tarjeta de builds de ejemplo (sirve para comprobar fuentes e iconos en un servidor nuevo).
 
-`npm run web:images` vuelve a generar las imágenes con texto de la web (banner, imagen para redes y cabecera del ping de ejemplo) en español, inglés y portugués, en `web/img/`, `web/img/en/` y `web/img/pt/`. `npm run web:art -- <carpeta>` genera el resto del arte: el paisaje, los personajes de la party y los iconos. Necesita Chrome y los paquetes originales, que no van en el repositorio; `scripts/webArt/render.mjs` dice cuáles son y dónde bajarlos.
+`npm run web:images` vuelve a generar las imágenes con texto de la web (banner, imagen para redes y cabecera del ping de ejemplo) en español, inglés y portugués, en `web/img/`, `web/img/en/` y `web/img/pt/`. `npm run web:art` genera el resto: los iconos, que baja del servicio público de imágenes de Albion Online (la lista está en `web-src/icons.ts`), y el fondo de la portada, que dibuja `scripts/generateWebArt.ts`.
 
-| Arte de la web | Autor y licencia |
-|---|---|
-| Personajes (Adventurers) y castillo, pueblo y árboles (Medieval Hexagon Pack) | [KayKit](https://kaylousberg.com), CC0 |
-| Iconos pintados | [Ravenmore](https://opengameart.org/content/fantasy-icon-pack-by-ravenmore-0), CC BY 3.0 |
-| Armas de los roles, y botas, capa y montura del regear | Lorc y Delapouite en [Game-icons.net](https://game-icons.net), CC BY 3.0, adaptados |
-
-Los de CC BY 3.0 obligan a nombrar a su autor: los créditos están en el pie de la web y no se pueden quitar mientras se usen.
+Los iconos de objetos son de Sandbox Interactive GmbH, y así consta en el pie de la web. El resto del arte oficial (ilustraciones, fondos de pantalla) no se publica sin su permiso: para probarlo en local, ponlo en `web-local/` con la misma ruta que en `web/` (p. ej. `web-local/img/hero.webp`) y abre la web con `node scripts/serveWeb.js`. Esa carpeta no va al repositorio.
