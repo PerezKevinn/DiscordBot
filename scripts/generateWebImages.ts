@@ -4,9 +4,9 @@
  *   - og.png: imagen que se ve al compartir el enlace (1200x630, el banner centrado).
  *   - ping-header.webp: cabecera de un ping de ejemplo, dibujada con el generador real del bot.
  *   - ping-header-5/6/7.webp: la misma cabecera según se llena la party, para el ping interactivo (web/ping.js).
- *   - builds.webp: tarjeta del botón Builds de ese ping, solo en español.
- *   - killcard.webp: tarjeta de una kill inventada, dibujada con el generador real del killboard. Solo
- *     en español, como los mensajes del bot. Descarga los iconos de los ítems la primera vez.
+ *   - builds.webp: tarjeta del botón Builds de ese ping, en español y portugués, los idiomas del bot.
+ *   - killcard.webp: tarjeta de una kill inventada, dibujada con el generador real del killboard, también
+ *     en español y portugués. Descarga los iconos de los ítems la primera vez.
  * El español va en web/img/ y el resto en web/img/<idioma>/.
  * Uso: npm run web:images
  *
@@ -22,6 +22,7 @@ import { DEFAULT_COLORS } from '../src/utils/configManager';
 import { generateBuildCard } from '../src/utils/buildCard';
 import { generateKillCard } from '../src/utils/killfeedCard';
 import { EventItem, KillEvent } from '../src/utils/albion';
+import { Lang, t as tr } from '../src/utils/i18n';
 import { ActivePing, GuildConfig } from '../src/types/ping';
 
 interface WebImageText {
@@ -104,7 +105,7 @@ async function pingHeader(t: WebImageText['ping'], labels: PingBannerLabels, joi
 }
 
 /** Builds del mismo ping, de una compo real de gankeo en Avalon, con los nombres de rol de la portada (web/index.html). */
-async function buildsCard(): Promise<Buffer> {
+async function buildsCard(lang: Lang): Promise<Buffer> {
   const content = cloneDefaultContentTypes().find((c) => c.id === 'gank_ava')!;
   const [stopper, healer, grial, dps] = content.roles;
   stopper.label = 'Stopper';
@@ -116,24 +117,24 @@ async function buildsCard(): Promise<Buffer> {
   healer.build = { ...common, weapon: 'MAIN_HOLYSTAFF', offhand: 'OFF_SHIELD_AVALON', head: 'HEAD_CLOTH_ROYAL', armor: 'ARMOR_CLOTH_HELL', shoes: 'SHOES_PLATE_AVALON', cape: 'CAPEITEM_FW_MARTLOCK', potion: 'T7_POTION_REVIVE' };
   grial.build = { ...common, weapon: '2H_QUARTERSTAFF_AVALON', head: 'HEAD_PLATE_ROYAL', armor: 'ARMOR_LEATHER_SET3', shoes: 'SHOES_LEATHER_SET2', cape: 'CAPEITEM_DEMON' };
   dps.build = { ...common, weapon: '2H_DUALAXE_KEEPER', head: 'HEAD_PLATE_AVALON', armor: 'ARMOR_LEATHER_SET3', shoes: 'SHOES_CLOTH_ROYAL', cape: 'CAPEITEM_AVALON', food: 'T8_MEAL_STEW' };
-  const card = await generateBuildCard('Caminos de Avalon', content.roles);
+  const card = await generateBuildCard(tr(lang, 'Caminos de Avalon', 'Estradas de Avalon'), content.roles, lang);
   if (!card) throw new Error('No se pudo generar la tarjeta de builds');
   return card;
 }
 
 /** Tarjeta de una kill de ejemplo, con jugadores, gremios y valores inventados. */
-async function killCard(): Promise<Buffer> {
+async function killCard(lang: Lang): Promise<Buffer> {
   const item = (type: string, count = 1, quality = 2): EventItem => ({ type, quality, count });
   const priced = (type: string, count: number, unit: number) => ({ ...item(type, count, 1), unit, total: unit * count });
   const nyx = {
-    id: '1', name: 'Nyx', guildName: 'Tu gremio', ip: 1412, damage: 6840,
+    id: '1', name: 'Nyx', guildName: tr(lang, 'Tu gremio', 'Sua guilda'), ip: 1412, damage: 6840,
     equipment: {
       MainHand: item('T8_2H_CLAWPAIR@1'), Head: item('T8_HEAD_LEATHER_SET3@1'), Armor: item('T8_ARMOR_LEATHER_HELL@1'),
       Shoes: item('T8_SHOES_CLOTH_SET2@1'), Bag: item('T8_BAG'), Cape: item('T8_CAPE'), Mount: item('T5_MOUNT_COUGAR_KEEPER@1'),
     },
   };
   const victim = {
-    id: '2', name: 'Korvath', guildName: 'Los Errantes', ip: 1365,
+    id: '2', name: 'Korvath', guildName: tr(lang, 'Los Errantes', 'Os Errantes'), ip: 1365,
     equipment: {
       MainHand: item('T8_2H_ICECRYSTAL_UNDEAD'), Head: item('T8_HEAD_CLOTH_SET2'), Armor: item('T8_ARMOR_CLOTH_SET2@1'),
       Shoes: item('T8_SHOES_LEATHER_SET2'), Bag: item('T8_BAG'), Cape: item('T8_CAPE'), Mount: item('T8_MOUNT_HORSE'),
@@ -155,7 +156,7 @@ async function killCard(): Promise<Buffer> {
   };
   const inventory = inventoryItems.reduce((n, it) => n + it.total, 0);
   const equipment = 3_180_000;
-  return generateKillCard(event, 'kill', { total: equipment + inventory, equipment, inventory, inventoryItems, unpriced: 0 });
+  return generateKillCard(event, 'kill', { total: equipment + inventory, equipment, inventory, inventoryItems, unpriced: 0 }, false, lang);
 }
 
 async function main() {
@@ -171,14 +172,14 @@ async function main() {
     }
     console.log(`✅ ${path.relative(process.cwd(), dir)}: banner.webp, og.png, ping-header*.webp`);
   }
-  const builds = await buildsCard();
-  const size = await loadImage(builds);
-  fs.writeFileSync(path.join(IMG, 'builds.webp'), await toWebp(builds, size.width, size.height));
-  console.log(`✅ builds.webp (${size.width}x${size.height})`);
-  const card = await killCard();
-  const { width, height } = await loadImage(card);
-  fs.writeFileSync(path.join(IMG, 'killcard.webp'), await toWebp(card, width, height));
-  console.log(`✅ killcard.webp (${width}x${height})`);
+  for (const lang of ['es', 'pt'] as const) {
+    const dir = lang === 'es' ? IMG : path.join(IMG, lang);
+    for (const [file, card] of [['builds.webp', await buildsCard(lang)], ['killcard.webp', await killCard(lang)]] as const) {
+      const { width, height } = await loadImage(card);
+      fs.writeFileSync(path.join(dir, file), await toWebp(card, width, height));
+      console.log(`✅ ${path.relative(process.cwd(), path.join(dir, file))} (${width}x${height})`);
+    }
+  }
 }
 
 void main();

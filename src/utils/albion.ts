@@ -11,6 +11,7 @@
  *  - lo que el propio bot ha visto en consultas anteriores (documento 'albion-players' de docStore, en SQLite).
  */
 import { readDoc, SINGLE, writeDoc } from './docStore';
+import { Lang, t } from './i18n';
 
 /** Servidores de Albion. */
 export type AlbionServer = 'americas' | 'europe' | 'asia';
@@ -22,6 +23,9 @@ export const SERVER_LABEL: Record<AlbionServer, string> = {
   europe: 'Europa',
   asia: 'Asia',
 };
+
+/** Nombre del servidor en el idioma del bot. */
+export const serverLabel = (server: AlbionServer, lang: Lang): string => (server === 'asia' ? t(lang, 'Asia', 'Ásia') : SERVER_LABEL[server]);
 
 const HOSTS: Record<AlbionServer, string> = {
   americas: 'https://gameinfo.albiononline.com/api/gameinfo',

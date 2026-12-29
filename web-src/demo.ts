@@ -118,10 +118,10 @@ const CHATS: Record<Channel, (t: Texts) => string> = {
             <div class="d-btns after" data-after hidden><button class="d-btn d-main" type="button" data-do="split">${p.split}</button><button class="d-btn" type="button" data-do="again">${p.again}</button></div>`;
   },
 
-  killboard: ({ demo }) => {
+  killboard: ({ demo, lang }) => {
     const k = demo.killboard;
     return `<figure class="kill" data-kill>
-              <div class="kill-zoom"><img src="/img/killcard.webp" alt="${esc(k.alt)}" width="914" height="530" loading="lazy" decoding="async" /><span class="spot" aria-hidden="true"></span></div>
+              <div class="kill-zoom"><img src="/img/${lang === 'pt' ? 'pt/' : ''}killcard.webp" alt="${esc(k.alt)}" width="914" height="530" loading="lazy" decoding="async" /><span class="spot" aria-hidden="true"></span></div>
               <figcaption>${k.caption}</figcaption>
             </figure>
             <div class="spots">${k.spots.map(([name], i) => `<button type="button" class="d-btn" data-spot="${i}" aria-pressed="false">${name}</button>`).join('')}</div>

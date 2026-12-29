@@ -337,7 +337,7 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
       newPing.threadId = thread.id;
       ConfigManager.savePing(config.guildId, newPing);
 
-      const buildCard = await generateBuildCard(newPing.title, newPing.roles).catch(() => null);
+      const buildCard = await generateBuildCard(newPing.title, newPing.roles, lang).catch(() => null);
       await thread.send({
         files: buildCard ? [new AttachmentBuilder(buildCard, { name: 'builds.png' })] : [],
         embeds: [

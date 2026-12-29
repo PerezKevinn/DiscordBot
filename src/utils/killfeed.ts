@@ -35,6 +35,7 @@ import { GuildConfig, KillfeedSettings } from '../types/ping';
 import { AlbionServer, getGuildEvents, getGuildMembers, getPlayerEvents, KillEvent, PlayerStatus } from './albion';
 import { albionSettings, listLinks } from './albionLinks';
 import { ConfigManager } from './configManager';
+import { langOf } from './i18n';
 import { getLimits } from './plans';
 import { reportError } from './alerts';
 import { estimateEventValue, EventValue } from './marketPrices';
@@ -387,7 +388,7 @@ async function postEvent(client: Client, config: GuildConfig, s: KillfeedSetting
   // tarjeta falla, se publica el embed completo.
   const me = channel.guild.members.me;
   const canAttach = !me || Boolean(channel.permissionsFor(me)?.has(PermissionFlagsBits.AttachFiles));
-  const png = canAttach ? await generateKillCard(e, kind, value, highlight).catch(() => null) : null;
+  const png = canAttach ? await generateKillCard(e, kind, value, highlight, langOf(config)).catch(() => null) : null;
   const embed = buildKillEmbed(config, e, kind, value, highlight, Boolean(png));
   const files: AttachmentBuilder[] = [];
   if (png) {

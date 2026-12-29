@@ -95,7 +95,7 @@ function hero(t: Texts, lang: Lang): string {
             </form>
           </dialog>
           <dialog class="ping-box ping-box-wide" data-ping-builds aria-label="${p.buildsLabel}">
-            <figure class="ping-box-in"><div class="ping-box-scroll" tabindex="0"><img src="/img/builds.webp?v=2" alt="${esc(p.buildsAlt)}" width="906" height="464" loading="lazy" decoding="async" /></div><figcaption>${p.buildsNote}<button class="f-ghost f-btn-sm" type="button" data-close>${p.close}</button></figcaption></figure>
+            <figure class="ping-box-in"><div class="ping-box-scroll" tabindex="0"><img src="${lang === 'pt' ? '/img/pt/builds.webp' : '/img/builds.webp?v=2'}" alt="${esc(p.buildsAlt)}" width="906" height="464" loading="lazy" decoding="async" /></div><figcaption>${p.buildsNote}<button class="f-ghost f-btn-sm" type="button" data-close>${p.close}</button></figcaption></figure>
           </dialog>
         </div>
       </div>
