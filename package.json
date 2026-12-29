@@ -20,6 +20,8 @@
     "items:update": "tsx scripts/buildItemCatalog.ts",
     "zones:update": "tsx scripts/buildZoneCatalog.ts",
     "samples": "tsx scripts/renderSamples.ts",
+    "topgg:banner": "tsx scripts/generateTopggBanner.ts",
+    "topgg:publish": "tsx scripts/publishTopgg.ts",
     "test": "tsx --test \"src/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.test.json"
   },

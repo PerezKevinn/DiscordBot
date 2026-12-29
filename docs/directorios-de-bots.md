@@ -17,8 +17,8 @@ Textos listos para copiar y pasos para dar de alta el bot en top.gg y en otros d
 3. Prefijo: `/` (solo comandos de barra).
 4. Website: `https://www.massup.shop` · Support server: `https://discord.gg/PwePmR8gak`.
 5. Cuando lo aprueben:
-   - En **Edit → Webhooks** copia el **Token** en `TOPGG_TOKEN`. Desde entonces el bot publica el número de servidores cada 30 min.
-   - En la misma página pon la URL del webhook `https://panel.massup.shop/webhooks/topgg` y una clave larga aleatoria en **Authorization**. Copia esa misma clave en `TOPGG_WEBHOOK_SECRET` y pulsa **Test**: en el log del bot sale `🗳️ Voto de prueba en topgg`.
+   - En **Integrations & API** copia el token de la API v1 en `TOPGG_V1_TOKEN`. Desde entonces el bot publica el número de servidores cada 30 min.
+   - En la página de webhooks pon la URL del webhook `https://panel.massup.shop/webhooks/topgg` y una clave larga aleatoria en **Authorization**. Copia esa misma clave en `TOPGG_WEBHOOK_SECRET` y pulsa **Test**: en el log del bot sale `🗳️ Voto de prueba en topgg`.
    - Reinicia el bot (`pm2 restart`). `/votar` ya enseña el botón de top.gg.
 
 Para generar la clave:
@@ -45,16 +45,26 @@ Más adelante, con unos 75 servidores, verifica el bot en el Developer Portal y 
 
 > Bot para gremios de Albion Online: pings de contenido con roster por roles, killboard con valor de cada kill, regear comprobado, rutas por Avalon, loot, puntos y tickets. En español y portugués, y gratis.
 
+### Titular de top.gg en español
+
+> Bot para gremios de Albion Online: pings con roster por roles, killboard, regear, rutas por Avalon, loot y tickets. Gratis y en español.
+
 ### Descripción larga (Markdown)
 
 ```markdown
+![MassUp](https://www.massup.shop/img/topgg/banner-es.webp)
+
 # ⚔️ MassUp · El centro de mando de tu gremio de Albion Online
+
+**[➕ Añadir a Discord](https://discord.com/oauth2/authorize?client_id=1567335010954907720&permissions=395539893264&integration_type=0&scope=bot+applications.commands)** · [⚙️ Abrir el panel](https://panel.massup.shop) · [💬 Servidor de soporte](https://discord.gg/PwePmR8gak) · [🌐 Web](https://www.massup.shop/)
 
 **MassUp** organiza la vida de tu gremio en Discord: tira pings de contenido en segundos, tu gente se anota en su rol, el bot avisa al rol correcto, abre voz e hilo de builds y lo limpia todo al terminar.
 
 🇪🇸 En español · 🇧🇷 Em português (`/idioma`) · 🆓 Gratis · 🛡️ Sin permisos de administrador · ⚙️ Todo se configura en un [panel web](https://panel.massup.shop)
 
 ## 📣 Pings de contenido
+![Cabecera de un ping de MassUp: Caminos de Avalon, 4 de 7 anotados](https://www.massup.shop/img/ping-header.webp)
+
 Gankeo en zona negra y en los Caminos de Avalon, Grupales, Cofres azules y dorados, Mazmorras avalonianas, Facciones, **ZvZ / CTA**, Hellgate 5v5, Rastreo y Recolección (y los contenidos que tú crees).
 - Roster por roles con cupos y **banca** automática
 - Aviso al rol de cada actividad (sin @everyone)
@@ -62,7 +72,15 @@ Gankeo en zona negra y en los Caminos de Avalon, Grupales, Cofres azules y dorad
 - **Mando del Caller**: En ruta, ¡Todos a voz!, GG y Cancelar
 - Compos y builds a tu medida, y **compártelas** con otros gremios con un código
 
+**Y cada rol con su build a la vista**, en el botón Builds del ping:
+
+![Tarjeta de builds con el equipo de cada rol](https://www.massup.shop/img/builds.webp)
+
 ## 💀 Killboard en vivo
+![Tarjeta de una kill con el equipo, el valor en plata, el daño y el inventario](https://www.massup.shop/img/killcard.webp)
+
+*Tarjeta de ejemplo, con jugadores inventados.*
+
 Cada kill y muerte de tu gremio con una tarjeta: el equipo de los dos lados, el **valor estimado en plata**, el inventario y quién hizo más daño y curación. Resúmenes de batalla para las ZvZ y resumen semanal.
 
 ## 🩹 Regear comprobado
@@ -97,7 +115,18 @@ Cada miembro vincula su personaje con `/vincular` y recibe los roles de su gremi
 
 ## 5. Fichas en portugués e inglés
 
-Muchos directorios solo muestran una descripción. Usa la **inglesa** en top.gg, discord.bots.gg y discordbotlist.com (la leen jugadores de todas partes) y menciona que el bot habla español y portugués. En los directorios que dejan elegir idioma o tienen versión brasileña, usa la **portuguesa**.
+Muchos directorios solo muestran una descripción. Usa la **inglesa** en discord.bots.gg y discordbotlist.com (la leen jugadores de todas partes) y menciona que el bot habla español y portugués. En los directorios que dejan elegir idioma o tienen versión brasileña, usa la **portuguesa**.
+
+**top.gg** admite los tres idiomas a la vez. `scripts/publishTopgg.ts` los envía con los titulares (3 a 140 caracteres) y las descripciones largas de este documento; necesita `TOPGG_V1_TOKEN`:
+
+```bash
+npm run topgg:publish                # comprueba los textos, no envía nada
+npm run topgg:publish -- --aplicar   # publica: sustituye el titular y la descripción de la ficha
+```
+
+El banner sale de `npm run topgg:banner` (`web/img/topgg/`). Las imágenes se cargan desde www.massup.shop: despliega la web antes de publicar la ficha si has cambiado alguna.
+
+Para cambiar la ficha, edita los textos aquí y vuelve a publicarla. Si la editas a mano en top.gg, el siguiente envío pisa esos cambios.
 
 ### Descripción corta en inglés (máx. ~200 caracteres)
 
@@ -107,16 +136,28 @@ Muchos directorios solo muestran una descripción. Usa la **inglesa** en top.gg,
 
 > Bot para guildas de Albion Online: pings de conteúdo com roster por função, killboard com o valor de cada kill, regear conferido, rotas por Avalon, loot, pontos e tickets. Em português e grátis.
 
+### Titular de top.gg en inglés
+
+> Albion Online guild bot: content pings with a role roster, live killboard, regears, Avalon routes, loot splits and tickets. Free.
+
 ### Descripción larga en inglés (Markdown)
 
 ```markdown
+![MassUp](https://www.massup.shop/img/topgg/banner-en.webp)
+
 # ⚔️ MassUp · The command center for your Albion Online guild
+
+**[➕ Add to Discord](https://discord.com/oauth2/authorize?client_id=1567335010954907720&permissions=395539893264&integration_type=0&scope=bot+applications.commands)** · [⚙️ Open the dashboard](https://panel.massup.shop) · [💬 Support server](https://discord.gg/PwePmR8gak) · [🌐 Website](https://www.massup.shop/en)
 
 **MassUp** runs your guild's day on Discord: post a content ping in seconds, your members join their role, the bot pings the right role, opens a voice channel and a builds thread, and cleans everything up when you're done.
 
 🇪🇸 Spanish · 🇧🇷 Portuguese (`/idioma`) · 🆓 Free · 🛡️ No admin permission needed · ⚙️ Everything is set up in a [web dashboard](https://panel.massup.shop) (English, Spanish and Portuguese)
 
 ## 📣 Content pings
+![Header of a MassUp ping: Roads of Avalon, 4 of 7 signed up](https://www.massup.shop/img/en/ping-header.webp)
+
+*Translated sample. The bot posts in Spanish or Portuguese.*
+
 Ganking in the black zone and the Roads of Avalon, group dungeons, chests, Avalonian dungeons, Factions, **ZvZ / CTA**, Hellgate 5v5, Tracking and Gathering (plus any content you create).
 - Role roster with slots and an automatic **bench**
 - Notifies each activity's role (no @everyone spam)
@@ -124,7 +165,17 @@ Ganking in the black zone and the Roads of Avalon, group dungeons, chests, Avalo
 - **Caller controls**: On the way, Everyone to voice!, GG and Cancel
 - Your own comps and builds, and **share them** with other guilds with a code
 
+**Every role sees its build**, from the Builds button on the ping:
+
+![Builds card with the gear for each role](https://www.massup.shop/img/builds.webp)
+
+*Sample card. The bot draws it in Spanish.*
+
 ## 💀 Live killboard
+![Kill card with gear, silver value, damage and inventory](https://www.massup.shop/img/killcard.webp)
+
+*Sample card with made-up players. The bot draws it in Spanish.*
+
 Every kill and death of your guild with a card: both sides' gear, the **estimated silver value**, the inventory and top damage and healing. Battle summaries for ZvZ and a weekly recap.
 
 ## 🩹 Verified regears
@@ -154,16 +205,26 @@ A private channel with the applicant and your staff, with their **Albion player 
 -# MassUp is an independent project, not affiliated with Sandbox Interactive GmbH or Discord Inc.
 ```
 
+### Titular de top.gg en portugués
+
+> Bot para guildas de Albion Online: pings com roster por função, killboard, regear, rotas por Avalon, loot e tickets. Grátis e em português.
+
 ### Descripción larga en portugués (Markdown)
 
 ```markdown
+![MassUp](https://www.massup.shop/img/topgg/banner-pt.webp)
+
 # ⚔️ MassUp · A central de comando da sua guilda de Albion Online
+
+**[➕ Adicionar ao Discord](https://discord.com/oauth2/authorize?client_id=1567335010954907720&permissions=395539893264&integration_type=0&scope=bot+applications.commands)** · [⚙️ Abrir o painel](https://panel.massup.shop) · [💬 Servidor de suporte](https://discord.gg/PwePmR8gak) · [🌐 Site](https://www.massup.shop/pt)
 
 O **MassUp** organiza o dia a dia da sua guilda no Discord: solte um ping de conteúdo em segundos, a galera entra na sua função, o bot avisa o cargo certo, abre voz e tópico de builds e limpa tudo no final.
 
 🇧🇷 Em português · 🆓 Grátis · 🛡️ Sem permissão de administrador · ⚙️ Tudo se configura num [painel web](https://panel.massup.shop) em português
 
 ## 📣 Pings de conteúdo
+![Cabeçalho de um ping do MassUp: Estradas de Avalon, 4 de 7 inscritos](https://www.massup.shop/img/pt/ping-header.webp)
+
 Gank na zona preta e nas Estradas de Avalon, dungeons em grupo, baús, dungeons avalonianas, Facções, **ZvZ / CTA**, Hellgate 5v5, Rastreamento e Coleta (e os conteúdos que você criar).
 - Roster por função com vagas e **reserva** automática
 - Aviso ao cargo de cada atividade (sem @everyone)
@@ -171,7 +232,17 @@ Gank na zona preta e nas Estradas de Avalon, dungeons em grupo, baús, dungeons 
 - **Controle do Caller**: A caminho, Pra voz!, GG e Cancelar
 - Comps e builds do seu jeito, e **compartilhe** com outras guildas por código
 
+**E cada função vê a sua build**, no botão Builds do ping:
+
+![Card de builds com o equipamento de cada função](https://www.massup.shop/img/builds.webp)
+
+*Card de exemplo. O bot desenha em espanhol.*
+
 ## 💀 Killboard ao vivo
+![Card de uma kill com o equipamento, o valor em prata, o dano e o inventário](https://www.massup.shop/img/killcard.webp)
+
+*Card de exemplo, com jogadores inventados. O bot desenha em espanhol.*
+
 Cada kill e morte da sua guilda com um card: o equipamento dos dois lados, o **valor estimado em prata**, o inventário e quem deu mais dano e cura. Resumos de batalha nas ZvZ e resumo semanal.
 
 ## 🩹 Regear conferido

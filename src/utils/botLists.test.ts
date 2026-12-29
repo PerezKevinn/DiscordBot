@@ -1,12 +1,29 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isValidVoteAuth, parseTopggScore, parseVote, shouldPost, topggScore } from './botLists';
+import { isValidVoteAuth, parseTopggScore, parseVote, shouldPost, topggScore, topggStatsRequest } from './botLists';
 
 test('shouldPost: envía si cambia el número o pasan 6 h', () => {
   assert.equal(shouldPost(undefined, 10, 0), true);
   assert.equal(shouldPost({ count: 10, at: 0 }, 10, 60_000), false);
   assert.equal(shouldPost({ count: 10, at: 0 }, 11, 60_000), true);
   assert.equal(shouldPost({ count: 10, at: 0 }, 10, 6 * 60 * 60 * 1000), true);
+});
+
+test('topggStatsRequest: API v1 con TOPGG_V1_TOKEN; sin él, la antigua', (t) => {
+  const before = process.env.TOPGG_V1_TOKEN;
+  t.after(() => {
+    if (before === undefined) delete process.env.TOPGG_V1_TOKEN;
+    else process.env.TOPGG_V1_TOKEN = before;
+  });
+  process.env.TOPGG_V1_TOKEN = 'abc';
+  assert.deepEqual(topggStatsRequest('1', 42), {
+    url: 'https://top.gg/api/v1/projects/@me/metrics',
+    method: 'PATCH',
+    auth: 'Bearer abc',
+    body: { server_count: 42 },
+  });
+  delete process.env.TOPGG_V1_TOKEN;
+  assert.deepEqual(topggStatsRequest('1', 42), { url: 'https://top.gg/api/bots/1/stats', body: { server_count: 42 } });
 });
 
 test('isValidVoteAuth: solo la clave exacta', () => {
