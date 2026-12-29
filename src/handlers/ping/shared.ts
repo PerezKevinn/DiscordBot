@@ -87,8 +87,8 @@ export async function refreshActivePingMessage(interaction: Interaction, config:
 }
 
 async function drawPingMessage(interaction: Interaction, config: GuildConfig, ping: ActivePing, fromPingMessage: boolean, deferredHere: boolean) {
-  // Pudo borrarse mientras esperaba turno.
-  if (ping.messageDeleted) return;
+  // Pudo borrarse mientras esperaba turno, o se está publicando todavía.
+  if (ping.messageDeleted || !ping.messageId) return;
   const contentConfig = ConfigManager.getContentType(config.guildId, ping.contentTypeId) || fallbackContentConfig(ping);
   // Si alguien borró a mano la voz temporal, se deja de enlazar.
   if (ping.voiceChannelId && interaction.guild && !interaction.guild.channels.cache.has(ping.voiceChannelId)) {

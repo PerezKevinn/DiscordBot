@@ -47,6 +47,8 @@ export const MAX_PLAYER_LOOKUPS = 40;
 /** Tiempo mínimo entre dos revisiones manuales desde el panel. */
 export const MANUAL_SYNC_COOLDOWN_MS = 10 * 60 * 1000;
 const UNKNOWN_MEMBER = 10007;
+/** Tope de Discord al pedir miembros por ids. */
+const MEMBERS_PER_REQUEST = 100;
 
 /** Reglas que se aplican según el plan: las primeras que caben en el límite. */
 export function activeRules(config: GuildConfig) {
@@ -105,6 +107,21 @@ async function fetchMember(guild: Guild, userId: string): Promise<GuildMember | 
     if (err instanceof DiscordAPIError && err.code === UNKNOWN_MEMBER) return 'gone';
     return null;
   }
+}
+
+/**
+ * Miembros de varios usuarios, pedidos a Discord de 100 en 100 (por ids no hace falta el intent de
+ * miembros). Los que no vienen en el lote, o todos si falla, se consultan uno a uno: así un fallo de
+ * Discord no se confunde con que el usuario se fue.
+ */
+async function fetchMembers(guild: Guild, userIds: string[]): Promise<Map<string, GuildMember | 'gone' | null>> {
+  const out = new Map<string, GuildMember | 'gone' | null>();
+  for (let i = 0; i < userIds.length; i += MEMBERS_PER_REQUEST) {
+    const ids = userIds.slice(i, i + MEMBERS_PER_REQUEST);
+    const found = await guild.members.fetch({ user: ids, time: 30_000 }).catch(() => null);
+    for (const id of ids) out.set(id, found?.get(id) ?? (await fetchMember(guild, id)));
+  }
+  return out;
 }
 
 // Ids de los gremios de cada alianza de las reglas. Si una falla, no aparece en el mapa.
@@ -259,8 +276,9 @@ export async function syncGuildRoles(client: Client, guildId: string, opts: { al
   // 4. Plan de cambios por miembro.
   const plans: Array<{ link: AlbionLink; member: GuildMember; add: string[]; remove: string[] }> = [];
   const gone: string[] = [];
+  const members = await fetchMembers(guild, links.map((l) => l.userId));
   for (const l of links) {
-    const member = await fetchMember(guild, l.userId);
+    const member = members.get(l.userId);
     if (member === 'gone') {
       gone.push(l.userId);
       continue;

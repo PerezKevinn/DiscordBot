@@ -70,7 +70,7 @@ Discord es para **usar** el bot (tirar pings, anotarse, mandar la party). Toda l
 | Comando | Quién | Qué hace |
 |---|---|---|
 | `/ping` | Callers | Arma un ping |
-| `/alerta` | Callers | Alerta rápida con @everyone, @here o un rol. Alertas guardadas de un clic en `/panel-ping` (3 gratis; 6, 15 o 25 según el plan), tiempos de espera y canal de publicación (general gratis; por tipo de alerta desde Adepto; sin canal, donde se lanza); se configura en la pestaña Alertas del panel |
+| `/alerta` | Callers | Alerta rápida con @everyone, @here o un rol. Alertas guardadas de un clic en `/panel-ping` (2 gratis; 5, 15 o 25 según el plan), tiempos de espera y canal de publicación (general gratis; por tipo de alerta desde Adepto; sin canal, donde se lanza); se configura en la pestaña Alertas del panel |
 | `/panel-ping` | Gestionar mensajes | Pone el panel fijo de Callers en un canal (se personaliza en el panel web; color, imagen y emojis con Premium) |
 | `/panel` | Gestionar servidor | Enlace al panel web, donde se configura **todo** |
 | `/plan` | Todos | Plan del servidor y qué incluye |
