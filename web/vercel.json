@@ -6,6 +6,7 @@
     { "source": "/:origen(tiktok|youtube|instagram|discord|topgg|facebook|twitch)", "destination": "/?o=:origen", "permanent": false },
     { "source": "/c/:creador([a-z0-9-]{2,24})", "destination": "/?o=:creador", "permanent": false }
   ],
+  "rewrites": [{ "source": "/api/topgg", "destination": "https://panel.massup.shop/api/public/topgg" }],
   "headers": [
     {
       "source": "/(.*)",

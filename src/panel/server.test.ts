@@ -163,6 +163,24 @@ test('/health: 200 con Discord conectado y 503 si no, sin caché', async () => {
   }
 });
 
+test('/api/public/topgg: la web lo lee sin sesión; sin nota, 404', async (t) => {
+  const before = process.env.TOPGG_V1_TOKEN;
+  t.after(() => {
+    if (before === undefined) delete process.env.TOPGG_V1_TOKEN;
+    else process.env.TOPGG_V1_TOKEN = before;
+  });
+  delete process.env.TOPGG_V1_TOKEN;
+  let r = await call({ method: 'GET', url: '/api/public/topgg' });
+  assert.equal(r.statusCode, 404);
+
+  process.env.TOPGG_V1_TOKEN = 'token';
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ review_score: 4.5, review_count: 3 }));
+  r = await call({ method: 'GET', url: '/api/public/topgg' });
+  assert.equal(r.statusCode, 200);
+  assert.deepEqual(json(r), { score: 4.5, count: 3 });
+  assert.match(String(r.headers['cache-control']), /public/);
+});
+
 test('cabeceras de seguridad en todas las respuestas, también en los errores', async () => {
   for (const url of ['/health', '/api/me']) {
     const r = await call({ method: 'GET', url });
