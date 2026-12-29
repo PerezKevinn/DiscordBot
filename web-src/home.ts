@@ -1,7 +1,7 @@
 /** Portada de la web en un idioma: portada con el ping, opiniones, demostración, planes y preguntas. */
 import { demo } from './demo';
 import { esc, fill, footer, header, INVITE, Lang, LANGS, panelUrl, SITE, STAR, SUPPORT, Texts, TEXTS } from './layout';
-import reviews from './reviews.json';
+import reviews from '../src/data/reviews.json';
 
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const HORN = '<svg class="horn" viewBox="0 0 1200 1200" aria-hidden="true"><circle cx="600" cy="600" r="150"/><circle cx="600" cy="600" r="270"/><circle cx="600" cy="600" r="410"/><circle cx="600" cy="600" r="570"/></svg>';
@@ -104,7 +104,7 @@ function hero(t: Texts, lang: Lang): string {
 const stars = (n: number, label: string) => `<span class="stars" role="img" aria-label="${esc(fill(label, { n }))}">${[1, 2, 3, 4, 5].map((i) => (i <= Math.round(n) ? STAR : STAR.replace('class="star"', 'class="star off"'))).join('')}</span>`;
 
 /**
- * Opiniones de top.gg (web-src/reviews.json). La API de top.gg da la nota y el número, que site.js
+ * Opiniones de top.gg (src/data/reviews.json). La API de top.gg da la nota y el número, que site.js
  * actualiza, pero no los textos: esos se añaden a mano. No van en los datos estructurados porque
  * Google no admite reseñas recogidas de otra web.
  */

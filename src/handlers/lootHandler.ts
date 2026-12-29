@@ -230,8 +230,8 @@ function paymentNote(p: LootPayee): string {
   return p.owed > 0 && p.owed < p.amount ? ` · faltan ${formatSilver(p.owed)}` : '';
 }
 
-/** Mensaje público del reparto, con los pagos. `withFiles` adjunta la lista completa del log. */
-function publicMessage(config: GuildConfig, split: LootSplit, withFiles: boolean) {
+/** Mensaje público del reparto, con los pagos. `withFiles` adjunta la lista completa del log. También lo usa la demo de la web. */
+export function publicMessage(config: GuildConfig, split: LootSplit, withFiles: boolean) {
   const b = computeSplit(split, split.members.length);
   const payees = payeesOf(split);
   const paid = payees.filter((m) => m.paid).length;

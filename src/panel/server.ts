@@ -42,6 +42,7 @@ import { registerMembershipRoutes } from './routes/membership';
 import { registerPaymentRoutes } from './routes/payments';
 import { registerPingRoutes } from './routes/pings';
 import { registerPointsRoutes } from './routes/points';
+import { registerPublicWebRoutes } from './routes/publicWeb';
 import { registerRegearRoutes } from './routes/regear';
 import { registerTicketRoutes } from './routes/tickets';
 import { registerVoteRoutes } from './routes/votes';
@@ -232,6 +233,7 @@ export async function buildPanel(client: Client) {
   registerMembershipRoutes(ctx);
   await registerPaymentRoutes(ctx);
   registerVoteRoutes(ctx);
+  registerPublicWebRoutes(ctx);
   registerAdminRoutes(ctx);
 
   // ---------- Catálogo de ítems ----------

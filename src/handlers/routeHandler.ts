@@ -237,6 +237,28 @@ function resolveOrigin(value: string, s: RouteSettings): Zone | string {
   return resolveZone(value) ?? `No conozco la zona «${value}». Elígela de la lista.`;
 }
 
+/** Respuesta de /ruta buscar: el embed con la ruta o, si no hay, el motivo. También la usa la demo de la web. */
+export function routeAnswer(
+  config: GuildConfig,
+  q: { from: string; to: string; avoid: boolean },
+  conns: Connection[]
+): string | { embed: EmbedBuilder; route: Route } {
+  const s = routeSettings(config);
+  const origin = resolveOrigin(q.from, s);
+  if (typeof origin === 'string') return origin;
+  const target = resolveTarget(q.to, s);
+  if (typeof target === 'string') return target;
+  const route = findRoute(origin.id, target.isTarget, conns, { avoidDangerous: q.avoid });
+  if (!route) {
+    return (
+      `🧭 No encuentro ruta de **${escapeMarkdown(origin.name)}** a ${target.name} con los portales registrados${q.avoid ? ' sin pasar por zonas rojas ni negras' : ''}.\n` +
+      '-# Si conoces algún portal de Avalon que falte, regístralo con `/ruta portal`.'
+    );
+  }
+  if (!route.steps.length) return `📍 Ya estás en ${target.name}.`;
+  return { embed: routeEmbed(config, origin.id, target.name, route, q.avoid), route };
+}
+
 /** Atiende /ruta y sus subcomandos. */
 export async function handleRouteCommand(interaction: ChatInputCommandInteraction, config: GuildConfig) {
   const sub = interaction.options.getSubcommand();
@@ -244,21 +266,18 @@ export async function handleRouteCommand(interaction: ChatInputCommandInteractio
   const reply = (content: string) => interaction.reply({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
   if (sub === 'buscar') {
-    const origin = resolveOrigin(interaction.options.getString('desde', true), s);
-    if (typeof origin === 'string') return reply(origin);
-    const target = resolveTarget(interaction.options.getString('hasta', true), s);
-    if (typeof target === 'string') return reply(target);
-    const avoid = interaction.options.getBoolean('evitar_peligro') ?? false;
+    const answer = routeAnswer(
+      config,
+      {
+        from: interaction.options.getString('desde', true),
+        to: interaction.options.getString('hasta', true),
+        avoid: interaction.options.getBoolean('evitar_peligro') ?? false,
+      },
+      activeConnections(config.guildId)
+    );
+    if (typeof answer === 'string') return reply(answer);
+    const { embed, route } = answer;
     const publish = interaction.options.getBoolean('publicar') ?? false;
-    const route = findRoute(origin.id, target.isTarget, activeConnections(config.guildId), { avoidDangerous: avoid });
-    if (!route) {
-      return reply(
-        `🧭 No encuentro ruta de **${escapeMarkdown(origin.name)}** a ${target.name} con los portales registrados${avoid ? ' sin pasar por zonas rojas ni negras' : ''}.\n` +
-          '-# Si conoces algún portal de Avalon que falte, regístralo con `/ruta portal`.'
-      );
-    }
-    if (!route.steps.length) return reply(`📍 Ya estás en ${target.name}.`);
-    const embed = routeEmbed(config, origin.id, target.name, route, avoid);
     if (!publish) return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
 
     const channel = (await routesChannel(interaction.client, s)) ?? (interaction.channel?.isSendable() ? interaction.channel : null);
