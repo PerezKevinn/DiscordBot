@@ -65,6 +65,7 @@ import {
   createOrder,
   getOrder,
   listOrders,
+  ordersToReview,
   PaymentOrder,
   setProviderOrderId,
   settleOrder,
@@ -1985,34 +1986,47 @@ export async function buildPanel(client: Client) {
     applyMercadoPagoPayment(p, source);
   };
 
-  // Pagos de prueba en órdenes reales ya avisados, para no repetir la alerta en cada revisión.
-  const reportedTestPayments = new Set<number>();
+  // Problemas de pagos ya avisados, para no repetir la alerta en cada revisión.
+  const reportedPayments = new Set<string>();
+  const reportPayment = (key: string, context: string, message: string) => {
+    if (reportedPayments.has(key)) return;
+    reportedPayments.add(key);
+    void reportError(context, new Error(message));
+  };
+  const isOurInvoice = (ref: string) => /^MU-[0-9A-F]{12}$/.test(ref);
 
   // Aplica a su orden un pago ya consultado a la API, nunca datos que vengan del navegador.
   // Descarta pagos de órdenes desconocidas, con otro importe o moneda, o de prueba en una orden real.
   const applyMercadoPagoPayment = (p: MpPayment, source: string) => {
     const order = getOrder(p.external_reference ?? '');
     if (!order) {
-      console.warn(`[Mercado Pago] ${source}: pago ${p.id} de una orden desconocida (${p.external_reference ?? 'sin referencia'}).`);
+      // Con nuestro formato de orden es un cobro sin plan; sin él, un pago de la cuenta ajeno al bot.
+      const ref = p.external_reference ?? '';
+      if (isOurInvoice(ref) && p.status === 'approved') {
+        reportPayment(`mp:${p.id}`, 'Mercado Pago · cobro sin orden', `El pago ${p.id} está aprobado, pero la orden ${ref} ya no existe. Da el plan a mano o reembólsalo.`);
+      } else console.warn(`[Mercado Pago] ${source}: pago ${p.id} de una orden desconocida (${ref || 'sin referencia'}).`);
       return;
     }
     if (Number(p.transaction_amount) !== order.amount || p.currency_id !== order.currency) {
-      console.warn(`[Mercado Pago] ${order.invoice}: importe ${p.transaction_amount} ${p.currency_id} no coincide con ${order.amount} ${order.currency}.`);
+      reportPayment(`mp:${p.id}`, 'Mercado Pago · importe que no cuadra', `${order.invoice}: el pago ${p.id} (${p.status}) es de ${p.transaction_amount} ${p.currency_id} y la orden, de ${order.amount} ${order.currency}. No se toca el plan.`);
       return;
     }
     // Una orden real (MP_TEST=false) solo se paga con dinero real: un pago de prueba no da Premium.
     if (!order.test && p.live_mode === false) {
-      if (reportedTestPayments.has(p.id)) return; // La revisión periódica lo vuelve a ver; se avisa una vez.
-      reportedTestPayments.add(p.id);
-      void reportError(
+      reportPayment(
+        `mp:${p.id}`,
         'Mercado Pago · pago de prueba en producción',
-        new Error(`La orden ${order.invoice} recibió el pago de prueba ${p.id}; no se activa Premium. Revisa que MP_ACCESS_TOKEN sea de producción.`)
+        `La orden ${order.invoice} recibió el pago de prueba ${p.id}; no se activa Premium. Revisa que MP_ACCESS_TOKEN sea de producción.`
       );
       return;
     }
+    if (p.status === 'approved' && (p.transaction_amount_refunded ?? 0) > 0) {
+      reportPayment(`mp:${p.id}:partial`, 'Mercado Pago · reembolso parcial', `La orden ${order.invoice} (pago ${p.id}) tiene un reembolso parcial: el plan no se toca, revísalo a mano.`);
+    }
     const state = mapStatus(p.status);
     if (!state) return;
-    const { changed } = membershipCall(() => settleOrder(order.invoice, state, { paymentRef: String(p.id) }));
+    const { changed, duplicate } = membershipCall(() => settleOrder(order.invoice, state, { paymentRef: String(p.id) }));
+    if (duplicate) reportPayment(`mp:${p.id}`, 'Mercado Pago · pago doble', `La orden ${order.invoice} ya estaba pagada con ${order.paymentRef} y llegó otro pago aprobado, ${p.id}. Reembólsalo a mano.`);
     if (changed) console.log(`💳 Mercado Pago ${order.invoice} (${order.guildName ?? order.guildId}): ${state} · pago ${p.id}${order.test ? ' [prueba]' : ''} · vía ${source}.`);
   };
 
@@ -2060,15 +2074,12 @@ export async function buildPanel(client: Client) {
 
   // Red de seguridad: si un aviso de Mercado Pago se pierde o se rechaza, la orden quedaría pendiente
   // para siempre (PSE y Efecty se aprueban horas después). Cada 20 min se buscan en la API los pagos
-  // de las órdenes abiertas de los últimos 3 días y se aplican igual que un aviso.
-  const reconcileOrders = async () => {
+  // de las órdenes sin pagar recientes y se aplican igual que un aviso; una vez al día, también los de
+  // las pagadas, por si se perdió el aviso de un reembolso.
+  const reconcileOrders = async (deep = false) => {
     const pay = mercadoPagoEnv();
     if (!pay) return;
-    const since = Date.now() - 3 * 24 * 60 * 60 * 1000;
-    const open = listOrders({ limit: 500 }).filter(
-      (o) => o.provider === 'mercadopago' && (o.status === 'created' || o.status === 'pending') && o.createdAt >= since
-    );
-    for (const o of open) {
+    for (const o of ordersToReview('mercadopago', deep)) {
       try {
         const payments = await searchPayments(pay, o.invoice);
         // Del más antiguo al más reciente, para que el último estado sea el que cuente.
@@ -2081,6 +2092,8 @@ export async function buildPanel(client: Client) {
   };
   setTimeout(() => void reconcileOrders(), 60_000).unref();
   setInterval(() => void reconcileOrders(), 20 * 60_000).unref();
+  setTimeout(() => void reconcileOrders(true), 10 * 60_000).unref();
+  setInterval(() => void reconcileOrders(true), 24 * 60 * 60_000).unref();
 
   // ---------- Polar (pagos internacionales con tarjeta en USD) ----------
 
@@ -2093,7 +2106,9 @@ export async function buildPanel(client: Client) {
     const invoice = typeof o.metadata?.invoice === 'string' ? o.metadata.invoice : '';
     const order = getOrder(invoice);
     if (!order || order.provider !== 'polar') {
-      console.warn(`[Polar] ${source}: orden ${o.id} de una orden desconocida (${invoice || 'sin referencia'}).`);
+      if (isOurInvoice(invoice) && mapPolarOrderStatus(o.status) === 'paid') {
+        reportPayment(`polar:${o.id}`, 'Polar · cobro sin orden', `La orden de Polar ${o.id} está pagada, pero nuestra orden ${invoice} ya no existe. Da el plan a mano o reembólsala.`);
+      } else console.warn(`[Polar] ${source}: orden ${o.id} de una orden desconocida (${invoice || 'sin referencia'}).`);
       return;
     }
     const mismatch =
@@ -2112,7 +2127,8 @@ export async function buildPanel(client: Client) {
     }
     const state = mapPolarOrderStatus(o.status);
     if (!state) return;
-    const { changed } = membershipCall(() => settleOrder(order.invoice, state, { paymentRef: o.id }));
+    const { changed, duplicate } = membershipCall(() => settleOrder(order.invoice, state, { paymentRef: o.id }));
+    if (duplicate) reportPayment(`polar:${o.id}`, 'Polar · pago doble', `La orden ${order.invoice} ya estaba pagada con ${order.paymentRef} y llegó otra, ${o.id}. Reembólsala a mano.`);
     if (changed) console.log(`💳 Polar ${order.invoice} (${order.guildName ?? order.guildId}): ${state} · orden ${o.id}${order.test ? ' [sandbox]' : ''} · vía ${source}.`);
   };
 
@@ -2154,15 +2170,11 @@ export async function buildPanel(client: Client) {
     }
   }
 
-  // Red de seguridad: cada 20 min se consultan los checkouts de Polar abiertos de los últimos 3 días,
-  // por si el usuario cerró la pestaña sin volver y el aviso no llegó.
-  const reconcilePolar = async () => {
+  // Red de seguridad: cada 20 min se consultan los checkouts de Polar sin pagar recientes, por si el
+  // usuario cerró la pestaña sin volver y el aviso no llegó; una vez al día, también los pagados.
+  const reconcilePolar = async (deep = false) => {
     if (!polarEnv()) return;
-    const since = Date.now() - 3 * 24 * 60 * 60 * 1000;
-    const open = listOrders({ limit: 500 }).filter(
-      (o) => o.provider === 'polar' && o.providerOrderId && (o.status === 'created' || o.status === 'pending') && o.createdAt >= since
-    );
-    for (const o of open) {
+    for (const o of ordersToReview('polar', deep)) {
       try {
         await syncPolarCheckout(o, 'revisión periódica');
       } catch (err) {
@@ -2173,6 +2185,8 @@ export async function buildPanel(client: Client) {
   };
   setTimeout(() => void reconcilePolar(), 120_000).unref();
   setInterval(() => void reconcilePolar(), 20 * 60_000).unref();
+  setTimeout(() => void reconcilePolar(true), 12 * 60_000).unref();
+  setInterval(() => void reconcilePolar(true), 24 * 60 * 60_000).unref();
 
   // Avisos firmados (Polar). Necesitan el cuerpo tal cual llegó para verificar la firma, así que van en
   // un contexto propio con su propio parser de JSON.

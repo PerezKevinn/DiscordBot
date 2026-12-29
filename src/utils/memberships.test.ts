@@ -198,3 +198,87 @@ test('un código de Anciano da ese plan', () => {
   assert.equal(r.tier, 'elder');
   assert.equal(C.ConfigManager.getConfig(g.guildId).premiumTier, 'elder');
 });
+
+test('el reembolso de una orden que nunca se aplicó no quita días', () => {
+  const g = newGuild();
+  M.settleOrder(order(g.guildId, 60).invoice, 'paid', { paymentRef: 'N1' });
+  const before = until(g.guildId);
+  const o = order(g.guildId);
+  M.settleOrder(o.invoice, 'reversed', { paymentRef: 'N2' });
+  assert.equal(until(g.guildId), before);
+  // Si después paga otra vez en el mismo enlace, ese pago sí cuenta; y el viejo reembolso no lo quita.
+  assert.equal(M.settleOrder(o.invoice, 'paid', { paymentRef: 'N3' }).changed, true);
+  assert.equal(until(g.guildId), before + 30 * DAY);
+  assert.equal(M.settleOrder(o.invoice, 'reversed', { paymentRef: 'N2' }).changed, false);
+});
+
+test('una orden pagada con un plan de por vida no quita días al reembolsarla', () => {
+  const g = newGuild();
+  M.grantPremium(g, null, '1');
+  const o = order(g.guildId);
+  M.settleOrder(o.invoice, 'paid', { paymentRef: 'V1' });
+  M.grantPremium(g, 40, '1');
+  const before = until(g.guildId);
+  M.settleOrder(o.invoice, 'reversed', { paymentRef: 'V1' });
+  assert.equal(until(g.guildId), before);
+});
+
+test('un segundo pago de la misma orden se señala una sola vez', () => {
+  const o = order(newGuild().guildId);
+  M.settleOrder(o.invoice, 'paid', { paymentRef: 'D1' });
+  assert.equal(M.settleOrder(o.invoice, 'paid', { paymentRef: 'D2' }).duplicate, true);
+  assert.ok(!M.settleOrder(o.invoice, 'paid', { paymentRef: 'D2' }).duplicate);
+});
+
+test('órdenes que hay que volver a consultar: abiertas a menudo, pagadas en la revisión diaria', () => {
+  const g = newGuild();
+  const [open, rejected, paid, old] = [order(g.guildId), order(g.guildId), order(g.guildId), order(g.guildId)];
+  M.settleOrder(rejected.invoice, 'rejected', { paymentRef: 'Q1' });
+  M.settleOrder(paid.invoice, 'paid', { paymentRef: 'Q2' });
+  M.settleOrder(old.invoice, 'paid', { paymentRef: 'Q3' });
+  old.paidAt = Date.now() - 200 * DAY;
+  const ids = (deep: boolean) => M.ordersToReview('mercadopago', deep).filter((o) => o.guildId === g.guildId).map((o) => o.invoice).sort();
+  assert.deepEqual(ids(false), [open.invoice, rejected.invoice].sort());
+  assert.deepEqual(ids(true), [open.invoice, rejected.invoice, paid.invoice].sort());
+});
+
+test('una orden sin pagar dura más que su enlace de pago', () => {
+  const o = order(newGuild().guildId);
+  o.createdAt = Date.now() - 20 * DAY;
+  order(newGuild().guildId); // Guardar limpia las viejas.
+  assert.ok(M.getOrder(o.invoice), 'a los 20 días sigue');
+  o.createdAt = Date.now() - 61 * DAY;
+  order(newGuild().guildId);
+  assert.equal(M.getOrder(o.invoice), undefined);
+});
+
+test('retención: el plan pagado sobrevive al borrado y se borra al vencer', async () => {
+  const { runRetention, RETENTION_DAYS } = await import('./dataRetention');
+  const now = Date.now();
+  const client = { guilds: { cache: new Map([['1', {}]]) } } as never;
+  const paid = newGuild();
+  const free = newGuild();
+  M.settleOrder(order(paid.guildId, 365).invoice, 'paid', { paymentRef: 'X1' });
+  const ends = until(paid.guildId);
+  paid.callerRoleId = '123456789012345678';
+  for (const g of [paid, free]) {
+    C.ConfigManager.saveConfig(g);
+    C.ConfigManager.markGuildLeft(g.guildId, now - (RETENTION_DAYS + 1) * DAY);
+  }
+  runRetention(client, now);
+  assert.equal(C.ConfigManager.peekConfig(free.guildId), null);
+  const kept = C.ConfigManager.peekConfig(paid.guildId);
+  assert.equal(kept?.premiumUntil, ends);
+  assert.equal(kept?.premiumTier, 'master');
+  assert.equal(kept?.callerRoleId, undefined, 'lo demás se borra');
+  runRetention(client, now + DAY);
+  assert.equal(C.ConfigManager.peekConfig(paid.guildId)?.premiumUntil, ends, 'sigue en las siguientes vueltas');
+  // Vuelve el bot: conserva el plan. Si se va otra vez, cuenta el plazo normal.
+  C.ConfigManager.clearGuildLeft(paid.guildId);
+  assert.equal(C.ConfigManager.peekConfig(paid.guildId)?.leftAt, undefined);
+  assert.equal(C.ConfigManager.peekConfig(paid.guildId)?.planOnly, undefined);
+  C.ConfigManager.markGuildLeft(paid.guildId, now - 31 * DAY);
+  runRetention(client, now);
+  runRetention(client, ends + 1);
+  assert.equal(C.ConfigManager.peekConfig(paid.guildId), null, 'vencido: se borra del todo');
+});

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
-import { checkAccount, credentialsMismatch, isValidSignature, mapStatus, searchPayments } from './mercadopago';
+import { checkAccount, createPreference, credentialsMismatch, isValidSignature, mapStatus, searchPayments } from './mercadopago';
 
 const SECRET = 'clave-de-prueba';
 
@@ -94,5 +94,24 @@ test('checkAccount avisa si MP_TEST no cuadra con el tipo de cuenta del token', 
   } finally {
     globalThis.fetch = realFetch;
     console.log = realLog;
+  }
+});
+
+test('createPreference: el enlace y los pagos en efectivo caducan', async () => {
+  const realFetch = globalThis.fetch;
+  let body: Record<string, unknown> = {};
+  globalThis.fetch = (async (_url: string, init: RequestInit) => {
+    body = JSON.parse(String(init.body));
+    return new Response(JSON.stringify({ init_point: 'https://mp.test/x' }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const now = Date.UTC(2026, 11, 29, 12);
+    await createPreference({ accessToken: 't', webhookSecret: null, test: true }, { invoice: 'MU-1', title: 't', description: 'd', amount: 1, returnUrl: 'https://p.test', notificationUrl: 'https://p.test' }, now);
+    assert.equal(body.expires, true);
+    assert.equal(body.expiration_date_from, '2026-12-29T07:00:00.000-05:00');
+    assert.equal(body.expiration_date_to, '2027-01-01T07:00:00.000-05:00');
+    assert.equal(body.date_of_expiration, body.expiration_date_to);
+  } finally {
+    globalThis.fetch = realFetch;
   }
 });

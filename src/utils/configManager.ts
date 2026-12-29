@@ -475,9 +475,17 @@ export class ConfigManager {
     const config = this.peekConfig(guildId);
     if (config?.leftAt) {
       delete config.leftAt;
+      delete config.planOnly;
       writeConfigRow(config);
       this.evictGuild(guildId);
     }
+  }
+
+  /** Borra los datos de un servidor que se fue y deja solo su plan por tiempo, por si vuelve antes de que venza. */
+  public static purgeKeepingPlan(config: GuildConfig): void {
+    this.purgeGuild(config.guildId);
+    const { plan, premiumTier, premiumUntil, premiumSource, leftAt } = config;
+    writeConfigRow({ ...buildDefaultConfig(config.guildId, config.guildName), plan, premiumTier, premiumUntil, premiumSource, leftAt, planOnly: true });
   }
 
   /** Borra todos los datos de un servidor: config, pings, logo, borradores, puntos, loot y tickets. El historial de Premium se conserva. */

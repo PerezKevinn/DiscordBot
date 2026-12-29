@@ -125,8 +125,8 @@
         <tr><td>Death fame of members of followed guilds</td><td>In memory only; lost when the bot restarts.</td></tr>
         <tr><td>Guilds we have seen each Albion character in</td><td>While they keep being looked up. We keep at most 20,000 characters and, beyond that, the ones looked up longest ago are deleted.</td></tr>
         <tr><td>Guild network ads, interested users and reports</td><td>Open for 24 hours; deleted 7 days after they close or expire.</td></tr>
-        <tr><td>All data of a server that removes the bot</td><td>30 days. If the bot returns before then, it is kept; otherwise it is deleted automatically.</td></tr>
-        <tr><td>Premium plan history, redeemed codes and payment records</td><td>2 years from each event. Payments that are started but not completed are deleted after 7 days.</td></tr>
+        <tr><td>All data of a server that removes the bot</td><td>30 days. If the bot returns before then, it is kept; otherwise it is deleted automatically. If it had an unexpired paid plan, we keep only the server name and the plan until it expires.</td></tr>
+        <tr><td>Premium plan history, redeemed codes and payment records</td><td>2 years from each event. Payments that are started but not completed are deleted after 60 days.</td></tr>
         <tr><td>Drafts and counters in memory</td><td>30 to 45 minutes, or until the bot restarts.</td></tr>
         <tr><td>Dashboard session (your user and your servers, encrypted; the Discord access token, in memory only)</td><td>Until you log out, after 24 hours of inactivity or at most 7 days. The access token is also deleted when the bot restarts.</td></tr>
         <tr><td>Server technical logs (errors, bot joins and leaves)</td><td>At most 14 days.</td></tr>

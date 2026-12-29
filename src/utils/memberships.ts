@@ -46,6 +46,8 @@ const MAX_HISTORY = 5000;
 // El historial de Premium se guarda 2 años: es lo que dice la política de privacidad.
 const HISTORY_RETENTION_MS = 2 * 365 * DAY_MS;
 const WARN_BEFORE_MS = 3 * DAY_MS;
+// Más que la vida del enlace de pago (3 días), con margen para pagos en efectivo que llegan tarde.
+const UNPAID_ORDER_KEEP_MS = 60 * DAY_MS;
 const CHECK_EVERY_MS = 60 * 60 * 1000;
 
 /** Tipos de evento del historial de Premium. */
@@ -127,6 +129,10 @@ export interface PaymentOrder {
   paymentRef?: string;
   transactionId?: string;
   paidAt?: number;
+  /** Se pagó con un plan de por vida, así que no sumó días: un reembolso tampoco los quita. */
+  noDays?: boolean;
+  /** Pagos de más de esta misma orden ya avisados, para reembolsarlos a mano. */
+  extraPayments?: string[];
 }
 
 interface Store {
@@ -164,9 +170,9 @@ function persist() {
   const s = load();
   const cutoff = Date.now() - HISTORY_RETENTION_MS;
   s.history = s.history.filter((e) => e.at >= cutoff).slice(-MAX_HISTORY);
-  // Las órdenes que nunca se pagaron se borran a los 7 días; el resto, con el mismo plazo que el historial.
+  // Las órdenes que nunca se pagaron se borran a los 60 días; el resto, con el mismo plazo que el historial.
   for (const [k, o] of Object.entries(s.orders)) {
-    const stale = o.status === 'created' && Date.now() - o.createdAt > 7 * DAY_MS;
+    const stale = o.status === 'created' && Date.now() - o.createdAt > UNPAID_ORDER_KEEP_MS;
     if (stale || o.updatedAt < cutoff) delete s.orders[k];
   }
   writeDoc('memberships', SINGLE, s);
@@ -448,6 +454,18 @@ export function listOrders(opts: { guildId?: string; limit?: number } = {}): Pay
     .slice(0, opts.limit ?? 100);
 }
 
+/**
+ * Órdenes que conviene volver a consultar en la pasarela por si se perdió un aviso: las que no están
+ * pagadas, de los últimos 7 días, y con `deep` también las pagadas en los últimos 90 (reembolsos).
+ */
+export function ordersToReview(provider: 'mercadopago' | 'polar', deep: boolean, now = Date.now()): PaymentOrder[] {
+  return Object.values(load().orders).filter((o) => {
+    if (o.provider !== provider) return false;
+    if (o.status === 'paid') return deep && now - (o.paidAt ?? o.updatedAt) < 90 * DAY_MS;
+    return o.status !== 'reversed' && now - o.createdAt < 7 * DAY_MS;
+  });
+}
+
 /** Importe con su moneda para el historial: "$15.000 COP" o "$4.99 USD". */
 export const money = (n: number, currency: PaymentOrder['currency'] = 'COP') =>
   currency === 'USD' ? `$${n.toFixed(2)} USD` : `$${n.toLocaleString('es-CO')} COP`;
@@ -468,13 +486,13 @@ export function setProviderOrderId(invoice: string, providerOrderId: string) {
  * Con Mercado Pago una orden puede tener varios intentos de pago (p. ej. una tarjeta rechazada
  * y luego otra aprobada), así que 'rejected' no es un estado final.
  *
- * @returns La orden y si cambió de estado.
+ * @returns La orden, si cambió de estado y si es un pago de más que aún no se había señalado.
  */
 export function settleOrder(
   invoice: string,
   next: Exclude<OrderStatus, 'created'>,
   ref: { paymentRef?: string; transactionId?: string }
-): { order: PaymentOrder; changed: boolean } {
+): { order: PaymentOrder; changed: boolean; duplicate?: boolean } {
   const order = load().orders[invoice];
   if (!order) throw new MembershipError(`Orden desconocida: ${invoice}`);
   const prev = order.status;
@@ -482,11 +500,13 @@ export function settleOrder(
 
   if (prev === 'paid' && next === 'paid' && otherPayment) {
     // El usuario pagó dos veces la misma orden: los días ya se dieron una vez y no se repiten.
-    console.warn(`[Pagos] ${invoice}: segundo pago aprobado (${ref.paymentRef}); ya estaba pagada con ${order.paymentRef}. Revisar y reembolsar a mano.`);
-    return { order, changed: false };
+    if (order.extraPayments?.includes(ref.paymentRef!)) return { order, changed: false };
+    order.extraPayments = [...(order.extraPayments ?? []), ref.paymentRef!];
+    persist();
+    return { order, changed: false, duplicate: true };
   }
   // Transiciones permitidas. Una orden pagada solo pasa a 'reversed', y solo por ese mismo pago;
-  // 'reversed' es final.
+  // 'reversed' solo sale con un pago nuevo en el mismo enlace.
   const allowed =
     prev === 'created' || prev === 'pending'
       ? true
@@ -494,7 +514,7 @@ export function settleOrder(
         ? next === 'paid' || next === 'pending'
         : prev === 'paid'
           ? next === 'reversed' && !otherPayment
-          : false;
+          : next === 'paid' && otherPayment;
   if (!allowed || prev === next) return { order, changed: false };
 
   order.status = next;
@@ -506,8 +526,10 @@ export function settleOrder(
   const tier: PaidTier = isPaidTier(order.tier) ? order.tier : 'master';
   if (next === 'paid') {
     order.paidAt = Date.now();
+    order.noDays = undefined;
     if (hasTimedPremium(config) && !config.premiumUntil) {
       // Ya era de por vida: el pago se registra pero no hay días que sumar.
+      order.noDays = true;
       log({ guildId: order.guildId, guildName: config.guildName, type: 'payment', actorId: order.userId, days: order.days, until: null, tier, note: `${money(order.amount, order.currency)} · ref ${order.paymentRef ?? '?'} · ya tenía un plan de por vida` });
     } else {
       addDays(config, order.days, tier);
@@ -516,7 +538,9 @@ export function settleOrder(
       log({ guildId: order.guildId, guildName: config.guildName, type: 'payment', actorId: order.userId, days: order.days, until: config.premiumUntil ?? null, tier, note: `${money(order.amount, order.currency)} · ref ${order.paymentRef ?? '?'}${order.test ? ' · PRUEBA' : ''}` });
     }
   } else if (next === 'reversed') {
-    if (hasTimedPremium(config) && config.premiumUntil) {
+    // Solo si esta orden llegó a sumar días: si no, se quitarían los de otro pago.
+    const applied = prev === 'paid' && !order.noDays;
+    if (applied && hasTimedPremium(config) && config.premiumUntil) {
       // Se descuentan los días pagados, convertidos al plan que tiene ahora el servidor.
       config.premiumUntil -= Math.round(convertDuration(order.days * DAY_MS, tier, timedTier(config)));
       if (config.premiumUntil <= Date.now()) {
@@ -527,7 +551,7 @@ export function settleOrder(
       }
       ConfigManager.saveConfig(config);
     }
-    log({ guildId: order.guildId, guildName: config.guildName, type: 'payment_reversed', actorId: order.userId, days: order.days, until: config.premiumUntil ?? null, tier, note: `${money(order.amount, order.currency)} · ref ${order.paymentRef ?? '?'}` });
+    log({ guildId: order.guildId, guildName: config.guildName, type: 'payment_reversed', actorId: order.userId, days: applied ? order.days : undefined, until: config.premiumUntil ?? null, tier, note: `${money(order.amount, order.currency)} · ref ${order.paymentRef ?? '?'}${applied ? '' : ' · no había sumado días'}` });
   }
   persist();
   return { order, changed: true };

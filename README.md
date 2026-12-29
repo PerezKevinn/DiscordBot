@@ -203,7 +203,7 @@ La transcripción de los tickets necesita el **Message Content Intent** activado
 |---|---|
 | Pings (IDs, nombres de usuario y apodos de los jugadores anotados) | Hasta 3 días después de cerrarse |
 | Configuración, plantillas y logo de un servidor | Mientras el bot esté en él |
-| Todo lo anterior si el servidor expulsa al bot | 30 días; si el bot vuelve antes, se conserva |
+| Todo lo anterior si el servidor expulsa al bot | 30 días; si el bot vuelve antes, se conserva. Un plan pagado sin vencer se conserva hasta que venza |
 | Borradores del asistente y editor de compo | Solo en memoria, 30-45 min |
 
 El borrado lo hace `src/utils/dataRetention.ts` cada 6 horas, y también detecta expulsiones ocurridas con el bot apagado.

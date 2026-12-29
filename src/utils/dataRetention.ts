@@ -1,10 +1,11 @@
 /**
  * Retención de datos: cuando un servidor expulsa al bot, sus datos (config, pings con nombres de
  * jugadores, puntos y logo) se borran pasados RETENTION_DAYS días. Si el bot vuelve antes, no se
- * pierde nada. El plazo tiene que coincidir con lo que dice la política de privacidad.
+ * pierde nada. Si tenía un plan por tiempo sin vencer, se conserva solo el plan hasta que venza. El plazo tiene que coincidir con lo que dice la política de privacidad.
  */
 import { Client } from 'discord.js';
 import { ConfigManager } from './configManager';
+import { hasTimedPremium } from './plans';
 
 /** Días que se conservan los datos de un servidor después de que expulse al bot. */
 export const RETENTION_DAYS = 30;
@@ -37,7 +38,10 @@ export function runRetention(client: Client, now = Date.now()): { marked: number
       continue;
     }
     if (now - config.leftAt >= RETENTION_MS) {
-      ConfigManager.purgeGuild(guildId);
+      const keepPlan = hasTimedPremium(config, now);
+      if (keepPlan && config.planOnly) continue; // Ya se borró lo demás.
+      if (keepPlan) ConfigManager.purgeKeepingPlan(config);
+      else ConfigManager.purgeGuild(guildId);
       purged++;
       console.log(`🗑️ Datos del servidor ${guildId} borrados (${RETENTION_DAYS} días sin el bot).`);
     }

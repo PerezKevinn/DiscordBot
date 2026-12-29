@@ -45,13 +45,20 @@ async function mpFetch(env: MercadoPagoEnv, path: string, init: RequestInit = {}
   });
 }
 
+/** Vida del enlace de pago. Mercado Pago recomienda al menos 3 días para los pagos en efectivo. */
+export const PREFERENCE_TTL_MS = 3 * 24 * 60 * 60 * 1000;
+
+// Fecha en el formato de la API, con el desfase de Colombia: 2026-12-29T07:00:00.000-05:00.
+const mpDate = (ms: number) => new Date(ms - 5 * 60 * 60 * 1000).toISOString().replace('Z', '-05:00');
+
 /**
  * Crea la preferencia de pago y devuelve la URL del checkout (init_point).
  * El número de orden se usa también como clave de idempotencia, así un reintento no duplica la preferencia.
  */
 export async function createPreference(
   env: MercadoPagoEnv,
-  p: { invoice: string; title: string; description: string; amount: number; returnUrl: string; notificationUrl: string }
+  p: { invoice: string; title: string; description: string; amount: number; returnUrl: string; notificationUrl: string },
+  now = Date.now()
 ): Promise<string> {
   const body = {
     items: [
@@ -68,6 +75,11 @@ export async function createPreference(
     back_urls: { success: p.returnUrl, pending: p.returnUrl, failure: p.returnUrl },
     auto_return: 'approved',
     notification_url: p.notificationUrl,
+    // El enlace y los cupones de pago en efectivo caducan, para que nadie pague una orden ya borrada.
+    expires: true,
+    expiration_date_from: mpDate(now),
+    expiration_date_to: mpDate(now + PREFERENCE_TTL_MS),
+    date_of_expiration: mpDate(now + PREFERENCE_TTL_MS),
   };
   const res = await mpFetch(env, '/checkout/preferences', {
     method: 'POST',
@@ -88,6 +100,8 @@ export interface MpPayment {
   status_detail?: string;
   external_reference?: string | null;
   transaction_amount: number;
+  /** Parte ya devuelta; con un reembolso parcial el pago sigue 'approved'. */
+  transaction_amount_refunded?: number;
   currency_id: string;
   live_mode?: boolean;
 }
