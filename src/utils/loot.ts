@@ -22,7 +22,7 @@ import { deleteDoc, readDocText, writeDoc } from './docStore';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Repartos guardados por servidor; los más antiguos se descartan. */
-const MAX_SPLITS = 1000;
+const MAX_SPLITS = 1000; // Los pendientes de pago no se borran aunque se pase.
 /** Total máximo de un reparto: 100 mil millones de plata (de sobra para cualquier salida). */
 export const MAX_TOTAL = 100_000_000_000;
 /** Suma máxima de recargo del gremio y pago al vendedor, en %. */
@@ -43,6 +43,23 @@ export interface LootMember {
   userId: string;
   name: string;
   paid: boolean;
+  /** Lo que ya cobró. Sin valor en pagos antiguos: cobró lo que le tocaba. */
+  paidAmount?: number;
+}
+
+/** Alguien que cobra del reparto, con lo que le toca y lo que falta por pagarle. */
+export interface LootPayee {
+  userId: string;
+  name: string;
+  /** Lo que le toca en total. */
+  amount: number;
+  /** Lo que falta por pagarle. */
+  owed: number;
+  /** Lo que cobró de más, si el reparto se corrigió a la baja. */
+  overpaid: number;
+  paid: boolean;
+  /** No fue a la salida: cobra solo como vendedor o por las reparaciones. */
+  extra: boolean;
 }
 
 /** Lo que recogió un jugador según el log del loot logger. */
@@ -101,6 +118,10 @@ export interface LootSplit extends LootParams {
   updatedBy?: string;
   updatedAt?: number;
   members: LootMember[];
+  /** Vendedor o quien pagó las reparaciones si no están entre los jugadores. Lo calcula saveSplit. */
+  extras?: LootMember[];
+  /** Nombres del vendedor y de quien pagó las reparaciones, por id. */
+  names?: Record<string, string>;
   log?: LootLogSummary;
   /** Mensaje publicado con el reparto. */
   messageId?: string;
@@ -269,8 +290,10 @@ function load(guildId: string): GuildLoot {
 
 function save(guildId: string, data: GuildLoot) {
   if (data.splits.length > MAX_SPLITS) {
+    // Solo se borran los ya pagados: los pendientes son plata que se debe.
+    let extra = data.splits.length - MAX_SPLITS;
     data.splits.sort((a, b) => a.at - b.at);
-    data.splits.splice(0, data.splits.length - MAX_SPLITS);
+    data.splits = data.splits.filter((s) => !(extra > 0 && isFullyPaid(s) && extra--));
   }
   writeDoc('loot', docKey(guildId), data);
 }
@@ -301,16 +324,57 @@ function cleanSplit(split: LootSplit): LootSplit {
   return {
     ...split,
     title: split.title.slice(0, 100),
-    members: members.map((m) => ({ userId: m.userId, name: m.name.slice(0, 64), paid: Boolean(m.paid) })),
+    members: members.map((m) => ({ userId: m.userId, name: m.name.slice(0, 64), paid: Boolean(m.paid), ...(m.paidAmount !== undefined ? { paidAmount: m.paidAmount } : {}) })),
   };
+}
+
+/**
+ * Pone los pagos del reparto ya guardado en su versión nueva. El editor trabaja con una copia que
+ * puede ser anterior a los últimos pagos, así que los suyos no cuentan. Quien cobró menos de lo que
+ * le toca ahora vuelve a estar pendiente por la diferencia.
+ */
+function carryPayments(split: LootSplit, previous: LootSplit | undefined): LootSplit {
+  const b = computeSplit(split, split.members.length);
+  const before = new Map<string, LootMember>();
+  if (previous) {
+    const pb = computeSplit(previous, previous.members.length);
+    for (const m of [...previous.members, ...(previous.extras ?? [])]) {
+      before.set(m.userId, { ...m, paidAmount: m.paidAmount ?? (m.paid ? amountFor(previous, pb, m.userId) : undefined) });
+    }
+  }
+  const settle = (m: LootMember): LootMember => {
+    const amount = amountFor(split, b, m.userId);
+    const old = before.get(m.userId) ?? m;
+    const got = old.paidAmount ?? (old.paid ? amount : undefined);
+    return { userId: m.userId, name: m.name, paid: got !== undefined && got >= amount, ...(got !== undefined ? { paidAmount: got } : {}) };
+  };
+  const inParty = new Set(split.members.map((m) => m.userId));
+  const extras = new Map<string, LootMember>();
+  // Cobran sin haber ido, o ya cobraron algo y se les quitó del reparto.
+  for (const id of [split.sellerId, split.repairsUserId]) {
+    if (id && !inParty.has(id) && amountFor(split, b, id) > 0) extras.set(id, { userId: id, name: split.names?.[id] ?? before.get(id)?.name ?? id, paid: false });
+  }
+  for (const m of before.values()) if (!inParty.has(m.userId) && (m.paidAmount ?? 0) > 0 && !extras.has(m.userId)) extras.set(m.userId, m);
+  return { ...split, members: split.members.map(settle), extras: extras.size ? [...extras.values()].map(settle) : undefined };
+}
+
+/** Todos los que cobran del reparto: los jugadores y, aparte, quien cobra sin haber ido. */
+export function payeesOf(split: LootSplit): LootPayee[] {
+  const b = computeSplit(split, split.members.length);
+  const row = (m: LootMember, extra: boolean): LootPayee => {
+    const amount = amountFor(split, b, m.userId);
+    const got = m.paidAmount ?? (m.paid ? amount : 0);
+    return { userId: m.userId, name: m.name, amount, paid: m.paid, owed: m.paid ? 0 : Math.max(0, amount - got), overpaid: Math.max(0, got - amount), extra };
+  };
+  return [...split.members.map((m) => row(m, false)), ...(split.extras ?? []).map((m) => row(m, true))];
 }
 
 /** Guarda (o sustituye) un reparto. Devuelve el guardado y el anterior. */
 export function saveSplit(guildId: string, split: LootSplit): { split: LootSplit; previous?: LootSplit } {
-  const clean = cleanSplit(split);
   const data = load(guildId);
-  const idx = data.splits.findIndex((s) => s.id === clean.id);
+  const idx = data.splits.findIndex((s) => s.id === split.id);
   const previous = idx >= 0 ? data.splits[idx] : undefined;
+  const clean = carryPayments(cleanSplit(split), previous);
   if (idx >= 0) data.splits[idx] = clean;
   else data.splits.push(clean);
   save(guildId, data);
@@ -322,7 +386,12 @@ export function setPaid(guildId: string, id: string, changes: Record<string, boo
   const data = load(guildId);
   const split = data.splits.find((s) => s.id === id);
   if (!split) throw new LootError('Ese reparto ya no existe.');
-  for (const m of split.members) if (m.userId in changes) m.paid = changes[m.userId];
+  const b = computeSplit(split, split.members.length);
+  for (const m of [...split.members, ...(split.extras ?? [])]) {
+    if (!(m.userId in changes) || m.paid === changes[m.userId]) continue;
+    m.paid = changes[m.userId];
+    m.paidAmount = m.paid ? Math.max(m.paidAmount ?? 0, amountFor(split, b, m.userId)) : undefined;
+  }
   split.updatedBy = byUserId;
   split.updatedAt = now;
   save(guildId, data);
@@ -351,17 +420,15 @@ export function listSplits(guildId: string, days: number | null, now = Date.now(
 export function pendingFor(guildId: string, userId: string): Array<{ split: LootSplit; amount: number }> {
   const out: Array<{ split: LootSplit; amount: number }> = [];
   for (const split of load(guildId).splits) {
-    const me = split.members.find((m) => m.userId === userId);
-    if (!me || me.paid) continue;
-    const b = computeSplit(split, split.members.length);
-    out.push({ split, amount: amountFor(split, b, userId) });
+    if (![...split.members, ...(split.extras ?? [])].some((m) => m.userId === userId && !m.paid)) continue;
+    out.push({ split, amount: payeesOf(split).find((p) => p.userId === userId)!.owed });
   }
   return out.sort((a, b) => a.split.at - b.split.at);
 }
 
 /** Lo que cobra un jugador: su parte, más el pago al vendedor y las reparaciones si le tocan. */
-export function amountFor(split: LootParams, b: LootBreakdown, userId: string): number {
-  let n = b.perPlayer;
+export function amountFor(split: LootParams & { members?: LootMember[] }, b: LootBreakdown, userId: string): number {
+  let n = !split.members || split.members.some((m) => m.userId === userId) ? b.perPlayer : 0;
   if (split.sellerId === userId) n += b.sellerFee;
   if (split.repairsUserId === userId) n += b.repairs;
   return n;
@@ -385,6 +452,7 @@ export function newSplitFor(config: GuildConfig, ping: ActivePing, byUserId: str
     guildTaxPct: s.guildTaxPct,
     sellerPct: s.sellerPct,
     sellerId: ping.callerId,
+    names: { [ping.callerId]: ping.callerName },
     roundTo: s.roundTo,
     members: participantsOf(ping).map((p) => ({ ...p, paid: false })),
   };
@@ -392,15 +460,15 @@ export function newSplitFor(config: GuildConfig, ping: ActivePing, byUserId: str
 
 /** Indica si ya se pagó a todos. */
 export function isFullyPaid(split: LootSplit): boolean {
-  return split.members.length > 0 && split.members.every((m) => m.paid);
+  return split.members.length > 0 && [...split.members, ...(split.extras ?? [])].every((m) => m.paid);
 }
 
 /** CSV del historial (Premium), con una fila por jugador y reparto. */
 export function splitsCsv(splits: LootSplit[]): string {
-  const rows = [['fecha', 'salida', 'total', 'reparaciones', 'recargo_gremio', 'vendedor', 'neto', 'por_jugador', 'jugador', 'discord_id', 'cobra', 'pagado']];
+  const rows = [['fecha', 'salida', 'total', 'reparaciones', 'recargo_gremio', 'vendedor', 'neto', 'por_jugador', 'jugador', 'discord_id', 'cobra', 'pagado', 'falta']];
   for (const s of splits) {
     const b = computeSplit(s, s.members.length);
-    for (const m of s.members) {
+    for (const m of payeesOf(s)) {
       rows.push([
         new Date(s.at).toISOString().slice(0, 10),
         s.title,
@@ -409,11 +477,12 @@ export function splitsCsv(splits: LootSplit[]): string {
         String(b.guildTax),
         String(b.sellerFee),
         String(b.net),
-        String(b.perPlayer),
+        String(m.extra ? 0 : b.perPlayer),
         m.name,
         m.userId,
-        String(amountFor(s, b, m.userId)),
+        String(m.amount),
         m.paid ? 'si' : 'no',
+        String(m.owed),
       ]);
     }
   }

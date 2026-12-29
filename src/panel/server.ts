@@ -191,7 +191,7 @@ import { albionRoleIssues, MANUAL_SYNC_COOLDOWN_MS, syncNow, unlinkMember } from
 import { approveLink, rejectLink } from '../handlers/albionHandler';
 import { publishTicketPanel, TicketError, ticketPermissionIssues, ticketSettings } from '../handlers/ticketHandler';
 import { openTickets, ticketNumber } from '../utils/tickets';
-import { amountFor, computeSplit, deleteSplit, getSplit, listSplits, LootError, lootSettings, setPaid, splitsCsv, updateLootSettings } from '../utils/loot';
+import { computeSplit, deleteSplit, getSplit, listSplits, LootError, lootSettings, payeesOf, setPaid, splitsCsv, updateLootSettings } from '../utils/loot';
 import { refreshLootMessage } from '../handlers/lootHandler';
 import { z } from 'zod';
 
@@ -1292,7 +1292,7 @@ export async function buildPanel(client: Client) {
           guildTaxPct: s.guildTaxPct,
           sellerPct: s.sellerPct,
           breakdown: b,
-          members: s.members.map((m) => ({ ...m, amount: amountFor(s, b, m.userId) })),
+          members: payeesOf(s),
           looters: s.log?.looters.map((l) => ({ name: l.name, count: l.count })) ?? [],
           messageUrl: s.messageId && s.messageChannelId ? `https://discord.com/channels/${guild.id}/${s.messageChannelId}/${s.messageId}` : null,
         };

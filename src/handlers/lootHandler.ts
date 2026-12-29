@@ -38,7 +38,6 @@ import { ActivePing, GuildConfig } from '../types/ping';
 import { syncLootTax } from '../utils/bank';
 import { ConfigManager } from '../utils/configManager';
 import {
-  amountFor,
   computeSplit,
   formatPct,
   formatSilver,
@@ -46,12 +45,14 @@ import {
   isFullyPaid,
   listSplits,
   LootError,
+  LootPayee,
   LootSplit,
   lootSettings,
   MAX_LOOT_MEMBERS,
   newSplitFor,
   parsePct,
   parseSilver,
+  payeesOf,
   pendingFor,
   saveSplit,
   setPaid,
@@ -223,24 +224,31 @@ function editorMessage(config: GuildConfig, draft: Draft, notice?: string) {
   return { content: '', embeds: [fitEmbed(embed)], components: [add, tools, finish] };
 }
 
+/** Si el reparto se corrigió después de pagar: lo que falta o lo que cobró de más. */
+function paymentNote(p: LootPayee): string {
+  if (p.overpaid > 0) return ` · cobró ${formatSilver(p.overpaid)} de más`;
+  return p.owed > 0 && p.owed < p.amount ? ` · faltan ${formatSilver(p.owed)}` : '';
+}
+
 /** Mensaje público del reparto, con los pagos. `withFiles` adjunta la lista completa del log. */
 function publicMessage(config: GuildConfig, split: LootSplit, withFiles: boolean) {
   const b = computeSplit(split, split.members.length);
-  const paid = split.members.filter((m) => m.paid).length;
+  const payees = payeesOf(split);
+  const paid = payees.filter((m) => m.paid).length;
   const done = isFullyPaid(split);
   const embed = baseEmbed(config, 'Reparto de loot')
     .setTitle(`💰 Loot · ${split.title}`.slice(0, 256))
     .setDescription(breakdownText(split))
-    .setFooter({ text: `${done ? '✅ Pagado a todos' : `Pagados ${paid}/${split.members.length}`} · ${config.guildName || 'MassUp'}`.slice(0, 2048) })
+    .setFooter({ text: `${done ? '✅ Pagado a todos' : `Pagados ${paid}/${payees.length}`} · ${config.guildName || 'MassUp'}`.slice(0, 2048) })
     .setTimestamp(split.updatedAt ?? split.createdAt);
-  const extra = (id: string) => {
+  const extra = (p: LootPayee) => {
     const tags: string[] = [];
-    if (split.sellerId === id && b.sellerFee > 0) tags.push('vendedor');
-    if (split.repairsUserId === id && b.repairs > 0) tags.push('reparaciones');
-    return tags.length ? ` _(+${tags.join(' y ')})_` : '';
+    if (split.sellerId === p.userId && b.sellerFee > 0) tags.push('vendedor');
+    if (split.repairsUserId === p.userId && b.repairs > 0) tags.push('reparaciones');
+    return tags.length ? ` _(${p.extra ? '' : '+'}${tags.join(' y ')})_` : '';
   };
-  const players = split.members.map((m) => `${m.paid ? '✅' : '⏳'} <@${m.userId}> — **${formatSilver(amountFor(split, b, m.userId))}**${extra(m.userId)}`);
-  addListFields(embed, `👥 Jugadores · ${paid}/${split.members.length} pagados`, players, 4);
+  const players = payees.map((p) => `${p.paid ? '✅' : '⏳'} <@${p.userId}> — **${formatSilver(p.amount)}**${extra(p)}${paymentNote(p)}`);
+  addListFields(embed, `👥 Cobran · ${paid}/${payees.length} pagados`, players, 4);
   if (split.log?.looters.length) addListFields(embed, '📦 ¿Quién tiene el loot? (log)', looterLines(split), 1);
   embed.addFields({ name: '​', value: `-# Repartido por <@${split.updatedBy ?? split.createdBy}> · Caller <@${split.callerId}> · \`/loot pendientes\` para ver lo que te deben` });
 
@@ -520,8 +528,11 @@ export async function handleLootInteraction(interaction: LootInteraction, config
   }
 
   if (action === 'loot_mwho' && interaction.isModalSubmit()) {
-    split.sellerId = interaction.fields.getSelectedUsers('seller')?.first()?.id;
-    split.repairsUserId = interaction.fields.getSelectedUsers('repairs')?.first()?.id;
+    const seller = interaction.fields.getSelectedUsers('seller')?.first();
+    const repairs = interaction.fields.getSelectedUsers('repairs')?.first();
+    split.sellerId = seller?.id;
+    split.repairsUserId = repairs?.id;
+    split.names = Object.fromEntries([seller, repairs].filter((u) => u !== undefined && u !== null).map((u) => [u.id, u.displayName]));
     await update();
     return;
   }
@@ -677,8 +688,8 @@ async function handlePayments(interaction: LootInteraction, config: GuildConfig,
     return;
   }
   // Primero los que faltan por cobrar; Discord admite 25 opciones por menú.
-  const shown = [...split.members].sort((a, b) => Number(a.paid) - Number(b.paid)).slice(0, 25);
-  const b = computeSplit(split, split.members.length);
+  const payees = payeesOf(split);
+  const shown = [...payees].sort((a, b) => Number(a.paid) - Number(b.paid)).slice(0, 25);
 
   if (action === 'loot_pay' && interaction.isButton()) {
     const menu = new StringSelectMenuBuilder()
@@ -690,11 +701,11 @@ async function handlePayments(interaction: LootInteraction, config: GuildConfig,
         shown.map((m) => ({
           label: m.name.slice(0, 100),
           value: m.userId,
-          description: `${formatSilver(amountFor(split, b, m.userId))} de plata`,
+          description: `${formatSilver(m.paid ? m.amount : m.owed)} de plata${paymentNote(m)}`.slice(0, 100),
           default: m.paid,
         }))
       );
-    const more = split.members.length > shown.length ? `\n-# Salen ${shown.length} de ${split.members.length}: primero los que faltan por cobrar.` : '';
+    const more = payees.length > shown.length ? `\n-# Salen ${shown.length} de ${payees.length}: primero los que faltan por cobrar.` : '';
     await interaction.reply({
       content: `💸 **${escapeMarkdown(split.title)}** — marca a los que ya cobraron y desmarca si te equivocaste.${more}`,
       components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu)],
@@ -708,9 +719,10 @@ async function handlePayments(interaction: LootInteraction, config: GuildConfig,
     const changes: Record<string, boolean> = {};
     for (const m of shown) changes[m.userId] = selected.has(m.userId);
     const updated = setPaid(config.guildId, split.id, changes, interaction.user.id);
-    const paid = updated.members.filter((m) => m.paid).length;
+    const now = payeesOf(updated);
+    const paid = now.filter((m) => m.paid).length;
     await interaction.update({
-      content: isFullyPaid(updated) ? `✅ Pagado a todos (${paid}/${updated.members.length}). El reparto queda cerrado.` : `💾 Guardado: ${paid}/${updated.members.length} pagados.`,
+      content: isFullyPaid(updated) ? `✅ Pagado a todos (${paid}/${now.length}). El reparto queda cerrado.` : `💾 Guardado: ${paid}/${now.length} pagados.`,
       components: [],
     });
     await refreshLootMessage(interaction.client, config, updated);
@@ -769,8 +781,9 @@ export async function handleLootCommand(interaction: ChatInputCommandInteraction
         splits
           .map((s) => {
             const b = computeSplit(s, s.members.length);
-            const paid = s.members.filter((m) => m.paid).length;
-            return `${isFullyPaid(s) ? '✅' : '⏳'} **${escapeMarkdown(s.title)}** · <t:${Math.floor(s.at / 1000)}:d> · ${shortSilver(b.total)} → ${shortSilver(b.perPlayer)} c/u · ${paid}/${s.members.length} pagados`;
+            const payees = payeesOf(s);
+            const paid = payees.filter((m) => m.paid).length;
+            return `${isFullyPaid(s) ? '✅' : '⏳'} **${escapeMarkdown(s.title)}** · <t:${Math.floor(s.at / 1000)}:d> · ${shortSilver(b.total)} → ${shortSilver(b.perPlayer)} c/u · ${paid}/${payees.length} pagados`;
           })
           .join('\n')
       );

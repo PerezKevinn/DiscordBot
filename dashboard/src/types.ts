@@ -596,7 +596,8 @@ export interface LootData {
       remainder: number;
       guildTotal: number;
     };
-    members: Array<{ userId: string; name: string; paid: boolean; amount: number }>;
+    /** Todos los que cobran; extra es quien no fue a la salida (vendedor o reparaciones). */
+    members: Array<{ userId: string; name: string; paid: boolean; amount: number; owed: number; overpaid: number; extra: boolean }>;
     looters: Array<{ name: string; count: number }>;
     messageUrl: string | null;
   }>;

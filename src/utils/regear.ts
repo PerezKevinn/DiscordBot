@@ -268,8 +268,9 @@ function save(guildId: string) {
   for (const [id, r] of Object.entries(data)) if (r.createdAt < cutoff && r.status !== 'pending' && r.status !== 'approved') delete data[id];
   const ids = Object.keys(data);
   if (ids.length > MAX_REQUESTS) {
-    ids.sort((a, b) => data[a].createdAt - data[b].createdAt);
-    for (const id of ids.slice(0, ids.length - MAX_REQUESTS)) delete data[id];
+    // Solo las resueltas: a quien espera una respuesta o su equipo no se le borra la solicitud.
+    const closed = ids.filter((id) => data[id].status !== 'pending' && data[id].status !== 'approved').sort((a, b) => data[a].createdAt - data[b].createdAt);
+    for (const id of closed.slice(0, ids.length - MAX_REQUESTS)) delete data[id];
   }
   writeDoc('regears', docKey(guildId), { requests: data });
 }
