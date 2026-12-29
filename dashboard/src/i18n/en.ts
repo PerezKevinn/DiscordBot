@@ -1496,4 +1496,6 @@ export const en: Record<string, string> = {
   "Necesitas el permiso Gestionar roles para elegir qué roles da o quita el bot": "You need the Manage Roles permission to choose which roles the bot gives or removes",
   "El rol «{name}» está por encima del tuyo o es el tuyo más alto: no puedes hacer que el bot lo reparta": "The role “{name}” is above yours or is your highest one: you can't make the bot hand it out",
   "El rol «{name}» tiene permisos de administración o moderación, así que el bot no lo reparte. Usa un rol sin esos permisos.": "The role “{name}” has admin or moderation permissions, so the bot won't hand it out. Use a role without them.",
+  "faltan {n}": "{n} left",
+  "cobró {n} de más": "paid {n} too much",
 };

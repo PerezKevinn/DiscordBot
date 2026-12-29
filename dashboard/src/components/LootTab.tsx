@@ -51,7 +51,7 @@ export function LootTab({ data }: { data: GuildData }) {
   const settings = <SettingsCard loot={loot} data={data} run={run} />;
   if (!loot.settings.enabled) return <div className="stack"><div className="card">{settings}</div></div>;
 
-  const owed = loot.splits.reduce((n, sp) => n + sp.members.filter((m) => !m.paid).reduce((a, m) => a + m.amount, 0), 0);
+  const owed = loot.splits.reduce((n, sp) => n + sp.members.reduce((a, m) => a + m.owed, 0), 0);
   const total = loot.splits.reduce((n, sp) => n + sp.breakdown.total, 0);
   const guild = loot.splits.reduce((n, sp) => n + sp.breakdown.guildTotal, 0);
   const range = loot.historyDays ? t('últimos {n} días', { n: loot.historyDays }) : t('todo el historial');
@@ -252,7 +252,7 @@ function SplitCard({ sp, run, guildId }: { sp: Split; run: Run; guildId: string 
   const b = sp.breakdown;
   const paid = sp.members.filter((m) => m.paid).length;
   const done = paid === sp.members.length;
-  const owed = sp.members.filter((m) => !m.paid).reduce((n, m) => n + m.amount, 0);
+  const owed = sp.members.reduce((n, m) => n + m.owed, 0);
   const parts = [
     { key: 'players', label: t('Jugadores'), value: b.perPlayer * b.players },
     { key: 'guild', label: `${t('Gremio')}${sp.guildTaxPct ? ` ${pct(sp.guildTaxPct)} %` : ''}`, value: b.guildTotal },
@@ -319,6 +319,8 @@ function SplitCard({ sp, run, guildId }: { sp: Split; run: Run; guildId: string 
               <Icon name={m.paid ? 'check' : 'clock'} size={16} />
               <span className="pt-ellipsis">{m.name}</span>
               <strong>{silver(m.amount)}</strong>
+              {m.owed > 0 && m.owed < m.amount && <span className="muted small">{t('faltan {n}', { n: silver(m.owed) })}</span>}
+              {m.overpaid > 0 && <span className="muted small">{t('cobró {n} de más', { n: silver(m.overpaid) })}</span>}
             </button>
           ))}
           {sp.looters.length > 0 && (

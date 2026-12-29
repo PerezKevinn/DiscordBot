@@ -171,7 +171,7 @@ esquema está en `src/utils/db.ts`):
 - Tabla `pings`: pings de cada servidor, uno por fila. Los cerrados se limpian a los 3 días.
 - Tabla `documents`: el resto, un documento JSON por espacio y servidor (`src/utils/docStore.ts`):
   - `points`: puntos de actividad de cada servidor y las temporadas terminadas (nombre, fechas y la clasificación final, hasta 100 jugadores; se guardan las 50 últimas).
-  - `regears`: solicitudes de regear con la muerte, el equipo perdido y la salida copiados. Se guardan 2000 como máximo y las cerradas se borran a los 180 días.
+  - `regears`: solicitudes de regear con la muerte, el equipo perdido y la salida copiados. Las cerradas se borran a los 180 días, o antes si hay más de 2000; las abiertas no se borran.
   - `loot` y `bank`: repartos de loot y banco del gremio.
   - `killfeed`: último evento publicado de cada fuente del killboard y los ids recientes, para no repetir, y los resúmenes de batalla abiertos (se cierran a las 2 h sin eventos).
   - `killstats`: kills y muertes de los gremios seguidos (jugador, rival, fama y valor) para el resumen semanal. Se guardan 35 días y se borran al purgar el killboard.

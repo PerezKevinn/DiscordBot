@@ -88,5 +88,5 @@ test('CSV con una fila por jugador', () => {
   } as LootSplit;
   const lines = splitsCsv([split]).split('\n');
   assert.equal(lines.length, 3);
-  assert.equal(lines[1], '2026-11-20,"Gank; ""Martlock""",1000,0,0,0,1000,500,Ana,111111,500,si');
+  assert.equal(lines[1], '2026-11-20,"Gank; ""Martlock""",1000,0,0,0,1000,500,Ana,111111,500,si,0');
 });
