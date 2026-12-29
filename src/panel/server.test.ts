@@ -839,3 +839,43 @@ test('/invitar/<origen> lleva a Discord, cuenta el clic y no cuenta a los robots
   const days = Object.values((await import('../utils/docStore')).readDoc<{ days: Record<string, { clicks: object }> }>('crecimiento')!.days);
   assert.deepEqual(days[0].clicks, { tiktok: 1 });
 });
+
+test('Mercado Pago: el cobro sin orden, el importe distinto y el pago doble llegan a las alertas una vez', async () => {
+  const M = await import('../utils/memberships');
+  const realFetch = globalThis.fetch;
+  const realError = console.error;
+  const alerts: string[] = [];
+  const payments: Record<string, object> = {};
+  const saved = process.env.ALERT_WEBHOOK_URL;
+  process.env.MP_ACCESS_TOKEN = 'TEST-x';
+  console.error = (...a: unknown[]) => void alerts.push(a.map(String).join(' '));
+  globalThis.fetch = (async (url: string) => {
+    const id = /\/v1\/payments\/(\d+)$/.exec(String(url))?.[1];
+    return new Response(JSON.stringify(id ? payments[id] : {}), { status: id && payments[id] ? 200 : 404 });
+  }) as typeof fetch;
+  const pay = (id: number, invoice: string, amount: number, extra: object = {}) => {
+    payments[id] = { id, status: 'approved', external_reference: invoice, transaction_amount: amount, currency_id: 'COP', live_mode: true, ...extra };
+    return call({ method: 'POST', url: `/webhooks/mercadopago?type=payment&data.id=${id}`, origin: null, payload: {} });
+  };
+  try {
+    const o = M.createOrder({ guildId: '820000000000000077', userId: ADMIN, packageId: '1m', days: 30, amount: 15000, currency: 'COP', test: true, provider: 'mercadopago' });
+    for (let i = 0; i < 2; i++) {
+      await pay(1, 'MU-000000000000', 15000);
+      await pay(2, o.invoice, 100);
+      await pay(3, o.invoice, 15000);
+      await pay(4, o.invoice, 15000);
+      await pay(3, o.invoice, 15000, { transaction_amount_refunded: 5000 });
+      await pay(5, 'factura-de-otra-cosa', 9);
+    }
+    for (const what of ['cobro sin orden', 'importe que no cuadra', 'pago doble', 'reembolso parcial']) {
+      assert.equal(alerts.filter((a) => a.includes(what)).length, 1, `${what}: ${alerts.join('\n')}`);
+    }
+    assert.equal(alerts.length, 4, alerts.join('\n'));
+    assert.equal(M.getOrder(o.invoice)?.paymentRef, '3');
+  } finally {
+    globalThis.fetch = realFetch;
+    console.error = realError;
+    delete process.env.MP_ACCESS_TOKEN;
+    if (saved) process.env.ALERT_WEBHOOK_URL = saved;
+  }
+});

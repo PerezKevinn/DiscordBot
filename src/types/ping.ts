@@ -161,6 +161,8 @@ export interface GuildConfig {
   customLogo?: boolean;
   /** Momento en que el bot salió del servidor; los datos se borran pasado el plazo de retención. */
   leftAt?: number;
+  /** Los datos ya se borraron por retención y solo queda el plan pagado, hasta que venza. */
+  planOnly?: boolean;
   /** Fin del Premium por tiempo, en ms. Sin valor y con plan premium significa de por vida. */
   premiumUntil?: number;
   /** Origen del Premium por tiempo. */
