@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Generado con npm run web:build a partir de web-src/. No lo edites a mano: se perderían los cambios. -->
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -14,23 +15,24 @@
   <meta property="og:image:alt" content="MassUp, Discord bot for Albion Online guilds" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:site_name" content="MassUp" />
+  <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="canonical" href="https://www.massup.shop/en" />
   <link rel="alternate" hreflang="es" href="https://www.massup.shop/" />
   <link rel="alternate" hreflang="en" href="https://www.massup.shop/en" />
   <link rel="alternate" hreflang="pt-BR" href="https://www.massup.shop/pt" />
   <link rel="alternate" hreflang="x-default" href="https://www.massup.shop/" />
-  <meta property="og:type" content="website" />
-  <meta name="theme-color" content="#0c0b0a" />
+  <meta name="theme-color" content="#0b1216" />
   <meta name="color-scheme" content="dark" />
   <link rel="icon" type="image/png" href="/img/favicon.png" />
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
-  <link rel="preload" href="/fonts/rajdhani-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" as="image" href="/img/scene.webp" type="image/webp" />
   <link rel="stylesheet" href="/forge.css" />
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/demo.css" />
   <script src="/site.js" defer></script>
   <script src="/ping.js" defer></script>
+  <script src="/demo.js" defer></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -42,7 +44,8 @@
       "url": "https://www.massup.shop/",
       "logo": "https://www.massup.shop/img/avatar.png",
       "sameAs": [
-        "https://discord.gg/PwePmR8gak"
+        "https://discord.gg/PwePmR8gak",
+        "https://top.gg/bot/1567335010954907720"
       ]
     },
     {
@@ -65,7 +68,7 @@
       "applicationCategory": "GameApplication",
       "applicationSubCategory": "Discord bot",
       "operatingSystem": "Discord",
-      "inLanguage": "es",
+      "inLanguage": "en",
       "url": "https://www.massup.shop/en",
       "installUrl": "https://discord.com/oauth2/authorize?client_id=1567335010954907720&permissions=395539893264&integration_type=0&scope=bot+applications.commands",
       "image": "https://www.massup.shop/img/en/og.png",
@@ -167,14 +170,15 @@
   </script>
 </head>
 <body class="f-backdrop" data-page="home">
+  <svg width="0" height="0" class="symbols" aria-hidden="true"><symbol id="mate-0" viewBox="-8 0 80 96"><path d="M32 13c-8 0-12 7-12 14 0 4 1 7 3 9-8 4-12 14-13 27L7 96h50l-3-33c-1-13-5-23-13-27 2-2 3-5 3-9 0-7-4-14-12-14z"/><path class="gear" d="M51 84 56 30M50 24l6-6 6 6-1 9-10 1z"/><path class="shield" d="M2 52c6-1 11-3 14-6 3 3 8 5 14 6 0 16-4 27-14 34C6 79 2 68 2 52zM16 52v26M8 62h16"/><path class="eyes" d="m26 27 5 2-1 2-4-2zM38 27l-5 2 1 2 4-2z"/></symbol><symbol id="mate-1" viewBox="-8 0 80 96"><path d="M32 13c-8 0-12 7-12 14 0 4 1 7 3 9-8 4-12 14-13 27L7 96h50l-3-33c-1-13-5-23-13-27 2-2 3-5 3-9 0-7-4-14-12-14z"/><path class="gear" d="M54 96V22"/><circle class="orb" cx="54" cy="14" r="6"/><path class="gear" d="M46 14c0-6 3-10 8-12 5 2 8 6 8 12"/><path class="eyes" d="m26 27 5 2-1 2-4-2zM38 27l-5 2 1 2 4-2z"/></symbol><symbol id="mate-2" viewBox="-8 0 80 96"><path d="M32 13c-8 0-12 7-12 14 0 4 1 7 3 9-8 4-12 14-13 27L7 96h50l-3-33c-1-13-5-23-13-27 2-2 3-5 3-9 0-7-4-14-12-14z"/><path class="gear" d="M4 82 60 22"/><path class="tip" d="m56 17 8 8-6 4-6-6zM8 87l-8-8 6-4 6 6z"/><path class="eyes" d="m26 27 5 2-1 2-4-2zM38 27l-5 2 1 2 4-2z"/></symbol><symbol id="mate-3" viewBox="-8 0 80 96"><path d="M32 13c-8 0-12 7-12 14 0 4 1 7 3 9-8 4-12 14-13 27L7 96h50l-3-33c-1-13-5-23-13-27 2-2 3-5 3-9 0-7-4-14-12-14z"/><path class="gear" d="M10 80 2 34M54 80l8-46"/><path class="tip" d="M1 38c-6-4-7-12-3-18 2 4 6 6 11 5l1 11zM63 38c6-4 7-12 3-18-2 4-6 6-11 5l-1 11z"/><path class="eyes" d="m26 27 5 2-1 2-4-2zM38 27l-5 2 1 2 4-2z"/></symbol></svg>
   <header class="nav">
     <div class="nav-bar">
       <a class="brand" href="/en"><img src="/img/avatar-96.webp" alt="" width="34" height="34" />MassUp</a>
-      <nav class="nav-links" aria-label="Sections"><a href="#features">Features</a><a class="nav-opt" href="#get-started">Get started</a><a href="#plans">Plans</a><a class="nav-opt" href="#faq">FAQ</a><a href="/en/commands">Commands</a><a href="https://panel.massup.shop/?lang=en">Panel</a></nav>
+      <nav class="nav-links" aria-label="Sections"><a href="#features">Features</a><a class="nav-opt" href="#reviews">Reviews</a><a class="nav-opt" href="#get-started">Get started</a><a href="#plans">Plans</a><a class="nav-opt" href="#faq">FAQ</a><a href="/en/commands">Commands</a><a href="https://panel.massup.shop/?lang=en">Panel</a></nav>
       <div class="nav-tools">
-        <details class="lang-menu"><summary aria-label="Language" title="Language"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect y="0.00" width="30" height="1.54" fill="#b22234"/><rect y="3.08" width="30" height="1.54" fill="#b22234"/><rect y="6.15" width="30" height="1.54" fill="#b22234"/><rect y="9.23" width="30" height="1.54" fill="#b22234"/><rect y="12.31" width="30" height="1.54" fill="#b22234"/><rect y="15.38" width="30" height="1.54" fill="#b22234"/><rect y="18.46" width="30" height="1.54" fill="#b22234"/><rect width="13" height="10.77" fill="#3c3b6e"/></svg><span class="lang-code">EN</span></summary><div class="lang-list"><a href="/" hreflang="es" lang="es"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg><span>Español</span></a><a href="/en" hreflang="en" lang="en" aria-current="page"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect y="0.00" width="30" height="1.54" fill="#b22234"/><rect y="3.08" width="30" height="1.54" fill="#b22234"/><rect y="6.15" width="30" height="1.54" fill="#b22234"/><rect y="9.23" width="30" height="1.54" fill="#b22234"/><rect y="12.31" width="30" height="1.54" fill="#b22234"/><rect y="15.38" width="30" height="1.54" fill="#b22234"/><rect y="18.46" width="30" height="1.54" fill="#b22234"/><rect width="13" height="10.77" fill="#3c3b6e"/></svg><span>English</span></a><a href="/pt" hreflang="pt-BR" lang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#009c3b"/><path d="M15 2.5 27.5 10 15 17.5 2.5 10z" fill="#ffdf00"/><circle cx="15" cy="10" r="4.6" fill="#002776"/></svg><span>Português</span></a></div></details>
+        <details class="lang-menu"><summary aria-label="Language" title="Language"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect y="0" width="30" height="1.54" fill="#b22234"/><rect y="3.08" width="30" height="1.54" fill="#b22234"/><rect y="6.15" width="30" height="1.54" fill="#b22234"/><rect y="9.23" width="30" height="1.54" fill="#b22234"/><rect y="12.31" width="30" height="1.54" fill="#b22234"/><rect y="15.38" width="30" height="1.54" fill="#b22234"/><rect y="18.46" width="30" height="1.54" fill="#b22234"/><rect width="13" height="10.77" fill="#3c3b6e"/></svg><span class="lang-code">EN</span></summary><div class="lang-list"><a href="/" hreflang="es" lang="es"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg><span>Español</span></a><a href="/en" hreflang="en" lang="en" aria-current="page"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><rect y="0" width="30" height="1.54" fill="#b22234"/><rect y="3.08" width="30" height="1.54" fill="#b22234"/><rect y="6.15" width="30" height="1.54" fill="#b22234"/><rect y="9.23" width="30" height="1.54" fill="#b22234"/><rect y="12.31" width="30" height="1.54" fill="#b22234"/><rect y="15.38" width="30" height="1.54" fill="#b22234"/><rect y="18.46" width="30" height="1.54" fill="#b22234"/><rect width="13" height="10.77" fill="#3c3b6e"/></svg><span>English</span></a><a href="/pt" hreflang="pt-BR" lang="pt-BR"><svg class="flag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#009c3b"/><path d="M15 2.5 27.5 10 15 17.5 2.5 10z" fill="#ffdf00"/><circle cx="15" cy="10" r="4.6" fill="#002776"/></svg><span>Português</span></a></div></details>
         <a class="f-btn f-btn-sm nav-cta" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord</a>
-        <details class="nav-menu"><summary aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><div class="nav-menu-list"><a href="#features">Features</a><a href="#get-started">Get started</a><a href="#plans">Plans</a><a href="#faq">FAQ</a><a href="/en/commands">Commands</a><a href="https://panel.massup.shop/?lang=en">Panel</a></div></details>
+        <details class="nav-menu"><summary aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><div class="nav-menu-list"><a href="#features">Features</a><a href="#reviews">Reviews</a><a href="#get-started">Get started</a><a href="#plans">Plans</a><a href="#faq">FAQ</a><a href="/en/commands">Commands</a><a href="https://panel.massup.shop/?lang=en">Panel</a></div></details>
       </div>
     </div>
   </header>
@@ -182,19 +186,21 @@
   <main>
     <section class="hero">
       <div class="container hero-grid">
-        <div class="hero-copy">
-          <h1 class="hero-title"><span class="line">Post the ping,</span> <span class="line">fill the party</span></h1>
-          <p class="lead">MassUp is the Discord bot for Albion Online guilds. Members sign up for their role, the bot notifies the right people, opens a voice channel and a builds thread, and cleans everything up when you’re done.</p>
-          <div class="actions">
-            <a class="f-btn" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord</a>
-            <a class="f-ghost" href="https://panel.massup.shop/?lang=en">Open the dashboard</a>
+        <div class="hero-left">
+          <div class="hero-copy">
+            <h1 class="hero-title"><span class="line">Post the ping,</span> <span class="line">fill the party</span></h1>
+            <p class="lead">MassUp is the Discord bot for Albion Online guilds. Members sign up for their role, the bot notifies the right people, opens voice and a builds thread, and cleans up when you’re done.</p>
+            <div class="actions">
+              <a class="f-btn" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord</a>
+              <a class="f-ghost" href="https://panel.massup.shop/?lang=en">Open the dashboard</a>
+            </div>
+            <p class="trust">Free, no admin permissions. The bot’s messages are in Spanish</p>
           </div>
-          <p class="trust">Free, no admin permissions. The bot’s messages are in Spanish</p>
+          <div class="mates" data-mates role="img" aria-label="The sample party: every player who signs up on the ping shows up here"><svg class="horn" viewBox="0 0 1200 1200" aria-hidden="true"><circle cx="600" cy="600" r="150"/><circle cx="600" cy="600" r="270"/><circle cx="600" cy="600" r="410"/><circle cx="600" cy="600" r="570"/></svg><div class="mate on" data-role="0"><svg aria-hidden="true"><use href="#mate-0"/></svg><span>@Tormund</span></div><div class="mate on" data-role="0"><svg aria-hidden="true"><use href="#mate-0"/></svg><span>@Nyx</span></div><div class="mate on" data-role="1"><svg aria-hidden="true"><use href="#mate-1"/></svg><span>@Aurelia</span></div><div class="mate" data-role="2"><svg aria-hidden="true"><use href="#mate-2"/></svg><span>Grailseeker</span></div><div class="mate on" data-role="3"><svg aria-hidden="true"><use href="#mate-3"/></svg><span>@Draven</span></div><div class="mate" data-role="3"><svg aria-hidden="true"><use href="#mate-3"/></svg><span>DPS</span></div><div class="mate" data-role="3"><svg aria-hidden="true"><use href="#mate-3"/></svg><span>DPS</span></div></div>
         </div>
 
         <!-- Maqueta de un ping publicado en Discord. La cabecera la dibuja el generador real (npm run web:images). -->
         <div class="call">
-          <svg class="horn" viewBox="0 0 1200 1200" aria-hidden="true"><circle cx="600" cy="600" r="300"/><circle cx="600" cy="600" r="390"/><circle cx="600" cy="600" r="488"/><circle cx="600" cy="600" r="594"/></svg>
           <div class="msg" data-ping role="img" aria-label="Example of a MassUp ping in Discord: ganking in the Roads of Avalon with 4 of 7 players signed up">
             <div class="msg-bar"><span class="hash">#</span>ganking-pings</div>
             <div class="msg-body">
@@ -231,6 +237,225 @@
       </div>
     </section>
 
+    <section id="reviews" class="reviews">
+      <div class="container reviews-grid">
+        <div class="reviews-head">
+          <h2>What people who use it say</h2>
+          <p class="score" data-topgg data-one="rating" data-many="ratings"><b data-topgg-score>5.0</b><span class="stars" role="img" aria-label="5 out of 5 stars"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z"/></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z"/></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z"/></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z"/></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z"/></svg></span><span><span data-topgg-count>2 ratings</span> on top.gg</span></p>
+          <a class="f-ghost f-btn-sm" href="https://top.gg/bot/1567335010954907720#reviews" target="_blank" rel="noopener">Rate MassUp</a>
+        </div>
+        <ul class="review-list">
+          <li class="review"><span class="stars" role="img" aria-label="5 out of 5 stars"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z"/></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z"/></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z"/></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z"/></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z"/></svg></span><blockquote lang="es"><p>Un Bot para Albion bastante completo, siempre haciendo actualizaciones agregando nuevas funcionalidades o recomendaciones dadas por los usuarios del bot, sin duda super recomendado para cualquier servidor de Albion que quiera una mejor organización en sus actividades y seguimiento de participación de sus miembros</p></blockquote><p class="review-by"><span class="av av-2" aria-hidden="true">O</span><b>OriMade</b><a href="https://top.gg/bot/1567335010954907720#reviews" target="_blank" rel="noopener">Read on top.gg</a></p></li>
+          <li class="review"><span class="stars" role="img" aria-label="5 out of 5 stars"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z"/></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z"/></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z"/></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z"/></svg><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.6 1.2 6.6L12 17.6l-5.9 3.2 1.2-6.6L2.4 9.6l6.7-.9z"/></svg></span><blockquote lang="es"><p>Un bot demasiado completo, no deja cavidad para los errores, excelente en cuanto a la administración y organización también infiere. Todo en uno, se pueden crear tickets, elabora los canales cuando hay ping, demasiado organizado 100 % recomendado.</p></blockquote><p class="review-by"><span class="av av-6" aria-hidden="true">S</span><b>Soukly</b><a href="https://top.gg/bot/1567335010954907720#reviews" target="_blank" rel="noopener">Read on top.gg</a></p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="features" class="demo">
+      <div class="container">
+        <div class="section-head">
+          <h2>Step into a guild’s Discord with MassUp</h2>
+          <p>Click the channels and press the buttons to see what the bot does at each point. This is a demo with sample data, translated into English.</p>
+        </div>
+      </div>
+      <div class="container container-wide">
+      <div class="srv" data-demo>
+        <nav class="srv-ch" aria-label="Channels of the sample server">
+          <p class="srv-name"><img src="/img/avatar-96.webp" alt="" width="28" height="28" loading="lazy" />Your guild</p>
+          <p class="srv-cat">Text channels</p>
+          <button type="button" data-go="pings" aria-controls="ch-pings" aria-current="true"><span class="hash" aria-hidden="true">#</span><span>pings</span><i class="badge" hidden><span class="sr-only">New activity</span></i></button><div class="sub" data-thread hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v7a4 4 0 0 0 4 4h10M15 11l4 4-4 4"/></svg><span>Builds and swaps</span></div>
+          <button type="button" data-go="killboard" aria-controls="ch-killboard"><span class="hash" aria-hidden="true">#</span><span>killboard</span><i class="badge" hidden><span class="sr-only">New activity</span></i></button>
+          <button type="button" data-go="regear" aria-controls="ch-regear"><span class="hash" aria-hidden="true">#</span><span>regear</span><i class="badge" hidden><span class="sr-only">New activity</span></i></button>
+          <button type="button" data-go="loot" aria-controls="ch-loot"><span class="hash" aria-hidden="true">#</span><span>loot</span><i class="badge" hidden><span class="sr-only">New activity</span></i></button>
+          <button type="button" data-go="tickets" aria-controls="ch-tickets"><span class="hash" aria-hidden="true">#</span><span>recruitment</span><i class="badge" hidden><span class="sr-only">New activity</span></i></button><div class="sub" data-ticket hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z"/></svg><span>veyrik-0042</span></div>
+          <button type="button" data-go="routes" aria-controls="ch-routes"><span class="hash" aria-hidden="true">#</span><span>routes</span><i class="badge" hidden><span class="sr-only">New activity</span></i></button>
+          <p class="srv-cat">Voice channels</p>
+          <div class="voice" data-voice hidden><p><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><span data-voice-name></span></p><div data-voice-list></div></div>
+          <p class="voice-none" data-voice-none>No voice channel open</p>
+        </nav>
+        <article class="ch" id="ch-pings" data-ch="pings" aria-labelledby="ch-pings-t">
+          <div class="chat">
+            <div class="chat-top"><span class="hash" aria-hidden="true">#</span><span data-ch-name>pings</span><code>/ping</code></div>
+            <div class="chat-body">
+            <div class="dm" data-wizard>
+              <img class="msg-avatar" src="/img/avatar-96.webp" alt="" width="40" height="40" loading="lazy" />
+              <div class="dm-main"><div class="msg-by"><b>MassUp</b><span>Only you can see this</span></div><form class="card" data-wizard-form>
+                <b class="card-title">New ping</b>
+                <fieldset class="tiles"><legend>Content</legend><div><label class="tile zone-blue"><input type="radio" name="content" value="0" /><span><b>Group dungeon</b><i>Blue zone</i></span></label><label class="tile zone-red"><input type="radio" name="content" value="1" /><span><b>Hellgate 5v5</b><i>Red zone</i></span></label><label class="tile zone-black"><input type="radio" name="content" value="2" checked /><span><b>Avalon ganking</b><i>Black zone</i></span></label><label class="tile zone-black"><input type="radio" name="content" value="3" /><span><b>ZvZ / CTA</b><i>Black zone</i></span></label></div></fieldset>
+                <div class="pair"><fieldset class="seg"><legend>Departure (UTC)</legend><div><label><input type="radio" name="time" value="0" /><span>20:00</span></label><label><input type="radio" name="time" value="1" checked /><span>21:00</span></label><label><input type="radio" name="time" value="2" /><span>22:00</span></label></div></fieldset><fieldset class="seg"><legend>Notify</legend><div><label><input type="radio" name="notify" value="0" checked /><span>Its role</span></label><label><input type="radio" name="notify" value="1" /><span>@here</span></label><label><input type="radio" name="notify" value="2" /><span>Nobody</span></label></div></fieldset></div>
+                <div class="compo"><p>Comp <span data-party></span></p><div class="roster" data-compo></div></div>
+                <button class="d-btn d-main" type="submit">Post ping</button>
+              </form></div>
+            </div>
+            <div class="dm" data-live hidden>
+              <img class="msg-avatar" src="/img/avatar-96.webp" alt="" width="40" height="40" loading="lazy" />
+              <div class="dm-main"><div class="msg-by"><b>MassUp</b></div><span class="at" data-who></span>
+              <div class="card">
+                <b class="card-title" data-title></b>
+                <p class="state" data-state></p>
+                <dl class="facts"><div><dt>Departure (UTC)</dt><dd data-time></dd></div><div><dt>Mass at</dt><dd data-meet></dd></div><div><dt>IP / Build</dt><dd data-gear></dd></div></dl>
+                <div class="roster" data-roster></div>
+              </div></div>
+            </div>
+            <div class="dm" data-mando hidden>
+              <img class="msg-avatar" src="/img/avatar-96.webp" alt="" width="40" height="40" loading="lazy" />
+              <div class="dm-main"><div class="msg-by"><b>MassUp</b><span>Only you can see this</span></div><div class="card card-slim"><b class="card-title">Caller controls</b><div class="d-btns"><button class="d-btn" type="button" data-do="voice">To voice!</button><button class="d-btn d-main" type="button" data-do="go">On the way</button><button class="d-btn d-ok" type="button" data-do="gg">GG</button></div></div></div>
+            </div>
+            <div class="d-btns after" data-after hidden><button class="d-btn d-main" type="button" data-do="split">Split the loot</button><button class="d-btn" type="button" data-do="again">Post another ping</button></div>
+            </div>
+          </div>
+          <div class="side">
+            <h3 id="ch-pings-t">Ping</h3>
+            <p>The Caller picks the content, the time and whom to notify. The bot posts the ping, opens voice and a builds thread, and deletes it all when you’re done.</p>
+            <div class="todo-list"><p>Try this</p><ol><li>Pick a content and post the ping<span class="sr-only" hidden> (done)</span></li><li>Call everyone to voice<span class="sr-only" hidden> (done)</span></li><li>Mark the run as on its way<span class="sr-only" hidden> (done)</span></li><li>Close it with GG<span class="sr-only" hidden> (done)</span></li></ol></div>
+            <p class="say" data-say role="status"></p>
+            
+            <button class="next" type="button" data-go="killboard">Next: <b>#killboard</b></button>
+          </div>
+        </article>
+        <article class="ch" id="ch-killboard" data-ch="killboard" aria-labelledby="ch-killboard-t">
+          <div class="chat">
+            <div class="chat-top"><span class="hash" aria-hidden="true">#</span><span data-ch-name>killboard</span></div>
+            <div class="chat-body">
+            <figure class="kill" data-kill>
+              <div class="kill-zoom"><img src="/img/killcard.webp" alt="Kill card drawn by the bot: both sides’ gear, value, damage and inventory" width="914" height="530" loading="lazy" decoding="async" /><span class="spot" aria-hidden="true"></span></div>
+              <figcaption>Sample card, exactly as the bot posts it, in Spanish</figcaption>
+            </figure>
+            <div class="spots"><button type="button" class="d-btn" data-spot="0" aria-pressed="false">Gear</button><button type="button" class="d-btn" data-spot="1" aria-pressed="false">Value</button><button type="button" class="d-btn" data-spot="2" aria-pressed="false">Damage and healing</button><button type="button" class="d-btn" data-spot="3" aria-pressed="false">Inventory</button></div>
+            <p class="spot-text" data-spot-text role="status"></p>
+            <div class="filter"><div><label class="range"><span>Post from<output data-out="min"></output></span><input type="range" name="min" min="0" max="5" step="0.5" value="1" /></label><p data-kills-result role="status"></p></div><div class="bars" data-bars role="img" aria-label="Silver value of the last 8 kills in the example"></div></div>
+            </div>
+          </div>
+          <div class="side">
+            <h3 id="ch-killboard-t">Killboard</h3>
+            <p>Your guild’s kills and deaths reach the channel on their own, with both sides’ gear and what each one cost. You decide the minimum value to post.</p>
+            <div class="todo-list"><p>Try this</p><ol><li>Find out what the card shows<span class="sr-only" hidden> (done)</span></li><li>Change the minimum value<span class="sr-only" hidden> (done)</span></li></ol></div>
+            <p class="say" data-say role="status"></p>
+            <p class="side-note">From Master, ZvZ fights are summed up in a single message and the weekly recap arrives every Monday.</p>
+            <button class="next" type="button" data-go="regear">Next: <b>#regear</b></button>
+          </div>
+        </article>
+        <article class="ch" id="ch-regear" data-ch="regear" aria-labelledby="ch-regear-t">
+          <div class="chat">
+            <div class="chat-top"><span class="hash" aria-hidden="true">#</span><span data-ch-name>regear</span><code>/regear</code></div>
+            <div class="chat-body">
+            <fieldset class="seg"><legend>Requests</legend><div><label><input type="radio" name="request" value="0" checked /><span>Draven</span></label><label><input type="radio" name="request" value="1" /><span>Brann</span></label></div></fieldset>
+            <div class="dm">
+              <img class="msg-avatar" src="/img/avatar-96.webp" alt="" width="40" height="40" loading="lazy" />
+              <div class="dm-main"><div class="msg-by"><b>MassUp</b></div><div class="card">
+                <b class="card-title"><span data-rg-who></span> <span class="tag" data-rg-status></span></b>
+                <ol class="flow" data-rg-flow><li>Requested</li><li>Checked</li><li>Approved</li><li>Delivered</li></ol>
+                <div class="when"><span>Departure 21:00</span><div class="when-line"><i data-rg-mark></i></div><span>GG 22:10</span></div>
+                <p class="when-text" data-rg-died></p>
+                <div class="gear-wrap"><table class="gear"><thead><tr><td></td><th scope="col">Weapon</th><th scope="col">Head</th><th scope="col">Armor</th><th scope="col">Shoes</th><th scope="col">Cape</th><th scope="col">Mount</th></tr></thead><tbody><tr><th scope="row">Role build</th><td><span class="item it-0" data-rg-build="0"></span></td><td><span class="item it-1" data-rg-build="1"></span></td><td><span class="item it-2" data-rg-build="2"></span></td><td><span class="item it-3" data-rg-build="3"></span></td><td><span class="item it-4" data-rg-build="4"></span></td><td><span class="item it-5" data-rg-build="5"></span></td></tr><tr><th scope="row">What was lost</th><td><span class="item it-0" data-rg-lost="0"></span></td><td><span class="item it-1" data-rg-lost="1"></span></td><td><span class="item it-2" data-rg-lost="2"></span></td><td><span class="item it-3" data-rg-lost="3"></span></td><td><span class="item it-4" data-rg-lost="4"></span></td><td><span class="item it-5" data-rg-lost="5"></span></td></tr></tbody></table></div>
+                <p class="verdict" data-rg-verdict></p>
+                <div class="d-btns" data-rg-btns></div>
+              </div></div>
+            </div>
+            </div>
+          </div>
+          <div class="side">
+            <h3 id="ch-regear-t">Regear</h3>
+            <p>Players request their regear and the bot does the checking: it finds the death on the killboard, makes sure it happened during that run and compares the gear with the role’s build. Your officers just decide.</p>
+            <div class="todo-list"><p>Try this</p><ol><li>Compare the two requests<span class="sr-only" hidden> (done)</span></li><li>Approve or reject one<span class="sr-only" hidden> (done)</span></li><li>Deliver an approved regear<span class="sr-only" hidden> (done)</span></li></ol></div>
+            <p class="say" data-say role="status"></p>
+            
+            <button class="next" type="button" data-go="loot">Next: <b>#loot</b></button>
+          </div>
+        </article>
+        <article class="ch" id="ch-loot" data-ch="loot" aria-labelledby="ch-loot-t">
+          <div class="chat">
+            <div class="chat-top"><span class="hash" aria-hidden="true">#</span><span data-ch-name>loot</span><code>/loot repartir</code></div>
+            <div class="chat-body">
+            <div class="dm">
+              <img class="msg-avatar" src="/img/avatar-96.webp" alt="" width="40" height="40" loading="lazy" />
+              <div class="dm-main"><div class="msg-by"><b>MassUp</b></div><div class="card">
+                <div class="loot-form" data-loot-form>
+                  <label class="range"><span>Total sold<output data-out="total"></output></span><input type="range" name="total" min="2" max="60" step="1" value="28" /></label>
+                  <div class="pair"><label class="range"><span>Guild cut<output data-out="tax"></output></span><input type="range" name="tax" min="0" max="30" step="1" value="10" /></label><label class="range"><span>Seller fee<output data-out="seller"></output></span><input type="range" name="seller" min="0" max="10" step="1" value="2" /></label></div>
+                </div>
+                <p class="each"><b data-each></b> for each player</p>
+                <div class="split" data-split aria-hidden="true"></div>
+                <ul class="split-key"><li class="k-guild">Guild <b data-guild></b></li><li class="k-seller">Seller <b data-seller></b></li><li class="k-party">Players <b data-party-sum></b></li></ul>
+                <p class="mini" data-loot-label>Went on the run</p>
+                <div class="crew" data-crew></div>
+                <div class="d-btns"><button class="d-btn d-main" type="button" data-loot-toggle>Post split</button></div>
+              </div></div>
+            </div>
+            </div>
+          </div>
+          <div class="side">
+            <h3 id="ch-loot-t">Loot split</h3>
+            <p>After closing with GG, you type in what the loot sold for. The bot takes out the guild’s cut and the seller’s fee, splits the rest evenly and keeps track of who has been paid.</p>
+            <div class="todo-list"><p>Try this</p><ol><li>Change the total or the deductions<span class="sr-only" hidden> (done)</span></li><li>Remove someone who didn’t go<span class="sr-only" hidden> (done)</span></li><li>Post the split and mark payments<span class="sr-only" hidden> (done)</span></li></ol></div>
+            <p class="say" data-say role="status"></p>
+            
+            <button class="next" type="button" data-go="tickets">Next: <b>#recruitment</b></button>
+          </div>
+        </article>
+        <article class="ch" id="ch-tickets" data-ch="tickets" aria-labelledby="ch-tickets-t">
+          <div class="chat">
+            <div class="chat-top"><span class="hash" aria-hidden="true">#</span><span data-ch-name>recruitment</span></div>
+            <div class="chat-body">
+            <div class="dm" data-tk-panel>
+              <img class="msg-avatar" src="/img/avatar-96.webp" alt="" width="40" height="40" loading="lazy" />
+              <div class="dm-main"><div class="msg-by"><b>MassUp</b></div><div class="card card-slim"><b class="card-title">Recruitment is open</b><p>Press the button and tell us your character’s name. Only the recruiters will see you.</p><div class="d-btns"><button class="d-btn d-main" type="button" data-tk="open">I want to join</button></div></div></div>
+            </div>
+            <div class="dm" data-tk-card hidden>
+              <img class="msg-avatar" src="/img/avatar-96.webp" alt="" width="40" height="40" loading="lazy" />
+              <div class="dm-main"><div class="msg-by"><b>MassUp</b></div><div class="card">
+                <b class="card-title">Veyrik <span class="tag">Americas</span></b>
+                <p class="state-plain">No guild</p>
+                <div class="pvp"><div><span>Kills</span><b data-num="12.4"></b></div><div><span>Deaths</span><b data-num="8.1"></b></div><div><span>Ratio</span><b data-ratio="1.53"></b></div></div>
+                <div class="stats"><div class="stat"><b>PvE <span data-num="96.3"></span></b><div class="meter"><span>Avalon</span><i data-meter="41.2"></i><b data-num="41.2"></b></div><div class="meter"><span>Outlands</span><i data-meter="28.7"></i><b data-num="28.7"></b></div><div class="meter"><span>Royal</span><i data-meter="15.9"></i><b data-num="15.9"></b></div><div class="meter"><span>Mists</span><i data-meter="10.5"></i><b data-num="10.5"></b></div></div><div class="stat"><b>Gathering <span data-num="18.6"></span></b><div class="meter"><span>Hide</span><i data-meter="9.8"></i><b data-num="9.8"></b></div><div class="meter"><span>Fiber</span><i data-meter="5.1"></i><b data-num="5.1"></b></div><div class="meter"><span>Ore</span><i data-meter="3.7"></i><b data-num="3.7"></b></div></div></div>
+                <div class="past"><b>Previous guilds</b><p>Los Errantes <span>Mar 2026 – Aug 2026</span></p><p>Vieja Guardia <span>Nov 2025 – Feb 2026</span></p></div>
+                <div class="d-btns" data-tk-btns><button class="d-btn d-ok" type="button" data-tk="accept">Accept</button><button class="d-btn d-bad" type="button" data-tk="reject">Reject</button></div>
+              </div></div>
+            </div>
+            <div class="member" data-tk-member hidden><p class="mini">How it looks in your server</p><div><span class="av av-5" data-tk-initial>L</span><span><b data-tk-name>lobo_77</b><i class="tag" data-tk-role>No roles</i></span></div><button class="d-btn" type="button" data-tk="again" hidden>Start over</button></div>
+            </div>
+          </div>
+          <div class="side">
+            <h3 id="ch-tickets-t">Recruitment</h3>
+            <p>Applicants press a button and a private channel opens with your recruiters. The bot brings their Albion card: PvP, PvE, gathering and previous guilds.</p>
+            <div class="todo-list"><p>Try this</p><ol><li>Open a ticket as an applicant<span class="sr-only" hidden> (done)</span></li><li>Read the card and accept<span class="sr-only" hidden> (done)</span></li></ol></div>
+            <p class="say" data-say role="status"></p>
+            <p class="side-note">Previous guilds appear on the card from Adept.</p>
+            <button class="next" type="button" data-go="routes">Next: <b>#routes</b></button>
+          </div>
+        </article>
+        <article class="ch" id="ch-routes" data-ch="routes" aria-labelledby="ch-routes-t">
+          <div class="chat">
+            <div class="chat-top"><span class="hash" aria-hidden="true">#</span><span data-ch-name>routes</span><code>/ruta buscar</code></div>
+            <div class="chat-body">
+            <div class="route-top"><p class="route-name">From Thetford to Lymhurst</p><p class="route-count"><b data-jumps>10</b> <span data-jumps-word>jumps</span></p></div>
+            <div class="map-wrap"><svg class="map" data-map viewBox="0 0 700 330" role="img" aria-label="Map with the routes between Thetford and Lymhurst"></svg></div>
+            <ul class="map-key"><li class="z-city">City</li><li class="z-yellow">Yellow zone</li><li class="z-red">Red zone</li><li class="z-avalon">Roads of Avalon</li></ul>
+            <div class="route-ctl"><label class="switch"><input type="checkbox" name="avoid" /><span>Avoid red and black zones</span></label><label class="switch"><input type="checkbox" name="portal" /><span>Register the Casitos-Alieam portals</span></label></div>
+            </div>
+          </div>
+          <div class="side">
+            <h3 id="ch-routes-t">Avalon routes</h3>
+            <p>Your guild registers the Roads of Avalon portals and the bot finds the route with the fewest jumps, with the option to avoid red and black zones.</p>
+            <div class="todo-list"><p>Try this</p><ol><li>Avoid the dangerous zones<span class="sr-only" hidden> (done)</span></li><li>Register the portals<span class="sr-only" hidden> (done)</span></li></ol></div>
+            <p class="say" data-say role="status"></p>
+            
+            <button class="next" type="button" data-go="pings">Next: <b>#pings</b></button>
+          </div>
+        </article>
+        <script type="application/json" data-demo-text>{"number":"en-US","title":"Step into a guild’s Discord with MassUp","lead":"Click the channels and press the buttons to see what the bot does at each point. This is a demo with sample data, translated into English.","server":"Your guild","channels":"Channels of the sample server","text":"Text channels","voice":"Voice channels","noVoice":"No voice channel open","private":"Private channel","news":"New activity","tryIt":"Try this","done":"done","next":"Next:","onlyYou":"Only you can see this","pings":{"ch":"pings","title":"Ping","cmd":"/ping","text":"The Caller picks the content, the time and whom to notify. The bot posts the ping, opens voice and a builds thread, and deletes it all when you’re done.","tasks":["Pick a content and post the ping","Call everyone to voice","Mark the run as on its way","Close it with GG"],"wizard":"New ping","content":"Content","time":"Departure (UTC)","notify":"Notify","notifyRole":"Its role","notifyNone":"Nobody","comp":"Comp","party":"Party of {n}","publish":"Post ping","meet":"Mass at","gear":"IP / Build","open":"Open, sign up for your role","onway":"On the way","closed":"Finished","mando":"Caller controls","bVoice":"To voice!","bGo":"On the way","bGG":"GG","again":"Post another ping","split":"Split the loot","thread":"Builds and swaps","contents":[{"zone":"blue","zoneName":"Blue zone","name":"Group dungeon","voice":"Group dungeon","role":"@Dungeons","meet":"Brecilien / Royal city / Portal","gear":"T7 equivalent + PvP swap","roles":[["Tank",1],["Healer",1],["Support",1],["AoE DPS",5]]},{"zone":"red","zoneName":"Red zone","name":"Hellgate 5v5","voice":"Hellgate 5v5","role":"@Hellgate","meet":"Royal city / Portal","gear":"Agreed gear","roles":[["Tank",1],["Healer",1],["Support",1],["DPS",2]]},{"zone":"black","zoneName":"Black zone","name":"Avalon ganking","voice":"Avalon ganking","role":"@Ganking","meet":"Brecilien / Roads portal","gear":"T7 / T8 equivalent","roles":[["Stopper",2],["Healer",1],["Grailseeker",1],["DPS",3]]},{"zone":"black","zoneName":"Black zone","name":"ZvZ / CTA","voice":"ZvZ / CTA","role":"@CTA","meet":"Hideout / Royal city","gear":"T8 equivalent + OC","roles":[["Tank",3],["Healer",4],["Support",3],["Melee DPS",5],["Ranged DPS",5]]}],"say":{"start":"You’re the Caller. Pick today’s content and post it.","published":"MassUp notified {who} and created the temporary voice channel and the builds thread. You can see them in the channel list.","publishedNone":"MassUp posted without notifying anyone, and created the temporary voice channel and the builds thread. You can see them in the channel list.","full":"Party full. Anyone who joins now goes straight to the bench.","voice":"MassUp mentioned everyone who signed up in the thread, and they’re joining voice.","go":"The run is on its way. From now on, anyone who dies can request a regear from the ping.","gg":"MassUp deleted the voice channel and the thread. Time to split the loot."}},"killboard":{"ch":"killboard","title":"Killboard","cmd":"","text":"Your guild’s kills and deaths reach the channel on their own, with both sides’ gear and what each one cost. You decide the minimum value to post.","tasks":["Find out what the card shows","Change the minimum value"],"note":"From Master, ZvZ fights are summed up in a single message and the weekly recap arrives every Monday.","alt":"Kill card drawn by the bot: both sides’ gear, value, damage and inventory","caption":"Sample card, exactly as the bot posts it, in Spanish","spots":[["Gear","What both players were wearing, piece by piece, with tier and enchantment."],["Value","What the death cost in silver, based on market prices in your region."],["Damage and healing","Who did the work: damage and healing for each participant."],["Inventory","What the victim had in the bag and how much it was worth."]],"filter":"Post from","all":"All","result":"{n} of {t} kills are posted","chart":"Silver value of the last 8 kills in the example"},"regear":{"ch":"regear","title":"Regear","cmd":"/regear","text":"Players request their regear and the bot does the checking: it finds the death on the killboard, makes sure it happened during that run and compares the gear with the role’s build. Your officers just decide.","tasks":["Compare the two requests","Approve or reject one","Deliver an approved regear"],"pick":"Requests","who":["Draven","Brann"],"status":{"pending":"Pending","approved":"Approved","delivered":"Delivered","rejected":"Rejected"},"steps":["Requested","Checked","Approved","Delivered"],"build":"Role build","lost":"What was lost","slots":["Weapon","Head","Armor","Shoes","Cape","Mount"],"same":"matches","diff":"doesn’t match","okay":"The gear matches the role’s build.","warn":"The armor and shoes aren’t in the build or its swaps.","died":"Died at {t}, during the run","begin":"Departure","end":"GG","approve":"Approve","reject":"Reject","deliver":"Mark as delivered","silver":"Pay in silver","late":"Approve after all","say":{"start":"You’re an officer. Look at each request and decide.","approved":"{p}’s regear is approved. It still has to be delivered.","rejected":"{p}’s regear is rejected. The reason is noted on the request.","delivered":"Delivered. The history keeps who approved it and who delivered it.","silver":"1,850,000 silver added to {p}’s bank balance. Paying in silver is a Master feature."}},"loot":{"ch":"loot","title":"Loot split","cmd":"/loot repartir","text":"After closing with GG, you type in what the loot sold for. The bot takes out the guild’s cut and the seller’s fee, splits the rest evenly and keeps track of who has been paid.","tasks":["Change the total or the deductions","Remove someone who didn’t go","Post the split and mark payments"],"total":"Total sold","tax":"Guild cut","seller":"Seller fee","players":"Went on the run","each":"for each player","guild":"Guild","vendor":"Seller","party":"Players","publish":"Post split","edit":"Edit","pay":"Mark as paid","paid":"Paid","count":"{n} of {t} paid","say":{"start":"Move the controls and watch the split change.","none":"Leave at least one player to split with.","published":"Split posted. Each player can see what they’re owed with /loot pendientes.","all":"Everyone has been paid. The split is closed in the history."}},"tickets":{"ch":"recruitment","title":"Recruitment","cmd":"","text":"Applicants press a button and a private channel opens with your recruiters. The bot brings their Albion card: PvP, PvE, gathering and previous guilds.","tasks":["Open a ticket as an applicant","Read the card and accept"],"note":"Previous guilds appear on the card from Adept.","panel":"Recruitment is open","panelText":"Press the button and tell us your character’s name. Only the recruiters will see you.","open":"I want to join","region":"Americas","noGuild":"No guild","pve":"PvE","gather":"Gathering","kills":"Kills","deaths":"Deaths","ratio":"Ratio","pveRows":[["Avalon",41.2],["Outlands",28.7],["Royal",15.9],["Mists",10.5]],"gatherRows":[["Hide",9.8],["Fiber",5.1],["Ore",3.7]],"past":"Previous guilds","pastRows":[["Los Errantes","Mar 2026 – Aug 2026"],["Vieja Guardia","Nov 2025 – Feb 2026"]],"accept":"Accept","reject":"Reject","again":"Start over","member":"How it looks in your server","noRole":"No roles","role":"@Member","say":{"start":"You’re a player who wants to join the guild.","opened":"MassUp opened a private channel and brought the character’s card. Now you’re the recruiter.","accepted":"MassUp gave them the guild roles and set their nickname to their character’s name.","rejected":"Application rejected. The player gets a direct message and the ticket can be closed."}},"routes":{"ch":"routes","title":"Avalon routes","cmd":"/ruta buscar","text":"Your guild registers the Roads of Avalon portals and the bot finds the route with the fewest jumps, with the option to avoid red and black zones.","tasks":["Avoid the dangerous zones","Register the portals"],"from":"From {a} to {b}","avoid":"Avoid red and black zones","portal":"Register the Casitos-Alieam portals","map":"Map with the routes between Thetford and Lymhurst","jumps":"jumps","legend":{"city":"City","yellow":"Yellow zone","red":"Red zone","avalon":"Roads of Avalon"},"say":{"short":"The shortest way crosses 6 red zones.","safe":"Two more jumps, and not a single red or black zone.","portal":"The Casitos-Alieam portals cut the jumps in half. When they close, the route expires on its own."}}}</script>
+      </div>
+      </div>
+    </section>
+
+    <section class="extras">
+      <div class="container">
+        <h2>It also takes care of this</h2>
+        <dl><div><dt>Guild bank<code>/banco</code></dt><dd>Every member sees their silver and loot, and requests withdrawals a banker confirms.</dd></div><div><dt>Linked Albion account<code>/vincular</code></dt><dd>The bot gives your guild or alliance roles, and removes them when someone leaves.</dd></div><div><dt>Points leaderboard<code>/ranking</code></dt><dd>The Caller awards points after each run, so you can see who plays the most.</dd></div><div><dt>Rival report<code>/rival</code></dt><dd>When another guild plays, which weapons it runs and whom it hunts.</dd></div><div><dt>Quick alerts<code>/alerta</code></dt><dd>One-click notices to @everyone, @here or a role, with the texts you save.</dd></div><div><dt>Guild network<code>/red</code></dt><dd>Ads between servers: mercenaries, alliances and recruitment.</dd></div><div><dt>Comps with a code<code>/compo</code></dt><dd>Share a comp with its builds and another guild imports it.</dd></div><div><dt>Player card<code>/stats</code></dt><dd>PvP, PvE and gathering for any Albion character.</dd></div></dl>
+        <a href="/en/commands">See all commands</a>
+      </div>
+    </section>
+
     <section>
       <div class="container">
         <div class="section-head">
@@ -242,60 +467,6 @@
           <div class="zone zone-yellow"><h3>Yellow zone</h3><ul><li>Gold chests</li><li>Tracking</li></ul></div>
           <div class="zone zone-red"><h3>Red zone</h3><ul><li>Faction warfare</li><li>Hellgate 5v5</li></ul></div>
           <div class="zone zone-black"><h3>Black zone</h3><ul><li>Group ganking</li><li>Ganking in the Roads of Avalon</li><li>Avalonian dungeons</li><li>ZvZ / CTA</li></ul></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="features">
-      <div class="container">
-        <div class="section-head">
-          <h2>From ping to regear</h2>
-          <p>You use it from Discord and set it up in the web dashboard.</p>
-        </div>
-        <div class="fgroup">
-          <div class="fgroup-head"><h3>Ping</h3><p>The Caller picks the content, the time and whom to notify. Your people sign up for their role and the bot handles voice, the builds thread and the cleanup afterwards.</p></div>
-          <div class="fgroup-body">
-            <dl class="flist">
-            <div><dt>Pings in seconds</dt><dd>A private wizard: pick the content, time and mass-up location, and post. With a banner and your guild's logo.</dd></div>
-            <div><dt>Role roster</dt><dd>Each player picks their role from a menu. Slots per role, an automatic bench when it fills up and a weapon/IP note.</dd></div>
-            <div><dt>Notify the right role</dt><dd>Ganking pings @Ganking, faction warfare pings @Factions. No more bothering the whole server with @everyone.</dd></div>
-            <div><dt>Temporary voice and thread</dt><dd>Creates a voice channel and a builds thread for every run and deletes them when the party is done.</dd></div>
-            <div><dt>Custom comps</dt><dd>A visual editor: add roles, set slots in one click and save the comp for future pings. Share it with a code and other guilds import it with its builds.</dd></div>
-            <div><dt>Caller controls</dt><dd>Mark the run as on its way, call everyone to voice and close with GG. Only the Caller or officers can use them.</dd></div>
-            </dl>
-          </div>
-        </div>
-        <div class="fgroup">
-          <div class="fgroup-head"><h3>Killboard</h3><p>Your guild’s kills and deaths arrive in a channel on their own, with both sides’ gear and what each one cost. You choose which guilds to follow and the minimum value to post.</p></div>
-          <div class="fgroup-body">
-            <figure class="killcard"><img src="/img/killcard.webp" alt="Kill card drawn by the bot: both sides’ gear, value, damage and inventory" width="914" height="530" loading="lazy" decoding="async" /><figcaption>Sample card, exactly as the bot posts it, in Spanish</figcaption></figure>
-            <dl class="flist">
-            <div><dt>Live killboard</dt><dd>Every kill and death of your guild with a card: both sides' gear, the estimated value in silver, what was in the bag and who did the most damage and healing.</dd></div>
-            <div><dt>Battles and weekly recap</dt><dd>From Master. In ZvZ, a single message that updates with kills, deaths, silver and top players. Every Monday, the weekly recap. Big kills are highlighted.</dd></div>
-            </dl>
-          </div>
-        </div>
-        <div class="fgroup">
-          <div class="fgroup-head"><h3>Regear</h3><p>Players request their regear and the bot checks the death for you. Your officers decide with the facts in front of them, without hunting for kills or asking for screenshots.</p></div>
-          <div class="fgroup-body">
-            <dl class="flist">
-            <div><dt>Request it</dt><dd>With the Regear button on the ping, once the run is on its way, or with <code>/regear</code>. The player needs a linked Albion character.</dd></div>
-            <div><dt>Death verified</dt><dd>MassUp finds the death on the killboard and checks that it falls within that run.</dd></div>
-            <div><dt>Compared with the build</dt><dd>It warns you if the lost gear didn’t match the role’s build or its swaps, or was below the tier the ping asked for.</dd></div>
-            <div><dt>Approve and deliver</dt><dd>Officers approve, reject and mark it as delivered with one button, in Discord or in the dashboard. From Master, it can also be paid in silver from the guild bank.</dd></div>
-            </dl>
-          </div>
-        </div>
-        <div class="fgroup">
-          <div class="fgroup-head"><h3>Manage</h3><p>Recruit, split and keep the books without leaving Discord: who joins, what they are owed and which role they get from their guild in Albion.</p></div>
-          <div class="fgroup-body">
-            <dl class="flist">
-            <div><dt>Recruitment tickets</dt><dd>A button panel opens a private channel with the applicant and your recruiters. Accepting gives them their roles and sets their nickname to their character's name.</dd></div>
-            <div><dt>Albion player card</dt><dd>When someone applies, MassUp posts their stats: PvP, PvE by zone, gathering and previous guilds. Also with <code>/stats</code>.</dd></div>
-            <div><dt>Guild bank</dt><dd>Every member sees their silver and their loot, with a leaderboard. Silver is withdrawn from the treasury and loot is paid with items. They request withdrawals a banker confirms, send silver to others and the guild keeps its treasury. From Master: regears paid in silver.</dd></div>
-            <div><dt>Linked Albion account</dt><dd>Each member links their character and the bot gives them their guild or alliance roles, and removes them if they leave.</dd></div>
-            </dl>
-          </div>
         </div>
       </div>
     </section>
@@ -323,6 +494,7 @@
             <div class="price">$0</div>
             <p class="price-note">Forever, no card needed</p>
             <ul class="limits"><li><b>2</b> open pings at once</li><li><b>3</b> content types</li><li><b>1</b> guild on the killboard</li></ul>
+            
             <a class="plan-cta" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord</a>
           </div>
           <div class="plan tier-adept">
@@ -330,6 +502,7 @@
             <div class="price">US$2.99 <small>/ month</small></div>
             <dl class="terms"><div><dt>3 months</dt><dd>US$7.49</dd></div><div><dt>12 months</dt><dd>US$24.99</dd></div></dl>
             <ul class="limits"><li><b>5</b> open pings at once</li><li><b>8</b> content types</li><li><b>1</b> guild on the killboard</li></ul>
+            
             <a class="plan-cta" href="https://panel.massup.shop/?lang=en">Choose Adept</a>
           </div>
           <div class="plan tier-master featured">
@@ -345,14 +518,16 @@
             <div class="price">US$9.99 <small>/ month</small></div>
             <dl class="terms"><div><dt>3 months</dt><dd>US$24.99</dd></div><div><dt>12 months</dt><dd>US$84.99</dd></div></dl>
             <ul class="limits"><li><b>25</b> open pings at once</li><li><b>25</b> content types</li><li><b>6</b> guilds on the killboard</li></ul>
+            
             <a class="plan-cta" href="https://panel.massup.shop/?lang=en">Choose Elder</a>
           </div>
         </div>
         <p class="plans-note">One-time payment with any debit or credit card; in Colombia you can also pay in pesos with Mercado Pago. No auto-renewal. If you switch plans, your remaining days are converted by their value.</p>
-        <h3 class="cmp-title" id="cmp">Compare plans</h3>
-        <table class="cmp" role="table" aria-labelledby="cmp">
-          <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col"><span class="sr-only">Feature</span></th><th role="columnheader" scope="col">Apprentice</th><th role="columnheader" scope="col">Adept</th><th role="columnheader" scope="col">Master</th><th role="columnheader" scope="col">Elder</th></tr></thead>
-          <tbody role="rowgroup">
+        <details class="cmp-box">
+          <summary>Compare plans</summary>
+          <table class="cmp" role="table">
+            <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col"><span class="sr-only">Feature</span></th><th role="columnheader" scope="col">Apprentice</th><th role="columnheader" scope="col">Adept</th><th role="columnheader" scope="col">Master</th><th role="columnheader" scope="col">Elder</th></tr></thead>
+            <tbody role="rowgroup">
               <tr class="cmp-group" role="row"><th role="rowheader" scope="rowgroup" colspan="5">Pings and alerts</th></tr>
               <tr role="row"><th role="rowheader" scope="row">Open pings at once</th><td role="cell">2</td><td role="cell">5</td><td role="cell">15</td><td role="cell">25</td></tr>
               <tr role="row"><th role="rowheader" scope="row">Content types (Albion has 16)</th><td role="cell">3</td><td role="cell">8</td><td role="cell">16</td><td role="cell">25</td></tr>
@@ -364,16 +539,16 @@
               <tr role="row"><th role="rowheader" scope="row">One-click saved alerts</th><td role="cell">2</td><td role="cell">5</td><td role="cell">15</td><td role="cell">25</td></tr>
               <tr role="row"><th role="rowheader" scope="row">Posting channel for alerts</th><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td></tr>
               <tr role="row"><th role="rowheader" scope="row">A separate channel per alert type</th><td role="cell"><span class="no"><span aria-hidden="true">–</span><span class="sr-only">No</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td></tr>
-          </tbody>
-          <tbody role="rowgroup">
+            </tbody>
+            <tbody role="rowgroup">
               <tr class="cmp-group" role="row"><th role="rowheader" scope="rowgroup" colspan="5">Branding and points</th></tr>
               <tr role="row"><th role="rowheader" scope="row">Your server icon on the banner</th><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td></tr>
               <tr role="row"><th role="rowheader" scope="row">Your guild’s logo, name, tag, motto and color</th><td role="cell"><span class="no"><span aria-hidden="true">–</span><span class="sr-only">No</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td></tr>
               <tr role="row"><th role="rowheader" scope="row">No “Made with MassUp” footer</th><td role="cell"><span class="no"><span aria-hidden="true">–</span><span class="sr-only">No</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td></tr>
               <tr role="row"><th role="rowheader" scope="row">Points leaderboard</th><td role="cell">Top 10</td><td role="cell">Top 15</td><td role="cell">Top 25</td><td role="cell">Top 25</td></tr>
               <tr role="row"><th role="rowheader" scope="row">Seasons with a podium and manual adjustments</th><td role="cell"><span class="no"><span aria-hidden="true">–</span><span class="sr-only">No</span></span></td><td role="cell"><span class="no"><span aria-hidden="true">–</span><span class="sr-only">No</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td></tr>
-          </tbody>
-          <tbody role="rowgroup">
+            </tbody>
+            <tbody role="rowgroup">
               <tr class="cmp-group" role="row"><th role="rowheader" scope="rowgroup" colspan="5">Killboard and regear</th></tr>
               <tr role="row"><th role="rowheader" scope="row">Guilds on the killboard</th><td role="cell">1</td><td role="cell">1</td><td role="cell">3</td><td role="cell">6</td></tr>
               <tr role="row"><th role="rowheader" scope="row">Card for every kill: gear, value, inventory and damage</th><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td></tr>
@@ -382,16 +557,16 @@
               <tr role="row"><th role="rowheader" scope="row">Regear verified on the killboard</th><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td></tr>
               <tr role="row"><th role="rowheader" scope="row">Regear history</th><td role="cell">7 days</td><td role="cell">90 days</td><td role="cell">All</td><td role="cell">All</td></tr>
               <tr role="row"><th role="rowheader" scope="row">Regear: CSV and DM notifications</th><td role="cell"><span class="no"><span aria-hidden="true">–</span><span class="sr-only">No</span></span></td><td role="cell"><span class="no"><span aria-hidden="true">–</span><span class="sr-only">No</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td></tr>
-          </tbody>
-          <tbody role="rowgroup">
+            </tbody>
+            <tbody role="rowgroup">
               <tr class="cmp-group" role="row"><th role="rowheader" scope="rowgroup" colspan="5">Loot and bank</th></tr>
               <tr role="row"><th role="rowheader" scope="row">Even loot split</th><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td></tr>
               <tr role="row"><th role="rowheader" scope="row">Loot logger import and CSV</th><td role="cell"><span class="no"><span aria-hidden="true">–</span><span class="sr-only">No</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td></tr>
               <tr role="row"><th role="rowheader" scope="row">Loot history</th><td role="cell">7 days</td><td role="cell">All</td><td role="cell">All</td><td role="cell">All</td></tr>
               <tr role="row"><th role="rowheader" scope="row">Bank history</th><td role="cell">7 days</td><td role="cell">90 days</td><td role="cell">All</td><td role="cell">All</td></tr>
               <tr role="row"><th role="rowheader" scope="row">Bank: regears paid in silver, loot fee to the treasury and CSV</th><td role="cell"><span class="no"><span aria-hidden="true">–</span><span class="sr-only">No</span></span></td><td role="cell"><span class="no"><span aria-hidden="true">–</span><span class="sr-only">No</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td></tr>
-          </tbody>
-          <tbody role="rowgroup">
+            </tbody>
+            <tbody role="rowgroup">
               <tr class="cmp-group" role="row"><th role="rowheader" scope="rowgroup" colspan="5">Recruitment and roles</th></tr>
               <tr role="row"><th role="rowheader" scope="row">Ticket types</th><td role="cell">2</td><td role="cell">5</td><td role="cell">10</td><td role="cell">15</td></tr>
               <tr role="row"><th role="rowheader" scope="row">Ticket panels</th><td role="cell">1</td><td role="cell">2</td><td role="cell">5</td><td role="cell">10</td></tr>
@@ -399,8 +574,9 @@
               <tr role="row"><th role="rowheader" scope="row">Previous guilds on the card and formatted transcripts</th><td role="cell"><span class="no"><span aria-hidden="true">–</span><span class="sr-only">No</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td><td role="cell"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="sr-only">Yes</span></span></td></tr>
               <tr role="row"><th role="rowheader" scope="row">Albion role rules</th><td role="cell">1</td><td role="cell">2</td><td role="cell">5</td><td role="cell">10</td></tr>
               <tr role="row"><th role="rowheader" scope="row">Role check</th><td role="cell">Daily</td><td role="cell">Every 6 h</td><td role="cell">Hourly</td><td role="cell">Hourly</td></tr>
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </details>
       </div>
     </section>
 
@@ -410,7 +586,8 @@
         <div class="faq">
           <details>
             <summary>Is the bot available in English?</summary>
-            <p>Partly: the dashboard is in English, and the command descriptions show up in English if your Discord is in English, but command names and the bot's messages are still in Spanish. Content names, roles and builds are yours to write, so your pings can be in English. Questions? Ask us on the support server.</p></details>
+            <p>Partly: the dashboard is in English, and the command descriptions show up in English if your Discord is in English, but command names and the bot's messages are still in Spanish. Content names, roles and builds are yours to write, so your pings can be in English. Questions? Ask us on the support server.</p>
+          </details>
           <details>
             <summary>What permissions does the bot need?</summary>
             <p>View and send messages, embed links and attach files (for the ping and its image), create and manage threads (builds thread), manage channels (temporary voice) and mention roles (to notify each content's role). It does not ask for Administrator.</p>
@@ -440,7 +617,6 @@
     </section>
 
     <section class="cta">
-      <svg class="horn" viewBox="0 0 1200 1200" aria-hidden="true"><circle cx="600" cy="600" r="300"/><circle cx="600" cy="600" r="390"/><circle cx="600" cy="600" r="488"/><circle cx="600" cy="600" r="594"/></svg>
       <div class="container">
         <h2>Call your guild</h2>
         <p>Add MassUp to your server and post your first ping today.</p>
@@ -448,6 +624,7 @@
           <a class="f-btn" href="https://discord.com/oauth2/authorize?client_id=1567335010954907720&amp;permissions=395539893264&amp;integration_type=0&amp;scope=bot+applications.commands">Add to Discord</a>
           <a class="f-ghost" href="https://discord.gg/PwePmR8gak">Support server</a>
         </div>
+        <div class="mates" aria-hidden="true"><svg class="horn" viewBox="0 0 1200 1200" aria-hidden="true"><circle cx="600" cy="600" r="150"/><circle cx="600" cy="600" r="270"/><circle cx="600" cy="600" r="410"/><circle cx="600" cy="600" r="570"/></svg><div class="mate on" data-role="0"><svg aria-hidden="true"><use href="#mate-0"/></svg><span></span></div><div class="mate on" data-role="0"><svg aria-hidden="true"><use href="#mate-0"/></svg><span></span></div><div class="mate on" data-role="1"><svg aria-hidden="true"><use href="#mate-1"/></svg><span></span></div><div class="mate on" data-role="2"><svg aria-hidden="true"><use href="#mate-2"/></svg><span></span></div><div class="mate on" data-role="3"><svg aria-hidden="true"><use href="#mate-3"/></svg><span></span></div><div class="mate on" data-role="3"><svg aria-hidden="true"><use href="#mate-3"/></svg><span></span></div><div class="mate on" data-role="3"><svg aria-hidden="true"><use href="#mate-3"/></svg><span></span></div></div>
       </div>
     </section>
   </main>

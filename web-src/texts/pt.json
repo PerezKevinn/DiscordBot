@@ -1,0 +1,1005 @@
+{
+  "lang": "pt-BR",
+  "number": "pt-BR",
+  "meta": {
+    "title": "MassUp · Bot de Discord para guildas de Albion Online",
+    "description": "Bot de Discord para guildas de Albion Online: pings de conteúdo com roster por função, aviso ao cargo de cada atividade, canal de voz temporário, killboard com o valor de cada kill, resumos de batalha, regear e tickets de recrutamento com a ficha do Albion.",
+    "ogDescription": "Gank, dungeons em grupo, baús, guerra de facções, ZvZ e mais: pings de conteúdo com roster por função para o seu servidor de Discord.",
+    "imageAlt": "MassUp, bot de Discord para guildas de Albion Online",
+    "locale": "pt_BR",
+    "category": "Bot de Discord"
+  },
+  "paths": {
+    "home": "/pt",
+    "commands": "/pt/comandos",
+    "privacy": "/pt/privacidade",
+    "terms": "/pt/termos"
+  },
+  "anchors": {
+    "features": "recursos",
+    "reviews": "avaliacoes",
+    "start": "como-comecar",
+    "plans": "planos",
+    "faq": "faq"
+  },
+  "nav": {
+    "sections": "Seções",
+    "features": "Recursos",
+    "reviews": "Avaliações",
+    "start": "Como começar",
+    "plans": "Planos",
+    "faq": "Perguntas",
+    "commands": "Comandos",
+    "panel": "Painel",
+    "language": "Idioma",
+    "menu": "Menu",
+    "home": "Início",
+    "privacy": "Privacidade",
+    "terms": "Termos",
+    "support": "Suporte",
+    "supportServer": "Servidor de suporte",
+    "add": "Adicionar ao Discord"
+  },
+  "hero": {
+    "lines": [
+      "Crie o ping",
+      "e encha a party"
+    ],
+    "lead": "O MassUp é o bot de Discord para guildas de Albion Online. Sua galera se inscreve na função, o bot avisa o cargo certo, abre voz e tópico de builds e limpa tudo no final.",
+    "panel": "Abrir o painel",
+    "trust": "Grátis e sem permissão de administrador. Pings em português com /idioma",
+    "party": "A party do exemplo: cada jogador que se inscreve no ping aparece aqui"
+  },
+  "ping": {
+    "alt": "Exemplo de um ping do MassUp no Discord: gank nas Estradas de Avalon com 4 de 7 jogadores inscritos",
+    "channel": "pings-gank",
+    "when": "hoje às 20:45",
+    "role": "@Gank",
+    "author": "Sua guilda [TAG] • Gank nas Estradas de Avalon",
+    "title": "Gank nas Estradas de Avalon",
+    "state": "Aberto, entre na sua função",
+    "data": [
+      [
+        "Saída",
+        "21:00 · em 15 minutos"
+      ],
+      [
+        "Mass em",
+        "Brecilien / Portal das Estradas"
+      ],
+      [
+        "IP / Build",
+        "Equivalente T7 / T8"
+      ]
+    ],
+    "grail": "Graal",
+    "free": "vaga",
+    "frees": "vagas",
+    "pick": "Escolha sua função",
+    "weapon": "Minha arma / IP",
+    "leave": "Sair",
+    "hint": "Experimente: escolha uma função e veja a party encher",
+    "reset": "Recomeçar",
+    "weaponTitle": "Arma e IP",
+    "weaponAsk": "Qual arma e IP você leva?",
+    "weaponEg": "Ex: Íncubo 1500 IP",
+    "cancel": "Cancelar",
+    "send": "Enviar",
+    "buildsLabel": "Builds da party",
+    "buildsAlt": "Card de builds desenhado pelo bot, com o equipamento de cada função",
+    "buildsNote": "Card de exemplo, como o bot publica, em espanhol",
+    "close": "Fechar"
+  },
+  "reviews": {
+    "title": "O que diz quem já usa",
+    "one": "avaliação",
+    "many": "avaliações",
+    "on": "no top.gg",
+    "stars": "{n} de 5 estrelas",
+    "read": "Ler no top.gg",
+    "rate": "Avaliar o MassUp"
+  },
+  "demo": {
+    "title": "Entre no Discord de uma guilda com o MassUp",
+    "lead": "Toque nos canais e clique nos botões para ver o que o bot faz em cada momento. É uma demonstração com dados de exemplo, traduzida para o português.",
+    "server": "Sua guilda",
+    "channels": "Canais do servidor de exemplo",
+    "text": "Canais de texto",
+    "voice": "Canais de voz",
+    "noVoice": "Nenhum canal de voz aberto",
+    "private": "Canal privado",
+    "news": "Novidades",
+    "tryIt": "Experimente",
+    "done": "feito",
+    "next": "Próximo:",
+    "onlyYou": "Só você vê isto",
+    "pings": {
+      "ch": "pings",
+      "title": "Ping",
+      "cmd": "/ping",
+      "text": "O Caller escolhe o conteúdo, a hora e quem avisar. O bot publica o ping, abre a voz e o tópico de builds, e apaga tudo no final.",
+      "tasks": [
+        "Escolha um conteúdo e publique o ping",
+        "Chame todos para a voz",
+        "Marque a saída como a caminho",
+        "Feche com GG"
+      ],
+      "wizard": "Novo ping",
+      "content": "Conteúdo",
+      "time": "Saída (UTC)",
+      "notify": "Avisar",
+      "notifyRole": "O cargo",
+      "notifyNone": "Ninguém",
+      "comp": "Comp",
+      "party": "Party de {n}",
+      "publish": "Publicar ping",
+      "meet": "Mass em",
+      "gear": "IP / Build",
+      "open": "Aberto, entre na sua função",
+      "onway": "A caminho",
+      "closed": "Encerrado",
+      "mando": "Controle do Caller",
+      "bVoice": "Pra voz!",
+      "bGo": "A caminho",
+      "bGG": "GG",
+      "again": "Criar outro ping",
+      "split": "Distribuir o loot",
+      "thread": "Builds e swaps",
+      "contents": [
+        {
+          "zone": "blue",
+          "zoneName": "Zona azul",
+          "name": "Masmorra em grupo",
+          "voice": "Masmorra em grupo",
+          "role": "@Masmorras",
+          "meet": "Brecilien / Cidade real / Portal",
+          "gear": "Equivalente T7 + swap PvP",
+          "roles": [
+            [
+              "Tank",
+              1
+            ],
+            [
+              "Healer",
+              1
+            ],
+            [
+              "Support",
+              1
+            ],
+            [
+              "DPS AoE",
+              5
+            ]
+          ]
+        },
+        {
+          "zone": "red",
+          "zoneName": "Zona vermelha",
+          "name": "Hellgate 5v5",
+          "voice": "Hellgate 5v5",
+          "role": "@Hellgate",
+          "meet": "Cidade real / Portal",
+          "gear": "Equipamento combinado",
+          "roles": [
+            [
+              "Tank",
+              1
+            ],
+            [
+              "Healer",
+              1
+            ],
+            [
+              "Support",
+              1
+            ],
+            [
+              "DPS",
+              2
+            ]
+          ]
+        },
+        {
+          "zone": "black",
+          "zoneName": "Zona preta",
+          "name": "Gank em Avalon",
+          "voice": "Gank em Avalon",
+          "role": "@Gank",
+          "meet": "Brecilien / Portal das Estradas",
+          "gear": "Equivalente T7 / T8",
+          "roles": [
+            [
+              "Stopper",
+              2
+            ],
+            [
+              "Healer",
+              1
+            ],
+            [
+              "Graal",
+              1
+            ],
+            [
+              "DPS",
+              3
+            ]
+          ]
+        },
+        {
+          "zone": "black",
+          "zoneName": "Zona preta",
+          "name": "ZvZ / CTA",
+          "voice": "ZvZ / CTA",
+          "role": "@CTA",
+          "meet": "HO / Cidade real",
+          "gear": "Equivalente T8 + OC",
+          "roles": [
+            [
+              "Tank",
+              3
+            ],
+            [
+              "Healer",
+              4
+            ],
+            [
+              "Support",
+              3
+            ],
+            [
+              "DPS Melee",
+              5
+            ],
+            [
+              "DPS Ranged",
+              5
+            ]
+          ]
+        }
+      ],
+      "say": {
+        "start": "Você é o Caller. Escolha o conteúdo de hoje e publique.",
+        "published": "O MassUp avisou {who} e criou a voz temporária e o tópico de builds. Veja na lista de canais.",
+        "publishedNone": "O MassUp publicou sem avisar ninguém, e criou a voz temporária e o tópico de builds. Veja na lista de canais.",
+        "full": "Party completa. Quem chegar agora vai direto para a reserva.",
+        "voice": "O MassUp mencionou todos os inscritos no tópico, e eles já estão entrando na voz.",
+        "go": "A saída está a caminho. A partir de agora, quem morrer pode pedir o regear pelo ping.",
+        "gg": "O MassUp apagou a voz e o tópico. Agora é hora de distribuir o loot."
+      }
+    },
+    "killboard": {
+      "ch": "killboard",
+      "title": "Killboard",
+      "cmd": "",
+      "text": "As kills e mortes da sua guilda chegam sozinhas ao canal, com o equipamento dos dois lados e quanto custou cada uma. Você decide a partir de que valor publicar.",
+      "tasks": [
+        "Descubra o que o card mostra",
+        "Mude o valor mínimo"
+      ],
+      "note": "A partir do Mestre, as ZvZ viram uma única mensagem e toda segunda sai o resumo da semana.",
+      "alt": "Card de uma kill, desenhado pelo bot: equipamento dos dois lados, valor, dano e inventário",
+      "caption": "Card de exemplo, como o bot publica, em espanhol",
+      "spots": [
+        [
+          "Equipamento",
+          "O que os dois estavam usando, peça por peça, com tier e encantamento."
+        ],
+        [
+          "Valor",
+          "Quanto custou a morte em prata, segundo os preços do mercado da sua região."
+        ],
+        [
+          "Dano e cura",
+          "Quem fez o trabalho: o dano e a cura de cada participante."
+        ],
+        [
+          "Inventário",
+          "O que a vítima levava na bolsa e quanto valia."
+        ]
+      ],
+      "filter": "Publicar a partir de",
+      "all": "Todas",
+      "result": "{n} de {t} kills são publicadas",
+      "chart": "Valor em prata das últimas 8 kills do exemplo"
+    },
+    "regear": {
+      "ch": "regear",
+      "title": "Regear",
+      "cmd": "/regear",
+      "text": "O jogador pede o regear e o bot faz a conferência: procura a morte no killboard, vê se foi naquela saída e compara o equipamento com a build da função. Seus oficiais só decidem.",
+      "tasks": [
+        "Compare os dois pedidos",
+        "Aprove ou recuse um",
+        "Entregue um regear aprovado"
+      ],
+      "pick": "Pedidos",
+      "who": [
+        "Draven",
+        "Brann"
+      ],
+      "status": {
+        "pending": "Pendente",
+        "approved": "Aprovado",
+        "delivered": "Entregue",
+        "rejected": "Recusado"
+      },
+      "steps": [
+        "Pedido",
+        "Conferido",
+        "Aprovado",
+        "Entregue"
+      ],
+      "build": "Build da função",
+      "lost": "O que perdeu",
+      "slots": [
+        "Arma",
+        "Cabeça",
+        "Armadura",
+        "Botas",
+        "Capa",
+        "Montaria"
+      ],
+      "same": "confere",
+      "diff": "não confere",
+      "okay": "O equipamento confere com a build da função.",
+      "warn": "A armadura e as botas não são da build nem dos swaps.",
+      "died": "Morreu às {t}, durante a saída",
+      "begin": "Saída",
+      "end": "GG",
+      "approve": "Aprovar",
+      "reject": "Recusar",
+      "deliver": "Marcar como entregue",
+      "silver": "Pagar em prata",
+      "late": "Aprovar mesmo assim",
+      "say": {
+        "start": "Você é oficial. Veja cada pedido e decida.",
+        "approved": "Regear de {p} aprovado. Falta entregar.",
+        "rejected": "Regear de {p} recusado. O motivo fica anotado no pedido.",
+        "delivered": "Entregue. O histórico guarda quem aprovou e quem entregou.",
+        "silver": "1.850.000 de prata creditados no banco de {p}. Pagar em prata é um recurso do Mestre."
+      }
+    },
+    "loot": {
+      "ch": "loot",
+      "title": "Divisão de loot",
+      "cmd": "/loot repartir",
+      "text": "Ao fechar com GG, você escreve por quanto o loot foi vendido. O bot desconta a parte da guilda e o pagamento do vendedor, divide em partes iguais e controla quem já recebeu.",
+      "tasks": [
+        "Mude o total ou os descontos",
+        "Tire quem não foi",
+        "Publique a divisão e marque os pagamentos"
+      ],
+      "total": "Total vendido",
+      "tax": "Parte da guilda",
+      "seller": "Pagamento do vendedor",
+      "players": "Foram na saída",
+      "each": "para cada um",
+      "guild": "Guilda",
+      "vendor": "Vendedor",
+      "party": "Jogadores",
+      "publish": "Publicar divisão",
+      "edit": "Editar",
+      "pay": "Marcar pago",
+      "paid": "Pago",
+      "count": "{n} de {t} receberam",
+      "say": {
+        "start": "Mexa nos controles e veja a divisão mudar.",
+        "none": "Deixe pelo menos um jogador para dividir.",
+        "published": "Divisão publicada. Cada jogador vê o que tem a receber com /loot pendientes.",
+        "all": "Todos receberam. A divisão fica fechada no histórico."
+      }
+    },
+    "tickets": {
+      "ch": "recrutamento",
+      "title": "Recrutamento",
+      "cmd": "",
+      "text": "O candidato clica em um botão e abre um canal privado com seus recrutadores. O bot traz a ficha do Albion: PvP, PvE, coleta e guildas anteriores.",
+      "tasks": [
+        "Abra um ticket como candidato",
+        "Leia a ficha e aceite"
+      ],
+      "note": "As guildas anteriores aparecem na ficha a partir do Adepto.",
+      "panel": "Recrutamento aberto",
+      "panelText": "Clique no botão e diga o nome do seu personagem. Só os recrutadores vão ver você.",
+      "open": "Quero entrar",
+      "region": "América",
+      "noGuild": "Sem guilda",
+      "pve": "PvE",
+      "gather": "Coleta",
+      "kills": "Kills",
+      "deaths": "Mortes",
+      "ratio": "Ratio",
+      "pveRows": [
+        [
+          "Avalon",
+          41.2
+        ],
+        [
+          "Outlands",
+          28.7
+        ],
+        [
+          "Royal",
+          15.9
+        ],
+        [
+          "Mists",
+          10.5
+        ]
+      ],
+      "gatherRows": [
+        [
+          "Pele",
+          9.8
+        ],
+        [
+          "Fibra",
+          5.1
+        ],
+        [
+          "Minério",
+          3.7
+        ]
+      ],
+      "past": "Guildas anteriores",
+      "pastRows": [
+        [
+          "Los Errantes",
+          "mar 2026 – ago 2026"
+        ],
+        [
+          "Vieja Guardia",
+          "nov 2025 – fev 2026"
+        ]
+      ],
+      "accept": "Aceitar",
+      "reject": "Recusar",
+      "again": "Recomeçar",
+      "member": "Como fica no seu servidor",
+      "noRole": "Sem cargos",
+      "role": "@Membro",
+      "say": {
+        "start": "Você é um jogador que quer entrar na guilda.",
+        "opened": "O MassUp abriu um canal privado e trouxe a ficha do personagem. Agora você é o recrutador.",
+        "accepted": "O MassUp deu os cargos da guilda e colocou o nome do personagem como apelido.",
+        "rejected": "Pedido recusado. O jogador recebe um aviso no privado e o ticket pode ser fechado."
+      }
+    },
+    "routes": {
+      "ch": "rotas",
+      "title": "Rotas de Avalon",
+      "cmd": "/ruta buscar",
+      "text": "Sua guilda registra os portais das Estradas de Avalon e o bot calcula a rota com menos saltos, com a opção de evitar zonas vermelhas e pretas.",
+      "tasks": [
+        "Evite as zonas perigosas",
+        "Registre os portais"
+      ],
+      "from": "De {a} a {b}",
+      "avoid": "Evitar zonas vermelhas e pretas",
+      "portal": "Registrar os portais de Casitos-Alieam",
+      "map": "Mapa com as rotas entre Thetford e Lymhurst",
+      "jumps": "saltos",
+      "legend": {
+        "city": "Cidade",
+        "yellow": "Zona amarela",
+        "red": "Zona vermelha",
+        "avalon": "Estradas de Avalon"
+      },
+      "say": {
+        "short": "O caminho mais curto cruza 6 zonas vermelhas.",
+        "safe": "Dois saltos a mais, e nenhuma zona vermelha ou preta.",
+        "portal": "Com os portais de Casitos-Alieam é metade dos saltos. Quando eles fecham, a rota expira sozinha."
+      }
+    }
+  },
+  "extras": {
+    "title": "E também cuida disto",
+    "items": [
+      [
+        "Banco da guilda",
+        "/banco",
+        "Cada membro vê sua prata e seu loot, e pede saques que um banqueiro confirma."
+      ],
+      [
+        "Conta do Albion vinculada",
+        "/vincular",
+        "O bot dá os cargos da sua guilda ou aliança, e tira de quem sai."
+      ],
+      [
+        "Ranking de pontos",
+        "/ranking",
+        "O Caller distribui pontos no fim de cada saída e dá para ver quem joga mais."
+      ],
+      [
+        "Relatório de um rival",
+        "/rival",
+        "Em que horários outra guilda joga, que armas usa e quem ela caça."
+      ],
+      [
+        "Alertas rápidos",
+        "/alerta",
+        "Avisos de um clique para @everyone, @here ou um cargo, com os textos que você salvar."
+      ],
+      [
+        "Rede de guildas",
+        "/red",
+        "Anúncios entre servidores: mercenários, alianças e recrutamento."
+      ],
+      [
+        "Comps com código",
+        "/compo",
+        "Compartilhe uma comp com as builds e outra guilda importa."
+      ],
+      [
+        "Ficha de um jogador",
+        "/stats",
+        "PvP, PvE e coleta de qualquer personagem do Albion."
+      ]
+    ],
+    "all": "Ver todos os comandos"
+  },
+  "zones": {
+    "title": "Para o conteúdo que a sua guilda realmente faz",
+    "lead": "Modelos prontos para usar. Cada servidor pode editar ou criar os seus.",
+    "items": [
+      {
+        "zone": "blue",
+        "name": "Zona azul",
+        "items": [
+          "Masmorra em grupo",
+          "Baús azuis",
+          "Coleta"
+        ]
+      },
+      {
+        "zone": "yellow",
+        "name": "Zona amarela",
+        "items": [
+          "Baús dourados",
+          "Rastreamento"
+        ]
+      },
+      {
+        "zone": "red",
+        "name": "Zona vermelha",
+        "items": [
+          "Guerra de facções",
+          "Hellgate 5v5"
+        ]
+      },
+      {
+        "zone": "black",
+        "name": "Zona preta",
+        "items": [
+          "Gank em grupo",
+          "Gank nas Estradas de Avalon",
+          "Masmorra avaloniana",
+          "ZvZ / CTA"
+        ]
+      }
+    ]
+  },
+  "steps": {
+    "title": "Três passos até o seu primeiro ping",
+    "items": [
+      [
+        "Adicione o MassUp",
+        "Convide para o seu servidor. Ele só pede as permissões de que precisa."
+      ],
+      [
+        "Configure no painel",
+        "Entre em <a href=\"https://panel.massup.shop/?lang=pt\">panel.massup.shop</a> com o Discord: escolha qual cargo cada conteúdo avisa, quem pode criar pings e as builds de cada função. O painel está disponível em português."
+      ],
+      [
+        "Crie seu primeiro ping",
+        "Digite <code>/ping</code> ou deixe o painel fixo com <code>/panel-ping</code> no canal dos Callers."
+      ]
+    ]
+  },
+  "plans": {
+    "title": "Comece grátis",
+    "lead": "O básico é sempre grátis. Os planos pagos são para guildas que querem a própria marca, mais espaço e as ferramentas avançadas.",
+    "items": [
+      {
+        "name": "Aprendiz",
+        "price": "$0",
+        "note": "Para sempre, sem cartão",
+        "terms": [],
+        "limits": [
+          "<b>2</b> pings abertos ao mesmo tempo",
+          "<b>3</b> tipos de conteúdo",
+          "<b>1</b> guilda no killboard"
+        ],
+        "cta": "Adicionar ao Discord",
+        "offer": {
+          "@type": "Offer",
+          "name": "Aprendiz",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "name": "Adepto",
+        "price": "US$2.99 <small>/ mês</small>",
+        "terms": [
+          [
+            "3 meses",
+            "US$7.49"
+          ],
+          [
+            "12 meses",
+            "US$24.99"
+          ]
+        ],
+        "limits": [
+          "<b>5</b> pings abertos ao mesmo tempo",
+          "<b>8</b> tipos de conteúdo",
+          "<b>1</b> guilda no killboard"
+        ],
+        "cta": "Escolher Adepto",
+        "offer": {
+          "@type": "Offer",
+          "name": "Adepto",
+          "price": "2.99",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "name": "Mestre",
+        "price": "US$5.99 <small>/ mês</small>",
+        "terms": [
+          [
+            "3 meses",
+            "US$14.99"
+          ],
+          [
+            "12 meses",
+            "US$49.99"
+          ]
+        ],
+        "limits": [
+          "<b>15</b> pings abertos ao mesmo tempo",
+          "<b>16</b> tipos de conteúdo",
+          "<b>3</b> guildas no killboard"
+        ],
+        "trial": "<strong>Teste grátis por 7 dias</strong> entrando no nosso <a href=\"https://discord.gg/PwePmR8gak\">servidor de suporte</a>",
+        "cta": "Ativar Mestre",
+        "offer": {
+          "@type": "Offer",
+          "name": "Mestre",
+          "price": "5.99",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "name": "Ancião",
+        "price": "US$9.99 <small>/ mês</small>",
+        "terms": [
+          [
+            "3 meses",
+            "US$24.99"
+          ],
+          [
+            "12 meses",
+            "US$84.99"
+          ]
+        ],
+        "limits": [
+          "<b>25</b> pings abertos ao mesmo tempo",
+          "<b>25</b> tipos de conteúdo",
+          "<b>6</b> guildas no killboard"
+        ],
+        "cta": "Escolher Ancião",
+        "offer": {
+          "@type": "Offer",
+          "name": "Ancião",
+          "price": "9.99",
+          "priceCurrency": "USD"
+        }
+      }
+    ],
+    "note": "Pagamento único com qualquer cartão de débito ou crédito; na Colômbia também dá para pagar em pesos com o Mercado Pago. Sem renovação automática. Se você mudar de plano, os dias que restam são convertidos pelo valor.",
+    "compare": "Compare os planos",
+    "feature": "Função",
+    "yes": "Sim",
+    "no": "Não",
+    "table": [
+      {
+        "name": "Pings e alertas",
+        "rows": [
+          [
+            "Pings abertos ao mesmo tempo",
+            "2",
+            "5",
+            "15",
+            "25"
+          ],
+          [
+            "Tipos de conteúdo (o Albion tem 16)",
+            "3",
+            "8",
+            "16",
+            "25"
+          ],
+          [
+            "Roster, banco, voz e tópico",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Aviso por cargo em cada conteúdo",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Rotas pelas Estradas de Avalon com <code>/ruta</code>",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Painel de Callers e alertas do seu jeito",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Painel de Callers com cor, imagem e emojis próprios",
+            false,
+            true,
+            true,
+            true
+          ],
+          [
+            "Alertas salvos de um clique",
+            "2",
+            "5",
+            "15",
+            "25"
+          ],
+          [
+            "Canal de publicação dos alertas",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Um canal próprio por tipo de alerta",
+            false,
+            true,
+            true,
+            true
+          ]
+        ]
+      },
+      {
+        "name": "Marca e pontos",
+        "rows": [
+          [
+            "Ícone do seu servidor no banner",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Logo, nome, sigla, lema e cor da sua guilda",
+            false,
+            true,
+            true,
+            true
+          ],
+          [
+            "Sem “Criado com MassUp”",
+            false,
+            true,
+            true,
+            true
+          ],
+          [
+            "Ranking de pontos",
+            "Top 10",
+            "Top 15",
+            "Top 25",
+            "Top 25"
+          ],
+          [
+            "Temporadas com pódio e ajustes manuais",
+            false,
+            false,
+            true,
+            true
+          ]
+        ]
+      },
+      {
+        "name": "Killboard e regear",
+        "rows": [
+          [
+            "Guildas no killboard",
+            "1",
+            "1",
+            "3",
+            "6"
+          ],
+          [
+            "Card de cada kill: equipamento, valor, inventário e dano",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Kills em destaque com menção",
+            false,
+            false,
+            true,
+            true
+          ],
+          [
+            "Resumos de batalha e resumo semanal",
+            false,
+            false,
+            true,
+            true
+          ],
+          [
+            "Regear verificado no killboard",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Histórico de regear",
+            "7 dias",
+            "90 dias",
+            "Tudo",
+            "Tudo"
+          ],
+          [
+            "Regear: CSV e avisos no privado",
+            false,
+            false,
+            true,
+            true
+          ]
+        ]
+      },
+      {
+        "name": "Loot e banco",
+        "rows": [
+          [
+            "Divisão de loot em partes iguais",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Importar o log do loot logger e CSV",
+            false,
+            true,
+            true,
+            true
+          ],
+          [
+            "Histórico de loot",
+            "7 dias",
+            "Tudo",
+            "Tudo",
+            "Tudo"
+          ],
+          [
+            "Histórico do banco",
+            "7 dias",
+            "90 dias",
+            "Tudo",
+            "Tudo"
+          ],
+          [
+            "Banco: regears em prata, taxa do loot para a tesouraria e CSV",
+            false,
+            false,
+            true,
+            true
+          ]
+        ]
+      },
+      {
+        "name": "Recrutamento e cargos",
+        "rows": [
+          [
+            "Tipos de ticket",
+            "2",
+            "5",
+            "10",
+            "15"
+          ],
+          [
+            "Painéis de tickets",
+            "1",
+            "2",
+            "5",
+            "10"
+          ],
+          [
+            "Ficha do Albion em cada ticket",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Guildas anteriores na ficha e transcrição formatada",
+            false,
+            true,
+            true,
+            true
+          ],
+          [
+            "Regras de cargos do Albion",
+            "1",
+            "2",
+            "5",
+            "10"
+          ],
+          [
+            "Verificação de cargos",
+            "Diária",
+            "A cada 6 h",
+            "A cada hora",
+            "A cada hora"
+          ]
+        ]
+      }
+    ]
+  },
+  "faq": {
+    "title": "Perguntas frequentes",
+    "items": [
+      [
+        "O bot está disponível em português?",
+        "Em parte: com <code>/idioma</code>, os pings, o assistente do Caller e o painel de Callers saem em português. O painel também está em português, e as descrições dos comandos aparecem em português se o seu Discord estiver em português. Os nomes dos comandos e as respostas de outras funções, como loot, regear e tickets, ainda estão em espanhol. Os nomes dos conteúdos, funções e builds você escreve, então seus pings podem ficar em português. Dúvidas? Pergunte no servidor de suporte."
+      ],
+      [
+        "Quais permissões o bot precisa?",
+        "Ver e enviar mensagens, inserir links e anexar arquivos (para o ping e a imagem), criar e gerenciar tópicos (tópico de builds), gerenciar canais (voz temporária) e mencionar cargos (para avisar o cargo de cada conteúdo). Ele não pede Administrador."
+      ],
+      [
+        "Qualquer um pode criar pings?",
+        "Por padrão, sim. No painel (Ajustes → Rol de Caller) você escolhe um cargo e só essas pessoas (e os admins) podem criar pings. As menções @here e @everyone só ficam disponíveis para quem já tem essa permissão no Discord."
+      ],
+      [
+        "Posso mudar as funções e as comps?",
+        "Sim. Os admins editam conteúdos, comps e builds no <a href=\"https://panel.massup.shop/?lang=pt\">painel</a>, e cada Caller pode ajustar a comp de um ping antes de publicar."
+      ],
+      [
+        "O que acontece com os canais de voz que ele cria?",
+        "São apagados sozinhos: ao apertar GG ou Cancelar, quando a party deixa a voz vazia por 10 minutos ou, se ninguém entrou, 30 minutos depois do horário de saída."
+      ],
+      [
+        "De onde vem o valor de cada kill?",
+        "Dos preços de mercado que a comunidade coleta no <a href=\"https://www.albion-online-data.com\" target=\"_blank\" rel=\"noopener\">Albion Online Data Project</a>, para a sua região: a mediana do preço de venda nas cidades nos últimos 7 dias. É uma estimativa; alguns itens pouco negociados podem ficar sem preço."
+      ],
+      [
+        "Quais dados ele guarda?",
+        "Só o necessário para funcionar: as configurações do servidor e os pings (com quem se inscreveu) até 3 dias depois de fechados. Os detalhes estão na <a href=\"/pt/privacidade\">política de privacidade</a>."
+      ]
+    ]
+  },
+  "cta": {
+    "title": "Chame a sua guilda",
+    "text": "Adicione o MassUp ao seu servidor e crie seu primeiro ping hoje."
+  },
+  "disclaimer": "MassUp é um projeto independente e não é afiliado, patrocinado nem endossado pela Sandbox Interactive GmbH nem pela Discord Inc. Albion Online é uma marca da Sandbox Interactive GmbH."
+}

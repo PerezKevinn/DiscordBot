@@ -1,0 +1,1013 @@
+{
+  "lang": "es",
+  "number": "es-ES",
+  "meta": {
+    "title": "MassUp · Bot de Discord para gremios de Albion Online",
+    "description": "Bot de Discord para gremios de Albion Online: pings de contenido con roster por roles, aviso al rol de cada actividad, voz temporal, killboard con valor de cada kill, resúmenes de batalla, regear y tickets de reclutamiento con la ficha de Albion.",
+    "ogDescription": "Pings de Gankeo, Grupales, Azules, Facciones, ZvZ y más, con roster por roles, para tu servidor de Discord.",
+    "imageAlt": "MassUp, bot de Discord para gremios de Albion Online",
+    "locale": "es_ES",
+    "category": "Bot de Discord"
+  },
+  "paths": {
+    "home": "/",
+    "commands": "/comandos",
+    "privacy": "/privacidad",
+    "terms": "/terminos"
+  },
+  "anchors": {
+    "features": "funciones",
+    "reviews": "opiniones",
+    "start": "como-empezar",
+    "plans": "planes",
+    "faq": "faq"
+  },
+  "nav": {
+    "sections": "Secciones",
+    "features": "Funciones",
+    "reviews": "Opiniones",
+    "start": "Cómo empezar",
+    "plans": "Planes",
+    "faq": "Preguntas",
+    "commands": "Comandos",
+    "panel": "Panel",
+    "language": "Idioma",
+    "menu": "Menú",
+    "home": "Inicio",
+    "privacy": "Privacidad",
+    "terms": "Términos",
+    "support": "Soporte",
+    "supportServer": "Servidor de soporte",
+    "add": "Añadir a Discord"
+  },
+  "hero": {
+    "lines": [
+      "Tira el ping",
+      "y llena la party"
+    ],
+    "lead": "MassUp es el bot de Discord para gremios de Albion Online. Tu gente se anota en su rol, el bot avisa a quien toca, abre voz e hilo de builds y lo limpia todo al terminar.",
+    "panel": "Abrir el panel",
+    "trust": "Gratis y sin permisos de administrador",
+    "party": "La party del ejemplo: cada jugador que se anota en el ping aparece aquí"
+  },
+  "ping": {
+    "alt": "Ejemplo de un ping de MassUp en Discord: gankeo en Caminos de Avalon con 4 de 7 jugadores anotados",
+    "channel": "pings-gankeo",
+    "when": "hoy a las 20:45",
+    "role": "@Gankeo",
+    "author": "Tu gremio [TAG] • Gankeo en Caminos de Avalon",
+    "title": "Gankeo en Caminos de Avalon",
+    "state": "Abierto, anótate en tu rol",
+    "data": [
+      [
+        "Salida",
+        "21:00 · en 15 minutos"
+      ],
+      [
+        "Maseo en",
+        "Brecilien / Portal de Caminos"
+      ],
+      [
+        "IP / Build",
+        "Equivalente T7 / T8"
+      ]
+    ],
+    "grail": "Grial",
+    "free": "libre",
+    "frees": "libres",
+    "pick": "Elige tu rol",
+    "weapon": "Poner mi arma / IP",
+    "leave": "Bajarme",
+    "hint": "Pruébalo: elige un rol y mira cómo se llena la party",
+    "reset": "Empezar de nuevo",
+    "weaponTitle": "Arma e IP",
+    "weaponAsk": "¿Qué arma e IP llevas?",
+    "weaponEg": "Ej: Íncubo 1500 IP",
+    "cancel": "Cancelar",
+    "send": "Enviar",
+    "buildsLabel": "Builds de la party",
+    "buildsAlt": "Tarjeta de builds dibujada por el bot, con el equipo de cada rol",
+    "buildsNote": "Tarjeta de ejemplo, tal como la publica el bot",
+    "close": "Cerrar"
+  },
+  "reviews": {
+    "title": "Opiniones de quienes ya lo usan",
+    "one": "valoración",
+    "many": "valoraciones",
+    "on": "en top.gg",
+    "stars": "{n} de 5 estrellas",
+    "read": "Leer en top.gg",
+    "rate": "Valorar MassUp"
+  },
+  "demo": {
+    "title": "Entra al Discord de un gremio con MassUp",
+    "lead": "Toca los canales y pulsa los botones para ver qué hace el bot en cada momento. Es una demostración con datos de ejemplo.",
+    "server": "Tu gremio",
+    "channels": "Canales del servidor de ejemplo",
+    "text": "Canales de texto",
+    "voice": "Canales de voz",
+    "noVoice": "Ninguna voz abierta",
+    "private": "Canal privado",
+    "news": "Novedades",
+    "tryIt": "Prueba esto",
+    "done": "hecho",
+    "next": "Siguiente:",
+    "onlyYou": "Solo tú ves esto",
+    "pings": {
+      "ch": "pings",
+      "title": "Ping",
+      "cmd": "/ping",
+      "text": "El Caller elige contenido, hora y a quién avisar. El bot publica el ping, abre la voz y el hilo de builds, y lo borra todo al terminar.",
+      "tasks": [
+        "Elige un contenido y publica el ping",
+        "Llama a todos a voz",
+        "Pon la salida en ruta",
+        "Cierra con GG"
+      ],
+      "wizard": "Nuevo ping",
+      "content": "Contenido",
+      "time": "Salida (UTC)",
+      "notify": "Avisar a",
+      "notifyRole": "Su rol",
+      "notifyNone": "Nadie",
+      "comp": "Compo",
+      "party": "Party de {n}",
+      "publish": "Publicar ping",
+      "meet": "Maseo en",
+      "gear": "IP / Build",
+      "open": "Abierto, anótate en tu rol",
+      "onway": "En ruta",
+      "closed": "Terminado",
+      "mando": "Mando del Caller",
+      "bVoice": "¡A voz!",
+      "bGo": "En ruta",
+      "bGG": "GG",
+      "again": "Tirar otro ping",
+      "split": "Repartir el loot",
+      "thread": "Builds y swaps",
+      "contents": [
+        {
+          "zone": "blue",
+          "zoneName": "Zona azul",
+          "name": "Mazmorra grupal",
+          "voice": "Mazmorra grupal",
+          "role": "@Grupales",
+          "meet": "Brecilien / Ciudad real / Portal",
+          "gear": "Equivalente T7 + swap PvP",
+          "roles": [
+            [
+              "Tank",
+              1
+            ],
+            [
+              "Healer",
+              1
+            ],
+            [
+              "Support",
+              1
+            ],
+            [
+              "DPS AoE",
+              5
+            ]
+          ]
+        },
+        {
+          "zone": "red",
+          "zoneName": "Zona roja",
+          "name": "Hellgate 5v5",
+          "voice": "Hellgate 5v5",
+          "role": "@Hellgate",
+          "meet": "Ciudad real / Portal",
+          "gear": "Equipo acordado",
+          "roles": [
+            [
+              "Tank",
+              1
+            ],
+            [
+              "Healer",
+              1
+            ],
+            [
+              "Support",
+              1
+            ],
+            [
+              "DPS",
+              2
+            ]
+          ]
+        },
+        {
+          "zone": "black",
+          "zoneName": "Zona negra",
+          "name": "Gankeo en Avalon",
+          "voice": "Gankeo en Avalon",
+          "role": "@Gankeo",
+          "meet": "Brecilien / Portal de Caminos",
+          "gear": "Equivalente T7 / T8",
+          "roles": [
+            [
+              "Stopper",
+              2
+            ],
+            [
+              "Healer",
+              1
+            ],
+            [
+              "Grial",
+              1
+            ],
+            [
+              "DPS",
+              3
+            ]
+          ]
+        },
+        {
+          "zone": "black",
+          "zoneName": "Zona negra",
+          "name": "ZvZ / CTA",
+          "voice": "ZvZ / CTA",
+          "role": "@CTA",
+          "meet": "HO / Ciudad real",
+          "gear": "Equivalente T8 + OC",
+          "roles": [
+            [
+              "Tank",
+              3
+            ],
+            [
+              "Healer",
+              4
+            ],
+            [
+              "Support",
+              3
+            ],
+            [
+              "DPS Mele",
+              5
+            ],
+            [
+              "DPS Ranged",
+              5
+            ]
+          ]
+        }
+      ],
+      "say": {
+        "start": "Eres el Caller. Elige qué sale hoy y publica.",
+        "published": "MassUp avisó a {who} y creó la voz temporal y el hilo de builds. Míralos en la lista de canales.",
+        "publishedNone": "MassUp publicó sin avisar a nadie, y creó la voz temporal y el hilo de builds. Míralos en la lista de canales.",
+        "full": "Party completa. Quien llegue ahora va directo a la banca.",
+        "voice": "MassUp mencionó a todos los anotados en el hilo, y ya están entrando a la voz.",
+        "go": "La salida está en ruta. Desde ahora, quien muera puede pedir su regear desde el ping.",
+        "gg": "MassUp borró la voz y el hilo. Ahora toca repartir el loot."
+      }
+    },
+    "killboard": {
+      "ch": "killboard",
+      "title": "Killboard",
+      "cmd": "",
+      "text": "Las kills y muertes de tu gremio llegan solas al canal, con el equipo de los dos lados y lo que costó cada una. Tú decides desde qué valor se publican.",
+      "tasks": [
+        "Descubre qué enseña la tarjeta",
+        "Cambia el valor mínimo"
+      ],
+      "note": "Desde Maestro, las ZvZ se resumen en un solo mensaje y cada lunes sale el resumen de la semana.",
+      "alt": "Tarjeta de una kill, dibujada por el bot: equipo de los dos lados, valor, daño e inventario",
+      "caption": "Tarjeta de ejemplo, tal como la publica el bot",
+      "spots": [
+        [
+          "Equipo",
+          "Lo que llevaban puesto los dos, pieza por pieza, con su tier y su encantamiento."
+        ],
+        [
+          "Valor",
+          "Lo que costó la muerte en plata, según los precios del mercado de tu región."
+        ],
+        [
+          "Daño y curación",
+          "Quién hizo el trabajo: el daño y la curación de cada participante."
+        ],
+        [
+          "Inventario",
+          "Lo que la víctima llevaba en la bolsa y cuánto valía."
+        ]
+      ],
+      "filter": "Publicar desde",
+      "all": "Todas",
+      "result": "Se publican {n} de {t} kills",
+      "chart": "Valor en plata de las últimas 8 kills del ejemplo"
+    },
+    "regear": {
+      "ch": "regear",
+      "title": "Regear",
+      "cmd": "/regear",
+      "text": "El jugador pide su regear y el bot hace la comprobación: busca la muerte en el killboard, mira que fuera en esa salida y compara el equipo con la build de su rol. Tus oficiales solo deciden.",
+      "tasks": [
+        "Compara las dos solicitudes",
+        "Aprueba o rechaza una",
+        "Entrega un regear aprobado"
+      ],
+      "pick": "Solicitudes",
+      "who": [
+        "Draven",
+        "Brann"
+      ],
+      "status": {
+        "pending": "Pendiente",
+        "approved": "Aprobado",
+        "delivered": "Entregado",
+        "rejected": "Rechazado"
+      },
+      "steps": [
+        "Pedido",
+        "Comprobado",
+        "Aprobado",
+        "Entregado"
+      ],
+      "build": "Build de su rol",
+      "lost": "Lo que perdió",
+      "slots": [
+        "Arma",
+        "Cabeza",
+        "Armadura",
+        "Botas",
+        "Capa",
+        "Montura"
+      ],
+      "same": "coincide",
+      "diff": "no coincide",
+      "okay": "El equipo coincide con la build del rol.",
+      "warn": "La armadura y las botas no son de la build ni de sus swaps.",
+      "died": "Murió a las {t}, dentro de la salida",
+      "begin": "Salida",
+      "end": "GG",
+      "approve": "Aprobar",
+      "reject": "Rechazar",
+      "deliver": "Marcar entregado",
+      "silver": "Pagar en plata",
+      "late": "Aprobar al final",
+      "say": {
+        "start": "Eres oficial. Mira cada solicitud y decide.",
+        "approved": "Regear de {p} aprobado. Falta entregárselo.",
+        "rejected": "Regear de {p} rechazado. El motivo queda anotado en la solicitud.",
+        "delivered": "Entregado. Queda en el historial con quién lo aprobó y quién lo entregó.",
+        "silver": "1.850.000 de plata abonados al banco de {p}. Pagar en plata es una función de Maestro."
+      }
+    },
+    "loot": {
+      "ch": "loot",
+      "title": "Reparto de loot",
+      "cmd": "/loot repartir",
+      "text": "Al cerrar con GG, escribes lo que se vendió. El bot descuenta el recargo del gremio y el pago al vendedor, reparte a partes iguales y lleva la cuenta de quién ha cobrado.",
+      "tasks": [
+        "Cambia el total o los descuentos",
+        "Quita a quien no fue",
+        "Publica el reparto y marca los pagos"
+      ],
+      "total": "Total vendido",
+      "tax": "Recargo del gremio",
+      "seller": "Pago al vendedor",
+      "players": "Fueron a la salida",
+      "each": "para cada uno",
+      "guild": "Gremio",
+      "vendor": "Vendedor",
+      "party": "Jugadores",
+      "publish": "Publicar reparto",
+      "edit": "Editar",
+      "pay": "Marcar pago",
+      "paid": "Pagado",
+      "count": "Han cobrado {n} de {t}",
+      "say": {
+        "start": "Mueve los controles y mira cómo cambia el reparto.",
+        "none": "Deja al menos a un jugador para repartir.",
+        "published": "Reparto publicado. Cada jugador ve lo que se le debe con /loot pendientes.",
+        "all": "Todos han cobrado. El reparto queda cerrado en el historial."
+      }
+    },
+    "tickets": {
+      "ch": "reclutamiento",
+      "title": "Reclutamiento",
+      "cmd": "",
+      "text": "El aspirante pulsa un botón y se abre un canal privado con tus reclutadores. El bot trae su ficha de Albion: PvP, PvE, recolección y gremios anteriores.",
+      "tasks": [
+        "Abre un ticket como aspirante",
+        "Lee su ficha y acéptalo"
+      ],
+      "note": "Los gremios anteriores salen en la ficha desde Adepto.",
+      "panel": "Reclutamiento abierto",
+      "panelText": "Pulsa el botón y dinos cómo se llama tu personaje. Solo te verán los reclutadores.",
+      "open": "Quiero entrar",
+      "region": "América",
+      "noGuild": "Sin gremio",
+      "pve": "PvE",
+      "gather": "Recolección",
+      "kills": "Kills",
+      "deaths": "Muertes",
+      "ratio": "Ratio",
+      "pveRows": [
+        [
+          "Avalon",
+          41.2
+        ],
+        [
+          "Outlands",
+          28.7
+        ],
+        [
+          "Royal",
+          15.9
+        ],
+        [
+          "Mists",
+          10.5
+        ]
+      ],
+      "gatherRows": [
+        [
+          "Piel",
+          9.8
+        ],
+        [
+          "Fibra",
+          5.1
+        ],
+        [
+          "Mineral",
+          3.7
+        ]
+      ],
+      "past": "Gremios anteriores",
+      "pastRows": [
+        [
+          "Los Errantes",
+          "mar 2026 – ago 2026"
+        ],
+        [
+          "Vieja Guardia",
+          "nov 2025 – feb 2026"
+        ]
+      ],
+      "accept": "Aceptar",
+      "reject": "Rechazar",
+      "again": "Empezar de nuevo",
+      "member": "Así queda en tu servidor",
+      "noRole": "Sin roles",
+      "role": "@Miembro",
+      "say": {
+        "start": "Eres un jugador que quiere entrar al gremio.",
+        "opened": "MassUp abrió un canal privado y trajo la ficha del personaje. Ahora eres el reclutador.",
+        "accepted": "MassUp le dio los roles del gremio y le puso el nombre de su personaje.",
+        "rejected": "Solicitud rechazada. El jugador recibe un aviso por privado y el ticket se puede cerrar."
+      }
+    },
+    "routes": {
+      "ch": "rutas",
+      "title": "Rutas de Avalon",
+      "cmd": "/ruta buscar",
+      "text": "Tu gremio registra los portales de los Caminos de Avalon y el bot calcula la ruta con menos saltos, con la opción de evitar zonas rojas y negras.",
+      "tasks": [
+        "Evita las zonas peligrosas",
+        "Registra los portales"
+      ],
+      "from": "De {a} a {b}",
+      "avoid": "Evitar zonas rojas y negras",
+      "portal": "Registrar los portales de Casitos-Alieam",
+      "map": "Mapa con las rutas entre Thetford y Lymhurst",
+      "jumps": "saltos",
+      "legend": {
+        "city": "Ciudad",
+        "yellow": "Zona amarilla",
+        "red": "Zona roja",
+        "avalon": "Caminos de Avalon"
+      },
+      "say": {
+        "short": "El camino más corto cruza 6 zonas rojas.",
+        "safe": "Dos saltos más, y ni una zona roja o negra.",
+        "portal": "Con los portales de Casitos-Alieam son la mitad de saltos. Cuando se cierran, la ruta caduca sola."
+      }
+    }
+  },
+  "extras": {
+    "title": "Y también se encarga de esto",
+    "items": [
+      [
+        "Banco del gremio",
+        "/banco",
+        "Cada miembro ve su plata y su loot, y pide retiros que confirma un banquero."
+      ],
+      [
+        "Cuenta de Albion vinculada",
+        "/vincular",
+        "El bot da los roles de tu gremio o alianza, y los quita a quien se va."
+      ],
+      [
+        "Ranking de puntos",
+        "/ranking",
+        "El Caller reparte puntos al terminar cada salida y se ve quién juega más."
+      ],
+      [
+        "Informe de un rival",
+        "/rival",
+        "A qué horas juega otro gremio, qué armas lleva y a quién caza."
+      ],
+      [
+        "Alertas rápidas",
+        "/alerta",
+        "Avisos de un clic a @everyone, @here o un rol, con los textos que guardes."
+      ],
+      [
+        "Red de gremios",
+        "/red",
+        "Anuncios entre servidores: mercenarios, alianzas y reclutamiento."
+      ],
+      [
+        "Compos con código",
+        "/compo",
+        "Comparte una compo con sus builds y otro gremio la importa."
+      ],
+      [
+        "Ficha de un jugador",
+        "/stats",
+        "PvP, PvE y recolección de cualquier personaje de Albion."
+      ]
+    ],
+    "all": "Ver todos los comandos"
+  },
+  "zones": {
+    "title": "Para el contenido que de verdad sale",
+    "lead": "Plantillas listas para usar de forma fácil y rápida. Cada servidor puede editar o crear las suyas.",
+    "items": [
+      {
+        "zone": "blue",
+        "name": "Zona azul",
+        "items": [
+          "Mazmorra grupal",
+          "Cofres azules",
+          "Recolección"
+        ]
+      },
+      {
+        "zone": "yellow",
+        "name": "Zona amarilla",
+        "items": [
+          "Cofres dorados",
+          "Rastreo"
+        ]
+      },
+      {
+        "zone": "red",
+        "name": "Zona roja",
+        "items": [
+          "Guerra de facciones",
+          "Hellgate 5v5"
+        ]
+      },
+      {
+        "zone": "black",
+        "name": "Zona negra",
+        "items": [
+          "Gankeo en grupo",
+          "Gankeo en Caminos de Avalon",
+          "Mazmorra avaloniana",
+          "ZvZ / CTA"
+        ]
+      }
+    ]
+  },
+  "steps": {
+    "title": "Tres pasos hasta tu primer ping",
+    "items": [
+      [
+        "Añade MassUp",
+        "Invítalo a tu servidor. Solo pide los permisos que necesita."
+      ],
+      [
+        "Configúralo en el panel",
+        "Entra en <a href=\"https://panel.massup.shop/?lang=es\">panel.massup.shop</a> con Discord: elige a qué rol avisa cada contenido, quién puede tirar pings y las builds de cada rol."
+      ],
+      [
+        "Tira tu primer ping",
+        "Escribe <code>/ping</code> o deja el panel fijo con <code>/panel-ping</code> en el canal de Callers."
+      ]
+    ]
+  },
+  "plans": {
+    "title": "Empieza gratis",
+    "lead": "Lo básico siempre es gratis. Los planes de pago son para gremios que quieren su propia marca, más espacio y las herramientas avanzadas.",
+    "items": [
+      {
+        "name": "Aprendiz",
+        "price": "$0",
+        "note": "Para siempre, sin tarjeta",
+        "terms": [],
+        "limits": [
+          "<b>2</b> pings abiertos a la vez",
+          "<b>3</b> tipos de contenido",
+          "<b>1</b> gremio en el killboard"
+        ],
+        "cta": "Añadir a Discord",
+        "offer": {
+          "@type": "Offer",
+          "name": "Aprendiz",
+          "price": "0",
+          "priceCurrency": "COP"
+        }
+      },
+      {
+        "name": "Adepto",
+        "price": "$9.000 <small>COP / mes</small>",
+        "terms": [
+          [
+            "3 meses",
+            "$23.000"
+          ],
+          [
+            "12 meses",
+            "$79.000"
+          ],
+          [
+            "En dólares",
+            "US$2.99 / mes"
+          ]
+        ],
+        "limits": [
+          "<b>5</b> pings abiertos a la vez",
+          "<b>8</b> tipos de contenido",
+          "<b>1</b> gremio en el killboard"
+        ],
+        "cta": "Elegir Adepto",
+        "offer": {
+          "@type": "Offer",
+          "name": "Adepto",
+          "price": "9000",
+          "priceCurrency": "COP"
+        }
+      },
+      {
+        "name": "Maestro",
+        "price": "$18.000 <small>COP / mes</small>",
+        "terms": [
+          [
+            "3 meses",
+            "$46.000"
+          ],
+          [
+            "12 meses",
+            "$159.000"
+          ],
+          [
+            "En dólares",
+            "US$5.99 / mes"
+          ]
+        ],
+        "limits": [
+          "<b>15</b> pings abiertos a la vez",
+          "<b>16</b> tipos de contenido",
+          "<b>3</b> gremios en el killboard"
+        ],
+        "trial": "<strong>Pruébalo 7 días gratis</strong> uniéndote a nuestro <a href=\"https://discord.gg/PwePmR8gak\">servidor de soporte</a>",
+        "cta": "Activar Maestro",
+        "offer": {
+          "@type": "Offer",
+          "name": "Maestro",
+          "price": "18000",
+          "priceCurrency": "COP"
+        }
+      },
+      {
+        "name": "Anciano",
+        "price": "$32.000 <small>COP / mes</small>",
+        "terms": [
+          [
+            "3 meses",
+            "$82.000"
+          ],
+          [
+            "12 meses",
+            "$279.000"
+          ],
+          [
+            "En dólares",
+            "US$9.99 / mes"
+          ]
+        ],
+        "limits": [
+          "<b>25</b> pings abiertos a la vez",
+          "<b>25</b> tipos de contenido",
+          "<b>6</b> gremios en el killboard"
+        ],
+        "cta": "Elegir Anciano",
+        "offer": {
+          "@type": "Offer",
+          "name": "Anciano",
+          "price": "32000",
+          "priceCurrency": "COP"
+        }
+      }
+    ],
+    "note": "Pago único con Mercado Pago (tarjeta, PSE o Efecty) o, desde otros países, en dólares con tarjeta de débito o crédito. Sin renovación automática. Si cambias de plan, los días que te queden se convierten según su valor.",
+    "compare": "Compara los planes",
+    "feature": "Función",
+    "yes": "Sí",
+    "no": "No",
+    "table": [
+      {
+        "name": "Pings y alertas",
+        "rows": [
+          [
+            "Pings abiertos a la vez",
+            "2",
+            "5",
+            "15",
+            "25"
+          ],
+          [
+            "Tipos de contenido (Albion tiene 16)",
+            "3",
+            "8",
+            "16",
+            "25"
+          ],
+          [
+            "Roster, banca, voz e hilo",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Aviso por rol en cada contenido",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Rutas por los Caminos de Avalon con <code>/ruta</code>",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Panel de Callers y alertas a tu gusto",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Panel de Callers con color, imagen y emojis propios",
+            false,
+            true,
+            true,
+            true
+          ],
+          [
+            "Alertas guardadas de un clic",
+            "2",
+            "5",
+            "15",
+            "25"
+          ],
+          [
+            "Canal de publicación de las alertas",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Un canal propio por tipo de alerta",
+            false,
+            true,
+            true,
+            true
+          ]
+        ]
+      },
+      {
+        "name": "Marca y puntos",
+        "rows": [
+          [
+            "Icono de tu servidor en el banner",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Logo, nombre, siglas, lema y color de tu gremio",
+            false,
+            true,
+            true,
+            true
+          ],
+          [
+            "Sin “Creado con MassUp”",
+            false,
+            true,
+            true,
+            true
+          ],
+          [
+            "Ranking de puntos",
+            "Top 10",
+            "Top 15",
+            "Top 25",
+            "Top 25"
+          ],
+          [
+            "Temporadas con podio y ajustes manuales",
+            false,
+            false,
+            true,
+            true
+          ]
+        ]
+      },
+      {
+        "name": "Killboard y regear",
+        "rows": [
+          [
+            "Gremios en el killboard",
+            "1",
+            "1",
+            "3",
+            "6"
+          ],
+          [
+            "Tarjeta de cada kill: equipo, valor, inventario y daño",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Kills destacadas con mención",
+            false,
+            false,
+            true,
+            true
+          ],
+          [
+            "Resúmenes de batalla y resumen semanal",
+            false,
+            false,
+            true,
+            true
+          ],
+          [
+            "Regear comprobado en el killboard",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Historial de regear",
+            "7 días",
+            "90 días",
+            "Todo",
+            "Todo"
+          ],
+          [
+            "Regear: CSV y avisos por privado",
+            false,
+            false,
+            true,
+            true
+          ]
+        ]
+      },
+      {
+        "name": "Loot y banco",
+        "rows": [
+          [
+            "Reparto de loot a partes iguales",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Importar el log del loot logger y CSV",
+            false,
+            true,
+            true,
+            true
+          ],
+          [
+            "Historial de loot",
+            "7 días",
+            "Todo",
+            "Todo",
+            "Todo"
+          ],
+          [
+            "Historial del banco",
+            "7 días",
+            "90 días",
+            "Todo",
+            "Todo"
+          ],
+          [
+            "Banco: regears en plata, recargo del loot a la tesorería y CSV",
+            false,
+            false,
+            true,
+            true
+          ]
+        ]
+      },
+      {
+        "name": "Reclutamiento y roles",
+        "rows": [
+          [
+            "Tipos de ticket",
+            "2",
+            "5",
+            "10",
+            "15"
+          ],
+          [
+            "Paneles de tickets",
+            "1",
+            "2",
+            "5",
+            "10"
+          ],
+          [
+            "Ficha de Albion en cada ticket",
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "Gremios anteriores en la ficha y transcripción con formato",
+            false,
+            true,
+            true,
+            true
+          ],
+          [
+            "Reglas de roles de Albion",
+            "1",
+            "2",
+            "5",
+            "10"
+          ],
+          [
+            "Revisión de roles",
+            "Diaria",
+            "Cada 6 h",
+            "Cada hora",
+            "Cada hora"
+          ]
+        ]
+      }
+    ]
+  },
+  "faq": {
+    "title": "Preguntas frecuentes",
+    "items": [
+      [
+        "¿Qué permisos necesita el bot?",
+        "Ver y enviar mensajes, insertar enlaces y adjuntar archivos (para el ping y su imagen), crear y gestionar hilos (hilo de builds), gestionar canales (voz temporal) y mencionar roles (para avisar al rol de cada contenido). No pide Administrador."
+      ],
+      [
+        "¿Cualquiera puede tirar pings?",
+        "Por defecto sí. En el panel web (Ajustes → Rol de Caller) eliges un rol y solo esas personas (y los admins) pueden tirar pings. Las menciones @here y @everyone solo están disponibles para quien ya tiene ese permiso en Discord."
+      ],
+      [
+        "¿Puedo cambiar los roles y las compos?",
+        "Sí. Los admins editan contenidos, compos y builds desde el <a href=\"https://panel.massup.shop/?lang=es\">panel web</a>, y cada Caller puede ajustar la compo de un ping concreto antes de publicarlo."
+      ],
+      [
+        "¿Qué pasa con los canales de voz que crea?",
+        "Se borran solos: al pulsar GG o Cancelar, cuando la party deja la voz vacía 10 minutos o, si nadie entró, 30 minutos después de la hora de salida."
+      ],
+      [
+        "¿De dónde sale el valor de cada kill?",
+        "De los precios del mercado que recoge la comunidad en el <a href=\"https://www.albion-online-data.com\" target=\"_blank\" rel=\"noopener\">Albion Online Data Project</a>, para tu región: la mediana del precio de venta en las ciudades en los últimos 7 días. Es una estimación; algunos ítems poco comerciados pueden salir sin precio."
+      ],
+      [
+        "¿Qué datos guarda?",
+        "Solo lo necesario para funcionar: la configuración de tu servidor y los pings (con quién se anotó) hasta 3 días después de cerrarse. Los detalles están en la <a href=\"/privacidad\">política de privacidad</a>."
+      ]
+    ]
+  },
+  "cta": {
+    "title": "Llama a tu gremio",
+    "text": "Añade MassUp a tu servidor y tira tu primer ping hoy."
+  },
+  "disclaimer": "MassUp es un proyecto independiente y no está afiliado, patrocinado ni respaldado por Sandbox Interactive GmbH ni por Discord Inc. Albion Online es una marca de Sandbox Interactive GmbH."
+}

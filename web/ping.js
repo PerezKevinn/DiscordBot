@@ -60,6 +60,7 @@
   var buildsBox = $('[data-ping-builds]');
   var input = weaponBox.querySelector('input');
   var bannerBase = banner.getAttribute('src').replace('.webp', '');
+  var mates = document.querySelector('[data-mates]');
   var hint = note.textContent;
 
   // Los roles y los anotados salen del HTML, que es también lo que se ve sin JavaScript.
@@ -126,6 +127,26 @@
     if (banner.getAttribute('src') !== src) banner.src = src;
     var joined = where();
     select.firstChild.textContent = joined ? joined.name : state.placeholder;
+    drawMates();
+  }
+
+  // La party dibujada junto al titular: una figura por plaza, encendida si hay alguien en ella.
+  function drawMates() {
+    if (!mates) return;
+    var before = mates.querySelectorAll('.on').length;
+    roles.forEach(function (r, i) {
+      [].forEach.call(mates.querySelectorAll('[data-role="' + i + '"]'), function (m, k) {
+        var name = r.list[k];
+        m.classList.toggle('on', !!name);
+        m.classList.toggle('me', name === T.me);
+        m.lastElementChild.textContent = name || r.name;
+      });
+    });
+    if (mates.querySelectorAll('.on').length > before) {
+      mates.classList.remove('call-out');
+      void mates.offsetWidth;
+      mates.classList.add('call-out');
+    }
   }
 
   function say(text) { note.textContent = text; reset.hidden = false; }

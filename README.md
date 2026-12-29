@@ -213,7 +213,20 @@ El borrado lo hace `src/utils/dataRetention.ts` cada 6 horas, y también detecta
 
 ## Web (inicio, privacidad y términos)
 
-Está en `web/` (HTML y CSS estáticos, sin compilar). Para verla en local: `node scripts/serveWeb.js` y abre http://localhost:4321.
+`web/` es lo que se publica: HTML, CSS y JavaScript estáticos, sin dependencias. Para verla en local: `node scripts/serveWeb.js` y abre http://localhost:4321.
+
+La portada de los tres idiomas y la cabecera y el pie de todas las páginas salen de `web-src/`. Después de cambiar algo ahí, `npm run web:build` reescribe los HTML de `web/` (súbelos también al repositorio):
+
+| Archivo | Qué hay |
+|---|---|
+| `web-src/texts/<idioma>.json` | Textos, planes y preguntas de la portada. Los tres tienen las mismas claves: si falta una, `web:build` lo dice y no escribe nada |
+| `web-src/reviews.json` | Reseñas de top.gg, con el texto tal cual lo escribió su autor y su idioma en `lang` |
+| `web-src/home.ts`, `demo.ts`, `layout.ts` | Plantillas de la portada, de la demostración y de la cabecera y el pie |
+| `web/demo.js`, `web/demo.css` | Comportamiento y aspecto de la demostración |
+
+El contenido de comandos, privacidad y términos se edita directamente en `web/`.
+
+La API de top.gg da la nota y el número de valoraciones, pero no el texto de las reseñas: las nuevas se añaden a mano en `reviews.json`. La nota se pone al día sola si el bot tiene `TOPGG_V1_TOKEN` en el `.env` (la web la pide en `/api/topgg`, que Vercel reenvía al panel); sin él se ve la de `reviews.json`.
 
 **Antes de publicarla**, busca y rellena lo marcado en rojo:
 - `[TU NOMBRE O ALIAS]`, `[TU CORREO DE CONTACTO]`, `[TU PAÍS]`, `[PROVEEDOR]`, `[PAÍS DEL SERVIDOR]` en `privacidad.html` y `terminos.html`.
@@ -275,4 +288,4 @@ Comprobaciones antes de un PR y guía de estilo de los comentarios: [CONTRIBUTIN
 
 `npm run samples` genera en `samples/` un banner y una tarjeta de builds de ejemplo (sirve para comprobar fuentes e iconos en un servidor nuevo).
 
-`npm run web:images` vuelve a generar las imágenes con texto de la web (banner, imagen para redes y cabecera del ping de ejemplo) en español, inglés y portugués, en `web/img/`, `web/img/en/` y `web/img/pt/`.
+`npm run web:images` vuelve a generar las imágenes con texto de la web (banner, imagen para redes y cabecera del ping de ejemplo) en español, inglés y portugués, en `web/img/`, `web/img/en/` y `web/img/pt/`. `npm run web:scene` dibuja el paisaje de la portada y los iconos del regear de la demostración.
