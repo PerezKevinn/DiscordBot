@@ -21,17 +21,17 @@ export interface CatalogItem {
   tier?: number;
 }
 
-/** Orden y nombres de los huecos de una build, como en el juego. */
-export const BUILD_SLOTS: Array<{ slot: ItemSlot; label: string; short: string; emoji: string }> = [
-  { slot: 'weapon', label: 'Arma', short: 'Arma', emoji: '⚔️' },
-  { slot: 'offhand', label: 'Mano secundaria', short: 'Secund.', emoji: '🛡️' },
-  { slot: 'head', label: 'Cabeza', short: 'Cabeza', emoji: '🪖' },
-  { slot: 'armor', label: 'Armadura', short: 'Armadura', emoji: '🥋' },
-  { slot: 'shoes', label: 'Botas', short: 'Botas', emoji: '👢' },
-  { slot: 'cape', label: 'Capa', short: 'Capa', emoji: '🧣' },
-  { slot: 'food', label: 'Comida', short: 'Comida', emoji: '🍲' },
-  { slot: 'potion', label: 'Poción', short: 'Poción', emoji: '🧪' },
-  { slot: 'mount', label: 'Montura', short: 'Montura', emoji: '🐎' },
+/** Orden y nombres de los huecos de una build, como en el juego. shortPt es el nombre corto en portugués. */
+export const BUILD_SLOTS: Array<{ slot: ItemSlot; label: string; short: string; shortPt: string; emoji: string }> = [
+  { slot: 'weapon', label: 'Arma', short: 'Arma', shortPt: 'Arma', emoji: '⚔️' },
+  { slot: 'offhand', label: 'Mano secundaria', short: 'Secund.', shortPt: 'Secund.', emoji: '🛡️' },
+  { slot: 'head', label: 'Cabeza', short: 'Cabeza', shortPt: 'Cabeça', emoji: '🪖' },
+  { slot: 'armor', label: 'Armadura', short: 'Armadura', shortPt: 'Armadura', emoji: '🥋' },
+  { slot: 'shoes', label: 'Botas', short: 'Botas', shortPt: 'Botas', emoji: '👢' },
+  { slot: 'cape', label: 'Capa', short: 'Capa', shortPt: 'Capa', emoji: '🧣' },
+  { slot: 'food', label: 'Comida', short: 'Comida', shortPt: 'Comida', emoji: '🍲' },
+  { slot: 'potion', label: 'Poción', short: 'Poción', shortPt: 'Poção', emoji: '🧪' },
+  { slot: 'mount', label: 'Montura', short: 'Montura', shortPt: 'Montaria', emoji: '🐎' },
 ];
 
 const ITEMS = catalog as CatalogItem[];

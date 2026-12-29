@@ -45,7 +45,7 @@ export async function handlePingActionButtons(interaction: ButtonInteraction, co
       return;
     }
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    const card = await generateBuildCard(ping.title, ping.roles).catch(() => null);
+    const card = await generateBuildCard(ping.title, ping.roles, lang).catch(() => null);
     await interaction.editReply(
       card
         ? { files: [new AttachmentBuilder(card, { name: 'builds.png' })] }

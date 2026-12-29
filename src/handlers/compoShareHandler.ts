@@ -26,6 +26,7 @@ import { getShared, importShared, normalizeCode, shareContent, ShareError, valid
 import { buildSummary, generateBuildCard } from '../utils/buildCard';
 import { toContentType } from '../panel/validation';
 import { baseEmbed } from '../utils/ui';
+import { langOf } from '../utils/i18n';
 import { panelUrl } from '../utils/panelLink';
 
 const IMPORT_BUTTON = 'cs_imp';
@@ -51,7 +52,7 @@ async function compoPreview(config: GuildConfig, c: ContentTypeConfig, code: str
     .setDescription(`${meta.join('\n')}\n\n${compoLines(c)}`.slice(0, 4096))
     .setFooter({ text: 'Impórtala con /compo importar o en el panel → Contenidos → Importar con código' });
   const files: AttachmentBuilder[] = [];
-  const png = await generateBuildCard(c.name, c.roles).catch(() => null);
+  const png = await generateBuildCard(c.name, c.roles, langOf(config)).catch(() => null);
   if (png) {
     files.push(new AttachmentBuilder(png, { name: 'compo.png' }));
     embed.setImage('attachment://compo.png');

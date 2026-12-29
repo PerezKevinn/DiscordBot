@@ -9,6 +9,7 @@ import path from 'path';
 import { createCanvas, Image, loadImage, SKRSContext2D } from '@napi-rs/canvas';
 import { apiItemIconUrl, BUILD_SLOTS, enchantedIcon, enchantLabel, getItem, isTwoHanded, itemIconUrl } from '../data/items';
 import { BuildEnchant, RoleBuild, RoleTemplate } from '../types/ping';
+import { Lang, t } from './i18n';
 import { splitRoleLabel } from './ui';
 
 const ICON_DIR = path.join(process.cwd(), 'data', 'cache', 'icons');
@@ -82,13 +83,13 @@ const MAX_ROWS = 24;
 
 function truncate(ctx: SKRSContext2D, text: string, max: number) {
   if (ctx.measureText(text).width <= max) return text;
-  let t = text;
-  while (t.length > 1 && ctx.measureText(`${t}…`).width > max) t = t.slice(0, -1);
-  return `${t}…`;
+  let cut = text;
+  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > max) cut = cut.slice(0, -1);
+  return `${cut}…`;
 }
 
-/** Genera la tarjeta en PNG, o null si ningún rol tiene build. Muestra como mucho 24 filas. */
-export async function generateBuildCard(title: string, roles: RoleTemplate[]): Promise<Buffer | null> {
+/** Genera la tarjeta en PNG, en el idioma del servidor, o null si ningún rol tiene build. Muestra como mucho 24 filas. */
+export async function generateBuildCard(title: string, roles: RoleTemplate[], lang: Lang = 'es'): Promise<Buffer | null> {
   const rows: CardRow[] = [];
   for (const role of roles) {
     const swaps = (role.swaps ?? []).filter((s) => hasItems(s.build));
@@ -143,7 +144,7 @@ export async function generateBuildCard(title: string, roles: RoleTemplate[]): P
   ctx.textAlign = 'center';
   BUILD_SLOTS.forEach((s, i) => {
     const x = PAD + NAME_W + i * (ICON + GAP) + ICON / 2;
-    ctx.fillText(s.short.toUpperCase(), x, HEADER - 6);
+    ctx.fillText(t(lang, s.short, s.shortPt).toUpperCase(), x, HEADER - 6);
   });
   ctx.textAlign = 'left';
 
@@ -175,7 +176,8 @@ export async function generateBuildCard(title: string, roles: RoleTemplate[]): P
       ctx.fillText(truncate(ctx, name, NAME_W - 16), PAD, y + ICON / 2 - 8);
       ctx.font = `13px ${FONT_STACK}`;
       ctx.fillStyle = '#a39e92';
-      ctx.fillText(row.role.maxSlots > 0 ? `${row.role.maxSlots} ${row.role.maxSlots === 1 ? 'cupo' : 'cupos'}` : 'sin límite', PAD, y + ICON / 2 + 14);
+      const slots = row.role.maxSlots;
+      ctx.fillText(slots > 0 ? `${slots} ${slots === 1 ? t(lang, 'cupo', 'vaga') : t(lang, 'cupos', 'vagas')}` : t(lang, 'sin límite', 'sem limite'), PAD, y + ICON / 2 + 14);
     } else {
       ctx.font = `bold 12px ${FONT_STACK}`;
       ctx.fillStyle = '#8f8a7e';

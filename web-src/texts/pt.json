@@ -87,7 +87,7 @@
     "send": "Enviar",
     "buildsLabel": "Builds da party",
     "buildsAlt": "Card de builds desenhado pelo bot, com o equipamento de cada função",
-    "buildsNote": "Card de exemplo, como o bot publica, em espanhol",
+    "buildsNote": "Card de exemplo, como o bot publica",
     "close": "Fechar"
   },
   "reviews": {
@@ -368,7 +368,7 @@
       ],
       "note": "A partir do Mestre, as ZvZ viram uma única mensagem e toda segunda sai o resumo da semana.",
       "alt": "Card de uma kill, desenhado pelo bot: equipamento dos dois lados, valor, dano e inventário",
-      "caption": "Card de exemplo, como o bot publica, em espanhol",
+      "caption": "Card de exemplo, como o bot publica",
       "spots": [
         [
           "Equipamento",
@@ -1057,7 +1057,7 @@
     "items": [
       [
         "O bot está disponível em português?",
-        "Em parte: com <code>/idioma</code>, os pings, o assistente do Caller e o painel de Callers saem em português. O painel também está em português, e as descrições dos comandos aparecem em português se o seu Discord estiver em português. Os nomes dos comandos e as respostas de outras funções, como loot, regear e tickets, ainda estão em espanhol. Os nomes dos conteúdos, funções e builds você escreve, então seus pings podem ficar em português. Dúvidas? Pergunte no servidor de suporte."
+        "Em parte: com <code>/idioma</code>, os pings, os cards de builds, o killboard, o assistente do Caller e o painel de Callers saem em português. O painel também está em português, e as descrições dos comandos aparecem em português se o seu Discord estiver em português. Os nomes dos comandos e as respostas de outras funções, como loot, regear e tickets, ainda estão em espanhol. Os nomes dos conteúdos, funções e builds você escreve, então seus pings podem ficar em português. Dúvidas? Pergunte no servidor de suporte."
       ],
       [
         "Quais permissões o bot precisa?",

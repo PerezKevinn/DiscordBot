@@ -234,14 +234,12 @@ Gank na zona preta e nas Estradas de Avalon, dungeons em grupo, baús, dungeons 
 
 **E cada função vê a sua build**, no botão Builds do ping:
 
-![Card de builds com o equipamento de cada função](https://www.massup.shop/img/builds.webp)
-
-*Card de exemplo. O bot desenha em espanhol.*
+![Card de builds com o equipamento de cada função](https://www.massup.shop/img/pt/builds.webp)
 
 ## 💀 Killboard ao vivo
-![Card de uma kill com o equipamento, o valor em prata, o dano e o inventário](https://www.massup.shop/img/killcard.webp)
+![Card de uma kill com o equipamento, o valor em prata, o dano e o inventário](https://www.massup.shop/img/pt/killcard.webp)
 
-*Card de exemplo, com jogadores inventados. O bot desenha em espanhol.*
+*Card de exemplo, com jogadores inventados.*
 
 Cada kill e morte da sua guilda com um card: o equipamento dos dois lados, o **valor estimado em prata**, o inventário e quem deu mais dano e cura. Resumos de batalha nas ZvZ e resumo semanal.
 

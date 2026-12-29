@@ -7,9 +7,10 @@ import { createCanvas, SKRSContext2D } from '@napi-rs/canvas';
 import { EmbedBuilder, escapeMarkdown } from 'discord.js';
 import { apiItemIconUrl, itemFromApiType } from '../data/items';
 import { GuildConfig } from '../types/ping';
-import { AlbionServer, EVENT_SLOTS, EventItem, EventPlayer, EventSlot, itemTierLabel, KillEvent, killboardBattleUrl, killboardEventUrl, SERVER_LABEL, shortNumber } from './albion';
+import { AlbionServer, EVENT_SLOTS, EventItem, EventPlayer, EventSlot, itemTierLabel, KillEvent, killboardBattleUrl, killboardEventUrl, serverLabel, shortNumber } from './albion';
 import { getApiItemIcon } from './buildCard';
 import { FONT_STACK } from './fonts';
+import { Lang, langOf, t } from './i18n';
 import { EventValue } from './marketPrices';
 import { kdRatio, StatEvent, StatSummary, summarize } from './killStats';
 import { baseEmbed, UI_COLORS } from './ui';
@@ -55,9 +56,12 @@ export function eventItemName(item: EventItem | undefined): string {
 }
 
 const esc = (s: string | undefined) => escapeMarkdown(s ?? '');
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const items = (n: number, lang: Lang) => plural(n, t(lang, 'ítem', 'item'), t(lang, 'ítems', 'itens'));
+const andMore = (n: number, lang: Lang) => t(lang, `y ${n} más`, `e mais ${n}`);
 
-function sideLine(p: EventPlayer): string {
-  const guild = p.guildName ? `${p.allianceTag ? `[${esc(p.allianceTag)}] ` : ''}${esc(p.guildName)}` : 'Sin gremio';
+function sideLine(p: EventPlayer, lang: Lang): string {
+  const guild = p.guildName ? `${p.allianceTag ? `[${esc(p.allianceTag)}] ` : ''}${esc(p.guildName)}` : t(lang, 'Sin gremio', 'Sem guilda');
   return `**${esc(p.name)}** · ${guild} · IP **${p.ip}**`;
 }
 
@@ -67,19 +71,19 @@ export function silverLabel(n: number): string {
 }
 
 /** Texto del campo de valor: total y el desglose; "Sin datos" si ningún ítem tiene precio. */
-export function valueFieldText(v: EventValue): string {
-  if (v.total <= 0) return 'Sin datos de mercado';
+export function valueFieldText(v: EventValue, lang: Lang = 'es'): string {
+  if (v.total <= 0) return t(lang, 'Sin datos de mercado', 'Sem dados de mercado');
   const parts = [`**${silverLabel(v.total)}**`];
-  if (v.inventory > 0) parts.push(`-# equipo ${shortNumber(v.equipment)} · bolsa ${shortNumber(v.inventory)}`);
-  if (v.unpriced > 0) parts.push(`-# ${v.unpriced} ítem${v.unpriced === 1 ? '' : 's'} sin precio`);
+  if (v.inventory > 0) parts.push(`-# ${t(lang, 'equipo', 'equipamento')} ${shortNumber(v.equipment)} · bolsa ${shortNumber(v.inventory)}`);
+  if (v.unpriced > 0) parts.push(`-# ${items(v.unpriced, lang)} ${t(lang, 'sin precio', 'sem preço')}`);
   return parts.join('\n');
 }
 
 /** Lista del inventario para el embed: los más valiosos primero, como mucho `max` líneas. */
-export function inventoryFieldText(e: KillEvent, v: EventValue | null, max = 8): string {
-  const items = v?.inventoryItems ?? e.inventory.map((it) => ({ ...it, unit: 0, total: 0 }));
-  const lines = items.slice(0, max).map((it) => `${it.count > 1 ? `${it.count}× ` : ''}${eventItemName(it)}${it.total > 0 ? ` · ${shortNumber(it.total)}` : ''}`);
-  if (items.length > max) lines.push(`-# y ${items.length - max} más`);
+export function inventoryFieldText(e: KillEvent, v: EventValue | null, max = 8, lang: Lang = 'es'): string {
+  const list = v?.inventoryItems ?? e.inventory.map((it) => ({ ...it, unit: 0, total: 0 }));
+  const lines = list.slice(0, max).map((it) => `${it.count > 1 ? `${it.count}× ` : ''}${eventItemName(it)}${it.total > 0 ? ` · ${shortNumber(it.total)}` : ''}`);
+  if (list.length > max) lines.push(`-# ${andMore(list.length - max, lang)}`);
   let text = '';
   for (const l of lines) {
     if (text.length + l.length + 1 > 1024) break;
@@ -89,9 +93,9 @@ export function inventoryFieldText(e: KillEvent, v: EventValue | null, max = 8):
 }
 
 /** Título del embed; los destacados llevan delante «Gran kill» o «Gran pérdida». */
-export function killTitle(e: KillEvent, kind: 'kill' | 'death', highlight = false): string {
-  if (kind === 'kill') return `${highlight ? '🔥 Gran kill: ' : '⚔️ '}${e.killer.name} mató a ${e.victim.name}`;
-  return `${highlight ? '🔥 Gran pérdida: ' : '💀 '}${e.victim.name} cayó ante ${e.killer.name}`;
+export function killTitle(e: KillEvent, kind: 'kill' | 'death', highlight = false, lang: Lang = 'es'): string {
+  if (kind === 'kill') return `${highlight ? t(lang, '🔥 Gran kill: ', '🔥 Grande kill: ') : '⚔️ '}${e.killer.name} ${t(lang, 'mató a', 'matou')} ${e.victim.name}`;
+  return `${highlight ? t(lang, '🔥 Gran pérdida: ', '🔥 Grande perda: ') : '💀 '}${e.victim.name} ${t(lang, 'cayó ante', 'caiu para')} ${e.killer.name}`;
 }
 
 /** Participantes con daño o curación, de más a menos aporte (incluido el asesino). */
@@ -103,10 +107,10 @@ export function topParticipants(e: KillEvent, max = 6): EventPlayer[] {
 }
 
 /** "12,3 K daño · 4 K curación" (solo lo que no es cero). */
-export function contributionLabel(p: EventPlayer): string {
+export function contributionLabel(p: EventPlayer, lang: Lang = 'es'): string {
   const parts: string[] = [];
-  if (p.damage) parts.push(`${shortNumber(p.damage)} daño`);
-  if (p.healing) parts.push(`${shortNumber(p.healing)} curación`);
+  if (p.damage) parts.push(`${shortNumber(p.damage)} ${t(lang, 'daño', 'dano')}`);
+  if (p.healing) parts.push(`${shortNumber(p.healing)} ${t(lang, 'curación', 'cura')}`);
   return parts.join(' · ');
 }
 
@@ -117,40 +121,42 @@ export function contributionLabel(p: EventPlayer): string {
  *   detalle (equipo, inventario, daño) va en la imagen.
  */
 export function buildKillEmbed(config: GuildConfig, e: KillEvent, kind: 'kill' | 'death', value: EventValue | null = null, highlight = false, withCard = false): EmbedBuilder {
+  const lang = langOf(config);
+  const group = `${e.groupSize} ${e.groupSize === 1 ? t(lang, 'jugador', 'jogador') : t(lang, 'jugadores', 'jogadores')}`;
   if (withCard) {
     const stats = [`✨ ${shortNumber(e.fame)} de fama`];
     if (value && value.total > 0) stats.push(`💰 ${silverLabel(value.total)}`);
-    stats.push(`👥 ${e.groupSize} jugador${e.groupSize === 1 ? '' : 'es'}`);
+    stats.push(`👥 ${group}`);
     return baseEmbed(config, 'Killboard')
       .setColor(highlight ? UI_COLORS.brand : kind === 'kill' ? UI_COLORS.success : UI_COLORS.danger)
-      .setTitle(killTitle(e, kind, highlight))
+      .setTitle(killTitle(e, kind, highlight, lang))
       .setURL(killboardEventUrl(e.id))
-      .setDescription(`🗡️ ${sideLine(e.killer)}\n🩸 ${sideLine(e.victim)}\n${stats.join(' · ')}`)
+      .setDescription(`🗡️ ${sideLine(e.killer, lang)}\n🩸 ${sideLine(e.victim, lang)}\n${stats.join(' · ')}`)
       .setTimestamp(e.at);
   }
   const top = topParticipants(e, 5);
   // Sin datos de daño (eventos viejos), los que ayudaron sin cifras como antes.
   const helpers = top.length
-    ? top.map((p) => `**${esc(p.name)}** · ${contributionLabel(p)}`)
+    ? top.map((p) => `**${esc(p.name)}** · ${contributionLabel(p, lang)}`)
     : e.participants.filter((p) => p.id !== e.killer.id).slice(0, 5).map((p) => esc(p.name));
   const embed = baseEmbed(config, 'Killboard')
     .setColor(highlight ? UI_COLORS.brand : kind === 'kill' ? UI_COLORS.success : UI_COLORS.danger)
-    .setTitle(killTitle(e, kind, highlight))
+    .setTitle(killTitle(e, kind, highlight, lang))
     .setURL(killboardEventUrl(e.id))
-    .setDescription(`🗡️ ${sideLine(e.killer)}\n🩸 ${sideLine(e.victim)}`)
+    .setDescription(`🗡️ ${sideLine(e.killer, lang)}\n🩸 ${sideLine(e.victim, lang)}`)
     .addFields(
       { name: '✨ Fama', value: shortNumber(e.fame), inline: true },
-      { name: '👥 Grupo', value: `${e.groupSize} jugador${e.groupSize === 1 ? '' : 'es'}`, inline: true },
-      { name: '🌍 Servidor', value: SERVER_LABEL[e.server], inline: true },
-      { name: '⚔️ Arma del asesino', value: eventItemName(e.killer.equipment.MainHand), inline: true },
-      { name: '🛡️ Arma de la víctima', value: eventItemName(e.victim.equipment.MainHand), inline: true }
+      { name: '👥 Grupo', value: group, inline: true },
+      { name: '🌍 Servidor', value: serverLabel(e.server, lang), inline: true },
+      { name: t(lang, '⚔️ Arma del asesino', '⚔️ Arma do assassino'), value: eventItemName(e.killer.equipment.MainHand), inline: true },
+      { name: t(lang, '🛡️ Arma de la víctima', '🛡️ Arma da vítima'), value: eventItemName(e.victim.equipment.MainHand), inline: true }
     )
     .setTimestamp(e.at);
-  if (value) embed.addFields({ name: '💰 Valor estimado', value: valueFieldText(value), inline: true });
+  if (value) embed.addFields({ name: '💰 Valor estimado', value: valueFieldText(value, lang), inline: true });
   if (e.inventory.length) {
-    embed.addFields({ name: `🎒 Inventario (${e.inventory.length})`, value: inventoryFieldText(e, value) });
+    embed.addFields({ name: `🎒 ${t(lang, 'Inventario', 'Inventário')} (${e.inventory.length})`, value: inventoryFieldText(e, value, 8, lang) });
   }
-  if (helpers.length) embed.addFields({ name: top.length ? '🤝 Daño y curación' : '🤝 Asistencias', value: helpers.join(top.length ? '\n' : ', ').slice(0, 1024) });
+  if (helpers.length) embed.addFields({ name: top.length ? t(lang, '🤝 Daño y curación', '🤝 Dano e cura') : t(lang, '🤝 Asistencias', '🤝 Assistências'), value: helpers.join(top.length ? '\n' : ', ').slice(0, 1024) });
   const weapon = (kind === 'kill' ? e.killer : e.victim).equipment.MainHand;
   if (weapon) embed.setThumbnail(apiItemIconUrl(weapon.type, weapon.quality, 128));
   return embed;
@@ -160,22 +166,22 @@ export function buildKillEmbed(config: GuildConfig, e: KillEvent, kind: 'kill' |
 
 const rankLines = (rows: Array<[string, number]>, unit: (n: number) => string, medals = true) =>
   rows.map(([name, n], i) => `${(medals && ['🥇', '🥈', '🥉'][i]) || '▫️'} **${esc(name)}** · ${unit(n)}`).join('\n') || '—';
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const deaths = (n: number, lang: Lang) => plural(n, t(lang, 'muerte', 'morte'), t(lang, 'muertes', 'mortes'));
 
 /** Líneas de totales comunes a la batalla y al resumen semanal. */
-function totalsText(t: StatSummary): string {
+function totalsText(s: StatSummary, lang: Lang): string {
   const lines = [
-    `⚔️ Kills **${t.kills}** · 💀 Muertes **${t.deaths}** · K/D **${kdRatio(t.kills, t.deaths)}**`,
-    `✨ Fama ganada **${shortNumber(t.fameWon)}** · perdida **${shortNumber(t.fameLost)}**`,
+    `⚔️ Kills **${s.kills}** · 💀 ${t(lang, 'Muertes', 'Mortes')} **${s.deaths}** · K/D **${kdRatio(s.kills, s.deaths)}**`,
+    `✨ Fama ${t(lang, 'ganada', 'ganha')} **${shortNumber(s.fameWon)}** · perdida **${shortNumber(s.fameLost)}**`,
   ];
-  if (t.valueWon || t.valueLost) lines.push(`💰 Plata ganada **${silverLabel(t.valueWon)}** · perdida **${silverLabel(t.valueLost)}**`);
+  if (s.valueWon || s.valueLost) lines.push(`💰 ${t(lang, 'Plata ganada', 'Prata ganha')} **${silverLabel(s.valueWon)}** · perdida **${silverLabel(s.valueLost)}**`);
   return lines.join('\n');
 }
 
 /** Una kill o muerte en una línea, para el mejor y el peor evento. */
-function eventLine(e: StatEvent): string {
+function eventLine(e: StatEvent, lang: Lang): string {
   const amount = e.value ? silverLabel(e.value) : `${shortNumber(e.fame)} de fama`;
-  const text = e.kind === 'kill' ? `**${esc(e.ourName)}** mató a ${esc(e.otherName)}` : `**${esc(e.ourName)}** cayó ante ${esc(e.otherName)}`;
+  const text = e.kind === 'kill' ? `**${esc(e.ourName)}** ${t(lang, 'mató a', 'matou')} ${esc(e.otherName)}` : `**${esc(e.ourName)}** ${t(lang, 'cayó ante', 'caiu para')} ${esc(e.otherName)}`;
   return `[${text}](${killboardEventUrl(e.id)}) · ${amount}`;
 }
 
@@ -184,37 +190,39 @@ function eventLine(e: StatEvent): string {
  * kills y muertes de la misma batalla.
  */
 export function buildBattleEmbed(config: GuildConfig, battleId: number, server: AlbionServer, events: StatEvent[]): EmbedBuilder {
-  const t = summarize(events);
-  const won = t.kills > t.deaths ? UI_COLORS.success : t.kills < t.deaths ? UI_COLORS.danger : UI_COLORS.brand;
+  const lang = langOf(config);
+  const s = summarize(events);
+  const won = s.kills > s.deaths ? UI_COLORS.success : s.kills < s.deaths ? UI_COLORS.danger : UI_COLORS.brand;
   const from = Math.min(...events.map((e) => e.at));
   const to = Math.max(...events.map((e) => e.at));
   const embed = baseEmbed(config, 'Killboard')
     .setColor(won)
-    .setTitle(`🏰 Batalla · ${plural(t.kills, 'kill', 'kills')} y ${plural(t.deaths, 'muerte', 'muertes')}`)
+    .setTitle(`🏰 ${t(lang, 'Batalla', 'Batalha')} · ${plural(s.kills, 'kill', 'kills')} ${t(lang, 'y', 'e')} ${deaths(s.deaths, lang)}`)
     .setURL(killboardBattleUrl(battleId))
-    .setDescription(`${totalsText(t)}\n🕒 <t:${Math.floor(from / 1000)}:t> – <t:${Math.floor(to / 1000)}:t> · ${SERVER_LABEL[server]}`);
-  if (t.topKillers.length) embed.addFields({ name: '🏆 Más kills', value: rankLines(t.topKillers, (n) => plural(n, 'kill', 'kills')), inline: true });
-  if (t.fallen.length) embed.addFields({ name: '🪦 Caídos', value: rankLines(t.fallen, (n) => plural(n, 'muerte', 'muertes'), false), inline: true });
-  if (t.rivals.length) embed.addFields({ name: '🛡️ Rivales', value: rankLines(t.rivals, (n) => plural(n, 'evento', 'eventos'), false), inline: true });
-  if (t.bestKill) embed.addFields({ name: '💎 Mejor kill', value: eventLine(t.bestKill) });
-  if (t.worstDeath) embed.addFields({ name: '🩸 Peor muerte', value: eventLine(t.worstDeath) });
-  return embed.setFooter({ text: `Batalla ${battleId} · se actualiza mientras dure` });
+    .setDescription(`${totalsText(s, lang)}\n🕒 <t:${Math.floor(from / 1000)}:t> – <t:${Math.floor(to / 1000)}:t> · ${serverLabel(server, lang)}`);
+  if (s.topKillers.length) embed.addFields({ name: t(lang, '🏆 Más kills', '🏆 Mais kills'), value: rankLines(s.topKillers, (n) => plural(n, 'kill', 'kills')), inline: true });
+  if (s.fallen.length) embed.addFields({ name: '🪦 Caídos', value: rankLines(s.fallen, (n) => deaths(n, lang), false), inline: true });
+  if (s.rivals.length) embed.addFields({ name: t(lang, '🛡️ Rivales', '🛡️ Rivais'), value: rankLines(s.rivals, (n) => plural(n, 'evento', 'eventos'), false), inline: true });
+  if (s.bestKill) embed.addFields({ name: t(lang, '💎 Mejor kill', '💎 Melhor kill'), value: eventLine(s.bestKill, lang) });
+  if (s.worstDeath) embed.addFields({ name: t(lang, '🩸 Peor muerte', '🩸 Pior morte'), value: eventLine(s.worstDeath, lang) });
+  return embed.setFooter({ text: t(lang, `Batalla ${battleId} · se actualiza mientras dure`, `Batalha ${battleId} · atualiza enquanto durar`) });
 }
 
 /** Resumen de una semana [from, to) del killboard. */
 export function buildWeeklyEmbed(config: GuildConfig, events: StatEvent[], from: number, to: number): EmbedBuilder {
-  const t = summarize(events);
+  const lang = langOf(config);
+  const s = summarize(events);
   const day = (ms: number) => `<t:${Math.floor(ms / 1000)}:d>`;
   const embed = baseEmbed(config, 'Killboard')
     .setColor(UI_COLORS.brand)
-    .setTitle('📊 Resumen semanal del killboard')
-    .setDescription(events.length ? `${day(from)} – ${day(to - 1)}\n\n${totalsText(t)}` : `${day(from)} – ${day(to - 1)}\n\nSin kills ni muertes esta semana.`);
+    .setTitle(t(lang, '📊 Resumen semanal del killboard', '📊 Resumo semanal do killboard'))
+    .setDescription(events.length ? `${day(from)} – ${day(to - 1)}\n\n${totalsText(s, lang)}` : `${day(from)} – ${day(to - 1)}\n\n${t(lang, 'Sin kills ni muertes esta semana.', 'Sem kills nem mortes nesta semana.')}`);
   if (!events.length) return embed;
-  if (t.topKillers.length) embed.addFields({ name: '🏆 Top asesinos', value: rankLines(t.topKillers, (n) => plural(n, 'kill', 'kills')), inline: true });
-  if (t.fallen.length) embed.addFields({ name: '🪦 Más caídas', value: rankLines(t.fallen, (n) => plural(n, 'muerte', 'muertes'), false), inline: true });
-  if (t.rivals.length) embed.addFields({ name: '🛡️ Rivales', value: rankLines(t.rivals, (n) => plural(n, 'evento', 'eventos'), false), inline: true });
-  if (t.bestKill) embed.addFields({ name: '💎 Mejor kill', value: eventLine(t.bestKill) });
-  if (t.worstDeath) embed.addFields({ name: '🩸 Peor muerte', value: eventLine(t.worstDeath) });
+  if (s.topKillers.length) embed.addFields({ name: t(lang, '🏆 Top asesinos', '🏆 Top assassinos'), value: rankLines(s.topKillers, (n) => plural(n, 'kill', 'kills')), inline: true });
+  if (s.fallen.length) embed.addFields({ name: t(lang, '🪦 Más caídas', '🪦 Mais quedas'), value: rankLines(s.fallen, (n) => deaths(n, lang), false), inline: true });
+  if (s.rivals.length) embed.addFields({ name: t(lang, '🛡️ Rivales', '🛡️ Rivais'), value: rankLines(s.rivals, (n) => plural(n, 'evento', 'eventos'), false), inline: true });
+  if (s.bestKill) embed.addFields({ name: t(lang, '💎 Mejor kill', '💎 Melhor kill'), value: eventLine(s.bestKill, lang) });
+  if (s.worstDeath) embed.addFields({ name: t(lang, '🩸 Peor muerte', '🩸 Pior morte'), value: eventLine(s.worstDeath, lang) });
   return embed;
 }
 
@@ -222,9 +230,9 @@ export function buildWeeklyEmbed(config: GuildConfig, events: StatEvent[], from:
 
 function truncate(ctx: SKRSContext2D, text: string, max: number) {
   if (ctx.measureText(text).width <= max) return text;
-  let t = text;
-  while (t.length > 1 && ctx.measureText(`${t}…`).width > max) t = t.slice(0, -1);
-  return `${t}…`;
+  let cut = text;
+  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > max) cut = cut.slice(0, -1);
+  return `${cut}…`;
 }
 
 const ICON = 72;
@@ -260,7 +268,7 @@ export async function drawEquipment(ctx: SKRSContext2D, p: EventPlayer, x: numbe
   });
 }
 
-function drawSide(ctx: SKRSContext2D, p: EventPlayer, x: number, label: string, color: string) {
+function drawSide(ctx: SKRSContext2D, p: EventPlayer, x: number, label: string, color: string, lang: Lang) {
   ctx.textAlign = 'left';
   ctx.font = `bold 13px ${FONT_STACK}`;
   ctx.fillStyle = color;
@@ -270,7 +278,7 @@ function drawSide(ctx: SKRSContext2D, p: EventPlayer, x: number, label: string, 
   ctx.fillText(truncate(ctx, p.name, SIDE_W), x, 106);
   ctx.font = `15px ${FONT_STACK}`;
   ctx.fillStyle = '#b9b2a0';
-  const guild = p.guildName ? `${p.allianceTag ? `[${p.allianceTag}] ` : ''}${p.guildName}` : 'Sin gremio';
+  const guild = p.guildName ? `${p.allianceTag ? `[${p.allianceTag}] ` : ''}${p.guildName}` : t(lang, 'Sin gremio', 'Sem guilda');
   ctx.fillText(truncate(ctx, `${guild} · IP ${p.ip}`, SIDE_W), x, 130);
 }
 
@@ -294,7 +302,7 @@ const PART_ROW = 26;
 const PART_COLS = 2;
 
 /** Dibuja el daño y la curación de los participantes en dos columnas, con una barra proporcional. */
-function drawParticipants(ctx: SKRSContext2D, parts: EventPlayer[], x: number, y: number, width: number) {
+function drawParticipants(ctx: SKRSContext2D, parts: EventPlayer[], x: number, y: number, width: number, lang: Lang) {
   const colW = (width - 24) / PART_COLS;
   const maxDmg = Math.max(1, ...parts.map((p) => p.damage ?? 0));
   const maxHeal = Math.max(1, ...parts.map((p) => p.healing ?? 0));
@@ -320,7 +328,7 @@ function drawParticipants(ctx: SKRSContext2D, parts: EventPlayer[], x: number, y
     ctx.font = `13px ${FONT_STACK}`;
     ctx.fillStyle = '#b9b2a0';
     ctx.textAlign = 'right';
-    ctx.fillText(truncate(ctx, contributionLabel(p), TEXT_W - 8), cx + colW, cy + 9);
+    ctx.fillText(truncate(ctx, contributionLabel(p, lang), TEXT_W - 8), cx + colW, cy + 9);
   });
   ctx.textAlign = 'left';
 }
@@ -355,8 +363,9 @@ async function drawInventory(ctx: SKRSContext2D, items: EventItem[], x: number, 
  * y, debajo, el inventario de la víctima.
  * @param value valor estimado de lo que perdió la víctima, si se pudo calcular.
  * @param highlight evento destacado: marco más grueso y dorado, y «GRAN KILL» / «GRAN PÉRDIDA».
+ * @param lang idioma del servidor donde se publica.
  */
-export async function generateKillCard(e: KillEvent, kind: 'kill' | 'death', value: EventValue | null = null, highlight = false): Promise<Buffer> {
+export async function generateKillCard(e: KillEvent, kind: 'kill' | 'death', value: EventValue | null = null, highlight = false, lang: Lang = 'es'): Promise<Buffer> {
   const PAD = 28;
   const MID = 90;
   const width = PAD * 2 + SIDE_W * 2 + MID;
@@ -390,7 +399,11 @@ export async function generateKillCard(e: KillEvent, kind: 'kill' | 'death', val
   ctx.textBaseline = 'middle';
   ctx.font = `bold 20px ${FONT_STACK}`;
   ctx.fillStyle = accent;
-  ctx.fillText(kind === 'kill' ? (highlight ? 'GRAN KILL' : 'KILL') : highlight ? 'GRAN PÉRDIDA' : 'MUERTE', PAD, 38);
+  const heading =
+    kind === 'kill'
+      ? highlight ? t(lang, 'GRAN KILL', 'GRANDE KILL') : 'KILL'
+      : highlight ? t(lang, 'GRAN PÉRDIDA', 'GRANDE PERDA') : t(lang, 'MUERTE', 'MORTE');
+  ctx.fillText(heading, PAD, 38);
   ctx.textAlign = 'right';
   ctx.font = `bold 20px ${FONT_STACK}`;
   ctx.fillStyle = '#f2efe6';
@@ -398,14 +411,14 @@ export async function generateKillCard(e: KillEvent, kind: 'kill' | 'death', val
   if (value && value.total > 0) {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#D4AF37';
-    ctx.fillText(`${silverLabel(value.total)} de plata`, width / 2, 38);
+    ctx.fillText(`${silverLabel(value.total)} ${t(lang, 'de plata', 'de prata')}`, width / 2, 38);
   }
   ctx.textAlign = 'left';
 
   const leftX = PAD;
   const rightX = PAD + SIDE_W + MID;
-  drawSide(ctx, e.killer, leftX, 'ASESINO', '#D4AF37');
-  drawSide(ctx, e.victim, rightX, 'VÍCTIMA', '#e63946');
+  drawSide(ctx, e.killer, leftX, t(lang, 'ASESINO', 'ASSASSINO'), '#D4AF37', lang);
+  drawSide(ctx, e.victim, rightX, t(lang, 'VÍCTIMA', 'VÍTIMA'), '#e63946', lang);
 
   ctx.textAlign = 'center';
   // Texto y no un símbolo: la fuente incluida no tiene ⚔ y saldría un cuadrado.
@@ -420,22 +433,22 @@ export async function generateKillCard(e: KillEvent, kind: 'kill' | 'death', val
   if (partRows) {
     ctx.font = `bold 13px ${FONT_STACK}`;
     ctx.fillStyle = '#D4AF37';
-    ctx.fillText(`DAÑO Y CURACIÓN · ${e.participants.length} participante${e.participants.length === 1 ? '' : 's'}`, PAD, PART_Y - 16);
-    drawParticipants(ctx, parts, PAD, PART_Y, innerW);
+    ctx.fillText(`${t(lang, 'DAÑO Y CURACIÓN', 'DANO E CURA')} · ${e.participants.length} participante${e.participants.length === 1 ? '' : 's'}`, PAD, PART_Y - 16);
+    drawParticipants(ctx, parts, PAD, PART_Y, innerW, lang);
   }
 
   if (invRows) {
     const count = inventory.length;
     ctx.font = `bold 13px ${FONT_STACK}`;
     ctx.fillStyle = '#e63946';
-    const label = `INVENTARIO DE LA VÍCTIMA · ${count} ítem${count === 1 ? '' : 's'}${value && value.inventory > 0 ? ` · ${silverLabel(value.inventory)}` : ''}`;
+    const label = `${t(lang, 'INVENTARIO DE LA VÍCTIMA', 'INVENTÁRIO DA VÍTIMA')} · ${items(count, lang)}${value && value.inventory > 0 ? ` · ${silverLabel(value.inventory)}` : ''}`;
     ctx.fillText(label, PAD, INV_Y - 16);
     const drawn = await drawInventory(ctx, inventory, PAD, INV_Y, innerW);
     if (drawn < inventory.length) {
       ctx.textAlign = 'right';
       ctx.font = `13px ${FONT_STACK}`;
       ctx.fillStyle = '#8f8a7e';
-      ctx.fillText(`y ${inventory.length - drawn} más`, width - PAD, INV_Y - 16);
+      ctx.fillText(andMore(inventory.length - drawn, lang), width - PAD, INV_Y - 16);
       ctx.textAlign = 'left';
     }
   }
@@ -443,6 +456,6 @@ export async function generateKillCard(e: KillEvent, kind: 'kill' | 'death', val
   ctx.font = `13px ${FONT_STACK}`;
   ctx.fillStyle = '#8f8a7e';
   const date = new Date(e.at).toISOString().replace('T', ' ').slice(0, 16);
-  ctx.fillText(`${date} UTC · ${SERVER_LABEL[e.server]} · grupo de ${e.groupSize} · evento ${e.id}`, PAD, height - 24);
+  ctx.fillText(`${date} UTC · ${serverLabel(e.server, lang)} · grupo de ${e.groupSize} · evento ${e.id}`, PAD, height - 24);
   return canvas.encode('png'); // En otro hilo: toBuffer pararía el bot mientras comprime.
 }
