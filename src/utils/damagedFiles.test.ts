@@ -12,7 +12,7 @@ delete process.env.ALERT_WEBHOOK_URL;
 after(async () => {
   (await import('./db')).closeDb();
   process.chdir(cwd);
-  fs.rmSync(tmp, { recursive: true, force: true });
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 const GUILD = '123456789012345678';

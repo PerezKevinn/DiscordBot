@@ -410,6 +410,12 @@ export class ConfigManager {
     pings[ping.id] = ping;
   }
 
+  /** Borra un ping que no llegó a publicarse. */
+  public static deletePing(guildId: string, pingId: string): void {
+    delete this.getActivePings(guildId)[pingId];
+    store().prepare('DELETE FROM pings WHERE guild_id = ? AND ping_id = ?').run(guildId, pingId);
+  }
+
   // --- Borradores del asistente paso a paso, separados por servidor ---
 
   /** Borrador en curso del Caller, o undefined si no hay o caducó. */

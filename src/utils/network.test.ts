@@ -25,7 +25,7 @@ before(async () => {
 after(() => {
   D.closeDb();
   process.chdir(originalCwd);
-  fs.rmSync(tmp, { recursive: true, force: true });
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 const base = (guildId: string, over: Partial<NetworkPost> = {}) => ({

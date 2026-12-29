@@ -114,7 +114,7 @@ after(async () => {
   await app?.close();
   (await import('../utils/db')).closeDb(); // Windows no deja borrar la carpeta con la base abierta.
   process.chdir(originalCwd);
-  fs.rmSync(tmp, { recursive: true, force: true });
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   for (const [k, v] of Object.entries(savedEnv)) {
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;

@@ -16,6 +16,8 @@ import { ActivePing, DraftPingSession, GuildConfig, RoleTemplate } from '../../t
 import { ConfigManager } from '../../utils/configManager';
 import { buildWizardStepMessage, mentionChoices, resolvePingRoleId, defaultMentionFor, trustedMention } from '../../utils/panelBuilder';
 import { buildPingMessagePayload } from '../../utils/pingBuilder';
+import { cleanupPingChannels } from '../../utils/pingSweeper';
+import { coalesceRedraw } from '../../utils/redrawQueue';
 import { generateBuildCard } from '../../utils/buildCard';
 import { isPingChannel, missingPingPermissions, pingChannelCandidates, type PingChannelSource } from '../../utils/pingChannel';
 import { CONTENT_LOCKED, getLimits, isContentLocked, PREMIUM_UPSELL } from '../../utils/plans';
@@ -91,15 +93,14 @@ async function pickVoiceParent(
 export async function launchOfficialPing(interaction: ButtonInteraction, config: GuildConfig, callerDisplayName: string) {
   const limits = getLimits(config);
   const lang = langOf(config);
-  if (ConfigManager.countOpenPings(config.guildId) >= limits.maxActivePings) {
-    await interaction.reply({
-      content: t(
-        lang,
-        `⚠️ Ya hay **${limits.maxActivePings} pings abiertos** en este servidor (límite de tu plan). Cierra alguno con \`/mando\` → **GG** antes de tirar otro.\n${PREMIUM_UPSELL}`,
-        `⚠️ Já há **${limits.maxActivePings} pings abertos** neste servidor (limite do seu plano). Feche algum com \`/mando\` → **GG** antes de soltar outro.\n${PREMIUM_UPSELL}`
-      ),
-      flags: MessageFlags.Ephemeral,
-    });
+  const full = () => ConfigManager.countOpenPings(config.guildId) >= limits.maxActivePings;
+  const fullText = t(
+    lang,
+    `⚠️ Ya hay **${limits.maxActivePings} pings abiertos** en este servidor (límite de tu plan). Cierra alguno con \`/mando\` → **GG** antes de tirar otro.\n${PREMIUM_UPSELL}`,
+    `⚠️ Já há **${limits.maxActivePings} pings abertos** neste servidor (limite do seu plano). Feche algum com \`/mando\` → **GG** antes de soltar outro.\n${PREMIUM_UPSELL}`
+  );
+  if (full()) {
+    await interaction.reply({ content: fullText, flags: MessageFlags.Ephemeral });
     return;
   }
 
@@ -139,7 +140,10 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
   draft.createVoice = contentConfig.createVoice !== false;
   draft.createThread = contentConfig.createThread !== false;
 
-  const pingId = `${Date.now().toString(36).toUpperCase()}`;
+  // Dos Callers pueden publicar en el mismo milisegundo: el id no puede ser el de otro ping.
+  let stamp = Date.now();
+  while (ConfigManager.getPing(config.guildId, stamp.toString(36).toUpperCase())) stamp++;
+  const pingId = stamp.toString(36).toUpperCase();
   const rolesToUse: RoleTemplate[] = JSON.parse(JSON.stringify(contentConfig.roles));
   const initialRoster: ActivePing['roster'] = {};
   for (const r of rolesToUse) initialRoster[r.id] = [];
@@ -251,6 +255,14 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
     return;
   }
 
+  // Se guarda antes de crear nada en Discord: así ocupa su plaza del límite aunque otro Caller publique
+  // a la vez, y si el bot se reinicia a medias la limpieza automática sabe qué voz borrar.
+  if (full()) {
+    await fail(fullText);
+    return;
+  }
+  ConfigManager.savePing(config.guildId, newPing);
+
   // 2. Canal de voz temporal. Si no se puede crear, el ping sale igual y se avisa al Caller.
   let voiceWarning = '';
   if (draft.createVoice && interaction.guild) {
@@ -270,6 +282,7 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
           reason: `Voz temporal para el ping ${newPing.title} de ${callerDisplayName}`,
         });
         newPing.voiceChannelId = voiceChannel.id;
+        ConfigManager.savePing(config.guildId, newPing);
       } catch (err) {
         voiceWarning = t(lang, '⚠️ No pude crear la voz temporal. Revisa mis permisos en la categoría de voz del panel.', '⚠️ Não consegui criar a voz temporária. Confira minhas permissões na categoria de voz do painel.');
         console.warn(`[${config.guildId}] No se pudo crear la voz temporal:`, (err as Error).message);
@@ -278,7 +291,6 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
   }
 
   // 3. Mensaje del ping.
-  const messagePayload = await buildPingMessagePayload(newPing, contentConfig, config);
   const mention = buildMention(draft, config, newPing.title, canMentionEveryone(interaction));
   // Sin "Mencionar @everyone" en el canal, Discord muestra el texto pero no avisa a nadie.
   const mentionWarning =
@@ -296,12 +308,23 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
           )
         : '';
 
-  const sentMsg = await targetChannel.send({
-    content: mention.content,
-    allowedMentions: mention.allowedMentions,
-    ...messagePayload,
-  });
+  const sentMsg = await (async () => {
+    try {
+      return await targetChannel.send({
+        content: mention.content,
+        allowedMentions: mention.allowedMentions,
+        ...(await buildPingMessagePayload(newPing, contentConfig, config)),
+      });
+    } catch (err) {
+      // No salió: se deshace todo para no dejar una voz huérfana ni una plaza ocupada.
+      await cleanupPingChannels(interaction.guild!, newPing, 'El ping no se pudo publicar');
+      ConfigManager.deletePing(config.guildId, newPing.id);
+      clearCooldown(`publish:${config.guildId}:${interaction.user.id}`);
+      throw err;
+    }
+  })();
   newPing.messageId = sentMsg.id;
+  ConfigManager.savePing(config.guildId, newPing);
 
   // 4. Hilo de builds y swaps.
   if (draft.createThread) {
@@ -312,6 +335,7 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
         reason: 'Hilo de builds, swaps y coordinación de la party',
       });
       newPing.threadId = thread.id;
+      ConfigManager.savePing(config.guildId, newPing);
 
       const buildCard = await generateBuildCard(newPing.title, newPing.roles).catch(() => null);
       await thread.send({
@@ -337,13 +361,13 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
         allowedMentions: { parse: [] },
       });
 
-      await sentMsg.edit(await buildPingMessagePayload(newPing, contentConfig, config));
+      // Por la cola: ya se puede anotar gente mientras se crea el hilo.
+      await coalesceRedraw(newPing.id, async () => void (await sentMsg.edit(await buildPingMessagePayload(newPing, contentConfig, config))));
     } catch (err) {
       console.warn(`[${config.guildId}] No se pudo crear el hilo:`, (err as Error).message);
     }
   }
 
-  ConfigManager.savePing(config.guildId, newPing);
   ConfigManager.clearDraft(config.guildId, interaction.user.id);
 
   // El Mando del Caller se envía en privado: en el ping público lo verían todos.

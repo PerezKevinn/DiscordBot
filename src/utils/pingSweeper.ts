@@ -20,6 +20,8 @@ const STALE_AFTER_START_MS = 6 * 60 * 60 * 1000;
 const EMPTY_VOICE_END_MS = 10 * 60 * 1000;
 // Si nadie entró nunca a la voz, se borra la voz (no el ping) pasado este tiempo desde la salida.
 const UNUSED_VOICE_AFTER_START_MS = 30 * 60 * 1000;
+// Un ping guardado sin mensaje pasado este tiempo se quedó a medio publicar (el bot se reinició).
+const HALF_PUBLISHED_MS = 5 * 60 * 1000;
 const SWEEP_EVERY_MS = 2 * 60 * 1000;
 
 // voiceChannelId -> momento en que quedó vacía. Solo en memoria: tras un reinicio la cuenta empieza de nuevo.
@@ -113,7 +115,7 @@ async function editPingMessage(guild: Guild, ping: ActivePing) {
 }
 
 async function drawPingMessage(guild: Guild, ping: ActivePing) {
-  if (ping.messageDeleted) return;
+  if (ping.messageDeleted || !ping.messageId) return;
   try {
     const config = ConfigManager.getConfig(guild.id, guild.name);
     const content = config.contentTypes.find((c) => c.id === ping.contentTypeId) || fallbackContent(ping);
@@ -187,6 +189,14 @@ export async function sweepGuild(guild: Guild) {
   for (const ping of Object.values(pings)) {
     if (!isOpen(ping)) continue;
     const startMs = ping.startTimeUnix * 1000;
+
+    if (!ping.messageId) {
+      if (now - ping.createdAt >= HALF_PUBLISHED_MS) {
+        await cleanupPingChannels(guild, ping, 'El ping no se llegó a publicar');
+        ConfigManager.deletePing(guild.id, ping.id);
+      }
+      continue;
+    }
 
     // 1. Red de seguridad: ping olvidado.
     if (now >= startMs + STALE_AFTER_START_MS) {

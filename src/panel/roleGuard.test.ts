@@ -78,7 +78,7 @@ after(async () => {
   await app?.close();
   (await import('../utils/db')).closeDb();
   process.chdir(originalCwd);
-  fs.rmSync(tmp, { recursive: true, force: true });
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 beforeEach(() => {
   added.length = 0;
