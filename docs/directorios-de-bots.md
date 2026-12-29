@@ -17,8 +17,8 @@ Textos listos para copiar y pasos para dar de alta el bot en top.gg y en otros d
 3. Prefijo: `/` (solo comandos de barra).
 4. Website: `https://www.massup.shop` · Support server: `https://discord.gg/PwePmR8gak`.
 5. Cuando lo aprueben:
-   - En **Edit → Webhooks** copia el **Token** en `TOPGG_TOKEN`. Desde entonces el bot publica el número de servidores cada 30 min.
-   - En la misma página pon la URL del webhook `https://panel.massup.shop/webhooks/topgg` y una clave larga aleatoria en **Authorization**. Copia esa misma clave en `TOPGG_WEBHOOK_SECRET` y pulsa **Test**: en el log del bot sale `🗳️ Voto de prueba en topgg`.
+   - En **Integrations & API** copia el token de la API v1 en `TOPGG_V1_TOKEN`. Desde entonces el bot publica el número de servidores cada 30 min.
+   - En la página de webhooks pon la URL del webhook `https://panel.massup.shop/webhooks/topgg` y una clave larga aleatoria en **Authorization**. Copia esa misma clave en `TOPGG_WEBHOOK_SECRET` y pulsa **Test**: en el log del bot sale `🗳️ Voto de prueba en topgg`.
    - Reinicia el bot (`pm2 restart`). `/votar` ya enseña el botón de top.gg.
 
 Para generar la clave:
@@ -44,6 +44,10 @@ Más adelante, con unos 75 servidores, verifica el bot en el Developer Portal y 
 ### Descripción corta (máx. ~200 caracteres)
 
 > Bot para gremios de Albion Online: pings de contenido con roster por roles, killboard con valor de cada kill, regear comprobado, rutas por Avalon, loot, puntos y tickets. En español y portugués, y gratis.
+
+### Titular de top.gg en español
+
+> Bot para gremios de Albion Online: pings con roster por roles, killboard, regear, rutas por Avalon, loot y tickets. Gratis y en español.
 
 ### Descripción larga (Markdown)
 
@@ -97,7 +101,16 @@ Cada miembro vincula su personaje con `/vincular` y recibe los roles de su gremi
 
 ## 5. Fichas en portugués e inglés
 
-Muchos directorios solo muestran una descripción. Usa la **inglesa** en top.gg, discord.bots.gg y discordbotlist.com (la leen jugadores de todas partes) y menciona que el bot habla español y portugués. En los directorios que dejan elegir idioma o tienen versión brasileña, usa la **portuguesa**.
+Muchos directorios solo muestran una descripción. Usa la **inglesa** en discord.bots.gg y discordbotlist.com (la leen jugadores de todas partes) y menciona que el bot habla español y portugués. En los directorios que dejan elegir idioma o tienen versión brasileña, usa la **portuguesa**.
+
+**top.gg** admite los tres idiomas a la vez. `scripts/publishTopgg.ts` los envía con los titulares (3 a 140 caracteres) y las descripciones largas de este documento; necesita `TOPGG_V1_TOKEN`:
+
+```bash
+npm run topgg:publish                # comprueba los textos, no envía nada
+npm run topgg:publish -- --aplicar   # publica: sustituye el titular y la descripción de la ficha
+```
+
+Para cambiar la ficha, edita los textos aquí y vuelve a publicarla. Si la editas a mano en top.gg, el siguiente envío pisa esos cambios.
 
 ### Descripción corta en inglés (máx. ~200 caracteres)
 
@@ -106,6 +119,10 @@ Muchos directorios solo muestran una descripción. Usa la **inglesa** en top.gg,
 ### Descripción corta en portugués (máx. ~200 caracteres)
 
 > Bot para guildas de Albion Online: pings de conteúdo com roster por função, killboard com o valor de cada kill, regear conferido, rotas por Avalon, loot, pontos e tickets. Em português e grátis.
+
+### Titular de top.gg en inglés
+
+> Albion Online guild bot: content pings with a role roster, live killboard, regears, Avalon routes, loot splits and tickets. Free.
 
 ### Descripción larga en inglés (Markdown)
 
@@ -153,6 +170,10 @@ A private channel with the applicant and your staff, with their **Albion player 
 
 -# MassUp is an independent project, not affiliated with Sandbox Interactive GmbH or Discord Inc.
 ```
+
+### Titular de top.gg en portugués
+
+> Bot para guildas de Albion Online: pings com roster por função, killboard, regear, rotas por Avalon, loot e tickets. Grátis e em português.
 
 ### Descripción larga en portugués (Markdown)
 

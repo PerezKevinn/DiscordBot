@@ -2,7 +2,8 @@
  * Directorios de bots (top.gg, discordbotlist.com, discord.bots.gg): publica el número de servidores
  * y recibe los votos por webhook.
  *
- * - Cada directorio se activa solo si su token está en el .env (TOPGG_TOKEN, DBL_TOKEN, DBOTSGG_TOKEN).
+ * - Cada directorio se activa solo si su token está en el .env (TOPGG_V1_TOKEN o el antiguo TOPGG_TOKEN,
+ *   DBL_TOKEN, DBOTSGG_TOKEN).
  *   El número de servidores se envía al arrancar y cada 30 min, solo si ha cambiado (o cada 6 h aunque no).
  * - Votos: top.gg y discordbotlist.com llaman a <PANEL_URL>/webhooks/topgg y /webhooks/dbl con la clave
  *   que pongas en su web (TOPGG_WEBHOOK_SECRET, DBL_WEBHOOK_SECRET) en la cabecera Authorization.
@@ -21,17 +22,38 @@ const MAX_VOTERS = 50_000;
 
 export type VoteSite = 'topgg' | 'dbl';
 
+interface ListRequest {
+  url: string;
+  body: Record<string, number>;
+  /** POST si no se indica. */
+  method?: 'POST' | 'PATCH';
+  /** Cabecera Authorization, si no es el token tal cual. */
+  auth?: string;
+}
+
 interface BotList {
   name: string;
   token: () => string | undefined;
-  request: (botId: string, guilds: number) => { url: string; body: Record<string, number> };
+  request: (botId: string, guilds: number) => ListRequest;
+}
+
+const topggV1Token = () => process.env.TOPGG_V1_TOKEN?.trim() || undefined;
+const topggToken = () => topggV1Token() ?? (process.env.TOPGG_TOKEN?.trim() || undefined);
+
+/** Envío del número de servidores a top.gg: API v1 si hay TOPGG_V1_TOKEN; si no, la v0 con el token antiguo. */
+export function topggStatsRequest(botId: string, guilds: number): ListRequest {
+  const v1 = topggV1Token();
+  const body = { server_count: guilds };
+  return v1
+    ? { url: 'https://top.gg/api/v1/projects/@me/metrics', method: 'PATCH', auth: `Bearer ${v1}`, body }
+    : { url: `https://top.gg/api/bots/${botId}/stats`, body };
 }
 
 const LISTS: BotList[] = [
   {
     name: 'top.gg',
-    token: () => process.env.TOPGG_TOKEN?.trim() || undefined,
-    request: (id, guilds) => ({ url: `https://top.gg/api/bots/${id}/stats`, body: { server_count: guilds } }),
+    token: topggToken,
+    request: topggStatsRequest,
   },
   {
     name: 'discordbotlist.com',
@@ -73,7 +95,7 @@ export function parseTopggScore(body: unknown): TopggScore | null {
  * dando la última nota conocida y se reintenta a los 5 min.
  */
 export async function topggScore(now = Date.now()): Promise<TopggScore | null> {
-  const token = process.env.TOPGG_V1_TOKEN?.trim();
+  const token = topggV1Token();
   if (!token) return null;
   if (now < scoreCache.until) return scoreCache.value;
   scoreRequest ??= fetch('https://top.gg/api/v1/projects/@me', {
@@ -111,11 +133,11 @@ async function postStats(client: Client<true>): Promise<void> {
   for (const list of LISTS) {
     const token = list.token();
     if (!token || !shouldPost(lastPosted.get(list.name), count, now)) continue;
-    const { url, body } = list.request(client.user.id, count);
+    const { url, body, method = 'POST', auth = token } = list.request(client.user.id, count);
     try {
       const res = await fetch(url, {
-        method: 'POST',
-        headers: { Authorization: token, 'Content-Type': 'application/json' },
+        method,
+        headers: { Authorization: auth, 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(10_000),
       });
@@ -261,7 +283,7 @@ export function lastVote(site: VoteSite, userId: string): number | undefined {
 /** Página de votos de cada directorio activo (con su token o su webhook configurado). */
 export function voteLinks(botId: string): { site: VoteSite; name: string; url: string }[] {
   const links: { site: VoteSite; name: string; url: string }[] = [];
-  if (process.env.TOPGG_TOKEN?.trim() || webhookSecret('topgg')) {
+  if (topggToken() || webhookSecret('topgg')) {
     links.push({ site: 'topgg', name: 'top.gg', url: `https://top.gg/bot/${botId}/vote` });
   }
   if (process.env.DBL_TOKEN?.trim() || webhookSecret('dbl')) {
