@@ -1,0 +1,103 @@
+/* ==========================================================
+   MassUp · Canal de comandos de la demostración: la caja de
+   escribir, sus sugerencias y los mensajes del bot como los
+   pinta Discord. Comportamiento en /commands.js.
+   ========================================================== */
+.is-live [data-ch='try'] .chat { display: flex; flex-direction: column; }
+[data-ch='try'] .chat-body { display: flex; flex-direction: column; gap: 0; height: 680px; padding: 0; }
+.log { position: relative; flex: 1; min-height: 0; padding: 20px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--f-border-2) transparent; }
+.log:focus-visible { outline-offset: -2px; }
+.cmd-run { margin-top: 24px; }
+.cmd-used { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 0 0 8px 52px; font-size: 0.8125rem; color: var(--f-muted); }
+.srv .cmd-used .at { margin: 0; }
+.cmd-used > b { color: var(--f-text-2); }
+.opt-pill { padding: 0 6px; border-radius: 4px; background: var(--f-surface-3); color: var(--f-muted); }
+.opt-pill b { color: var(--f-text); }
+
+/* ---------- Mensaje ---------- */
+.dm-body { display: grid; gap: 8px; margin-top: 4px; transition: opacity 0.2s; }
+.dm-body.waiting { opacity: 0.55; }
+.thinking { display: flex; align-items: center; gap: 4px; color: var(--f-muted); }
+.thinking i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: think 1.2s infinite; }
+.thinking i:first-of-type { margin-left: 4px; }
+.thinking i:nth-of-type(2) { animation-delay: 0.15s; }
+.thinking i:nth-of-type(3) { animation-delay: 0.3s; }
+@keyframes think { 0%, 60%, 100% { opacity: 0.3; } 30% { opacity: 1; } }
+.sample { color: var(--f-text-2); }
+.srv .sample .tag { margin-right: 4px; background: var(--f-gold-soft); color: var(--f-gold); }
+.dc-embed { justify-self: start; width: 100%; max-width: 560px; padding: 12px 16px 14px; background: var(--f-surface-3); border-left: 4px solid var(--f-border-2); border-radius: 4px; animation: f-in 0.35s var(--f-ease); }
+.dc-embed p, .dc-text p { overflow-wrap: anywhere; }
+.dc-embed strong, .dc-text strong { font-weight: 600; }
+.dc-embed code, .dc-text code { padding: 1px 5px; background: var(--f-bg); font-size: 0.8125rem; }
+.dc-embed .at, .dc-text .at { margin: 0; }
+.srv .dc-embed .at.me { background: var(--f-gold); color: var(--f-on-gold); font-weight: 500; }
+.ts { padding: 0 3px; border-radius: 3px; background: var(--hover); }
+.dc-author { font-size: 0.8125rem; font-weight: 500; }
+.dc-title { margin-top: 6px !important; font-size: 1rem; line-height: 22px; font-weight: 600; }
+.dc-desc { margin-top: 6px; }
+.gap { height: 10px; }
+.sub-text { font-size: 0.75rem; line-height: 18px; color: var(--f-muted); }
+.quote { padding-left: 10px; border-left: 3px solid var(--f-border-2); }
+.head { font-size: 1rem; font-weight: 600; }
+.dc-fields { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 8px; margin-top: 12px; }
+.dc-fields > div { grid-column: span 6; }
+.dc-fields > .per-3 { grid-column: span 2; }
+.dc-fields > .per-2 { grid-column: span 3; }
+.srv .dc-fields b { font-weight: 600; }
+.dc-img { display: block; width: 100%; margin-top: 14px; border-radius: 4px; aspect-ratio: 960 / 200; object-fit: cover; }
+.dc-foot { margin-top: 10px !important; font-size: 0.75rem; line-height: 16px; color: var(--f-muted); }
+.dm-body .d-btns { margin-top: 0; }
+.srv .d-btn.dc-1 { background: #5865f2; color: #fff; }
+.srv .d-btn.dc-1:hover { background: #4752c4; }
+.srv .d-btn.dc-3 { background: #2a6b49; color: #fff; }
+.srv .d-btn.dc-3:hover { background: #327d56; }
+.srv .d-btn.dc-4 { background: #8b3a36; color: #fff; }
+.srv .d-btn.dc-4:hover { background: #9f4540; }
+.dc-select { width: 100%; max-width: 560px; height: 44px; padding: 0 12px; border: 1px solid var(--f-border-2); border-radius: 8px; background: var(--f-bg); color: var(--f-text); font: inherit; cursor: pointer; }
+.dc-select:hover { border-color: var(--f-gold); }
+
+/* ---------- Caja de escribir ---------- */
+.composer { position: relative; flex: none; padding: 0 16px 14px; }
+.cmd-line { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 4px 6px 4px 14px; border: 1px solid var(--f-border-2); border-radius: 10px; background: var(--f-surface-3); transition: border-color 0.16s var(--f-ease); }
+.cmd-line:focus-within { border-color: var(--f-gold); }
+.cmd-line input, .cmd-line select { font: inherit; color: var(--f-text); border: 0; background: none; outline: 0; }
+.cmd-text { flex: 1; min-width: 0; height: 40px; padding: 0; font-size: 1rem !important; }
+.composer ::placeholder { color: var(--f-muted); opacity: 1; }
+.cmd-fields { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 0; }
+.srv .cmd-name { margin-right: 4px; font-size: 1rem; color: var(--f-gold); white-space: nowrap; }
+.cmd-field { display: flex; align-items: center; max-width: 100%; border: 1px solid var(--f-border-2); border-radius: 6px; background: var(--f-bg); overflow: hidden; }
+.cmd-field:focus-within { border-color: var(--f-gold); }
+.cmd-field span { flex: none; padding: 0 8px; line-height: 32px; background: var(--hover); color: var(--f-text-2); font-size: 0.8125rem; }
+.cmd-field :is(input, select) { min-width: 0; height: 32px; padding: 0 8px; }
+.cmd-field select { max-width: 260px; cursor: pointer; text-overflow: ellipsis; }
+.cmd-field option, .dc-select option { background: var(--f-surface-2); color: var(--f-text); }
+.srv :is(.cmd-send, .cmd-x) { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 8px; color: var(--f-text-2); transition: background-color 0.16s var(--f-ease); }
+.srv :is(.cmd-send, .cmd-x):hover { background: var(--hover); color: var(--f-text); }
+.srv .cmd-fields:not([hidden]) ~ .cmd-send { background: var(--f-gold); color: var(--f-on-gold); }
+.srv .busy .cmd-send { opacity: 0.5; cursor: default; }
+.cmd-hint { padding: 6px 2px 0; font-size: 0.8125rem; color: #ffc7c2; }
+.cmd-hint:empty { display: none; }
+.cmd-pop { position: absolute; left: 16px; right: 16px; bottom: calc(100% + 2px); z-index: 5; max-height: 320px; padding: 6px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--f-border-2) transparent; background: var(--f-surface-2); border: 1px solid var(--f-border-2); border-radius: 10px; box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5); animation: menu-in 0.18s var(--f-ease); }
+.cmd-pop-t { padding: 6px 10px 4px; font-size: 0.75rem; color: var(--f-muted); }
+.cmd-opt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.cmd-opt span { color: var(--f-muted); }
+.cmd-opt[aria-selected='true'] { background: var(--hover); }
+
+@media (max-width: 860px) {
+  [data-ch='try'] .chat-body { height: min(680px, 82svh); min-height: 460px; }
+  /* Aquí el chat va antes que las tareas, y lo que se cuenta va debajo: pegado al borde taparía la respuesta. */
+  [data-ch='try'] .side > .todo-list { order: 2; margin-top: 20px; }
+  .srv [data-ch='try'] .side > .say { position: static; margin-top: 16px; box-shadow: none; }
+}
+@media (max-width: 560px) {
+  .log { padding: 16px 12px; }
+  .composer { padding: 0 8px 10px; }
+  .cmd-line { padding-left: 10px; }
+  .cmd-used { padding-left: 0; }
+  .dc-embed { padding: 10px 12px 12px; }
+  .dc-fields > .per-3 { grid-column: span 3; }
+  /* Con 16 px el iPhone no acerca la página al escribir. */
+  .cmd-field :is(input, select), .dc-select { font-size: 1rem; }
+  .cmd-field select { max-width: 190px; }
+}
+@media (prefers-reduced-motion: reduce) { .thinking i { animation: none; } }

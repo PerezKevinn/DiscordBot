@@ -1,7 +1,9 @@
 /**
  * La demostración de la portada: un servidor de Discord de mentira donde cada canal enseña una función.
- * Aquí va el armazón; web/demo.js le da vida. Sin JavaScript solo se ven las explicaciones de cada canal.
+ * El primero, «try», acepta comandos y contesta el bot de verdad (web/commands.js); el resto son ejemplos
+ * (web/demo.js). Aquí va el armazón. Sin JavaScript solo se ven las explicaciones de cada canal.
  */
+import { cloneDefaultContentTypes } from '../src/data/defaultTemplates';
 import { esc, Texts } from './layout';
 
 const HASH = '<span class="hash" aria-hidden="true">#</span>';
@@ -9,7 +11,7 @@ const LOCK = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M
 const VOICE = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>';
 const THREAD = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v7a4 4 0 0 0 4 4h10M15 11l4 4-4 4"/></svg>';
 
-const CHANNELS = ['pings', 'killboard', 'regear', 'loot', 'tickets', 'routes'] as const;
+const CHANNELS = ['try', 'pings', 'killboard', 'regear', 'loot', 'tickets', 'routes'] as const;
 type Channel = (typeof CHANNELS)[number];
 
 /** Mensaje del bot; `only` es el aviso de los mensajes privados de Discord. */
@@ -22,7 +24,66 @@ const radios = (name: string, legend: string, options: string[], checked: number
 const range = (name: string, label: string, min: number, max: number, step: number, value: number) =>
   `<label class="range"><span>${label}<output data-out="${name}"></output></span><input type="range" name="${name}" min="${min}" max="${max}" step="${step}" value="${value}" /></label>`;
 
+/** Opción de un comando de la prueba. `key` es como la pide /api/demo y `name` como se llama en Discord. */
+interface Field {
+  key: string;
+  name: string;
+  /** Texto libre, zona con autocompletado (`any` = también destinos especiales) o lista. */
+  kind: 'text' | 'zone' | 'any' | 'select';
+  value?: string;
+  eg?: string;
+  max?: number;
+  options?: string[][];
+}
+/** Comandos que se pueden probar, con los nombres y las opciones que tienen en Discord. */
+function commands({ demo: { try: d } }: Texts) {
+  const types = cloneDefaultContentTypes();
+  if (types.length !== d.types.length) throw new Error('demo.try.types: tiene que haber un nombre por plantilla del bot');
+  const list: Array<{ id: keyof typeof d.desc; name: string; fields: Field[] }> = [
+    { id: 'stats', name: '/stats', fields: [
+      { key: 'name', name: 'personaje', kind: 'text', eg: d.eg.name, max: 16 },
+      { key: 'server', name: 'servidor', kind: 'select', options: ['americas', 'europe', 'asia'].map((v, i) => [v, d.servers[i]]) },
+    ] },
+    { id: 'route', name: '/ruta buscar', fields: [
+      { key: 'from', name: 'desde', kind: 'zone', value: 'Thetford', eg: d.eg.zone, max: 40 },
+      { key: 'to', name: 'hasta', kind: 'any', value: 'Lymhurst', eg: d.eg.zone, max: 60 },
+      { key: 'avoid', name: 'evitar_peligro', kind: 'select', options: [['', d.no], ['1', d.yes]] },
+    ] },
+    { id: 'ping', name: '/ping', fields: [
+      { key: 'type', name: 'contenido', kind: 'select', value: 'gank_ava', options: types.map((c, i) => [c.id, `${c.emoji} ${d.types[i]}`]) },
+    ] },
+    { id: 'loot', name: '/loot repartir', fields: [
+      { key: 'total', name: 'total', kind: 'text', value: '28m', max: 14 },
+      { key: 'tax', name: 'recargo %', kind: 'text', value: '10', max: 5 },
+      { key: 'seller', name: 'vendedor %', kind: 'text', value: '2', max: 5 },
+      { key: 'players', name: 'jugadores', kind: 'text', value: '7', max: 2 },
+    ] },
+  ];
+  return list.map((c) => ({ ...c, desc: d.desc[c.id] }));
+}
+
 const CHATS: Record<Channel, (t: Texts) => string> = {
+  try: (t) => {
+    const d = t.demo.try;
+    const list = commands(t);
+    const special = ['royal', 'city', 'portal', 'outlands'].map((v, i) => [`special:${v}`, d.special[i]]);
+    const data = JSON.stringify({ commands: list, special }).replace(/</g, '\\u003c');
+    return `<div class="log" data-log tabindex="0" role="log" aria-label="${esc(d.title)}">
+              ${message(`<p>${d.hello}</p><div class="d-btns">${list.map((c, i) => `<button class="d-btn" type="button" data-chip="${c.id}">${d.chips[i]}</button>`).join('')}</div>`)}
+            </div>
+            <form class="composer" data-composer autocomplete="off" novalidate>
+              <div class="cmd-pop" id="cmd-pop" role="listbox" hidden></div>
+              <div class="cmd-line">
+                <input class="cmd-text" type="text" data-cmd-text maxlength="60" placeholder="${esc(d.placeholder)}" aria-label="${esc(d.placeholder)}" role="combobox" aria-expanded="false" aria-controls="cmd-pop" aria-autocomplete="list" autocapitalize="off" spellcheck="false" enterkeyhint="send" />
+                <div class="cmd-fields" data-cmd-fields hidden></div>
+                <button class="cmd-x" type="button" data-cmd-clear aria-label="${esc(d.clear)}" title="${esc(d.clear)}" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+                <button class="cmd-send" type="submit" aria-label="${esc(d.send)}" title="${esc(d.send)}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+              </div>
+              <p class="cmd-hint" data-cmd-hint role="alert"></p>
+            </form>
+            <script type="application/json" data-cmd-data>${data}</script>`;
+  },
+
   pings: ({ demo }) => {
     const p = demo.pings;
     const tiles = p.contents

@@ -130,7 +130,7 @@
     drawMates();
   }
 
-  // La party dibujada junto al titular: una figura por plaza, encendida si hay alguien en ella.
+  // La party junto al titular: un personaje por plaza, en sombra hasta que alguien la ocupa.
   function drawMates() {
     if (!mates) return;
     var before = mates.querySelectorAll('.on').length;
@@ -139,7 +139,7 @@
         var name = r.list[k];
         m.classList.toggle('on', !!name);
         m.classList.toggle('me', name === T.me);
-        m.lastElementChild.textContent = name || r.name;
+        m.querySelector('span').textContent = name || r.name;
       });
     });
     if (mates.querySelectorAll('.on').length > before) {

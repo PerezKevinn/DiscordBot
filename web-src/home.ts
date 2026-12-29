@@ -1,33 +1,37 @@
 /** Portada de la web en un idioma: portada con el ping, opiniones, demostración, planes y preguntas. */
 import { demo } from './demo';
+import { icon, Painted, WEAPON_SYMBOLS } from './icons';
 import { esc, fill, footer, header, INVITE, Lang, LANGS, panelUrl, SITE, STAR, SUPPORT, Texts, TEXTS } from './layout';
 import reviews from '../src/data/reviews.json';
+import { reviewSlug } from '../src/utils/reviewAvatars';
 
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const HORN = '<svg class="horn" viewBox="0 0 1200 1200" aria-hidden="true"><circle cx="600" cy="600" r="150"/><circle cx="600" cy="600" r="270"/><circle cx="600" cy="600" r="410"/><circle cx="600" cy="600" r="570"/></svg>';
-const TIERS = [['free', '3'], ['adept', '4'], ['master', '6'], ['elder', '8']];
+/** Plan, tier y el hacha que lo acompaña, que mejora con él. */
+const TIERS: Array<[string, string, Painted]> = [['free', '3', 'axe'], ['adept', '4', 'axe2'], ['master', '6', 'upg_axe'], ['elder', '8', 'upg_axeDouble']];
+/** Icono de cada función de «Y también se encarga de esto», en su orden. */
+const EXTRA_ICONS: Painted[] = ['coin', 'upg_helmet', 'upg_sword', 'tome', 'envelope', 'map', 'scroll', 'upg_armor'];
+/** Icono de cada contenido, por zona y en su orden. */
+const ZONE_ICONS: Record<string, Painted[]> = {
+  blue: ['helmet', 'gemBlue', 'tools'],
+  yellow: ['coin', 'upg_bow'],
+  red: ['upg_shield', 'gemRed'],
+  black: ['dagger', 'upg_wand', 'upg_spear', 'upg_axeDouble'],
+};
 const url = (path: string) => SITE + path;
 
-// ---------- La party dibujada: una figura por puesto del ping de ejemplo ----------
+// ---------- La party: un personaje por puesto del ping de ejemplo ----------
 
-const BODY = '<path d="M32 13c-8 0-12 7-12 14 0 4 1 7 3 9-8 4-12 14-13 27L7 96h50l-3-33c-1-13-5-23-13-27 2-2 3-5 3-9 0-7-4-14-12-14z"/>';
-const EYES = '<path class="eyes" d="m26 27 5 2-1 2-4-2zM38 27l-5 2 1 2 4-2z"/>';
-/** Silueta de cada rol, en el orden del ping: Stopper, Healer, Grial y DPS. */
-const SHAPES = [
-  `${BODY}<path class="gear" d="M51 84 56 30M50 24l6-6 6 6-1 9-10 1z"/><path class="shield" d="M2 52c6-1 11-3 14-6 3 3 8 5 14 6 0 16-4 27-14 34C6 79 2 68 2 52zM16 52v26M8 62h16"/>`,
-  `${BODY}<path class="gear" d="M54 96V22"/><circle class="orb" cx="54" cy="14" r="6"/><path class="gear" d="M46 14c0-6 3-10 8-12 5 2 8 6 8 12"/>`,
-  `${BODY}<path class="gear" d="M4 82 60 22"/><path class="tip" d="m56 17 8 8-6 4-6-6zM8 87l-8-8 6-4 6 6z"/>`,
-  `${BODY}<path class="gear" d="M10 80 2 34M54 80l8-46"/><path class="tip" d="M1 38c-6-4-7-12-3-18 2 4 6 6 11 5l1 11zM63 38c6-4 7-12 3-18-2 4-6 6-11 5l-1 11z"/>`,
-];
-const SYMBOLS = `<svg width="0" height="0" class="symbols" aria-hidden="true">${SHAPES.map((s, i) => `<symbol id="mate-${i}" viewBox="-8 0 80 96">${s}${EYES}</symbol>`).join('')}</svg>`;
+/** Personaje de cada rol (web/img/party/), en el orden del ping: Stopper, Healer, Grial y DPS. */
+const CAST = ['stopper', 'healer', 'grail', 'dps'];
 
-/** Fila de figuras. `names` son los anotados de cada rol; el resto de puestos salen vacíos. */
-function mates(roles: Array<[string, number]>, names: string[][]): string {
+/** Fila de personajes. `names` son los anotados de cada rol; el resto de puestos salen vacíos, en sombra. */
+function mates(roles: Array<[string, number]>, names: string[][], lazy = ''): string {
   return roles
     .flatMap(([role, max], r) =>
       Array.from({ length: max }, (_, i) => {
         const name = names[r][i];
-        return `<div class="mate${name === undefined ? '' : ' on'}" data-role="${r}"><svg aria-hidden="true"><use href="#mate-${r}"/></svg><span>${name ?? role}</span></div>`;
+        return `<div class="mate${name === undefined ? '' : ' on'}" data-role="${r}"><img src="/img/party/${CAST[r]}.webp" alt="" width="320" height="340"${lazy} /><p><svg aria-hidden="true"><use href="#arm-${r}"/></svg><span>${name ?? role}</span></p></div>`;
       }),
     )
     .join('');
@@ -105,13 +109,14 @@ const stars = (n: number, label: string) => `<span class="stars" role="img" aria
 
 /**
  * Opiniones de top.gg (src/data/reviews.json). La API de top.gg da la nota y el número, que site.js
- * actualiza, pero no los textos: esos se añaden a mano. No van en los datos estructurados porque
+ * actualiza, pero no los textos: esos se añaden a mano. La foto la da el bot, que la pide a Discord; si
+ * no llega, site.js la quita y queda la inicial. No van en los datos estructurados porque
  * Google no admite reseñas recogidas de otra web.
  */
 function opinions(t: Texts): string {
   const r = t.reviews;
   const cards = reviews.items
-    .map((v) => `<li class="review">${stars(v.stars, r.stars)}<blockquote lang="${v.lang}"><p>${esc(v.text)}</p></blockquote><p class="review-by"><span class="av av-${v.author.charCodeAt(0) % 7}" aria-hidden="true">${esc(v.author[0])}</span><b>${esc(v.author)}</b><a href="${reviews.url}" target="_blank" rel="noopener">${r.read}</a></p></li>`)
+    .map((v) => `<li class="review">${stars(v.stars, r.stars)}<blockquote lang="${v.lang}"><p>${esc(v.text)}</p></blockquote><p class="review-by"><span class="av av-${v.author.charCodeAt(0) % 7}" aria-hidden="true">${esc(v.author[0])}<img src="/api/avatar/${reviewSlug(v.author)}" alt="" width="40" height="40" loading="lazy" data-photo /></span><b>${esc(v.author)}</b><a href="${reviews.url}" target="_blank" rel="noopener">${r.read}</a></p></li>`)
     .join('\n          ');
   const score = reviews.score.toLocaleString(t.number, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return `<section id="${t.anchors.reviews}" class="reviews">
@@ -132,10 +137,10 @@ function plans(t: Texts, lang: Lang): string {
   const p = t.plans;
   const cards = p.items
     .map((x, i) => {
-      const [tier, n] = TIERS[i];
+      const [tier, n, axe] = TIERS[i];
       const terms = x.terms.length ? `<dl class="terms">${x.terms.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : '';
       return `<div class="plan tier-${tier}${tier === 'master' ? ' featured' : ''}">
-            <div class="plan-top"><h3>${x.name}</h3><span class="tier" title="Tier ${n}">T${n}</span></div>
+            <div class="plan-top">${icon(axe)}<h3>${x.name}</h3><span class="tier" title="Tier ${n}">T${n}</span></div>
             <div class="price">${x.price}</div>
             ${'note' in x ? `<p class="price-note">${x.note}</p>` : terms}
             <ul class="limits">${x.limits.map((l) => `<li>${l}</li>`).join('')}</ul>
@@ -223,19 +228,21 @@ export function home(lang: Lang): string {
   <meta name="color-scheme" content="dark" />
   <link rel="icon" type="image/png" href="/img/favicon.png" />
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
-  <link rel="preload" as="image" href="/img/scene.webp" type="image/webp" />
+  <link rel="preload" as="image" href="/img/scene.webp?v=2" type="image/webp" />
   <link rel="stylesheet" href="/forge.css" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/demo.css" />
+  <link rel="stylesheet" href="/commands.css" />
   <script src="/site.js" defer></script>
   <script src="/ping.js" defer></script>
   <script src="/demo.js" defer></script>
+  <script src="/commands.js" defer></script>
   <script type="application/ld+json">
 ${structuredData(t)}
   </script>
 </head>
 <body class="f-backdrop" data-page="home">
-  ${SYMBOLS}
+  ${WEAPON_SYMBOLS}
   ${header(lang, 'home')}
 
   <main>
@@ -258,7 +265,7 @@ ${structuredData(t)}
     <section class="extras">
       <div class="container">
         <h2>${t.extras.title}</h2>
-        <dl>${t.extras.items.map(([name, cmd, text]) => `<div><dt>${name}<code>${cmd}</code></dt><dd>${text}</dd></div>`).join('')}</dl>
+        <dl>${t.extras.items.map(([name, cmd, text], i) => `<div><dt>${icon(EXTRA_ICONS[i])}${name}<code>${cmd}</code></dt><dd>${text}</dd></div>`).join('')}</dl>
         <a href="${t.paths.commands}">${t.extras.all}</a>
       </div>
     </section>
@@ -270,7 +277,7 @@ ${structuredData(t)}
           <p>${t.zones.lead}</p>
         </div>
         <div class="zones">
-          ${t.zones.items.map((z) => `<div class="zone zone-${z.zone}"><h3>${z.name}</h3><ul>${z.items.map((i) => `<li>${i}</li>`).join('')}</ul></div>`).join('\n          ')}
+          ${t.zones.items.map((z) => `<div class="zone zone-${z.zone}"><h3>${z.name}</h3><ul>${z.items.map((c, i) => `<li>${icon(ZONE_ICONS[z.zone][i])}<span>${c}</span></li>`).join('')}</ul></div>`).join('\n          ')}
         </div>
       </div>
     </section>
@@ -303,7 +310,7 @@ ${structuredData(t)}
           <a class="f-btn" href="${esc(INVITE)}">${t.nav.add}</a>
           <a class="f-ghost" href="${SUPPORT}">${t.nav.supportServer}</a>
         </div>
-        <div class="mates" aria-hidden="true">${HORN}${mates(full, [['', ''], [''], [''], ['', '', '']])}</div>
+        <div class="mates" aria-hidden="true">${HORN}${mates(full, [['', ''], [''], [''], ['', '', '']], ' loading="lazy"')}</div>
       </div>
     </section>
   </main>

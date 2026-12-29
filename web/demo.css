@@ -181,7 +181,7 @@ main > .demo > .container-wide::before { display: none; }
 .gear th[scope='row'] { text-align: left; font-size: 0.8125rem; color: var(--f-text-2); }
 .gear :is(tr > :first-child) { width: 96px; }
 .gear td { padding: 4px 0; }
-.item { display: inline-block; vertical-align: middle; width: 46px; height: 46px; border-radius: 6px; background: url('/img/items.webp') 0 0 / 800% 100%; }
+.item { display: inline-block; vertical-align: middle; width: 46px; height: 46px; border-radius: 6px; background: url('/img/items.webp?v=2') 0 0 / 800% 100%; }
 .it-1 { background-position-x: 14.2857%; } .it-2 { background-position-x: 28.5714%; } .it-3 { background-position-x: 42.8571%; } .it-4 { background-position-x: 57.1429%; }
 .it-5 { background-position-x: 71.4286%; } .it-6 { background-position-x: 85.7143%; } .it-7 { background-position-x: 100%; }
 .match { box-shadow: 0 0 0 2px #4cc38a; }

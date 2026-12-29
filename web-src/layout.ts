@@ -59,6 +59,14 @@ export function header(lang: Lang, page: Page): string {
   </header>`;
 }
 
+/** Autores del arte de la web. Los iconos son CC BY 3.0, que pide nombrarlos y enlazar la licencia. */
+const CREDITS = {
+  kay: '<a href="https://kaylousberg.com" rel="noopener">KayKit</a>',
+  raven: '<a href="https://opengameart.org/content/fantasy-icon-pack-by-ravenmore-0" rel="noopener">Ravenmore</a>',
+  gi: '<a href="https://game-icons.net" rel="noopener">Game-icons.net</a>',
+  cc: '<a href="https://creativecommons.org/licenses/by/3.0/" rel="license noopener">CC BY 3.0</a>',
+};
+
 export function footer(lang: Lang, page: Page): string {
   const t = TEXTS[lang];
   const home = page === 'home' ? '' : `\n        <a href="${t.paths.home}">${t.nav.home}</a>`;
@@ -74,6 +82,7 @@ export function footer(lang: Lang, page: Page): string {
       </nav>
       <p class="lang-switch">${langs}</p>
       <p class="disclaimer">${t.disclaimer}</p>
+      <p class="disclaimer">${fill(t.credits, CREDITS)}</p>
     </div>
   </footer>`;
 }

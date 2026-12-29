@@ -30,6 +30,13 @@
     }).catch(function () {});
   }
 
+  // Fotos de las reseñas: si el bot no la da, se quita y queda la inicial del autor.
+  document.querySelectorAll('[data-photo]').forEach(function (img) {
+    function drop() { img.remove(); }
+    if (img.complete && !img.naturalWidth) drop();
+    else img.addEventListener('error', drop);
+  });
+
   // Menús de idioma y de secciones
   var menus = document.querySelectorAll('.lang-menu, .nav-menu');
   if (menus.length) {

@@ -4,7 +4,7 @@
    el panel. Aquí se cambian solo los colores: la web transcurre de
    noche, en el valle de la portada (web/img/scene.webp), con neutros
    fríos y el dorado del cuerno para lo que se pulsa o está vivo.
-   Firma: la party dibujada (.mates), una figura por jugador anotado.
+   Firma: la party (.mates), un personaje por jugador anotado.
    La demostración de funciones va en /demo.css.
    ========================================================== */
 :root {
@@ -87,26 +87,21 @@ code { background: var(--f-surface-3); border-radius: 4px; padding: 2px 6px; fon
 @media (max-width: 600px) { .nav-bar { padding: 0 16px; gap: 8px; } .nav-tools { gap: 4px; } .lang-menu .lang-code { display: none; } .lang-menu summary { padding: 0 8px; } }
 @media (max-width: 400px) { .nav-bar .brand { font-size: 0; gap: 0; } }
 
-/* ---------- Firma: la party dibujada, una figura por plaza ---------- */
+/* ---------- Firma: la party, un personaje por plaza ---------- */
 .symbols { position: absolute; }
-symbol > path:first-child { fill: var(--body); stroke: var(--rim); stroke-width: 1.4; stroke-linejoin: round; }
-.gear { fill: none; stroke: var(--gear); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.shield { fill: var(--body); stroke: var(--gear); stroke-width: 2; stroke-linejoin: round; }
-.tip, .orb { fill: var(--gear-fill); stroke: var(--gear); stroke-width: 1.4; stroke-linejoin: round; }
-.eyes { fill: var(--eyes); }
 .mates { position: relative; display: flex; align-items: flex-end; }
-.mate {
-  --body: rgba(11, 18, 22, 0.35); --rim: rgba(214, 228, 226, 0.4); --gear: rgba(214, 228, 226, 0.28); --gear-fill: transparent; --eyes: transparent;
-  position: relative; flex: 1 1 0; min-width: 0; text-align: center;
-}
-.mate.on { --body: #070c0f; --rim: rgba(242, 207, 107, 0.5); --gear: var(--f-gold); --gear-fill: #6b4a1f; --eyes: #ffe39a; }
-.mate.me { --rim: var(--f-gold); --body: #1d1a10; }
-.mate svg { display: block; width: 124%; margin: 0 -12%; overflow: visible; transition: transform 0.35s var(--f-ease); }
-.mate.on svg { animation: mate-in 0.5s var(--f-ease); }
+.mate { position: relative; flex: 1 1 0; min-width: 0; text-align: center; }
+/* Plaza libre: el personaje en sombra, con el contorno a contraluz. */
+.mate img { width: 172%; max-width: none; margin: 0 -36%; opacity: 0.8; filter: brightness(0.06) drop-shadow(0 0 1px #c9d6d3) drop-shadow(0 0 1px rgba(201, 214, 211, 0.6)); }
+.mate.on img { opacity: 1; filter: drop-shadow(0 6px 10px rgba(5, 10, 12, 0.6)); animation: mate-in 0.5s var(--f-ease); }
+.mate.me img { filter: drop-shadow(0 0 1px var(--f-gold)) drop-shadow(0 0 10px rgba(242, 207, 107, 0.55)); }
 @keyframes mate-in { from { opacity: 0.2; transform: translateY(10px); } }
-.mate span { display: block; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; line-height: 16px; color: var(--f-muted); }
-.mate.on span { color: var(--f-text); }
-.mate.me span { color: var(--f-gold); font-weight: 500; }
+.mate p { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 6px 0 0; font-size: 0.75rem; line-height: 16px; color: var(--f-muted); }
+.mate p svg { flex: none; width: 14px; height: 14px; fill: currentColor; }
+.mate p span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mate.on p { color: var(--f-text); }
+.mate.on p svg { fill: var(--f-gold); }
+.mate.me p { color: var(--f-gold); font-weight: 500; }
 /* Arcos de sonido del cuerno: salen del Caller cuando alguien se anota. */
 .horn { position: absolute; left: 21.4%; top: 30%; width: 900px; height: 900px; pointer-events: none; fill: none; stroke: var(--f-gold); stroke-width: 2; transform: translate(-50%, -50%); }
 .horn circle { opacity: 0; transform-origin: center; }
@@ -118,7 +113,7 @@ symbol > path:first-child { fill: var(--body); stroke: var(--rim); stroke-width:
 
 /* ---------- Hero ---------- */
 section { padding: 64px 0; }
-.hero, .cta { position: relative; overflow: clip; background: #16282f url('/img/scene.webp') 24% 100% / cover no-repeat; }
+.hero, .cta { position: relative; overflow: clip; background: #16282f url('/img/scene.webp?v=2') 24% 100% / cover no-repeat; }
 .hero { padding: 0; }
 /* Primer plano: la loma donde está la party, del color de la página. */
 .hero::after, .cta::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 132px; background: var(--f-bg); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 132' preserveAspectRatio='none'%3E%3Cpath d='M0 62C120 38 260 30 420 34s300 18 470 34 330 10 550-22v86H0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
@@ -129,6 +124,8 @@ section { padding: 64px 0; }
 .hero .lead { margin: 20px 0 0; font-size: 1.125rem; line-height: 1.6; color: #d5dfdd; max-width: 31em; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .trust { margin: 16px 0 0; font-size: 0.875rem; color: #b9c7c6; }
+/* Encima del paisaje: una sombra para que se lean también sobre los árboles y las rocas. */
+.trust, .call-note { text-shadow: 0 1px 6px #0b1216, 0 0 2px #0b1216; }
 .hero .mates { width: min(100%, 640px); margin-top: auto; padding-top: 40px; }
 .call { position: relative; align-self: center; padding: 40px 0; animation: call-in 0.5s var(--f-ease) both; }
 @keyframes call-in { from { opacity: 0; transform: translateY(12px); } }
@@ -222,12 +219,18 @@ section { padding: 64px 0; }
 }
 @media (max-width: 520px) {
   .hero .actions > *, .cta .actions > * { flex: 1 1 auto; padding: 0 12px; }
-  .mate span { display: none; } /* No caben enteros; los nombres ya están en el ping de debajo. */
-  .hero .mates, .cta .mates { padding-bottom: 28px; }
+  .mate p span { display: none; } /* No caben enteros; los nombres ya están en el ping de debajo. */
+  .mate p svg { width: 18px; height: 18px; }
   .msg-body { padding: 12px; }
   .msg-avatar { display: none; }
   .embed { padding: 12px; }
 }
+
+/* ---------- Iconos pintados: una tira, en el orden de web-src/icons.ts ---------- */
+.gi { --n: 21; display: inline-block; flex: none; width: 40px; height: 40px; background: url('/img/icons.webp') 0 0 / calc(var(--n) * 100%) 100% no-repeat; background-position-x: calc(var(--i) * 100% / (var(--n) - 1)); }
+.gi-0 { --i: 0; } .gi-1 { --i: 1; } .gi-2 { --i: 2; } .gi-3 { --i: 3; } .gi-4 { --i: 4; } .gi-5 { --i: 5; } .gi-6 { --i: 6; }
+.gi-7 { --i: 7; } .gi-8 { --i: 8; } .gi-9 { --i: 9; } .gi-10 { --i: 10; } .gi-11 { --i: 11; } .gi-12 { --i: 12; } .gi-13 { --i: 13; }
+.gi-14 { --i: 14; } .gi-15 { --i: 15; } .gi-16 { --i: 16; } .gi-17 { --i: 17; } .gi-18 { --i: 18; } .gi-19 { --i: 19; } .gi-20 { --i: 20; }
 
 /* ---------- Secciones ---------- */
 .section-head { max-width: 640px; margin: 0 0 40px; }
@@ -258,8 +261,10 @@ main > section.reviews > .container { padding-top: 0; }
 .review blockquote p { margin: 0; overflow-wrap: break-word; }
 .review-by { display: flex; align-items: center; gap: 12px; margin: auto 0 0; font-size: 0.875rem; }
 .review-by b { font-weight: 500; }
+.review-by .av { width: 40px; height: 40px; font-size: 1rem; }
+.av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .review-by a { margin-left: auto; }
-.av { --ac: #35616b; display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--ac); color: #fff; font-size: 0.8125rem; font-weight: 600; font-style: normal; }
+.av { --ac: #35616b; position: relative; overflow: hidden; display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--ac); color: #fff; font-size: 0.8125rem; font-weight: 600; font-style: normal; }
 .av-0 { --ac: #8a5a1c; } .av-1 { --ac: #35616b; } .av-2 { --ac: #7a4660; } .av-3 { --ac: #3f6b45; } .av-4 { --ac: #54519a; } .av-5 { --ac: #97472f; } .av-6 { --ac: #46617f; }
 @media (max-width: 860px) { .reviews-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
 @media (max-width: 660px) { .review-list { grid-auto-columns: 86%; margin: 0 -16px; padding: 0 16px; scroll-padding: 0 16px; } }
@@ -267,16 +272,23 @@ main > section.reviews > .container { padding-top: 0; }
 /* Lo que también hace el bot */
 .extras h2 { font-size: 1.75rem; }
 .extras dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin: 32px 0; }
-.extras dt { display: grid; justify-items: start; gap: 8px; font-weight: 500; }
-.extras dt code { order: -1; color: var(--f-gold); font-weight: 400; }
-.extras dd { margin: 4px 0 0; font-size: 0.9375rem; color: var(--f-text-2); }
+.extras dt { display: grid; justify-items: start; font-weight: 500; }
+.extras dt .gi { width: 48px; height: 48px; margin: 0 0 12px; }
+.extras dt code { margin-top: 4px; color: var(--f-gold); font-weight: 400; }
+.extras dd { margin: 8px 0 0; font-size: 0.9375rem; color: var(--f-text-2); }
 @media (max-width: 960px) { .extras dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; } }
 @media (max-width: 460px) { .extras dl { grid-template-columns: minmax(0, 1fr); } }
 
 /* Zonas del mundo: el color es el de cada zona en el juego */
 .zones { display: grid; grid-template-columns: 1fr 1fr 1fr 1.4fr; gap: 32px; }
 .zone h3 { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid var(--zc); }
-.zone ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; color: var(--f-text-2); }
+.zone ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; color: var(--f-text-2); }
+.zone li { display: flex; align-items: center; gap: 12px; line-height: 1.3; }
+/* La casilla de cada contenido lleva el color de su zona. */
+.zone .gi {
+  --tile: color-mix(in srgb, var(--zc) 26%, var(--f-bg)); width: 48px; height: 48px; padding: 6px; border-radius: 8px;
+  background: url('/img/icons.webp') calc(var(--i) * 100% / (var(--n) - 1)) 0 / calc(var(--n) * 100%) 100% no-repeat content-box, linear-gradient(var(--tile), var(--tile));
+}
 .zone-blue { --zc: #4f86d9; } .zone-yellow { --zc: #d9ab2b; } .zone-red { --zc: #d24b45; } .zone-black { --zc: #6d665d; }
 @media (max-width: 860px) { .zones { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 420px) { .zones { gap: 32px 20px; } }
@@ -292,7 +304,9 @@ main > section.reviews > .container { padding-top: 0; }
 .plans { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .plan { display: flex; flex-direction: column; padding: 24px; background: var(--f-surface); border: 1px solid var(--f-border); border-radius: var(--f-r-lg); font-size: 0.875rem; }
 .plan.featured { background: var(--f-surface-3); border-color: var(--f-border-2); }
-.plan-top { display: flex; align-items: center; justify-content: space-between; }
+.plan-top { display: flex; align-items: center; gap: 8px; }
+.plan-top .gi { width: 36px; height: 36px; margin: -6px 0; }
+.plan-top .tier { margin-left: auto; }
 .tier { font-family: var(--f-font-display); font-weight: 600; font-size: 1.125rem; line-height: 1; color: var(--tc); }
 .price { margin: 16px 0 12px; font-family: var(--f-font-display); font-weight: 600; font-size: 2.25rem; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .price small { font-family: var(--f-font-body); font-weight: 400; font-size: 0.875rem; color: var(--f-muted); }
@@ -366,7 +380,8 @@ main > .cta > .container { position: relative; z-index: 1; display: flex; flex-d
 .cta p { margin: 12px 0 0; color: #d5dfdd; font-size: 1.125rem; }
 .cta .actions { justify-content: center; }
 .cta .mates { width: min(100%, 640px); margin-top: auto; padding-top: 48px; }
-.cta .mate span { height: 16px; color: transparent; }
+.cta .mate p span { display: none; }
+.cta .mate p svg { width: 20px; height: 20px; }
 @media (max-width: 760px) { main > .cta > .container { min-height: 520px; padding-top: 64px; } }
 footer { border-top: 1px solid var(--f-border); padding: 40px 0; color: var(--f-muted); font-size: 0.875rem; }
 main, footer { position: relative; }

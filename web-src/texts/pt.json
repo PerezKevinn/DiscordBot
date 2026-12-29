@@ -101,7 +101,7 @@
   },
   "demo": {
     "title": "Entre no Discord de uma guilda com o MassUp",
-    "lead": "Toque nos canais e clique nos botões para ver o que o bot faz em cada momento. É uma demonstração com dados de exemplo, traduzida para o português.",
+    "lead": "Digite um comando e quem responde é o bot de verdade, sem instalar nada. Os outros canais mostram o resto com dados de exemplo.",
     "server": "Sua guilda",
     "channels": "Canais do servidor de exemplo",
     "text": "Canais de texto",
@@ -113,6 +113,94 @@
     "done": "feito",
     "next": "Próximo:",
     "onlyYou": "Só você vê isto",
+    "try": {
+      "ch": "teste-o-bot",
+      "title": "Teste os comandos",
+      "cmd": "",
+      "text": "Digite / como no Discord, escolha um comando e envie. A resposta vem do mesmo código que o bot usa no seu servidor.",
+      "tasks": [
+        "Busque seu personagem com /stats",
+        "Calcule uma rota com /ruta buscar",
+        "Mande um /ping e entre nele"
+      ],
+      "note": "O ping sai em português; as outras respostas da demonstração, em espanhol. /stats lê a API do Albion e as rotas usam o mapa real. O ping e a divisão usam jogadores de exemplo. Nada é salvo aqui.",
+      "hello": "Digite / para ver os comandos ou comece por um destes:",
+      "chips": [
+        "Buscar um personagem",
+        "Calcular uma rota",
+        "Mandar um ping",
+        "Dividir o loot"
+      ],
+      "placeholder": "Digite / para ver os comandos",
+      "list": "Comandos",
+      "send": "Enviar o comando",
+      "clear": "Remover o comando",
+      "options": "Sugestões",
+      "you": "Você",
+      "used": "usou",
+      "thinking": "MassUp está pensando",
+      "now": "agora",
+      "example": "Exemplo",
+      "down": "O bot não está respondendo agora. Isto é um exemplo da resposta dele.",
+      "limit": "Você testou muitos comandos seguidos. Espere um minuto e tente de novo.",
+      "noSlash": "Neste canal só há comandos: comece com /",
+      "unknown": "Esse comando não pode ser testado aqui. Escolha um da lista.",
+      "missing": "Falta preencher {f}",
+      "desc": {
+        "stats": "Ficha de um jogador: PvP, PvE e coleta",
+        "route": "A rota com menos saltos entre duas zonas",
+        "ping": "Monta um ping de conteúdo com a compo",
+        "loot": "Divide a prata de uma saída"
+      },
+      "eg": {
+        "name": "Nome no jogo",
+        "zone": "Digite uma zona"
+      },
+      "servers": [
+        "América",
+        "Europa",
+        "Ásia"
+      ],
+      "no": "Não",
+      "yes": "Sim",
+      "special": [
+        "👑 Continente real (a zona mais próxima)",
+        "🏰 Cidade real mais próxima",
+        "🌀 Cidade portal mais próxima (zona preta)",
+        "⚫ Zona preta (a zona mais próxima)"
+      ],
+      "types": [
+        "Gank na zona preta",
+        "Gank nas Estradas de Avalon",
+        "Masmorra em grupo",
+        "Baús e mapas de masmorra",
+        "Masmorra avaloniana",
+        "Guerra de facções",
+        "ZvZ / CTA",
+        "Hellgate 5v5",
+        "Rastreamento",
+        "Coleta com escolta",
+        "Small scale / roaming",
+        "Liga de Cristal",
+        "Profundezas",
+        "World boss",
+        "Núcleos e esferas de poder",
+        "Transporte de carga"
+      ],
+      "say": {
+        "stats": "São dados reais, da API do Albion.",
+        "pick": "Ninguém tem esse nome exato. Escolha um dos parecidos.",
+        "route": "No seu servidor, a rota também usa os portais de Avalon que a sua guilda registrar.",
+        "ping": "Desça no chat e escolha sua função no menu. No Discord, /ping abre um assistente para definir a hora, o lugar e a compo.",
+        "joined": "Você já aparece na lista. No Discord, a mensagem é atualizada para todos.",
+        "left": "Você saiu e a sua vaga ficou livre.",
+        "loot": "No Discord, o bot já sabe os dados da saída e quem estava nela.",
+        "weapon": "No Discord, este botão pede sua arma e IP e mostra ao lado do seu nome.",
+        "pay": "No Discord, com este botão você marca quem já recebeu.",
+        "edit": "No Discord, este botão corrige o total, as porcentagens ou os jogadores.",
+        "error": "Leia a resposta e corrija o comando."
+      }
+    },
     "pings": {
       "ch": "pings",
       "title": "Ping",
@@ -1001,5 +1089,6 @@
     "title": "Chame a sua guilda",
     "text": "Adicione o MassUp ao seu servidor e crie seu primeiro ping hoje."
   },
-  "disclaimer": "MassUp é um projeto independente e não é afiliado, patrocinado nem endossado pela Sandbox Interactive GmbH nem pela Discord Inc. Albion Online é uma marca da Sandbox Interactive GmbH."
+  "disclaimer": "MassUp é um projeto independente e não é afiliado, patrocinado nem endossado pela Sandbox Interactive GmbH nem pela Discord Inc. Albion Online é uma marca da Sandbox Interactive GmbH.",
+  "credits": "Arte: personagens e castelo de {kay} (CC0), ícones de {raven} e de Lorc e Delapouite em {gi}, adaptados ({cc})."
 }

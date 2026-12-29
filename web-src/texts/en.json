@@ -101,7 +101,7 @@
   },
   "demo": {
     "title": "Step into a guild’s Discord with MassUp",
-    "lead": "Click the channels and press the buttons to see what the bot does at each point. This is a demo with sample data, translated into English.",
+    "lead": "Type a command and the real bot answers, with nothing to install. The other channels show the rest with sample data.",
     "server": "Your guild",
     "channels": "Channels of the sample server",
     "text": "Text channels",
@@ -113,6 +113,94 @@
     "done": "done",
     "next": "Next:",
     "onlyYou": "Only you can see this",
+    "try": {
+      "ch": "try-the-bot",
+      "title": "Try the commands",
+      "cmd": "",
+      "text": "Type / like in Discord, pick a command and send it. The answer comes from the same code the bot runs in your server.",
+      "tasks": [
+        "Look up your character with /stats",
+        "Find a route with /ruta buscar",
+        "Send a /ping and join it"
+      ],
+      "note": "The bot answers in Spanish or Portuguese. /stats reads the Albion API and routes use the real map. The ping and the loot split use sample players. Nothing is saved here.",
+      "hello": "Type / to see the commands, or start with one of these:",
+      "chips": [
+        "Look up a character",
+        "Find a route",
+        "Send a ping",
+        "Split the loot"
+      ],
+      "placeholder": "Type / to see the commands",
+      "list": "Commands",
+      "send": "Send the command",
+      "clear": "Remove the command",
+      "options": "Suggestions",
+      "you": "You",
+      "used": "used",
+      "thinking": "MassUp is thinking",
+      "now": "now",
+      "example": "Sample",
+      "down": "The bot is not answering right now. This is a sample of its reply.",
+      "limit": "You have tried many commands in a row. Wait a minute and try again.",
+      "noSlash": "This channel only takes commands: start with /",
+      "unknown": "That command can’t be tried here. Pick one from the list.",
+      "missing": "Fill in {f}",
+      "desc": {
+        "stats": "A player’s card: PvP, PvE and gathering",
+        "route": "The route with the fewest jumps between two zones",
+        "ping": "Set up a content ping with its comp",
+        "loot": "Split the silver from a run"
+      },
+      "eg": {
+        "name": "In-game name",
+        "zone": "Type a zone"
+      },
+      "servers": [
+        "Americas",
+        "Europe",
+        "Asia"
+      ],
+      "no": "No",
+      "yes": "Yes",
+      "special": [
+        "👑 Royal continent (nearest zone)",
+        "🏰 Nearest royal city",
+        "🌀 Nearest portal city (black zone)",
+        "⚫ Black zone (nearest zone)"
+      ],
+      "types": [
+        "Black zone ganking",
+        "Ganking in the Roads of Avalon",
+        "Group dungeon",
+        "Dungeon chests and maps",
+        "Avalonian dungeon",
+        "Faction warfare",
+        "ZvZ / CTA",
+        "Hellgate 5v5",
+        "Tracking",
+        "Escorted gathering",
+        "Small scale / roaming",
+        "Crystal League",
+        "The Depths",
+        "World boss",
+        "Power cores and vortexes",
+        "Cargo transport"
+      ],
+      "say": {
+        "stats": "This is real data from the Albion API.",
+        "pick": "Nobody has that exact name. Pick one of the similar ones.",
+        "route": "In your server, the route also uses the Avalon portals your guild registers.",
+        "ping": "Scroll down the chat and pick your role in the menu. In Discord, /ping opens a wizard to set the time, the place and the comp.",
+        "joined": "You are on the list. In Discord, the message updates for everyone.",
+        "left": "You left and your spot is free again.",
+        "loot": "In Discord, the bot already knows the run and who was in it.",
+        "weapon": "In Discord, this button asks for your weapon and IP and shows them next to your name.",
+        "pay": "In Discord, this button marks who you have already paid.",
+        "edit": "In Discord, this button corrects the total, the percentages or the players.",
+        "error": "Read the reply and fix the command."
+      }
+    },
     "pings": {
       "ch": "pings",
       "title": "Ping",
@@ -1001,5 +1089,6 @@
     "title": "Call your guild",
     "text": "Add MassUp to your server and post your first ping today."
   },
-  "disclaimer": "MassUp is an independent project and is not affiliated with, sponsored or endorsed by Sandbox Interactive GmbH or Discord Inc. Albion Online is a trademark of Sandbox Interactive GmbH."
+  "disclaimer": "MassUp is an independent project and is not affiliated with, sponsored or endorsed by Sandbox Interactive GmbH or Discord Inc. Albion Online is a trademark of Sandbox Interactive GmbH.",
+  "credits": "Art: characters and castle by {kay} (CC0), icons by {raven} and by Lorc and Delapouite at {gi}, adapted ({cc})."
 }

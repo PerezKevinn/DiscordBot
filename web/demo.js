@@ -1,5 +1,5 @@
 // Demostración de la portada (diferido, sin dependencias y compatible con la CSP): un Discord de
-// ejemplo donde cada canal enseña una función. Copia las reglas del bot de verdad: el reparto de
+// ejemplo donde cada canal enseña una función. El de los comandos va aparte, en /commands.js. Copia las reglas del bot de verdad: el reparto de
 // loot de src/utils/loot.ts, los estados del regear de src/handlers/regearHandler.ts y rutas reales
 // sacadas de src/utils/routes.ts. Todo ocurre en la página: no se envía ni se guarda nada.
 (function () {
@@ -55,6 +55,10 @@
     show($('.sr-only', items[i]), true);
     if (items.every((l) => l.classList.contains('ok'))) $('.next', panel(id)).classList.add('ready');
   }
+
+  // /commands.js avisa por aquí de lo que se hace en su canal.
+  root.addEventListener('demo:say', (e) => say('try', e.detail));
+  root.addEventListener('demo:done', (e) => done('try', e.detail));
 
   // ---------- Jugadores ----------
 
@@ -535,5 +539,5 @@
   })();
 
   root.classList.add('is-live');
-  open('pings');
+  open('try');
 })();

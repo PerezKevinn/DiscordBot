@@ -4,6 +4,7 @@
  *     sola plantilla con los textos de web-src/texts/<idioma>.json.
  *   - La cabecera y el pie de las demás páginas (comandos, privacidad y términos). Su contenido se
  *     edita directamente en web/.
+ *   - Los datos de la demo de comandos (scripts/webDemoData.ts).
  * El resultado se guarda en el repositorio: Vercel publica web/ tal cual, sin compilar nada.
  * Uso: npm run web:build
  */
@@ -11,6 +12,7 @@ import fs from 'fs';
 import path from 'path';
 import { home } from '../web-src/home';
 import { footer, header, Lang, LANGS, Page, TEXTS } from '../web-src/layout';
+import { writeDemoData } from './webDemoData';
 
 const WEB = path.join(process.cwd(), 'web');
 
@@ -52,3 +54,8 @@ for (const lang of LANGS) {
     write(file, swap(swap(html, /<header class="nav">[\s\S]*?<\/header>/, header(lang, page)), /<footer>[\s\S]*?<\/footer>/, footer(lang, page)));
   }
 }
+
+void writeDemoData(WEB, (file) => console.log(`web/${file}`)).catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

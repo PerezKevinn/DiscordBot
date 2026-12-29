@@ -12,7 +12,7 @@
     "banner": "tsx scripts/generateBanner.ts",
     "web:build": "tsx scripts/buildWeb.ts",
     "web:images": "tsx scripts/generateWebImages.ts",
-    "web:scene": "tsx scripts/generateScene.ts",
+    "web:art": "node scripts/webArt/render.mjs",
     "panel:install": "npm --prefix dashboard ci",
     "panel:build": "npm --prefix dashboard run build",
     "panel:dev": "npm --prefix dashboard run dev",
