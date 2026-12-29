@@ -140,3 +140,21 @@ test('firma de los avisos (Standard Webhooks con el secreto en UTF-8, como el SD
   assert.equal(verifyPolarWebhook(ENV.webhookSecret!, headers(sig(ENV.webhookSecret!)), body, now + 10 * 60_000), false, 'aviso viejo');
   assert.equal(verifyPolarWebhook(ENV.webhookSecret!, { 'webhook-id': 'msg_1' }, body, now), false, 'sin cabeceras');
 });
+
+test('verifyPolarWebhook: secretos whsec_ nuevos (Standard Webhooks) y anteriores al 2026-09-08', () => {
+  // Ejemplo publicado por la librería standardwebhooks: no sale de nuestro propio cálculo.
+  const secret = 'whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw';
+  const body = '{"test": 2432232314}';
+  const now = 1614265330_000;
+  const headers = (signature: string) => ({ 'webhook-id': 'msg_p5jXN8AQM9LWM0D4loKWxJek', 'webhook-timestamp': '1614265330', 'webhook-signature': signature });
+  const nueva = 'v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=';
+  assert.equal(verifyPolarWebhook(secret, headers(nueva), body, now), true);
+  assert.equal(verifyPolarWebhook(secret, headers(nueva), body + ' ', now), false, 'cuerpo cambiado');
+  assert.equal(verifyPolarWebhook('whsec_AAAA', headers(nueva), body, now), false, 'otro secreto');
+
+  const antigua = `v1,${createHmac('sha256', secret).update(`msg_p5jXN8AQM9LWM0D4loKWxJek.1614265330.${body}`).digest('base64')}`;
+  assert.equal(verifyPolarWebhook(secret, headers(antigua), body, now), true);
+  // Un secreto sin clave tras el prefijo no puede dejar una clave vacía.
+  const vacia = `v1,${createHmac('sha256', '').update(`msg_p5jXN8AQM9LWM0D4loKWxJek.1614265330.${body}`).digest('base64')}`;
+  assert.equal(verifyPolarWebhook('whsec_', headers(vacia), body, now), false);
+});

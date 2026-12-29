@@ -185,8 +185,20 @@ export function polarWebhookTarget(event: PolarWebhookEvent): { kind: 'order' | 
 const WEBHOOK_TOLERANCE_S = 5 * 60;
 
 /**
- * Valida la firma de un aviso de Polar (Standard Webhooks): HMAC-SHA256 de "id.timestamp.cuerpo" con
- * el secreto del webhook tal cual (sus bytes UTF-8, como hace el SDK oficial), en base64 y con el
+ * Claves con las que Polar puede haber firmado, según cuándo se generó el secreto: desde el 2026-09-08,
+ * lo que va tras "whsec_" descodificado de base64 (Standard Webhooks); antes, los bytes UTF-8 del
+ * secreto entero. Se prueban las dos, como hace su SDK.
+ */
+function polarWebhookKeys(secret: string): Buffer[] {
+  const keys = [Buffer.from(secret, 'utf8')];
+  const encoded = /^whsec_([A-Za-z0-9+/]+={0,2})$/.exec(secret)?.[1];
+  const decoded = encoded ? Buffer.from(encoded, 'base64') : null;
+  if (decoded?.length) keys.push(decoded);
+  return keys;
+}
+
+/**
+ * Valida la firma de un aviso de Polar: HMAC-SHA256 de "id.timestamp.cuerpo", en base64 y con el
  * prefijo "v1,". La cabecera puede traer varias firmas separadas por espacios.
  */
 export function verifyPolarWebhook(secret: string, headers: Record<string, string | string[] | undefined>, rawBody: string, now = Date.now()): boolean {
@@ -199,10 +211,12 @@ export function verifyPolarWebhook(secret: string, headers: Record<string, strin
   const signatures = h('webhook-signature');
   if (!id || !/^\d{1,12}$/.test(timestamp) || !signatures) return false;
   if (Math.abs(now / 1000 - Number(timestamp)) > WEBHOOK_TOLERANCE_S) return false;
-  const expected = Buffer.from(`v1,${createHmac('sha256', Buffer.from(secret, 'utf8')).update(`${id}.${timestamp}.${rawBody}`).digest('base64')}`);
+  const valid = polarWebhookKeys(secret).map((key) =>
+    Buffer.from(`v1,${createHmac('sha256', key).update(`${id}.${timestamp}.${rawBody}`).digest('base64')}`),
+  );
   return signatures.split(' ').some((sig) => {
     const got = Buffer.from(sig);
-    return got.length === expected.length && timingSafeEqual(got, expected);
+    return valid.some((expected) => got.length === expected.length && timingSafeEqual(got, expected));
   });
 }
 
