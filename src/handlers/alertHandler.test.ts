@@ -18,6 +18,7 @@ import {
   usablePresets,
   type AlertGuildLike,
 } from '../utils/guildAlerts';
+import { buildMention } from './ping/launch';
 import { ALERT_PRESET_PREFIX, buildFixedCallerPanel, defaultMentionFor, mentionChoices, nextMention, effectiveMention } from '../utils/panelBuilder';
 import type { DraftPingSession, GuildConfig } from '../types/ping';
 
@@ -50,7 +51,7 @@ test('botón 🔔 del asistente: recorre rol, @everyone, @here y sin aviso', () 
 });
 
 test('aviso @everyone o @here elegido en el panel: empieza así y cualquier Caller lo puede usar', () => {
-  const config = { pingRoles: { gank: '9' }, pingMentions: { zvz: 'everyone', grupal: 'here' }, defaultPingRoleId: '5' } as unknown as GuildConfig;
+  const config = { callerRoleId: '7', pingRoles: { gank: '9' }, pingMentions: { zvz: 'everyone', grupal: 'here' }, defaultPingRoleId: '5' } as unknown as GuildConfig;
   assert.equal(defaultMentionFor(config, 'zvz'), 'EVERYONE');
   assert.equal(defaultMentionFor(config, 'grupal'), 'HERE');
   assert.equal(defaultMentionFor(config, 'gank'), 'ROLE');
@@ -59,6 +60,17 @@ test('aviso @everyone o @here elegido en el panel: empieza así y cualquier Call
   assert.deepEqual(mentionChoices(config, 'zvz', false), ['ROLE', 'EVERYONE', 'NONE']);
   assert.deepEqual(mentionChoices(config, 'grupal', false), ['ROLE', 'HERE', 'NONE']);
   assert.deepEqual(mentionChoices(config, 'zvz', true), ['ROLE', 'EVERYONE', 'HERE', 'NONE']);
+});
+
+test('sin rol de Caller, el @everyone fijado en el panel exige el permiso de Discord', () => {
+  const config = { pingRoles: {}, pingMentions: { zvz: 'everyone' }, contentTypes: [] } as unknown as GuildConfig;
+  const draft = { contentTypeId: 'zvz', mentionType: 'EVERYONE' } as DraftPingSession;
+  assert.deepEqual(mentionChoices(config, 'zvz', false), ['NONE']);
+  assert.deepEqual(buildMention(draft, config, 'ZvZ', false).allowedMentions, { parse: [] });
+  assert.doesNotMatch(buildMention(draft, config, 'ZvZ', false).content, /@everyone/);
+  assert.deepEqual(buildMention(draft, config, 'ZvZ', true).allowedMentions, { parse: ['everyone'] });
+  // Con rol de Caller, quien lanza ya es de confianza.
+  assert.deepEqual(buildMention(draft, { ...config, callerRoleId: '7' }, 'ZvZ', false).allowedMentions, { parse: ['everyone'] });
 });
 
 test('ajustes de alertas: valores por defecto, recorte de números y rol obligatorio', () => {

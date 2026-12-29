@@ -15,6 +15,7 @@ import { ItemSlot, itemFromApiType, getItem } from '../data/items';
 import { ActivePing, BuildEnchant, GuildConfig, RegearSettings, RoleBuild, RoleTemplate } from '../types/ping';
 import { AlbionServer, EventItem, EventSlot, KillEvent } from './albion';
 import { splitRoleLabel } from './ui';
+import { csvCell } from './csv';
 import { deleteDoc, readDocText, writeDoc } from './docStore';
 
 const MAX_REQUESTS = 2000;
@@ -345,12 +346,6 @@ export function purgeRegears(guildId: string): void {
 
 /** CSV del historial (separador ;, para Excel en español). */
 export function regearsCsv(list: RegearRequest[]): string {
-  const cell = (v: unknown) => {
-    const s = String(v ?? '');
-    // Prefijo para que Excel no interprete como fórmula un nombre que empiece por =, +, - o @.
-    const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
-    return /[;"\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-  };
   const iso = (ms?: number) => (ms ? new Date(ms).toISOString() : '');
   const rows = [['id', 'estado', 'jugador', 'personaje', 'muerte_utc', 'asesino', 'ip', 'salida', 'rol', 'avisos', 'decidido_por', 'entregado_utc', 'motivo', 'evento']];
   for (const r of list) {
@@ -371,5 +366,5 @@ export function regearsCsv(list: RegearRequest[]): string {
       String(r.eventId),
     ]);
   }
-  return rows.map((row) => row.map(cell).join(';')).join('\n');
+  return rows.map((row) => row.map(csvCell).join(';')).join('\n');
 }

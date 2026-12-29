@@ -20,6 +20,7 @@ import { evictLinks, purgeLinks } from './albionLinks';
 import { purgeKillfeed } from './killfeed';
 import { purgeRoutes } from './routes';
 import { keepDamagedText, purgeArchivedJson, purgeDamagedFiles } from './damagedFiles';
+import { purgeAudit } from './audit';
 import { purgeNetwork } from './network';
 import { evictRegears, purgeRegears } from './regear';
 
@@ -502,5 +503,6 @@ export class ConfigManager {
     purgeDamagedFiles(guildId);
     purgeArchivedJson(guildId);
     purgeNetwork(guildId);
+    purgeAudit(guildId);
   }
 }

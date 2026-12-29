@@ -666,6 +666,16 @@ export interface AlbionData {
 }
 
 /** Gremio encontrado al buscar en el panel. */
+/** Cambio hecho desde el panel (GET /audit). */
+export interface AuditEntry {
+  at: number;
+  userId: string;
+  userName: string;
+  /** Método y ruta: "PUT /tickets". */
+  action: string;
+  detail?: string;
+}
+
 export interface AlbionGuildMatch {
   id: string;
   name: string;

@@ -17,6 +17,7 @@ import {
   TextInputStyle,
 } from 'discord.js';
 import { GuildConfig } from '../../types/ping';
+import { splitGrantable } from '../../utils/roleSafety';
 import { cleanUserText } from '../../utils/security';
 import { deleteTicket, saveTicket, Ticket, ticketNumber } from '../../utils/tickets';
 import { baseEmbed, UI_COLORS } from '../../utils/ui';
@@ -148,7 +149,9 @@ export async function onAccept(interaction: ButtonInteraction, config: GuildConf
   if (!member) {
     problems.push('El aspirante ya no está en el servidor: no le di roles.');
   } else {
-    const add = type.acceptRoleIds.filter((id) => interaction.guild!.roles.cache.has(id));
+    const grant = splitGrantable(interaction.guild!, type.acceptRoleIds);
+    problems.push(...grant.problems);
+    const add = grant.ok;
     const remove = type.removeRoleIds.filter((id) => member.roles.cache.has(id));
     if (add.length) await member.roles.add(add, `Aceptado en el ticket #${ticketNumber(ticket.number)}`).catch(() => problems.push('No pude dar los roles (revisa que mi rol esté por encima).'));
     if (remove.length) await member.roles.remove(remove, `Aceptado en el ticket #${ticketNumber(ticket.number)}`).catch(() => problems.push('No pude quitar los roles.'));

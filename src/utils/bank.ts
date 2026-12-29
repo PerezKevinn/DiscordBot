@@ -27,6 +27,7 @@ import { keepDamagedDoc } from './damagedFiles';
 import { BankSettings, GuildConfig } from '../types/ping';
 import { formatSilver, parseSilver } from './loot';
 import { fromTier, getLimits } from './plans';
+import { csvCell } from './csv';
 import { deleteDoc, readDocText, writeDoc } from './docStore';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -583,17 +584,13 @@ export function resolveWithdrawal(guildId: string, id: string, status: Exclude<W
 
 /** Historial en CSV (separado por ;, para Excel en español). */
 export function bankCsv(list: BankTx[]): string {
-  const esc = (v: string | number) => {
-    const s = String(v);
-    return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
   const rows = [['Fecha', 'Tipo', 'Miembro', 'Plata', 'Loot', 'Tesorería', 'Nota', 'Registrado por'].join(';')];
   for (const t of [...list].sort((a, b) => a.at - b.at)) {
     const date = new Date(t.at).toISOString().replace('T', ' ').slice(0, 16);
     const lines = t.deltas.length ? t.deltas : [null];
     lines.forEach((d, i) => {
       rows.push(
-        [date, TX_LABEL[t.kind], d?.name ?? '', d?.silver ?? 0, d?.loot ?? 0, i === 0 ? t.treasury : 0, t.note ?? '', t.by].map(esc).join(';')
+        [date, TX_LABEL[t.kind], d?.name ?? '', d?.silver ?? 0, d?.loot ?? 0, i === 0 ? t.treasury : 0, t.note ?? '', t.by].map(csvCell).join(';')
       );
     });
   }

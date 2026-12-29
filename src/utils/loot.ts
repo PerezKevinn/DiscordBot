@@ -17,6 +17,7 @@
 import { keepDamagedDoc } from './damagedFiles';
 import { ActivePing, GuildConfig, LootSettings } from '../types/ping';
 import { participantsOf } from './points';
+import { csvCell } from './csv';
 import { deleteDoc, readDocText, writeDoc } from './docStore';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -396,10 +397,6 @@ export function isFullyPaid(split: LootSplit): boolean {
 
 /** CSV del historial (Premium), con una fila por jugador y reparto. */
 export function splitsCsv(splits: LootSplit[]): string {
-  const esc = (v: string | number) => {
-    const s = String(v);
-    return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
   const rows = [['fecha', 'salida', 'total', 'reparaciones', 'recargo_gremio', 'vendedor', 'neto', 'por_jugador', 'jugador', 'discord_id', 'cobra', 'pagado']];
   for (const s of splits) {
     const b = computeSplit(s, s.members.length);
@@ -420,5 +417,5 @@ export function splitsCsv(splits: LootSplit[]): string {
       ]);
     }
   }
-  return rows.map((r) => r.map(esc).join(',')).join('\n');
+  return rows.map((r) => r.map(csvCell).join(',')).join('\n');
 }

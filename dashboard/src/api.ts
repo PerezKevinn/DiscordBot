@@ -6,6 +6,7 @@ import type {
   AdminGuild,
   CallerPanel,
   AlbionData,
+  AuditEntry,
   AlbionGuildMatch,
   AlbionServer,
   AlbionSettings,
@@ -73,6 +74,7 @@ export const api = {
     request<GuildData>('PUT', `/api/guilds/${id}/contents/${encodeURIComponent(contentId)}`, body),
   deleteContent: (id: string, contentId: string) =>
     request<GuildData>('DELETE', `/api/guilds/${id}/contents/${encodeURIComponent(contentId)}`),
+  audit: (id: string) => request<{ entries: AuditEntry[]; keepDays: number }>('GET', `/api/guilds/${id}/audit`),
   activateContent: (id: string, contentId: string, replaceId: string) =>
     request<GuildData>('POST', `/api/guilds/${id}/contents/${encodeURIComponent(contentId)}/activate`, { replaceId }),
   resetContents: (id: string) => request<GuildData>('POST', `/api/guilds/${id}/contents/reset`, {}),

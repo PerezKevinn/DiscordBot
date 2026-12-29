@@ -14,7 +14,7 @@ import {
 } from 'discord.js';
 import { ActivePing, DraftPingSession, GuildConfig, RoleTemplate } from '../../types/ping';
 import { ConfigManager } from '../../utils/configManager';
-import { buildWizardStepMessage, mentionChoices, resolvePingRoleId, defaultMentionFor } from '../../utils/panelBuilder';
+import { buildWizardStepMessage, mentionChoices, resolvePingRoleId, defaultMentionFor, trustedMention } from '../../utils/panelBuilder';
 import { buildPingMessagePayload } from '../../utils/pingBuilder';
 import { generateBuildCard } from '../../utils/buildCard';
 import { isPingChannel, missingPingPermissions, pingChannelCandidates, type PingChannelSource } from '../../utils/pingChannel';
@@ -29,7 +29,7 @@ import { langOf, t } from '../../utils/i18n';
 import { callerPanel } from './mando';
 
 // Texto de la mención y allowedMentions correspondiente, para que Discord no notifique a nadie más.
-function buildMention(
+export function buildMention(
   draft: DraftPingSession,
   config: GuildConfig,
   title: string,
@@ -37,8 +37,8 @@ function buildMention(
 ): { content: string; allowedMentions: MessageMentionOptions } {
   const upperTitle = title.toUpperCase();
   const roleId = resolvePingRoleId(config, draft.contentTypeId);
-  // @everyone y @here: si el Caller tiene el permiso o si un admin lo eligió para este contenido en el panel.
-  const fixed = config.pingMentions?.[draft.contentTypeId];
+  // @everyone y @here: si el Caller tiene el permiso o si un admin lo eligió para este contenido en el panel (y hay rol de Caller).
+  const fixed = trustedMention(config, draft.contentTypeId);
   const may = (m: 'everyone' | 'here') => callerCanMentionEveryone || fixed === m;
   const lang = langOf(config);
   const call = t(lang, `¡SALE ${upperTitle}! ANÓTENSE ABAJO Y VAYAN EQUIPÁNDOSE`, `VAI SAIR ${upperTitle}! ENTREM ABAIXO E JÁ VÃO SE EQUIPANDO`);
@@ -132,7 +132,10 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
   draft.mountRequired = contentConfig.defaultMount;
   draft.notes = '';
   // El aviso sí lo elige el Caller con el botón 🔔; si no vale para este contenido, el de por defecto.
-  if (!mentionChoices(config, contentConfig.id, true).includes(draft.mentionType)) draft.mentionType = defaultMentionFor(config, contentConfig.id);
+  const choices = mentionChoices(config, contentConfig.id, canMentionEveryone(interaction));
+  const wanted = mentionChoices(config, contentConfig.id, true).includes(draft.mentionType) ? draft.mentionType : defaultMentionFor(config, contentConfig.id);
+  const mentionBlocked = !choices.includes(wanted);
+  draft.mentionType = !mentionBlocked ? wanted : choices.includes('ROLE') ? 'ROLE' : 'NONE';
   draft.createVoice = contentConfig.createVoice !== false;
   draft.createThread = contentConfig.createThread !== false;
 
@@ -285,7 +288,13 @@ export async function launchOfficialPing(interaction: ButtonInteraction, config:
           `⚠️ El ping salió, pero no tengo el permiso **Mencionar @everyone, @here y todos los roles** en <#${targetChannel.id}>: Discord no avisó a nadie.`,
           `⚠️ O ping saiu, mas não tenho a permissão **Mencionar @everyone, @here e todos os cargos** em <#${targetChannel.id}>: o Discord não avisou ninguém.`
         )
-      : '';
+      : mentionBlocked
+        ? t(
+            lang,
+            '⚠️ No avisé con @everyone o @here: sin un **rol de Caller** en el panel (Ajustes), hace falta tener ese permiso en Discord.',
+            '⚠️ Não avisei com @everyone ou @here: sem um **cargo de Caller** no painel (Ajustes), é preciso ter essa permissão no Discord.'
+          )
+        : '';
 
   const sentMsg = await targetChannel.send({
     content: mention.content,

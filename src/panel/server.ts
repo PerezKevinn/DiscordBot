@@ -87,7 +87,9 @@ import { isSupportMember, supportInviteUrl } from '../utils/community';
 import { getShared, importShared, shareContent, ShareError, toShareable, validateShared } from '../utils/sharedCompos';
 import { splitRoleLabel } from '../utils/ui';
 import { reportError } from '../utils/alerts';
+import { AUDIT_KEEP_DAYS, listAudit, recordAudit } from '../utils/audit';
 import { recordInviteClick } from '../utils/growth';
+import { roleSetupDenied } from '../utils/roleSafety';
 import { isValidVoteAuth, parseVote, recordVote, webhookSecret } from '../utils/botLists';
 import { partyJoined, partyMax } from '../utils/party';
 import {
@@ -199,6 +201,8 @@ const GUILDS_REFRESH_MS = 5 * 60 * 1000;
 declare module 'fastify' {
   interface FastifyRequest {
     panelSession?: PanelSession;
+    /** Detalle del cambio para el registro del panel. */
+    auditDetail?: string;
   }
 }
 
@@ -354,6 +358,38 @@ export async function buildPanel(client: Client) {
     if (!ok) throw new HttpError(403, 'Necesitas el permiso Gestionar servidor');
     return { guild, config: ConfigManager.getConfig(guild.id, guild.name), session };
   };
+
+  // Quien elige qué roles da o quita el bot necesita poder darlos a mano. Se lee el miembro de nuevo:
+  // sin el intent de miembros la caché no se entera de los cambios de roles.
+  const requireRoleSetup = async (guild: Guild, userId: string, give: string[], take: string[] = []) => {
+    if (!give.length && !take.length) return;
+    const member = await guild.members.fetch({ user: userId, force: true }).catch(() => null);
+    const why = roleSetupDenied(guild, member, give, take);
+    if (why) throw new HttpError(403, why);
+  };
+  const roleNames = (guild: Guild, ids: Iterable<string>) => [...new Set(ids)].map((id) => `@${guild.roles.cache.get(id)?.name ?? id}`).join(', ');
+
+  // ---------- Registro de cambios ----------
+  // Se apunta todo cambio guardado en un servidor, menos lo que no cambia nada en él.
+  const AUDIT_SKIP = new Set(['/killfeed/test', '/checkout', '/contents/:contentId/share']);
+  app.addHook('onSend', async (req, reply, payload) => {
+    const route = req.routeOptions.url ?? '';
+    const prefix = '/api/guilds/:guildId';
+    if (!req.panelSession || req.method === 'GET' || reply.statusCode >= 300 || !route.startsWith(`${prefix}/`)) return payload;
+    const action = route.slice(prefix.length);
+    if (AUDIT_SKIP.has(action)) return payload;
+    try {
+      const { userId, globalName, username } = req.panelSession;
+      recordAudit((req.params as { guildId: string }).guildId, { userId, userName: globalName || username, action: `${req.method} ${action}`, detail: req.auditDetail });
+    } catch (err) {
+      void reportError('Registro de cambios del panel', err); // El cambio ya está guardado: no se pierde por esto.
+    }
+    return payload;
+  });
+  app.get('/api/guilds/:guildId/audit', async (req) => {
+    const { guild } = await requireGuild(req);
+    return { entries: listAudit(guild.id), keepDays: AUDIT_KEEP_DAYS };
+  });
 
   const parse = <S extends z.ZodType>(schema: S, body: unknown): z.output<S> => {
     const r = schema.safeParse(body);
@@ -699,6 +735,9 @@ export async function buildPanel(client: Client) {
       if (missing.length) throw new HttpError(400, `Al bot le faltan permisos en #${ch.name}: ${missing.join(', ')}`);
     }
     if (!catOk(body.voiceCategoryId)) throw new HttpError(400, 'Categoría no válida');
+    if (body.callerRoleId !== undefined && (body.callerRoleId ?? undefined) !== config.callerRoleId) {
+      req.auditDetail = `Caller: ${body.callerRoleId ? roleNames(guild, [body.callerRoleId]) : '-'}`;
+    }
 
     if (body.callerRoleId !== undefined) config.callerRoleId = body.callerRoleId ?? undefined;
     if (body.defaultPingRoleId !== undefined) config.defaultPingRoleId = body.defaultPingRoleId ?? undefined;
@@ -749,7 +788,7 @@ export async function buildPanel(client: Client) {
   // ---------- Tickets ----------
 
   app.put('/api/guilds/:guildId/tickets', async (req) => {
-    const { guild, config } = await requireGuild(req);
+    const { guild, config, session } = await requireGuild(req);
     const body = parse(ticketsSchema, req.body);
     const limits = getLimits(config);
     // Si bajó el plan (o bajaron los límites), lo que ya tenía se conserva, pero no puede crecer y solo se usan los primeros.
@@ -774,6 +813,18 @@ export async function buildPanel(client: Client) {
       if (!unique(t.questions.map((q) => q.id))) throw new HttpError(400, `Preguntas repetidas en «${t.name}»`);
     }
     for (const p of body.panels) if (!isText(p.channelId)) throw new HttpError(400, `Canal no válido en el panel «${p.title}»`);
+
+    // Roles que este cambio empezaría a dar o quitar (los que ya estaban en ese tipo no cuentan).
+    const give: string[] = [];
+    const take: string[] = [];
+    for (const t of body.types) {
+      if (!t.recruitment) continue;
+      const old = current.types.find((o) => o.id === t.id && o.recruitment);
+      give.push(...t.acceptRoleIds.filter((id) => !old?.acceptRoleIds.includes(id)));
+      take.push(...t.removeRoleIds.filter((id) => !old?.removeRoleIds.includes(id)));
+    }
+    await requireRoleSetup(guild, session.userId, give, take);
+    if (give.length || take.length) req.auditDetail = [give.length && `+ ${roleNames(guild, give)}`, take.length && `− ${roleNames(guild, take)}`].filter(Boolean).join(' · ');
 
     const typeIds = new Set(body.types.map((t) => t.id));
     const prev = ticketSettings(config);
@@ -1348,7 +1399,7 @@ export async function buildPanel(client: Client) {
   });
 
   app.put('/api/guilds/:guildId/albion/settings', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req) => {
-    const { guild, config } = await requireGuild(req);
+    const { guild, config, session } = await requireGuild(req);
     const body = parse(albionSettingsSchema, req.body);
     const limits = getLimits(config);
     if (body.rules.length > limits.albionRoleRules) {
@@ -1363,6 +1414,15 @@ export async function buildPanel(client: Client) {
     if (!roleOk(body.officerRoleId) || !roleOk(body.linkedRoleId) || !body.rules.every((r) => roleOk(r.roleId))) throw new HttpError(400, 'Rol no válido');
     if (!textOk(body.logChannelId)) throw new HttpError(400, 'Canal de registro no válido');
     if (new Set(body.rules.map((r) => r.id)).size !== body.rules.length) throw new HttpError(400, 'Hay reglas repetidas');
+    // Roles que este cambio daría a gente nueva: reglas o rol de vinculado nuevos, y todos si se quita la aprobación.
+    const current = albionSettings(config);
+    const loosened = current.requireApproval && !body.requireApproval;
+    const give = body.rules
+      .filter((r) => loosened || !current.rules.some((o) => o.kind === r.kind && o.albionId === r.albionId && o.roleId === r.roleId))
+      .map((r) => r.roleId);
+    if (body.linkedRoleId && (loosened || body.linkedRoleId !== current.linkedRoleId)) give.push(body.linkedRoleId);
+    await requireRoleSetup(guild, session.userId, give);
+    if (give.length) req.auditDetail = `+ ${roleNames(guild, give)}`;
 
     // Los nombres salen de la API: se reutilizan los de las reglas que ya estaban y solo se
     // consultan las nuevas o las de otro servidor de Albion.
@@ -1757,11 +1817,13 @@ export async function buildPanel(client: Client) {
     const body = parse(bankMoveSchema, req.body);
     const note = body.note ?? '';
     if (body.kind === 'treasury') {
+      req.auditDetail = String(body.amount);
       bankCall(() => treasuryMove(config, body.amount, session.userId, note));
     } else {
       const member = await guild.members.fetch(body.userId!).catch(() => null);
       if (!member) throw new HttpError(400, 'Ese usuario no está en el servidor');
       if (member.user.bot) throw new HttpError(400, 'Los bots no tienen cuenta en el banco');
+      req.auditDetail = `${member.displayName} · ${body.amount}`;
       if (body.kind === 'deposit') bankCall(() => bankDeposit(config, member.id, member.displayName, body.amount, session.userId, note));
       else if (body.kind === 'loot') bankCall(() => bankLoot(config, member.id, member.displayName, body.amount, session.userId, note));
       else bankCall(() => bankAdjust(config, member.id, member.displayName, body.amount, session.userId, note));
@@ -2314,6 +2376,7 @@ export async function buildPanel(client: Client) {
       else if (body.action === 'extend') extendPremium(config, body.days, session.userId, body.note);
       else revokePremium(config, session.userId, body.note);
     });
+    recordAudit(guildId, { userId: session.userId, userName: 'MassUp', action: 'POST /plan', detail: getEffectiveTier(config) });
     return { guild: adminGuildRow(guildId), history: getHistory({ limit: 300 }) };
   });
 
