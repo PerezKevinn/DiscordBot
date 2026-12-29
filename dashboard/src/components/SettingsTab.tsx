@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '../api';
 import type { GuildData } from '../types';
 import type { Save } from './GuildPanel';
+import { AuditCard } from './AuditCard';
 import { t } from '../i18n';
 
 type Settings = GuildData['settings'];
@@ -171,6 +172,8 @@ export function SettingsTab({ data, save }: { data: GuildData; save: Save }) {
         {t('Las alertas rápidas (plantillas, a quién mencionan y tiempos de espera) ahora tienen su propia pestaña:')}{' '}
         <a href={`#/g/${data.guild.id}/alertas`}>{t('Alertas')}</a>
       </p>
+
+      <AuditCard guildId={data.guild.id} />
 
       {dirty && (
         <div className="savebar" role="status">

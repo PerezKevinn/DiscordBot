@@ -39,13 +39,21 @@ export function resolvePingRoleId(config: GuildConfig, contentTypeId: string): s
  */
 export function mentionChoices(config: GuildConfig, contentTypeId: string, callerCanMentionEveryone: boolean): MentionType[] {
   const out: MentionType[] = [];
-  const fixed = config.pingMentions?.[contentTypeId];
+  const fixed = trustedMention(config, contentTypeId);
   if (resolvePingRoleId(config, contentTypeId)) out.push('ROLE');
   // Si un admin eligió @everyone o @here para este contenido en el panel, cualquier Caller puede usarlo.
   if (callerCanMentionEveryone || fixed === 'everyone') out.push('EVERYONE');
   if (callerCanMentionEveryone || fixed === 'here') out.push('HERE');
   out.push('NONE');
   return out;
+}
+
+/**
+ * El @everyone o @here que un admin eligió para el contenido, si vale para cualquier Caller. Sin rol
+ * de Caller cualquier miembro lanza pings, así que entonces hace falta tener el permiso en Discord.
+ */
+export function trustedMention(config: GuildConfig, contentTypeId: string): 'everyone' | 'here' | undefined {
+  return config.callerRoleId ? config.pingMentions?.[contentTypeId] : undefined;
 }
 
 /** Aviso con el que empieza el asistente para un contenido: el que eligió un admin en el panel. */

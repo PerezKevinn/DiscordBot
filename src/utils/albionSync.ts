@@ -37,6 +37,7 @@ import {
 import { ConfigManager } from './configManager';
 import { getLimits } from './plans';
 import { reportError } from './alerts';
+import { dangerousRoleText, isDangerousRole, splitGrantable } from './roleSafety';
 
 const TICK_MS = 5 * 60 * 1000;
 // Primera revisión unos minutos después de arrancar, cuando Discord ya entregó los servidores.
@@ -74,6 +75,7 @@ export function albionRoleIssues(guild: Guild, settings: AlbionSettings): string
   for (const id of ids) {
     const role = guild.roles.cache.get(id);
     if (!role) issues.push('Uno de los roles configurados ya no existe.');
+    else if (isDangerousRole(role)) issues.push(dangerousRoleText(role.name));
     else if (role.position >= me.roles.highest.position) issues.push(`El rol «${role.name}» está por encima del rol del bot: súbelo en Ajustes del servidor > Roles.`);
   }
   if (settings.logChannelId) {
@@ -146,7 +148,9 @@ export async function grantLinkRoles(guild: Guild, config: GuildConfig, link: Al
   }
   const desired = desiredRoleIds(activeRules(config), { guildId: link.guildId, allianceId: link.allianceId }, await allianceGuildMap(link.server, config, false));
   if (s.linkedRoleId) desired.add(s.linkedRoleId);
-  const add = [...desired].filter((r) => !member.roles.cache.has(r) && guild.roles.cache.has(r));
+  const grant = splitGrantable(guild, [...desired].filter((r) => !member.roles.cache.has(r)));
+  problems.push(...grant.problems);
+  const add = grant.ok;
   if (add.length) await member.roles.add(add, `Vínculo de Albion: ${link.name}`).catch(() => problems.push('No pude dar los roles (revisa que el rol del bot esté por encima).'));
   if (s.setNickname && member.nickname !== link.name) {
     await member.setNickname(link.name, 'Nombre del personaje de Albion').catch(() => problems.push('No pude cambiar el apodo (el dueño del servidor y los roles por encima del bot no se pueden cambiar).'));
@@ -268,7 +272,7 @@ export async function syncGuildRoles(client: Client, guildId: string, opts: { al
     const held = new Set([...managed].filter((r) => member.roles.cache.has(r)));
     const plan = planRoleChanges(managed, desired, held, l.misses, confidentOf.get(l.userId) ?? false);
     l.misses = Object.keys(plan.misses).length ? plan.misses : undefined;
-    plans.push({ link: l, member, add: plan.add.filter((r) => guild.roles.cache.has(r)), remove: plan.remove });
+    plans.push({ link: l, member, add: splitGrantable(guild, plan.add).ok, remove: plan.remove });
   }
 
   const totalRemovals = plans.reduce((n, p) => n + p.remove.length, 0);

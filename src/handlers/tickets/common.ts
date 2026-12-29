@@ -19,6 +19,7 @@ import {
 import { GuildConfig, TicketPanel, TicketSettings, TicketType } from '../../types/ping';
 import { isGuildManager } from '../../utils/permissions';
 import { getLimits } from '../../utils/plans';
+import { dangerousRoleText, isDangerousRole } from '../../utils/roleSafety';
 import { defaultTicketSettings, getTicket, Ticket, ticketNumber } from '../../utils/tickets';
 
 export type TicketChannel = TextChannel | ThreadChannel;
@@ -106,6 +107,7 @@ export function ticketPermissionIssues(guild: Guild, settings: TicketSettings): 
       for (const id of [...t.acceptRoleIds, ...t.removeRoleIds]) {
         const role = guild.roles.cache.get(id);
         if (role && role.position >= top) high.add(role.name);
+        if (role && t.acceptRoleIds.includes(id) && isDangerousRole(role)) issues.push(dangerousRoleText(role.name));
       }
     }
     if (high.size > 0) issues.push(`Mi rol está por debajo de **${[...high].join(', ')}**: súbelo en Ajustes del servidor > Roles para poder darlos.`);
