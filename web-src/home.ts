@@ -1,37 +1,34 @@
 /** Portada de la web en un idioma: portada con el ping, opiniones, demostración, planes y preguntas. */
 import { demo } from './demo';
-import { icon, Painted, WEAPON_SYMBOLS } from './icons';
+import { Gear, icon, PARTY } from './icons';
 import { esc, fill, footer, header, INVITE, Lang, LANGS, panelUrl, SITE, STAR, SUPPORT, Texts, TEXTS } from './layout';
 import reviews from '../src/data/reviews.json';
 import { reviewSlug } from '../src/utils/reviewAvatars';
 
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const HORN = '<svg class="horn" viewBox="0 0 1200 1200" aria-hidden="true"><circle cx="600" cy="600" r="150"/><circle cx="600" cy="600" r="270"/><circle cx="600" cy="600" r="410"/><circle cx="600" cy="600" r="570"/></svg>';
-/** Plan, tier y el hacha que lo acompaña, que mejora con él. */
-const TIERS: Array<[string, string, Painted]> = [['free', '3', 'axe'], ['adept', '4', 'axe2'], ['master', '6', 'upg_axe'], ['elder', '8', 'upg_axeDouble']];
+/** Plan, tier y su espada: es la misma, en el tier de cada plan. */
+const TIERS: Array<[string, string, Gear]> = [['free', '3', 'sword3'], ['adept', '4', 'sword4'], ['master', '6', 'sword6'], ['elder', '8', 'sword8']];
 /** Icono de cada función de «Y también se encarga de esto», en su orden. */
-const EXTRA_ICONS: Painted[] = ['coin', 'upg_helmet', 'upg_sword', 'tome', 'envelope', 'map', 'scroll', 'upg_armor'];
+const EXTRA_ICONS: Gear[] = ['bank', 'link', 'ranking', 'rival', 'alert', 'network', 'compo', 'stats'];
 /** Icono de cada contenido, por zona y en su orden. */
-const ZONE_ICONS: Record<string, Painted[]> = {
-  blue: ['helmet', 'gemBlue', 'tools'],
-  yellow: ['coin', 'upg_bow'],
-  red: ['upg_shield', 'gemRed'],
-  black: ['dagger', 'upg_wand', 'upg_spear', 'upg_axeDouble'],
+const ZONE_ICONS: Record<string, Gear[]> = {
+  blue: ['group', 'blueChests', 'gathering'],
+  yellow: ['goldChests', 'tracking'],
+  red: ['factions', 'hellgate'],
+  black: ['gank', 'roads', 'avalon', 'zvz'],
 };
 const url = (path: string) => SITE + path;
 
-// ---------- La party: un personaje por puesto del ping de ejemplo ----------
+// ---------- La party: un arma por plaza del ping de ejemplo ----------
 
-/** Personaje de cada rol (web/img/party/), en el orden del ping: Stopper, Healer, Grial y DPS. */
-const CAST = ['stopper', 'healer', 'grail', 'dps'];
-
-/** Fila de personajes. `names` son los anotados de cada rol; el resto de puestos salen vacíos, en sombra. */
+/** Fila de armas. `names` son los anotados de cada rol; el resto de plazas salen apagadas. */
 function mates(roles: Array<[string, number]>, names: string[][], lazy = ''): string {
   return roles
     .flatMap(([role, max], r) =>
       Array.from({ length: max }, (_, i) => {
         const name = names[r][i];
-        return `<div class="mate${name === undefined ? '' : ' on'}" data-role="${r}"><img src="/img/party/${CAST[r]}.webp" alt="" width="320" height="340"${lazy} /><p><svg aria-hidden="true"><use href="#arm-${r}"/></svg><span>${name ?? role}</span></p></div>`;
+        return `<div class="mate${name === undefined ? '' : ' on'}" data-role="${r}"><img src="/img/party/${PARTY[r][i]}.webp" alt="" width="192" height="192"${lazy} /><p><span>${name ?? role}</span></p></div>`;
       }),
     )
     .join('');
@@ -224,11 +221,11 @@ export function home(lang: Lang): string {
   <link rel="canonical" href="${url(t.paths.home)}" />
   ${LANGS.map((l) => `<link rel="alternate" hreflang="${TEXTS[l].lang}" href="${url(TEXTS[l].paths.home)}" />`).join('\n  ')}
   <link rel="alternate" hreflang="x-default" href="${url('/')}" />
-  <meta name="theme-color" content="#0b1216" />
+  <meta name="theme-color" content="#291b13" />
   <meta name="color-scheme" content="dark" />
   <link rel="icon" type="image/png" href="/img/favicon.png" />
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
-  <link rel="preload" as="image" href="/img/scene.webp?v=2" type="image/webp" />
+  <link rel="preload" as="image" href="/img/hero.webp" type="image/webp" />
   <link rel="stylesheet" href="/forge.css" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/demo.css" />
@@ -242,7 +239,6 @@ ${structuredData(t)}
   </script>
 </head>
 <body class="f-backdrop" data-page="home">
-  ${WEAPON_SYMBOLS}
   ${header(lang, 'home')}
 
   <main>
