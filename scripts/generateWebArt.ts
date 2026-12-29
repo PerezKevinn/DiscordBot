@@ -3,12 +3,13 @@
  *   - web/img/gear.webp: tira con los iconos de web-src/icons.ts.
  *   - web/img/party/<arma>.webp: el arma de cada plaza del ping de ejemplo.
  *   - web/img/hero.webp: el fondo de la portada y del cierre, dibujado aquí mismo.
- * Los iconos salen del servicio público de imágenes de Albion Online, el mismo que usa el bot.
+ * Los objetos salen del servicio público de imágenes de Albion Online, el mismo que usa el bot, y los iconos
+ * de la interfaz del juego, de https://render.jesucristo69.com.
  * Uso: npm run web:art   (con «-- fondo» o «-- iconos» hace solo esa parte)
  */
 import fs from 'fs';
 import path from 'path';
-import { Canvas, createCanvas, loadImage, SKRSContext2D } from '@napi-rs/canvas';
+import { Canvas, createCanvas, Image, loadImage, SKRSContext2D } from '@napi-rs/canvas';
 import { GEAR, PARTY } from '../web-src/icons';
 
 const IMG = path.join(process.cwd(), 'web', 'img');
@@ -28,16 +29,65 @@ async function item(id: string) {
   return loadImage(Buffer.from(await res.arrayBuffer()));
 }
 
+/** Icono de la interfaz del juego. */
+async function gameIcon(id: string) {
+  const res = await fetch(`https://render.jesucristo69.com/icons/png/${id}.png`);
+  if (!res.ok) throw new Error(`${id}: responde ${res.status}`);
+  return loadImage(Buffer.from(await res.arrayBuffer()));
+}
+
+/** Parte dibujada de una imagen, sin el margen transparente. */
+function drawn(img: Image) {
+  const probe = createCanvas(img.width, img.height).getContext('2d');
+  probe.drawImage(img, 0, 0);
+  const { data } = probe.getImageData(0, 0, img.width, img.height);
+  let [left, top, right, bottom] = [img.width, img.height, 0, 0];
+  for (let i = 3, p = 0; i < data.length; i += 4, p++) {
+    if (data[i] < 120) continue;
+    const [x, y] = [p % img.width, Math.floor(p / img.width)];
+    [left, right, top, bottom] = [Math.min(left, x), Math.max(right, x + 1), Math.min(top, y), Math.max(bottom, y + 1)];
+  }
+  return { x: left, y: top, w: right - left, h: bottom - top };
+}
+
+/**
+ * Medallón de lado `size`. Los iconos que ya son redondos lo llenan; las figuras sueltas (icons/ y props/) van
+ * sobre un disco de cuero, y a los logros (sa/) se les quita su propio aro.
+ */
+function medal(ctx: SKRSContext2D, id: string, img: Image, left: number, size: number) {
+  const mid = left + size / 2;
+  const loose = /^(icons|props)\//.test(id);
+  const box = id.startsWith('sa/') ? { x: img.width * 0.18, y: img.height * 0.18, w: img.width * 0.64, h: img.height * 0.64 } : drawn(img);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(mid, size / 2, size / 2, 0, 7);
+  ctx.clip();
+  if (loose) {
+    const disc = ctx.createRadialGradient(mid, size * 0.35, 4, mid, size / 2, size / 2);
+    disc.addColorStop(0, '#7a5638');
+    disc.addColorStop(1, '#38251a');
+    ctx.fillStyle = disc;
+    ctx.fillRect(left, 0, size, size);
+  }
+  const k = loose ? (size * 0.66) / Math.max(box.w, box.h) : (size * 1.03) / Math.min(box.w, box.h);
+  ctx.drawImage(img, box.x, box.y, box.w, box.h, mid - (box.w * k) / 2, size / 2 - (box.h * k) / 2, box.w * k, box.h * k);
+  ctx.restore();
+}
+
 /** Los objetos traen unos 16 px de aire alrededor de su casilla, donde caen brillos y puntas: se recorta la mitad. */
 const AIR = 7;
 
 async function icons() {
-  const gear = await Promise.all(Object.values(GEAR).map(item));
+  const ids: string[] = Object.values(GEAR);
+  const gear = await Promise.all(ids.map((id) => (id.includes('/') ? gameIcon(id) : item(id))));
   const S = 112;
   const strip = createCanvas(S * gear.length, S);
   const ctx = strip.getContext('2d');
   ctx.imageSmoothingQuality = 'high';
-  gear.forEach((img, i) => ctx.drawImage(img, AIR, AIR, img.width - AIR * 2, img.height - AIR * 2, i * S, 0, S, S));
+  gear.forEach((img, i) => {
+    if (ids[i].includes('/')) medal(ctx, ids[i], img, i * S, S);
+    else ctx.drawImage(img, AIR, AIR, img.width - AIR * 2, img.height - AIR * 2, i * S, 0, S, S);
+  });
   await save('gear.webp', strip, 82);
   for (const id of PARTY.flat()) {
     const canvas = createCanvas(192, 192);
