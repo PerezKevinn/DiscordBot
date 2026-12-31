@@ -3,7 +3,7 @@
  * cierra los pings olvidados, borra las voces sin usar y los mensajes de pings terminados.
  * También tiene las funciones de cierre que usan el panel y los botones de Discord.
  */
-import { ChannelType, Client, Guild, TextChannel, VoiceState } from 'discord.js';
+import { ChannelType, Client, Guild, RESTJSONErrorCodes, TextChannel, VoiceState } from 'discord.js';
 import { ActivePing, ContentTypeConfig } from '../types/ping';
 import { CLOSED_PING_TTL_MS, ConfigManager } from './configManager';
 import { buildPingMessagePayload } from './pingBuilder';
@@ -88,6 +88,9 @@ export async function deletePingMessage(guild: Guild, ping: ActivePing) {
         .delete()
         .then(() => true)
         .catch((err) => {
+          // El bot no recibe los avisos de mensajes borrados, así que fetch puede devolver de la caché
+          // uno que ya no existe. Reintentarlo no serviría de nada: se da por borrado.
+          if ((err as { code?: number })?.code === RESTJSONErrorCodes.UnknownMessage) return true;
           console.warn(`[${guild.id}] No se pudo borrar el mensaje del ping ${ping.id}:`, (err as Error).message);
           return false;
         });
